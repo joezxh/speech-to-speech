@@ -116,14 +116,16 @@ class LMOutputProcessor(BaseHandler[LLMOut, TTSIn | PipelineEvent]):
         if self.text_output_queue is None:
             return
         self.text_output_queue.put(
-            ResponseGenerationDoneEvent(
-                response_key=response_key,
-                call_ids=list(self._tool_call_ids),
-                history=lm_output.history,
-                succeeded=succeeded,
-                turn_id=lm_output.turn_id,
-                turn_revision=lm_output.turn_revision,
-                cancel_generation=lm_output.cancel_generation,
+            self._stamp_node(
+                ResponseGenerationDoneEvent(
+                    response_key=response_key,
+                    call_ids=list(self._tool_call_ids),
+                    history=lm_output.history,
+                    succeeded=succeeded,
+                    turn_id=lm_output.turn_id,
+                    turn_revision=lm_output.turn_revision,
+                    cancel_generation=lm_output.cancel_generation,
+                )
             )
         )
 
@@ -234,15 +236,17 @@ class LMOutputProcessor(BaseHandler[LLMOut, TTSIn | PipelineEvent]):
                 self._tool_call_ids.append(part.tool.call_id)
                 if self.text_output_queue is not None:
                     self.text_output_queue.put(
-                        AssistantToolCallReadyEvent(
-                            history=lm_output.history,
-                            part=part,
-                            reasoning=reasoning,
-                            output_sequence=output_sequence,
-                            turn_id=lm_output.turn_id,
-                            turn_revision=lm_output.turn_revision,
-                            cancel_generation=lm_output.cancel_generation,
-                            response_key=response_key,
+                        self._stamp_node(
+                            AssistantToolCallReadyEvent(
+                                history=lm_output.history,
+                                part=part,
+                                reasoning=reasoning,
+                                output_sequence=output_sequence,
+                                turn_id=lm_output.turn_id,
+                                turn_revision=lm_output.turn_revision,
+                                cancel_generation=lm_output.cancel_generation,
+                                response_key=response_key,
+                            )
                         )
                     )
             event = AssistantOutputEvent(

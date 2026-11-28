@@ -7,7 +7,7 @@ The router dispatches both through ``RealtimeService``.
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Literal, Optional, TypeVar
 
 import numpy as np
 from openai.types.responses.response_function_tool_call import ResponseFunctionToolCall
@@ -32,6 +32,23 @@ class PipelineEvent(BaseModel):
     """
 
     type: str
+    # Role name of the emitting handler (design §3.1). Internal only: never
+    # part of the realtime wire protocol.
+    node_id: str | None = Field(default=None, exclude=True)
+
+
+_EventT = TypeVar("_EventT", bound=PipelineEvent)
+
+
+def stamp_node(event: _EventT, node_id: str | None) -> _EventT:
+    """Attach the emitting node's role unless an origin is already present.
+
+    Handlers that write to ``text_output_queue`` directly bypass
+    ``BaseHandler._run_loop`` and stamp through this helper instead.
+    """
+    if node_id is not None and event.node_id is None:
+        event.node_id = node_id
+    return event
 
 
 # ── VAD events ────────────────────────────────────────────────────────

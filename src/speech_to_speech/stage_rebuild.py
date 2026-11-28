@@ -23,7 +23,14 @@ _STAGE_PORTS: dict[str, tuple[str, str]] = {
 }
 
 # 装配期在构造之后回注到 handler 上的属性；重建出的新 handler 必须继承。
-_CARRIED_ATTRS = ("pipeline_index", "turn_latency_store", "language_capabilities", "window_partials_enabled")
+_CARRIED_ATTRS = (
+    "pipeline_index",
+    "turn_latency_store",
+    "language_capabilities",
+    "window_partials_enabled",
+    "node_id",
+    "unit_index",
+)
 
 
 def build_stt_handlers(stt_handler: Any, context: Any) -> list[Any]:

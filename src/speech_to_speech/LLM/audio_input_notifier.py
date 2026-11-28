@@ -66,13 +66,15 @@ class AudioInputNotifier(BaseHandler[VADAudio, LLMIn]):
         )
 
         self.text_output_queue.put(
-            AudioInputCompletedEvent(
-                audio=vad_audio.audio,
-                audio_sample_rate=self.sample_rate,
-                audio_duration_s=audio_duration_s,
-                turn_id=vad_audio.turn_id,
-                turn_revision=vad_audio.turn_revision,
-                speech_stopped_at_s=vad_audio.speech_end_at_s,
+            self._stamp_node(
+                AudioInputCompletedEvent(
+                    audio=vad_audio.audio,
+                    audio_sample_rate=self.sample_rate,
+                    audio_duration_s=audio_duration_s,
+                    turn_id=vad_audio.turn_id,
+                    turn_revision=vad_audio.turn_revision,
+                    speech_stopped_at_s=vad_audio.speech_end_at_s,
+                )
             )
         )
         # RealtimeService owns conversation state and constructs the request.

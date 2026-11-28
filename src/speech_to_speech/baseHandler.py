@@ -11,7 +11,7 @@ from typing import Any, Generic, Iterator, TypeVar, cast
 import numpy as np
 
 from speech_to_speech.pipeline.control import PipelineControlMessage, is_control_message, SESSION_END
-from speech_to_speech.pipeline.events import PipelineEvent, TokenUsageEvent
+from speech_to_speech.pipeline.events import PipelineEvent, TokenUsageEvent, stamp_node
 from speech_to_speech.pipeline.log_context import pipeline_log_ctx
 from speech_to_speech.pipeline.messages import (
     PIPELINE_END,
@@ -53,6 +53,9 @@ class BaseHandler(Generic[InT, OutT]):
         self.queue_out = queue_out
         self.retired = False
         self.pipeline_index: int | None = None
+        # Node identity for observation (design §3.1); set by the assembler.
+        self.node_id: str | None = None
+        self.unit_index: int | None = None
         # Shared monitor used by model handlers (TTS / STT / LLM) to record
         # per-call latency, resource usage and input/output payloads.
         self.monitor = get_model_monitor()
@@ -120,6 +123,13 @@ class BaseHandler(Generic[InT, OutT]):
                 cleanup_only=cleanup_only,
             )
         return output
+
+    def _stamp_node(self, output: OutT) -> OutT:
+        # Keep the earliest origin: a forwarded event already carries its producer.
+        # getattr: tests and backends build handlers via object.__new__ without __init__.
+        if not isinstance(output, PipelineEvent):
+            return output
+        return cast(OutT, stamp_node(output, getattr(self, "node_id", None)))
 
     def process_pipeline_event(self, event: PipelineEvent) -> Iterator[Any]:
         """Forward ordered events, allowing downstream stages to flush audio first."""
@@ -206,7 +216,7 @@ class BaseHandler(Generic[InT, OutT]):
             # them here preserves the model's exact text/tool/audio order.
             if isinstance(item, PipelineEvent):
                 for output in self.process_pipeline_event(item):
-                    self.queue_out.put(output)
+                    self.queue_out.put(self._stamp_node(output))
                 continue
 
             start_time = perf_counter()
@@ -221,7 +231,7 @@ class BaseHandler(Generic[InT, OutT]):
                     self.before_emit_output(output)
                     queued_output = cast(
                         OutT | PipelineControlMessage | bytes,
-                        self.output_for_queue(output, typed_item),
+                        self.output_for_queue(self._stamp_node(output), typed_item),
                     )
                     self.queue_out.put(queued_output)
                     if isinstance(typed_item, GenerateResponseRequest) and isinstance(queued_output, EndOfResponse):

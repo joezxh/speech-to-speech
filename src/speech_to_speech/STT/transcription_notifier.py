@@ -43,10 +43,12 @@ class TranscriptionNotifier(BaseHandler[STTOut, LLMIn]):
         if isinstance(transcription, PartialTranscription):
             if self.text_output_queue and transcription.text:
                 self.text_output_queue.put(
-                    PartialTranscriptionEvent(
-                        delta=str(transcription.text),
-                        turn_id=transcription.turn_id,
-                        turn_revision=transcription.turn_revision,
+                    self._stamp_node(
+                        PartialTranscriptionEvent(
+                            delta=str(transcription.text),
+                            turn_id=transcription.turn_id,
+                            turn_revision=transcription.turn_revision,
+                        )
                     )
                 )
                 logger.debug("Partial transcription: %s", transcript_for_log(transcription.text))
@@ -55,10 +57,12 @@ class TranscriptionNotifier(BaseHandler[STTOut, LLMIn]):
         if isinstance(transcription, TranscriptionFailure):
             if self.text_output_queue is not None:
                 self.text_output_queue.put(
-                    TranscriptionFailedEvent(
-                        message=transcription.message,
-                        turn_id=transcription.turn_id,
-                        turn_revision=transcription.turn_revision,
+                    self._stamp_node(
+                        TranscriptionFailedEvent(
+                            message=transcription.message,
+                            turn_id=transcription.turn_id,
+                            turn_revision=transcription.turn_revision,
+                        )
                     )
                 )
             return
@@ -94,16 +98,18 @@ class TranscriptionNotifier(BaseHandler[STTOut, LLMIn]):
         # received partial deltas and still need a completed event.
         if self.text_output_queue is not None:
             self.text_output_queue.put(
-                TranscriptionCompletedEvent(
-                    transcript=transcript,
-                    emotion=(transcription.emotion if isinstance(transcription, Transcription) else None),
-                    speaker_attribution=(
-                        transcription.speaker_attribution if isinstance(transcription, Transcription) else None
-                    ),
-                    language_code=language_code,
-                    turn_id=turn_id,
-                    turn_revision=turn_revision,
-                    speech_stopped_at_s=speech_stopped_at_s,
+                self._stamp_node(
+                    TranscriptionCompletedEvent(
+                        transcript=transcript,
+                        emotion=(transcription.emotion if isinstance(transcription, Transcription) else None),
+                        speaker_attribution=(
+                            transcription.speaker_attribution if isinstance(transcription, Transcription) else None
+                        ),
+                        language_code=language_code,
+                        turn_id=turn_id,
+                        turn_revision=turn_revision,
+                        speech_stopped_at_s=speech_stopped_at_s,
+                    )
                 )
             )
 

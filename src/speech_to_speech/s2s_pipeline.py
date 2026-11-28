@@ -744,6 +744,9 @@ def _build_pipeline_unit(
     for h in handlers:
         h.pipeline_index = index
         h.turn_latency_store = turn_latency_store
+        h.unit_index = index
+    for role, handler in roles.items():
+        handler.node_id = role
 
     # Validate only against language sets already known to the active backends.
     # The fixed suffix is STT → [notifier] → LM → processor → TTS → [visemes].
