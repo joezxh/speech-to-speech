@@ -67,12 +67,16 @@ const WRENCH_PATH =
 <style scoped lang="less">
 .st {
   margin-top: 14px;
+  // 吃掉舞台里 orb 之外的全部剩余高度；内容超出时只在这里滚动。
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   text-align: left;
-  max-height: 300px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 0 4px;
 
   &__meta {

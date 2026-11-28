@@ -752,6 +752,11 @@ onBeforeUnmount(() => {
   align-items: start;
 }
 
+/* 舞台吃满 .v-page 中间行：转写区再吃掉 orb 之外的剩余高度，二者合计 = 窗体内可用高度。 */
+.v-stage {
+  height: 100%;
+}
+
 @media (max-width: 1100px) {
   .voice-grid {
     grid-template-columns: 1fr;
