@@ -54,6 +54,7 @@ from speech_to_speech.arguments_classes.responses_api_language_model_arguments i
 )
 from speech_to_speech.arguments_classes.sense_voice_stt_arguments import SenseVoiceSTTHandlerArguments
 from speech_to_speech.arguments_classes.supertonic_tts_arguments import SupertonicTTSHandlerArguments
+from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
 from speech_to_speech.arguments_classes.vllm_realtime_stt_arguments import VLLMRealtimeSTTHandlerArguments
 from speech_to_speech.arguments_classes.voxcpm_tts_arguments import VoxCPMTTSHandlerArguments
 from speech_to_speech.arguments_classes.whisper_stt_arguments import WhisperSTTHandlerArguments
@@ -66,7 +67,9 @@ from speech_to_speech.model_registry import ModelCard, bind_model_cards
 from speech_to_speech.pipeline.cancel_scope import CancelScope
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 
-BackendKind = Literal["stt", "llm", "tts"]
+# "vad" is registered for the catalog/assembly work (M2); the startup
+# assembler still constructs VADHandler directly.
+BackendKind = Literal["stt", "llm", "tts", "vad"]
 BackendConfig = dict[str, Any]
 
 logger = logging.getLogger(__name__)
@@ -790,6 +793,39 @@ TTS_BACKENDS = build_backend_registry(
             config_prefix="voxcpm_tts",
             required_extra="voxcpm",
         ),
+    ],
+)
+
+def _create_vad(name: str) -> HandlerFactory:
+    """Mirror the startup construction in ``s2s_pipeline._build_handlers``.
+
+    One argument class serves both detectors, so the registry entry decides the
+    ``vad`` selector instead of the dataclass default.
+    """
+
+    def create(context: HandlerContext, config: Mapping[str, Any]) -> Any:
+        handler_class = _load_handler("speech_to_speech.VAD.vad_handler", "VADHandler")
+        return handler_class(
+            context.stop_event,
+            queue_in=context.queue_in,
+            queue_out=context.queue_out,
+            setup_args=(context.should_listen,),
+            setup_kwargs={
+                **config,
+                "vad": name,
+                "text_output_queue": context.text_output_queue,
+                "speculative_turns": context.speculative_turns,
+            },
+        )
+
+    return create
+
+
+VAD_BACKENDS = build_backend_registry(
+    "vad",
+    [
+        BackendSpec("silero", "vad", VADHandlerArguments, _create_vad("silero")),
+        BackendSpec("firered", "vad", VADHandlerArguments, _create_vad("firered"), required_extra="fireredvad"),
     ],
 )
 

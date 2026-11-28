@@ -16,6 +16,7 @@ from speech_to_speech.backend_registry import (
     LLM_BACKENDS,
     STT_BACKENDS,
     TTS_BACKENDS,
+    VAD_BACKENDS,
     BackendCapabilities,
     BackendSelection,
     BackendSpec,
@@ -1281,7 +1282,7 @@ import speech_to_speech.backend_registry
 
 eager_backends = [
     name for name in sys.modules
-    if name.startswith(("speech_to_speech.STT.", "speech_to_speech.TTS."))
+    if name.startswith(("speech_to_speech.STT.", "speech_to_speech.TTS.", "speech_to_speech.VAD."))
     or (name.startswith("speech_to_speech.LLM.") and name.endswith("language_model"))
 ]
 assert not eager_backends, f"Registry imported backend modules: {eager_backends}"
@@ -1403,3 +1404,55 @@ def test_pocket_farsi_model_cli_routes_to_setup():
     assert args.tts_backend.config["voice"] == "/voices/farsi.wav"
     assert args.tts_backend.config["temperature"] == 0.3
     assert args.tts_backend.config["eos_threshold"] == -2.0
+
+
+def test_vad_kind_registered():
+    assert set(VAD_BACKENDS) == {"silero", "firered"}
+    assert all(spec.kind == "vad" for spec in VAD_BACKENDS.values())
+    assert VAD_BACKENDS["firered"].required_extra == "fireredvad"
+    assert VAD_BACKENDS["silero"].required_extra is None
+
+
+def test_vad_spec_config_type_and_normalize():
+    spec = VAD_BACKENDS["silero"]
+
+    assert spec.config_type is VADHandlerArguments
+    config = spec.normalize(VADHandlerArguments(thresh=0.5, min_silence_ms=100))
+    assert config["thresh"] == 0.5 and config["min_silence_ms"] == 100
+    # One argument class serves both detectors; the selector itself is part of the config.
+    assert "smart_turn" in config and "vad_firered_model_dir" in config
+
+
+@pytest.mark.parametrize("name", ["silero", "firered"])
+def test_vad_factory_mirrors_assembly_construction(monkeypatch, name):
+    captured = {}
+
+    class FakeVAD:
+        def __init__(self, stop_event, queue_in, queue_out, setup_args, setup_kwargs):
+            captured.update(
+                stop_event=stop_event,
+                queue_in=queue_in,
+                queue_out=queue_out,
+                setup_args=setup_args,
+                setup_kwargs=setup_kwargs,
+            )
+
+    monkeypatch.setattr("speech_to_speech.backend_registry._load_handler", lambda *_args: FakeVAD)
+    spec = VAD_BACKENDS[name]
+    context = _context()
+    create_backend_handler(BackendSelection(spec, spec.normalize(VADHandlerArguments(thresh=0.4))), context)
+
+    assert captured["stop_event"] is context.stop_event
+    assert captured["queue_in"] is context.queue_in and captured["queue_out"] is context.queue_out
+    assert captured["setup_args"] == (context.should_listen,)
+    assert captured["setup_kwargs"]["thresh"] == 0.4
+    assert captured["setup_kwargs"]["text_output_queue"] is context.text_output_queue
+    assert captured["setup_kwargs"]["speculative_turns"] is context.speculative_turns
+    # The registry entry is authoritative over the dataclass default (silero).
+    assert captured["setup_kwargs"]["vad"] == name
+
+
+def test_vad_backend_stays_out_of_inactive_option_compatibility_parser():
+    # VAD arguments are always active; they must not be treated as an inactive backend.
+    for registry in (STT_BACKENDS, LLM_BACKENDS, TTS_BACKENDS):
+        assert VADHandlerArguments not in {spec.config_type for spec in registry.values()}
