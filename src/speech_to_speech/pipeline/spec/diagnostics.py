@@ -23,6 +23,11 @@ from typing import Any, Mapping
 from speech_to_speech.pipeline.node_registry import NODE_REGISTRY, NodeSpec
 from speech_to_speech.pipeline.spec.document import MIGRATED_OPTIONS
 
+# Per-pipeline VRAM budget in GiB. Mirrors console/backend/app/services/validator_service.py
+# (DEFAULT_PIPELINE_VRAM_GB = 4.6). Kept here as the engine-side source of truth for the
+# non-blocking VRAM warning (§4.4); the console's publish-time 422 gate is separate code.
+DEFAULT_PIPELINE_VRAM_GB = 4.6
+
 
 @dataclass(frozen=True)
 class Diagnostic:
@@ -92,6 +97,46 @@ def _composition_diagnostics(
                 )
             )
     return out
+
+
+def _vram_diagnostics(document: Mapping[str, Any], registries: Mapping[str, Any] | None) -> list[Diagnostic]:
+    """Sum selected backends' vram_mb; warn (non-blocking) if over budget (§4.4).
+
+    Backends without a ``vram_mb`` estimate contribute 0, so this never produces a
+    false positive for partially-filled catalogs. Skipped when ``registries`` is None
+    (offline console draft validation) because backend specs cannot be resolved.
+    """
+    if registries is None:
+        return []
+    used_mb = 0
+    for block in (document.get("blocks", {}) or {}).values():
+        if not isinstance(block, Mapping):
+            continue
+        kind = block.get("kind")
+        backend = block.get("backend")
+        if not isinstance(kind, str) or not isinstance(backend, str):
+            continue
+        reg = registries.get(kind)
+        if not isinstance(reg, Mapping):
+            continue
+        spec = reg.get(backend)
+        vram = getattr(spec, "vram_mb", None)
+        if isinstance(vram, (int, float)):
+            used_mb += int(vram)
+    budget_mb = DEFAULT_PIPELINE_VRAM_GB * 1024
+    if used_mb > budget_mb:
+        return [
+            _diag(
+                "warning",
+                "VRAM_BUDGET_EXCEEDED",
+                ("runtime",),
+                f"selected backends need ~{used_mb} MiB, exceeding the "
+                f"per-pipeline budget of ~{int(budget_mb)} MiB",
+                used_mb=used_mb,
+                budget_mb=int(budget_mb),
+            )
+        ]
+    return []
 
 
 def collect_diagnostics(
@@ -218,4 +263,5 @@ def collect_diagnostics(
             )
 
     out.extend(_composition_diagnostics(document, registries))
+    out.extend(_vram_diagnostics(document, registries))
     return out

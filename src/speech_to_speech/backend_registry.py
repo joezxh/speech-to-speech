@@ -126,6 +126,9 @@ class BackendSpec:
     capabilities: BackendCapabilities = field(default_factory=BackendCapabilities)
     # Inline cards are registered by bind_model_cards() at import time; ids must not duplicate builtin card ids.
     models: tuple[ModelCard, ...] = ()
+    # Per-backend VRAM estimate in MiB (optional). None means "unknown / contributes 0";
+    # collect_diagnostics sums known estimates against DEFAULT_PIPELINE_VRAM_GB (§4.4).
+    vram_mb: int | None = None
 
     def normalize(self, config: Any) -> BackendConfig:
         if not isinstance(config, self.config_type):

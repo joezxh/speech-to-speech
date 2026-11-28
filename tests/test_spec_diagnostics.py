@@ -4,8 +4,32 @@ from __future__ import annotations
 
 import copy
 
+from speech_to_speech.backend_registry import BackendSpec, EmptyBackendArguments
 from speech_to_speech.pipeline.node_registry import NODE_REGISTRY, NodeSpec
 from speech_to_speech.pipeline.spec.diagnostics import Diagnostic, collect_diagnostics
+
+
+def _no_handler(_ctx, _cfg):
+    return None
+
+
+def _vram_registries(stt_mb: int | None, tts_mb: int | None) -> dict:
+    regs: dict[str, dict] = {}
+    regs["stt"] = {"big": BackendSpec("big", "stt", EmptyBackendArguments, _no_handler, vram_mb=stt_mb)}
+    regs["tts"] = {"big": BackendSpec("big", "tts", EmptyBackendArguments, _no_handler, vram_mb=tts_mb)}
+    return regs
+
+
+def _vram_doc() -> dict:
+    return {
+        "schema_version": 2,
+        "blocks": {
+            "stt": {"kind": "stt", "backend": "big"},
+            "tts": {"kind": "tts", "backend": "big"},
+        },
+        "pipelines": {"prod": {"stages": {"stt": "stt", "tts": "tts"}}},
+    }
+
 
 CLEAN_V2 = {
     "schema_version": 2,
@@ -147,3 +171,36 @@ def test_diagnostic_shape():
     assert d.level == "error"
     assert d.path == ("nodes", "weird")
     assert d.params["type"] == "nope"
+
+
+def _vram_warnings(doc, registries):
+    return [d for d in collect_diagnostics(doc, registries=registries) if d.code == "VRAM_BUDGET_EXCEEDED"]
+
+
+def test_vram_budget_exceeded_warning():
+    # 3000 + 3000 = 6000 MB > 4.6 GB budget → one non-blocking warning.
+    doc = _vram_doc()
+    regs = _vram_registries(3000, 3000)
+    warnings = _vram_warnings(doc, regs)
+    assert len(warnings) == 1
+    assert warnings[0].level == "warning"
+    assert warnings[0].params["used_mb"] == 6000
+
+
+def test_vram_under_budget_no_warning():
+    doc = _vram_doc()
+    regs = _vram_registries(1000, 1000)
+    assert _vram_warnings(doc, regs) == []
+
+
+def test_vram_missing_vram_mb_contributes_zero():
+    # Backends without an estimate contribute 0; no false warning.
+    doc = _vram_doc()
+    regs = _vram_registries(None, None)
+    assert _vram_warnings(doc, regs) == []
+
+
+def test_vram_warning_skipped_without_registries():
+    doc = _vram_doc()
+    # No registries → vram check cannot resolve specs; skipped silently.
+    assert _vram_warnings(doc, None) == []
