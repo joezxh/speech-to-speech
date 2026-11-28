@@ -1,19 +1,64 @@
 # Pipeline 编辑控制台设计（speech-to-speech）
 
-> 状态：设计已确认（2026-11-28 与需求方逐段评审通过），待审阅定稿。
+> 状态：设计已确认（2026-11-28 评审修订，6 项决策已确认；同日二轮评审 R1–R10 已修入）。
 > 范围：在现有 console（`console/backend` + `console/frontend`）中扩展 pipeline 可视化编辑、
-> 校验、发布与观测能力；定义 PipelineSpec v2 数据模型与节点能力目录；规划 P0–P3 落地路径。
-> 决策记录：控制台定位=扩展现有 console；拓扑能力=固定主干+可插选节点（非任意 DAG）；
-> 视频能力=协议预留+占位节点（P3 实装）；观测深度=含回放/模拟/单步调试（分期交付）；
-> 契约形态=schema_version 2 单一事实源（方案 B）。
+> 校验、发布与观测能力；定义 PipelineSpec v2 数据模型与节点目录；规划 M0–M7 落地路径。
+> 决策记录：控制台定位=扩展现有 console；拓扑能力=固定主干+可插挂接节点（非任意 DAG）；
+> 视频能力=协议预留+占位节点（M7 实装）；观测深度=含回放/干跑/单步调试（分期交付）；
+> 契约形态=schema_version 2 单一事实源（增量扩展 v1）。
+> 评审记录：问题清单与证据见 `2026-11-28-pipeline-editor-console-design-review.md`。
+
+---
+
+## 0. 评审修订记录
+
+本版在初版基础上逐条对照引擎与 console 源码评审后修订。保留下来的内核：固定主干 +
+挂接节点、spec 单一事实源且不存画布坐标、`node_id` 贯穿、`impl`/`contexts` 抽象、
+校验权在引擎、发布复用现有版本链、观测与数据面隔离、泳道图只投影既有事件词汇、
+单步调试分级、行为保持重构。
+
+| # | 初版 | 本版 | 解决的问题 |
+|---|---|---|---|
+| D1 | v2 把 `blocks` 重命名为 `nodes`，v1→v2 归一化 | v2 是 v1 的增量扩展：保留 `blocks`/`stages`/`runtime`/`models`，新增顶层 `nodes:` | 改名波及草稿、目录、审计、agent 同步的全部点路径；初版示例丢失 `models` 与 `runtime` 子项 |
+| D2 | 节点目录写在 `parameter-catalog.yaml` 的 `nodes:` 段 | 节点目录放引擎代码，经 `/internal/catalog` 导出；catalog 只放展示元数据 | 该 YAML 只有 console 读取，引擎不读 |
+| D3 | `edges` 可选持久化，须等于默认推导 | `edges` 不持久化，恒由目录推导 | 只能等于推导结果的可编辑字段是冗余事实源 |
+| D4 | spec 全文存 `param_draft.content` | 新表 `pipeline_draft` 存全文文档；发布仍落 `param_version`/`param_audit` | `param_draft` 没有 `content`/`kind` 列，且每 profile 只有一个补丁草稿 |
+| D5 | 校验只在 `/internal/validate`；`{env}` 只查语法 | 三模式：engine / runtime / structural；结果带 `engine_version`；`{env}` 保持发布前解析 | console 已有进程内校验；初版会回退缺失变量的发布前检查 |
+| D6 | 失败三级 `abort_pipeline / drop_turn / disable_node` | 按生命周期分：启动期 `abort_startup / disable_node / pass_through`；运行期 `fail_turn / skip / pass_through` | 初版混合了启动期与运行期语义 |
+| D7 | 占位节点启用时静默跳过 | 占位节点 `enabled: true` → 校验错误 | 用户以为能力已生效 |
+| D8 | 干跑在 pipeline 进程内跑 mock unit | 干跑走子进程，带硬超时 | 避免与在线会话争用 GIL、污染全局模型监控 |
+| D9 | "零 per-item 开销"的有界指标 | 有界环形缓冲 + 计数器 + 显式钩子；热路径改动点逐项列出 | `_times` 是无界列表且无时间戳 |
+| D10 | 控制台专用 token | 复用 `S2S_INTERNAL_TOKEN` fail-closed；写端点默认关闭 | 与现有内部端点模式一致 |
+| D11 | 视频为独立 `vlm` 节点 | 视觉是 llm backend 的能力位；节点只保留 `frame_extractor` 与可选 `vision_captioner` | 引擎已有 `llm_is_vlm`；初版锚点三处不一致 |
+| D12 | — | 内部端点、装配器、重载统一走 `PortRegistry` + 角色查找 | 现有装配存在属性回注与按位置取 handler 的隐式耦合 |
+
+已确认的 6 项：D1（增量扩展）、D4（新表）、D11（无独立 vlm 节点）、D8（子进程干跑）、
+泳道图钩子全部在 M5 交付（`drop_stale`/`node_error` 的计数器随 M0 落地）、
+emotion / voiceprint 首期不进节点目录（待核实挂接关系后再评估）。
+
+### 0.1 二轮评审修订（R1–R10，2026-11-28）
+
+对修订版的独立二轮评审（对照 `baseHandler.py`、`publish_flow_service.py` 与
+`ResponseFailedEvent` 全部现有发射点核实）发现 10 项残留问题，全部修入本版：
+
+| # | 问题 | 修订 |
+|---|---|---|
+| R1 | 发布门禁三处矛盾（§10 离线禁发布 vs §5.4 仅 structural 禁发布 vs 现有发布链靠重启拉起离线实例） | 统一为 structural 禁发布；离线允许 runtime 模式发布并提示版本偏斜（§5.4、§10） |
+| R2 | `fail_turn` 缺实现契约（基类无法从泛型 item 提取 response 身份；失败事件进 `queue_out` 违反下游类型）；运行期强制未归属里程碑 | `response_context_for()` 钩子 + 失败事件走 `text_output_queue` 旁路；v1 保持现状、v2 启用强制，归 M1（§4.4、§14） |
+| R3 | 草稿并发无防护：`base_version` 拦不住草稿对草稿的覆盖 | `pipeline_draft.revision` + `PUT /draft` 携带 `draft_revision`，不匹配 409（§8.1、§8.4） |
+| R4 | 双草稿并存时"发布前必须处理"的动作未定义 | 进入画布时弹窗确认：补丁 merge 进文档并原子清空 `param_draft`（记审计），或丢弃补丁；两条渲染路径共用 key 规范化（§9.1） |
+| R5 | 视频锚点混淆触发源与数据源；挂接节点之间的边无法表达 | NodeSpec 增加 `data_in`；`frame_extractor` 触发=vad.post、数据=客户端视频轨；允许目录声明的节点→节点边（§3.2、§4.2） |
+| R6 | 干跑传输口径不一致（console 临时文件引擎不可见）；供数回放的 clip 传输未定义 | 统一为引擎收 `yaml_text` 自写临时文件；clip 音频经请求体 base64 传入（§6.5、§8.2） |
+| R7 | 时钟锚点只覆盖 console 会话 | 明示外部 WS/WebRTC 会话只做事件轴回放（§6.4） |
+| R8 | 三方对账把热更/模型重载的合法分歧误报为漂移 | `graph` 帧带 `expected_divergence`，前端区分徽标与告警（§6.2、§9.2） |
+| R9 | 引擎重启后 seq 归零，`Last-Event-ID` 重放语义歧义 | `hello` 帧带 `boot_id`，重放仅同 boot 内有效（§6.2） |
+| R10 | 存量 block 键可能不匹配 node_id 正则，lift 卡死 | lift 校验键名，不合规给改名预览（§3.3） |
 
 ---
 
 ## 1. 现状梳理
 
 ### 1.1 架构分层与运行流程
-
-系统为四层结构：
 
 ```
 浏览器/客户端（OpenAI Realtime 协议）
@@ -25,7 +70,9 @@ pipeline 服务（:8765）
   ├─ api/openai_realtime/websocket_router.py  WS 入口、unit 认领、客户端事件分派
   ├─ api/openai_realtime/service.py  RealtimeService —— 会话状态机 + 管线事件→协议事件翻译
   └─ PipelineUnit（s2s_pipeline.py:_build_pipeline_unit），每 unit 一条 handler 链：
-       VAD → [STT → TranscriptionNotifier | AudioInputNotifier] → LM → LMOutputProcessor → TTS → 发送循环
+       VAD → [STT → TranscriptionNotifier | AudioInputNotifier] → LM → LMOutputProcessor
+           → TTS → [STV 口型（开启 visemes 时，内联）] → 发送循环
+       另有分接：VAD 之后挂 DiarizationWorker（可选）
 ```
 
 - handler 基类 `src/speech_to_speech/baseHandler.py`：每阶段一个线程，
@@ -33,19 +80,29 @@ pipeline 服务（:8765）
   （`pipeline/handler_types.py`：`STTIn=VADAudio`、`LLMIn=GenerateResponseRequest`、
   `TTSIn=TTSInput|EndOfResponse` 等）。
 - 双通道：音频/响应依赖事件走主队列链
-  （`recv_audio_chunks → spoken_prompt → stt_output → text_prompt → lm_response → lm_processed → send_audio_chunks`）；
+  （`recv_audio_chunks → spoken_prompt → stt_output → text_prompt → lm_response → lm_processed
+  → [tts_output] → send_audio_chunks`）；
   不等 TTS 的旁路事件（speech_started/stopped、partial transcription、tool call ready）走
   `text_output_queue`（NotifyingQueue），由 `RealtimeService.dispatch_pipeline_event()` 统一消费。
 
-### 1.2 各阶段职责与机制
+### 1.2 各阶段与旁路能力
 
 | 阶段 | 关键实现 | 职责与机制 |
 |---|---|---|
 | VAD | `VAD/vad_handler.py`（silero/firered） | 句末静音判停（`min_silence_ms`）、Smart Turn 语义判停（可选 ONNX）、投机重开（`speculative_reopen_ms`/`unanswered_reopen_ms`）、live transcription 触发；产出 `VADAudio(mode=progressive/final)` 与 `SpeechStarted/StoppedEvent`（含 `turn_id`/`turn_revision`） |
 | STT | `STT/` 12+ 后端（qwen3-asr、sense-voice、parakeet、whisper、nemotron-streaming 等） | `STT/transcription_notifier.py` 把 `PartialTranscription/Transcription/TranscriptionFailure` 翻译为协议中立事件；`BackendCapabilities.streams_audio_chunks` 决定 VAD 是否直通流式 STT |
-| LLM | `LLM/`（transformers、chat-completions、responses-api、mlx、zerogpu 等） | `chat_size` 历史窗口、`stream_batch_sentences` 攒句下传、工具调用、`TokenUsage`；`LLM/lm_output_processor.py` 维护 text/tool/audio 严格输出顺序（`output_sequence`） |
+| LLM | `LLM/`（transformers、chat-completions、responses-api、mlx、zerogpu 等） | `chat_size` 历史窗口、`stream_batch_sentences` 攒句下传、工具调用、`TokenUsage`；`LLM/lm_output_processor.py` 维护 text/tool/audio 严格输出顺序；`llm_is_vlm` 切换到 `VisionLanguageModelHandler`，会话项支持 `input_image` |
 | TTS | `TTS/` 10+ 后端（voxcpm、qwen3、kokoro、cosyvoice 等） | 句内流式、prefetch transaction（投机预取）、`AudioOutput` 携带 `cancel_generation`/`response_key` 供发送端丢弃过期音频 |
-| 旁路能力 | diarization（Nemotron worker）、STV 口型（wav2vec2）、voiceprint/emotion/ASR/TTS 独立 HTTP 端点、embedded agent、LiveKit worker | 以 side handler / worker / 独立服务挂载，不进主链 |
+
+主干之外的挂接方式（三种，互不相同）：
+
+| 能力 | 挂接方式 | 证据 |
+|---|---|---|
+| diarization（Nemotron） | **worker**：作为属性挂到 VAD 上（`vad.diarization_worker`），要求与 VAD 采样率一致，且要求存在 STT | `s2s_pipeline.py:479-517` |
+| STV 口型（wav2vec2） | **内联 handler**：开启 `enable_visemes` 后，TTS 输出改接 `tts_output_queue`，STV 以 `queue_in=tts_output_queue, queue_out=send_audio_chunks_queue` 串在 TTS 与发送循环之间，每个音频块都经过它 | `s2s_pipeline.py:596-621`、`STV/w2v_stv_handler.py:31` |
+| emotion | 转写事件自带 `emotion` 字段；STT 不是 SenseVoice 时由内嵌 SER 单独提供 | `pipeline/events.py:76`、`embedded_ser.py` |
+| voiceprint、ASR、TTS 独立端点 | 独立 HTTP 路由，不在 handler 链上 | `voiceprint_routes.py` 等 |
+| 图像输入 | 客户端会话项 `input_image` → LLM；console 前端已有摄像头快照 | `handlers/conversation.py:110`、`features/voice/tools/camera.ts` |
 
 生命周期与并发：
 
@@ -53,10 +110,21 @@ pipeline 服务（:8765）
   模型重载用 `retire()`（退线程但不发哨兵，避免级联停止）。
 - 打断/barge-in：`pipeline/cancel_scope.py`（代数式 cancel_generation，各阶段
   `should_process_input` 自行丢弃过期输入）+ `pipeline/speculative_turns.py`
-  （turn_id/revision 乐观重开、`wait_for_gate` 门控、HOLD/PROCEED 决策）。
+  （turn_id/revision 乐观重开、`wait_for_gate` 门控、HOLD/PROCEED 决策；`TurnPhase` 取值
+  `LISTENING / SOFT_ENDED / ANSWERING / CLOSED`）。
 - 背压：无显式背压——Queue 无界，靠 stale 丢弃与 prefetch transaction 的 claim/discard 做逻辑削峰。
+- 异常：`BaseHandler._run_loop` 中 `process()` 异常被 `log_exception` 记录后吞掉，
+  无计数、无事件（`baseHandler.py:229-230`）。
 - 并发模型：每 handler 单线程 + `num_pipelines` 个隔离 unit 池（连接数超出拒绝），
   `ThreadManager` 统一托管。
+
+装配中的隐式耦合（M0 要消除的对象）：
+
+- 属性回注：`vad.streaming_stt_sink`、`vad.diarization_worker`、`vad.transcription_window_samples`。
+- 按列表位置取 handler：`tts_index = -2 if enable_visemes else -1`。
+- LiveKit local ASR 用 `isinstance` 扫描 `unit.handlers` 找 STT。
+- 模型重载（`stage_rebuild.py`）用类名后缀定位 handler，用 `getattr(unit, "lm_processed_queue")`
+  取队列，而 `PipelineUnit` 未声明该字段。
 
 ### 1.3 与 OpenAI Realtime API 的映射
 
@@ -72,214 +140,297 @@ pipeline 服务（:8765）
 | `TokenUsageEvent` | 计费口径 usage 累计（`GET /v1/usage`） |
 | `ResponseFailedEvent` | `response.done(status=failed)` |
 
-stale 事件（turn revision 被超越、响应已失败、turn 被删除）在 dispatch 入口统一丢弃。
+stale 事件（turn revision 被超越、响应已失败、turn 被删除）在 dispatch 入口统一丢弃；
+handler 内部 `should_process_input` 的丢弃则发生在更早的位置，dispatch 入口看不到。
 WebRTC 走 `api/openai_realtime/webrtc_session.py`（SDP 协商 + RTP），共享同一 RealtimeService。
 
 ### 1.4 配置、加载与发布体系
 
-- `config/prod.yaml`（schema_version 1）是初版 PipelineSpec：`blocks:`（每块
-  `kind: vad|stt|llm|tts` + `backend` + `settings`）+ `pipelines:`（`stages` 固定四阶段引用 +
-  `num_pipelines` + `options`）+ `runtime:`（server / livekit_worker）。
-  `config.py:validate_config` 做结构校验（阶段必须恰好四个、kind 匹配、settings 按各后端参数类
-  dataclass 字段校验、`{env:NAME}` 延迟到 load 时解析）。
+- 配置文件是 `config/<profile>/prod.yaml` + `<profile>.env`（如 `config/split-2b/prod.yaml`），
+  `schema_version: 1`：`blocks:`（每块 `kind: vad|stt|llm|tts` + `backend` + `settings`）+
+  `pipelines:`（`stages` 固定四阶段引用 + `num_pipelines` + `options`）+ `runtime:`
+  （server / client / livekit_worker / 进程级参数）+ 可选顶层 `models:`（模型卡覆盖）。
+  block 可被多个 pipeline 共享。
+- `config.py:validate_config` 做结构校验（阶段必须恰好四个、kind 匹配、settings 按各后端参数类
+  dataclass 字段校验、`{env:NAME}` 延迟到 resolve 时解析，缺失即报错）。错误以
+  `ConfigurationError` 异常字符串形式抛出，只含第一条。
 - 后端注册表 `backend_registry.py`：`BackendSpec`（name/kind/config_type/create_handler/
   capabilities/required_extra/models）——"节点类型 + 参数 schema + 能力标签 + 工厂"的雏形；
   VAD 尚未入表（走 `vad_handler_kwargs` 独立参数类）。
-- 参数目录 `docs/parameter-catalog.yaml`：全量参数元数据（默认值/范围/暴露级别/热更属性/风险），
-  既是 console 后端校验源，也是前端表单渲染源与 console 自身配置注册源（`console_parameters` 段）。
+- `docs/parameter-catalog.yaml`：全量参数元数据（默认值/范围/暴露级别/`effect: startup|hot|both`/风险）。
+  **只被 console 读取**（表单渲染、类型校验、console 自身配置注册源）；引擎不读它。
 - console 已有完整运营面：draft→validate→publish→restart 配置版本链
-  （`param_draft`/`param_version`/`param_audit` + alembic）、热更新（`hot_update_service` →
-  pipeline `/internal/sessions/update`）、模型重载（`model_reload.py`，agent 命令触发）、
-  实例注册/LB/探活、会话记录与 clip（`ParamSessionClip`）、turn-latency 索引、流量与日志面板、
-  agent 配置同步（etag 防回写覆盖）。
+  （`param_draft` 每 profile 一个补丁、`param_version` 整文件快照、`param_audit` + alembic）、
+  热更新（`hot_update_service` → pipeline `/internal/sessions/update`，`S2S_INTERNAL_TOKEN` fail-closed）、
+  模型重载（`model_reload.py`，agent 命令触发）、实例注册/LB/探活、会话记录与 clip、
+  turn-latency 索引、流量与日志面板、agent 配置同步（etag 防回写覆盖）。
+- console 校验已双模式：runtime（进程内导入 `speech_to_speech.config`，会解析 `{env}`）与
+  structural（包不可导入时只查形状与类型，并拒绝发布）。`stage: env` 类参数由渲染器写入 `.env`。
+- 渲染器（`renderer_service`）不做结构发明：读现有文件、按点路径应用补丁、保序输出，保证字节稳定。
+- 已知漂移：console 结构校验的顶层键白名单不含 `models`，引擎允许。
 - 运行态衔接：文件模式启动的 pipeline 不热载 YAML，靠 console publish 流 + supervisor 重启生效；
   部分参数经 `RuntimeConfig` 会话级热更。
 
 ### 1.5 差距清单
 
-已具备：后端注册表、blocks/pipelines YAML、结构化校验器、参数元数据目录、发布/版本/审计/观测链路。
+已具备：后端注册表、blocks/pipelines YAML、结构化校验器、参数元数据目录、发布/版本/审计/观测链路、
+图像输入（`input_image` + `llm_is_vlm` + 前端快照）。
 
 距离可编辑、可插拔 pipeline 平台缺少：
 
-1. 拓扑硬编码：`_build_handlers` 固定串行链，`stages` 必须恰好四个；无声明式旁路/分支
-   （`stt: none` 走 AudioInputNotifier 是隐式分支）。
+1. 拓扑硬编码：`_build_handlers` 固定串行链，`stages` 必须恰好四个；无声明式挂接
+   （`stt: none` 走 AudioInputNotifier、visemes 内联、diarization 挂 VAD 都是隐式分支）。
 2. 无节点实例身份：队列在 unit 构造时写死互联，handler 不知自己在图中的位置，无法按节点路由/观测。
 3. 控制消息分散：`should_listen`/`response_playing`/`CancelScope`/`SpeculativeTurnTracker`
    是共享可变对象注入，不是节点端口协议的一部分。
-4. 视频方向空白：仅有 STV（音频→viseme 旁路，默认关闭）；无视频输入/帧抽取/VLM 节点；
-   `BackendKind` 只有 `stt|llm|tts`。
+4. 视频链路只到"单张图片"：没有视频上行、帧抽取、音画同步；没有挂接节点契约。
 5. 无统一 pipeline 观测抽象：观测逐点打桩（turn_latency、model_monitor 日志、`/v1/pool`、
-   `/v1/usage`），无节点级队列深度/耗时/错误率面，无 dry-run/模拟执行。
+   `/v1/usage`），无节点级队列深度/耗时/错误率面，无干跑。
 6. 前端无图编辑器：ParamsView 为表单式，非拓扑视图。
 
 ---
 
-## 2. 总体架构与数据流（设计 · 第 1 段）
+## 2. 总体架构与数据流
 
-新增能力全部挂在现有 console 骨架上，不新建进程：
+新增能力全部挂在现有 console 骨架上，不新建常驻进程：
 
 ```
 console 前端 /console/pipeline（新路由页，沿用 viewmodel.ts + vitest 模式）
-  画布编辑器 ←→ NodeCatalog（只读投影） ←→ PipelineSpec v2 草稿
-       │ REST（draft/validate/publish，复用 param_draft/param_version/param_audit 链）
+  画布编辑器 ←→ 节点目录（只读投影） ←→ PipelineSpec v2 草稿（pipeline_draft）
+       │ REST（draft/validate/diff/publish）+ SSE（事件流）
        ▼
-console 后端 app/routers/pipeline.py + app/services/pipeline_service.py（新模块）
-  草稿管理 · 转发校验 · 发布渲染 prod.yaml(v2) · etag 防回写 · 观测聚合与回放编排
-       │ PIPELINE_BASE_URL（HTTP + 新增 SSE）
+console 后端 app/routers/pipeline.py + app/services/pipeline_*.py（新模块）
+  草稿管理 · 三模式校验调度 · 结构 diff · 发布渲染 · 观测聚合与扇出 · 干跑调度
+       │ HTTP + SSE（S2S_INTERNAL_TOKEN）
        ▼
 pipeline :8765
-  ├─ config.py        v1/v2 归一化 + 图校验（validate 与 load 同源）
-  ├─ s2s_pipeline.py  按归约图装配 handler 链（替代硬编码串行）
-  └─ 新增内部端点      /internal/validate、/internal/graph、/internal/catalog、
-                      /internal/metrics/stream（SSE）
+  ├─ config.py            v1/v2 同源校验 + 结构化诊断
+  ├─ pipeline/            spec / node_registry / ports / assemble / observe / dry_run
+  └─ 新增内部端点          /internal/validate、/graph、/catalog、/metrics/stream、/mock/*
 ```
 
 五条数据流：
 
-1. **编辑流**：画布改动 → spec v2 JSON → `param_draft`（新 `kind='pipeline'`，与现参数草稿共表
-   不同 kind，避免两套草稿机制）。
-2. **校验流**：draft → console 转发 → pipeline `/internal/validate` → 带路径的结构化错误回显到
-   画布节点。校验逻辑只在引擎侧一处，console 不复制规则。
-3. **发布流**：validate 通过 → 走现有 publish/版本/审计/重启链，渲染产物仍是 `config/prod.yaml`，
-   仅 `schema_version: 2`——文件格式不换名，不动 supervisor/挂载/agent 同步的既有约定。
-4. **观测流**：pipeline 节点埋点 → SSE → console 广播给画布（节点染色）+ 入库存档。
-5. **回放/模拟流**：回放复用 `ParamSessionClip` + 事件存档；模拟执行在 pipeline 进程内跑隔离
-   mock unit，不占真实会话槽。
+1. **编辑流**：画布改动 → v2 文档 JSON → `pipeline_draft`（每 profile 一条，带 revision 并发防护）。
+   ParamsView 的补丁草稿在进入画布时弹窗确认合并或丢弃（§9.1，R4），不允许双草稿并存进入编辑态。
+2. **校验流**：draft → console 调度 → engine（实例在线，权威）/ runtime（进程内导入）/
+   structural（仅形状）→ 结构化诊断回显到画布节点与字段。
+3. **发布流**：校验通过 → diff 预览 → 现有 publish/版本/审计/重启链。渲染产物仍是
+   `config/<profile>/prod.yaml` + `.env`，文件路径与命名不变，supervisor/挂载/agent 同步不受影响。
+4. **观测流**：引擎采样器与镜像 → SSE → console 扇出给画布（节点染色、泳道）+ turn 帧入库。
+5. **回放/干跑流**：回放复用 `ParamSessionClip` + turn 帧归档；干跑在独立子进程装配同一张图。
 
 关键取舍：
 
-- 校验放引擎侧而非 console 侧：代价是多一个内部端点，收益是"控制台说合法就真能启动"，
-  杜绝校验与加载两套规则漂移。
-- 画布采用 Vue Flow（MIT，Vue3 原生），图状态即 spec v2 的投影，不维护第三份模型。
+- 校验以引擎为权威，但不新增第二条规则实现：实例在线时问实例，离线时用 console 现有的
+  进程内导入，两者调用同一个 `collect_diagnostics`。
+- spec 是单一事实源：不存画布坐标，不存 `edges`。
+- 画布采用 Vue Flow（MIT，Vue3 原生），图状态是 v2 文档的投影。
 
 ---
 
-## 3. PipelineSpec v2 数据模型（设计 · 第 2 段）
+## 3. PipelineSpec v2
 
-### 3.1 结构定义（`schema_version: 2`，仍是 `config/prod.yaml`）
+### 3.1 结构定义（`schema_version: 2`，仍是 `config/<profile>/prod.yaml`）
 
 ```yaml
 schema_version: 2
 
+# ── 与 v1 完全相同的部分 ──────────────────────────────
+models: {}                      # 同 v1：模型卡 repo_id / default_load_params 覆盖
+blocks:                         # 同 v1：主干四阶段的参数块，可被多个 pipeline 共享
+  vad:  {kind: vad,  backend: silero,          settings: {min_silence_ms: 450}}
+  stt:  {kind: stt,  backend: qwen3-asr,       settings: {qwen3_asr_model_name: {env: S2S_ASR_MODEL_DIR}}}
+  llm:  {kind: llm,  backend: chat-completions, settings: {model_name: {env: GPUSTACK_MODEL}}}
+  tts:  {kind: tts,  backend: voxcpm,          settings: {voxcpm_tts_streaming: true}}
+
+# ── v2 新增：挂接节点 ────────────────────────────────
 nodes:
-  # ── 主干（4 个 required 锚点，恰好各一个）──
-  vad:  {type: vad,  backend: silero,          settings: {min_silence_ms: 300, smart_turn: false}}
-  stt:  {type: stt,  backend: qwen3-asr,       settings: {qwen3_asr_model_name: {env: S2S_ASR_MODEL_DIR}}}
-  llm:  {type: llm,  backend: chat-completions, settings: {model_name: {env: GPUSTACK_MODEL}}}
-  tts:  {type: tts,  backend: voxcpm,          settings: {voxcpm_tts_streaming: true}}
+  diarization:
+    type: speaker_diarization
+    enabled: true
+    attach: {node: vad, point: post}       # 单锚点类型可省略
+    settings: {model: {env: DIAR_MODEL_DIR}, dtype: bfloat16}
+    on_failure: skip
+  visemes:
+    type: lipsync
+    enabled: true
+    attach: {node: tts, point: inline_post}
+    settings: {model: {env: S2S_STV_MODEL_DIR}, device: cpu}
+    on_failure: pass_through
+  frame_extractor:
+    type: frame_extractor                  # impl: placeholder
+    enabled: false
+    attach: {node: vad, point: post}
+    settings: {strategy: on_speech_start, max_fps: 1}
 
-  # ── 旁路/挂接节点（可增删、可 enabled 开关）──
-  diarization: {type: speaker,  attach: vad, enabled: true,  settings: {model: cache/nemotron3-diarization, dtype: bfloat16}}
-  visemes:     {type: lipsync,  attach: tts, enabled: true,  settings: {model: {env: S2S_STV_MODEL_DIR}, device: cpu}}
-  emotion:     {type: emotion,  attach: stt, enabled: false, settings: {mode: proxy, endpoint: {env: SER_URL}}}
-  voiceprint:  {type: speaker,  attach: vad, enabled: false, settings: {mode: side-api}}
-
-  # ── 视频占位（P3 实装，契约现在固定）──
-  frame_extractor: {type: video, role: frames,     attach: llm, enabled: false, settings: {strategy: on_speech_start, max_fps: 1}}
-  vlm:             {type: vlm,   role: vision_llm, attach: llm, enabled: false, settings: {}}
-
-edges:  # 可省略；省略时由 type/attach 按目录默认端口自动推导。
-        # 画布手动连线序列化后必须与默认推导一致，否则校验报"冗余/冲突边"
-  - {from: vad.audio_out, to: stt.audio_in, carries: audio}
-
-runtime: {}   # 沿用 v1 语义（server / livekit_worker 等）
+runtime:                        # 同 v1
+  server: {host: 0.0.0.0, port: 8765}
+  livekit_worker: {enabled: true}
 
 pipelines:
   prod:
-    spec: {num_pipelines: 1, options: {enable_live_transcription: false}}
+    stages: {vad: vad, stt: stt, llm: llm, tts: tts}
+    num_pipelines: 1
+    options: {enable_live_transcription: false}
 ```
 
 要点：
 
-- **多定义保留**：顶层 `nodes/edges/runtime` 是默认定义，`pipelines.<id>.overrides` 可覆盖
-  （现有 `--name prod` 选择语义不变）。同步/发布仍以单文件为单位，agent config sync 的 etag 链不动。
-- **节点身份**：`node_id` 同时是画布节点 id、观测流 node 字段、事件存档 node 字段。
-  主干四个 id 固定；旁路 id 需匹配目录声明的合法锚点。
+- **多定义保留**：`blocks` 与 `nodes` 是顶层定义，`pipelines.<id>.stages` 选用主干，
+  `--name prod` 选择语义不变。同步/发布仍以单文件为单位，agent config sync 的 etag 链不动。
+- **v2 中 `options` 禁用已迁移键**：`enable_visemes`、`stv_model_name`、`stv_device`、
+  `diarization`、`diarization_model_name`、`diarization_revision`、`diarization_device`、
+  `diarization_dtype`、`diarization_streaming_mode`、`diarization_threshold`。
+  这些能力在 v2 只能以节点形式出现，避免同一能力两种写法。
+- **节点字段顺序固定**：`type / enabled / attach / settings / on_failure`，保证无实质改动的
+  两次发布字节一致。
+- **节点身份**：`node_id` 同时是画布节点 id、观测流 `node_id`、事件归档 `node_id`。
+  主干四个 id 由 `stages` 指向的 block 决定；挂接节点 id 需匹配 `[A-Za-z][A-Za-z0-9_-]{0,63}`。
 
-### 3.2 端口与边的类型系统
+### 3.2 流类型与边
 
 流的种类直接映射现有队列拓扑，不是新发明：
 
 | carries | 对应现有通道 | 允许方向 |
 |---|---|---|
-| `audio` | `recv_audio_chunks → spoken_prompt → stt_output → lm_processed → send_audio_chunks` 主干 | 主干相邻节点 |
+| `audio` | `recv_audio_chunks → spoken_prompt → stt_output → lm_processed → [tts_output] → send_audio_chunks` 主干 | 主干相邻节点 |
 | `text` | `text_prompt_queue`（TranscriptionNotifier→LM 桥） | stt→llm |
 | `event` | `text_output_queue` 旁路（NotifyingQueue） | 任何节点→sink |
+| `video` / `image_batch` | 预留（M7） | 客户端→`frame_extractor`→（`vision_captioner`）→llm |
 | `control` | `should_listen`/`response_playing`/`CancelScope`/`SpeculativeTurnTracker` | 隐式广播，画布统一虚线表达，不逐条画 |
 
-**归约规则**：校验器要求图可归约为唯一主干路径 `vad→(stt|audio_input)→llm→tts`；旁路节点只允许
+锚点类型：
+
+| point | 含义 | 现有实例 |
+|---|---|---|
+| `post` | 分接：复制上游输出，不阻塞主干 | `speaker_diarization` @ vad |
+| `pre` | 前置富化：输出进入下游节点 | `vision_captioner` @ llm（预留） |
+| `inline_post` | 内联：串在主干上，输出即下游输入 | `lipsync` @ tts |
+
+**触发源与数据源分离（R5）**：锚点只表达挂接位置与触发时机，不必然等于数据上游。
+NodeSpec 以 `data_in` 声明数据来源：`anchor_tap`（默认，复制锚点上游输出）、
+`client_track`（客户端上行，如视频轨）、`<node_id>`（另一挂接节点的输出）。
+`frame_extractor` 的触发是 `vad.post`（speech_started 时抽帧），数据是客户端视频轨；
+`vision_captioner` 的数据是 `frame_extractor` 的输出。挂接节点之间的边同样不持久化，
+由目录 `wiring` 与 `data_in` 推导；校验器检查端口 carries 匹配与无环。
+M1 冻结该语义，M7 实装时不再改契约。
+
+**边不持久化**：`edges` 恒由节点目录的 `wiring`、`attach` 与 `data_in` 推导，画布只渲染不序列化。
+
+**归约规则**：校验器要求图可归约为唯一主干路径 `vad→(stt|audio_input)→llm→tts`；挂接节点只允许
 目录白名单内的 `attach` 锚点；不允许跨主干连线、不允许环路。画布表达力 ⊆ 引擎可执行能力；
 将来放开任意 DAG 只是放宽这条校验规则，不改数据模型。
 
-### 3.3 v1→v2 归一化与兼容
+### 3.3 v1 兼容与升级
 
-`config.py` 加载时把 v1 `stages:{vad,stt,llm,tts}` + options 中的
-`diarization/enable_visemes/...` 布尔开关机械翻译为 v2 等价节点图（纯映射，约 100 行）。
-引擎内部只见 v2；v1 文件继续可加载（存量部署、历史文件），console 编辑器只产 v2。
-校验错误路径由 `("blocks","stt",...)` 变为 `("nodes","stt",...)`，前端按路径定位节点。
+- 不含 `nodes:` 的 profile 保持 `schema_version: 1`，引擎原样加载，零迁移。
+- v1 → v2 升级是纯函数 `lift_v1_to_v2(document) -> (document, changes)`：把 §3.1 列出的 options
+  翻成 `nodes.visemes` / `nodes.diarization`。console 提供"升级预览"，逐项列出变更，确认后才改写文件。
+  lift 同时校验主干 block 键符合 node_id 正则（R10）：不合规的键在 `changes` 中给出改名预览
+  （含 `stages` 引用同步），确认后一并改写，不允许静默卡死。
+- console 渲染器保留 base 文件的 `schema_version`：在 ParamsView 改一个参数不会把 v1 profile
+  悄悄改写成 v2。画布编辑要求 v2，未升级时提示升级。
+- v2 发布要求目标引擎声明 `supported_schema` 含 2，否则拒绝并提示升级引擎。
 
-### 3.4 校验清单（`/internal/validate`）
+### 3.4 校验与诊断码
 
-1. 结构：主干四锚点齐且唯一、type 合法、attach 锚点合法、边端口类型匹配。
-2. 参数：节点 settings 按 `BackendSpec.config_type` dataclass 字段校验（复用 `_settings`）；
-   `{env:NAME}` 只查语法不查值（解析仍在 load 时）。
-3. 组合：复用现有 `config.py:_check_composition` 的后端互斥规则
-   （如 `stt:none` 与 audio-input LLM），新增显存/依赖 warnings（catalog 资源预估 +
-   `required_extra` 已装探测），只警告不阻断，避免离线环境误报。
+引擎加载后得到 `ResolvedGraph`：主干四节点 + 按 `attach` 挂接的节点列表。校验输出结构化诊断列表：
+
+```
+Diagnostic { level: error|warning, code: str, path: tuple[str|int,...], message: str, params: dict }
+```
+
+| 码 | 触发条件 | 级别 |
+|---|---|---|
+| `NODE_UNKNOWN_TYPE` | `nodes.<id>.type` 不在目录 | error |
+| `NODE_BAD_ANCHOR` | `attach` 不在类型允许的锚点集合 | error |
+| `NODE_PLACEHOLDER_ENABLED` | `impl: placeholder` 且 `enabled: true` | error |
+| `NODE_BAD_FAILURE_POLICY` | `on_failure` 不在该 impl 的允许集合 | error |
+| `NODE_CONTEXT_UNAVAILABLE` | 节点声明的 context 引擎未提供 | error |
+| `NODE_DUP_TYPE_SINGLETON` | 单例类型出现多次 | error |
+| `NODE_NEEDS_STT` | `speaker_diarization` 启用但 `stt: none` | error |
+| `NODE_SR_MISMATCH` | 节点采样率与 VAD 不一致 | error |
+| `OPTIONS_KEY_MOVED` | v2 的 `options` 含已迁移键 | error |
+| `BACKEND_VISION_REQUIRED` | `frame_extractor` 启用但 LLM 不支持图像输入且无 `vision_captioner` | error |
+| `PARAM_UNKNOWN` / `PARAM_TYPE` / `PARAM_CHOICE` | 节点或 block 的 settings 不符合参数类 | error |
+| `COMPOSITION_*` | 复用现有 `_check_composition` 的后端互斥规则 | error |
+| `ENV_MISSING` | `{env: NAME}` 在合并环境中不存在 | error（runtime / engine 模式） |
+| `DEPENDENCY_MISSING` | `required_extra` 未安装 | warning |
+| `PLATFORM_LIVE_TRANSCRIPTION` | macOS 且 `num_pipelines > 1` 且开启 live transcription（引擎会强制关闭） | warning |
+
+- `validate_config` 保留现有异常签名（兼容调用方），内部改为 `collect_diagnostics` 后抛出第一条。
+  console 的 `_parse_error` 正则解析继续可用，并优先使用结构化结果。
+- console 的结构校验（`validator_service._check_structure`）同步接受 `models`、`nodes` 与
+  `schema_version` 1|2，消除已有漂移。
+- `NODE_NEEDS_STT`、`NODE_BAD_ANCHOR` 的规则随目录下发，画布据此直接禁用不兼容选项。
 
 ### 3.5 存储、版本与 diff
 
-- 存储：spec 全文 JSON 存 `param_draft.content`（`kind='pipeline'`），单值参数草稿不受影响。
-- 发布渲染：canonical YAML 序列化（key 排序 + 主干四节点固定在前 + 旁路按 id 排序），
-  保证无实质改动的两次发布 diff 为空、git 友好。
-- diff/回滚：`param_version` 存整份 spec；结构级 diff（节点增删 / backend 变更 / settings 变更 /
-  enabled 翻转四类）在 console 后端计算，前端按节点高亮；回滚 = 旧版本内容重新入库为新版本
-  （不改写历史，与现有版本链语义一致）。
+- 草稿：`pipeline_draft`（§8.4），v2 文档全文 JSON，每 profile 一条，`base_version` 指向基线。
+- 发布渲染：复用现有 `renderer_service.dump_yaml`（保序、固定表头），不按 key 重排；
+  env 类参数仍写入 `.env`。
+- diff：`pipeline/spec/diff.py` 计算结构级 diff——节点增删、backend 变更、settings 变更、
+  `enabled` 翻转、参数值变更，并标注每项是"需重启"（`effect: startup`）还是"可热更"（`effect: hot`）。
+  console 后端计算，前端按节点高亮。
+- 回滚：沿用现有版本链（旧版本 `yaml_text` 重新发布为新版本，不改写历史）。
+- 发布前置：`base_version == live_version`，否则 409；etag 链保留。
+
+> 过渡期提醒：历史上发生过 agent config sync 用平台渲染版覆盖本地 `config/<profile>/prod.yaml`、
+> 冲掉手工项（voxcpm/diarization/livekit_worker）的事故。画布上线后手工项本身就是平台内
+> 节点/参数，渲染版不再缺项；但发布流必须保留 base_version + etag + diff 预览 + 明确确认，禁止静默覆盖。
 
 ---
 
-## 4. NodeCatalog：节点类型与能力抽象（设计 · 第 3 段）
+## 4. 节点目录（NodeRegistry）
 
-### 4.1 目录来源与投影
+### 4.1 位置与导出
 
-NodeCatalog 不是第四份配置，而是把既有元数据合并投影为只读 JSON，由 pipeline 侧
-`GET /internal/catalog` 提供（console 缓存，随版本 etag 失效）：
+节点目录是引擎代码里的只读注册表（`src/speech_to_speech/pipeline/node_registry.py`），
+经 `GET /internal/catalog` 导出，console 按实例缓存并随 `engine_version`/`spec_hash` 失效。
 
-| 来源（现状） | 提供什么 |
+| 来源 | 提供什么 |
 |---|---|
+| `pipeline/node_registry.py`（新增） | 节点类型：`impl`、锚点、端口、`contexts`、失败策略允许集合、设置类型、`since`（引擎版本） |
 | `backend_registry.BackendSpec`（stt/llm/tts） | 后端清单、`config_type` 参数 schema、`capabilities`、`required_extra`、`models` |
-| `arguments_classes/vad_arguments.py` | P0 改造：给 VAD 建注册表；kind 扩为 `vad|stt|llm|tts|speaker|lipsync|emotion|video|vlm|sink` |
-| `docs/parameter-catalog.yaml` | 参数元数据 + 新增 `nodes:` 段（端口、锚点、impl、失败策略、资源） |
+| `arguments_classes/vad_arguments.py` | M0 改造：VAD 入注册表 |
+| `docs/parameter-catalog.yaml` | 只放展示元数据：标签、徽标文案、分组、`effect`、风险；新增 `nodes:` 展示段需同步 `validate_catalog_schema.py` 与漂移测试 |
 
-前端表单渲染继续用 catalog items（现状不变）；画布节点的端口/锚点/资源徽章用新增 `nodes:` 段。
+引擎不读 catalog YAML。目录里 `impl`、`contexts` 这类代码事实只存在于代码中。
 
 ### 4.2 节点类型描述符
 
-```yaml
-# docs/parameter-catalog.yaml nodes: 段（示意）
-nodes:
-  stt:
-    impl: handler_thread
-    ports_in:  {audio_in: audio}
-    ports_out: {text_out: text, event_out: event}
-    anchors:   [main]
-    contexts:  [turn, cancel, text_output_queue, latency]
-    failure:   {default: abort_pipeline, options: [abort_pipeline, drop_turn]}
-    resources: {gpu_vram_mb: {qwen3-asr: 4096, sense-voice: 800}}
-  lipsync:
-    impl: sidecar_sink
-    ports_in:  {audio_in: audio}
-    ports_out: {event_out: event}
-    anchors:   [tts.post]
-    failure:   {default: disable_node, options: [disable_node]}
-    resources: {cpu_only: true}
-  video.frame_extractor:
-    impl: placeholder
-    anchors:   [llm.pre]
-    ports_in:  {video_in: video}
-    ports_out: {frames_out: image_batch}
-    failure:   {default: disable_node, options: [disable_node]}
+```python
+@dataclass(frozen=True)
+class NodeSpec:
+    type: str                    # speaker_diarization / lipsync / frame_extractor / vision_captioner
+    impl: Impl                   # handler_thread | worker | sidecar_sink | placeholder
+    anchors: tuple[Anchor, ...]  # (node_role, point)
+    ports_in: dict[str, str]     # 端口名 → carries
+    ports_out: dict[str, str]
+    contexts: frozenset[str]     # turn / cancel / text_output_queue / latency / listen
+    startup_failure: frozenset[str]
+    runtime_failure: frozenset[str]
+    settings_type: type | None   # 参数类；None 表示无设置
+    data_in: str                 # anchor_tap（默认）| client_track | <node_id>（R5）
+    singleton: bool
+    since: str                   # 首次支持的引擎版本；placeholder 实装后更新
 ```
+
+首期节点类型：
+
+| type | impl | 锚点 | 输入 → 输出 | contexts | 启动失败默认 | 运行失败默认 |
+|---|---|---|---|---|---|---|
+| `speaker_diarization` | `worker` | `vad.post`（分接） | 音频分接 → 富化 `TranscriptionCompletedEvent` | `cancel` | `disable_node` | `skip` |
+| `lipsync` | `handler_thread`（**内联**） | `tts.inline_post` | `audio → audio` + viseme 事件 | `cancel`、`text_output_queue` | `pass_through` | `pass_through` |
+| `frame_extractor` | `placeholder` | 触发 `vad.post`；`data_in: client_track`（视频） | `video → image_batch` | — | — | — |
+| `vision_captioner` | `placeholder` | `llm.pre`；`data_in: frame_extractor` | `image_batch → text` | — | — | — |
+
+- `lipsync` 按真实拓扑定义为内联 handler。画布用"内联"徽标区分于分接节点。
+- 视觉理解不设独立节点：`llm` backend 的 `llm_is_vlm` 已表达"模型原生看图"。
+  `vision_captioner` 留给不支持多模态的 LLM（帧 → 文字描述 → 注入 prompt），M7 视需求决定是否实装。
+- emotion 与 voiceprint 首期不进节点目录：转写事件已带 `emotion` 字段，声纹是独立 HTTP 端点，
+  挂接关系待核实后再评估。
 
 backend 维度差异（同 type 下 qwen3-asr vs sense-voice）留在既有 `BackendSpec`/catalog 参数层；
 节点类型层只管拓扑语义，两层不混。
@@ -288,268 +439,591 @@ backend 维度差异（同 type 下 qwen3-asr vs sense-voice）留在既有 `Bac
 
 | impl | 语义 | 现有实例 | 参与主干流 |
 |---|---|---|---|
-| `handler_thread` | BaseHandler 线程，占主干槽 | VAD/STT/LM/TTS/Notifier | 是（audio/text） |
-| `worker` | 独立线程消费旁路队列，产出富化结果 | DiarizationWorker | 否，只出 event |
-| `sidecar_sink` | 订阅主干旁路输出，产出扩展事件或调外部服务，失败可静默降级 | STV、emotion proxy、voiceprint | 否 |
-| `placeholder` | 仅目录声明，装配时跳过并标灰，画布可见不可配置 | 视频帧抽取、VLM（P3 实装） | 契约占位 |
+| `handler_thread` | BaseHandler 线程；`inline_post` 锚点时串在主干上 | VAD/STT/LM/TTS/Notifier、**STV** | 是 |
+| `worker` | 独立线程消费主干分接队列，产出富化结果 | DiarizationWorker | 否，只富化事件 |
+| `sidecar_sink` | 订阅主干旁路输出，调外部服务或产出扩展事件 | 首期无（emotion/voiceprint 候选） | 否 |
+| `placeholder` | 仅目录声明，不装配 | 视频帧抽取、视觉描述 | 契约占位 |
 
 `contexts` 字段解决可插拔的真实痛点：现有 `HandlerContext` 是固定字段注入
 （`should_listen`/`cancel_scope`/`speculative_turns`/`text_output_queue`…），新节点声明所需上下文，
 装配器只注入声明项——打断/轮次语义从私有约定变成可校验接口。不在声明清单里的上下文类型
-（如 `backpressure`）目录校验直接拒绝，防止画出引擎表达不了的节点。
+目录校验直接拒绝，防止画出引擎表达不了的节点。
 
-### 4.4 失败策略与资源预估
+分接节点使用有界队列（`maxsize=64`、`put_nowait`，满则丢最旧并计数），永不阻塞主干。
 
-- 失败三级：`abort_pipeline`（主干默认，维持现状——依赖缺失即启动失败）、
-  `drop_turn`（旁路推理失败丢当轮不拖垮会话，如 smart_turn 现状）、
-  `disable_node`（能力整体降级 not_ready，如 STV 模型缺失 soft-fail）。
-  目录声明允许集合，节点可在集合内选择，校验器拒非法组合。
-- 资源预估：发布校验对 `resource_ledger`（现有）选中 backend 求显存/依赖和，
-  超机器水位（catalog 机器档位已有）出 warning 不阻断。
+### 4.4 失败策略（按生命周期分两段）
 
-### 4.5 自定义节点注册契约（仅定契约，不实现加载器）
+启动期：
 
-新后端接入 = 一个 `BackendSpec` 条目 + catalog `nodes:` 段一个类型声明（若属新类型），
-入口仍是 `create_backend_handler` 工厂。占位节点转实装遵循同一路径：
-`impl: placeholder → handler_thread/sidecar_sink` 换值 + 补 handler 实现，
+| 策略 | 语义 | 适用 |
+|---|---|---|
+| `abort_startup` | 依赖缺失即启动失败 | 主干节点默认 |
+| `disable_node` | 能力整体降级 `not_ready`，其余正常启动 | `worker` / `sidecar_sink` 默认 |
+| `pass_through` | soft-fail，节点置 skip 但保持在链上透传 | 内联可选节点默认（STV 现状） |
+
+运行期：
+
+| 策略 | 语义 | 适用 |
+|---|---|---|
+| `fail_turn` | 计数，发 `node_error` 帧，发 `ResponseFailedEvent` 收尾当前 response；连续 N 次（默认 3）→ unit 标记 `degraded`，`/v1/pool` 可见 | 主干节点默认 |
+| `skip` | 丢弃当轮结果；连续失败 → `disable_node`，`graph` 帧状态变 `disabled` | `worker` / `sidecar_sink` 默认 |
+| `pass_through` | 透传当前条目，连续失败后置 skip 但保持线程在链上 | 内联可选节点默认 |
+
+目录声明每个 impl 的允许集合，节点可在集合内选择，校验器拒非法组合。
+
+`fail_turn` 实现契约（R2）：
+
+- 基类通过 `response_context_for(item) -> {response_key, turn_id, rev} | None` 钩子从当前条目
+  提取 response 身份（各 handler 按自身 InT 实现；返回 None 时只计数发帧、不发收尾事件）。
+- 失败事件经 `text_output_queue` 旁路发出，**不进 `queue_out`**（避免违反下游类型约定，
+  如 VAD 下游期望 `VADAudio`）。声明 `fail_turn` 的节点 contexts 必须含 `text_output_queue`，
+  目录校验强制。
+- 强制时机：v1 profile 保持现状（吞异常 + 计数器）；v2 启用策略执行。这是 M0 行为保持之后
+  的首个有意行为变更，归 M1 交付，须跑 tool_conversations 与 Big Bench Audio eval 覆盖。
+
+显存与依赖：console 现有显存预算是按 unit 的常数（`DEFAULT_PIPELINE_VRAM_GB`），引擎的
+`resource_ledger` 是启动失败回滚用的资源清单，二者都不是按 backend 的显存表。
+M1 在目录里为每个 backend 增加 `vram_mb` 预估（可选字段，缺省回落到常数预算），
+发布校验据此求和并出 warning，不阻断。
+
+### 4.5 自定义节点注册契约
+
+新后端接入 = 一个 `BackendSpec` 条目 + catalog 一条参数元数据，入口仍是 `create_backend_handler` 工厂。
+新挂接节点类型接入 = 一个 `NodeSpec` 条目 + 对应 handler/worker 实现 + catalog 展示元数据。
+占位节点转实装遵循同一路径：`impl: placeholder → handler_thread/worker` 换值 + 补实现 + 更新 `since`，
 spec 文件与画布布局零迁移——这是"协议预留"的实际含义。
-
-> 过渡期提醒：catalog 的 `nodes:` 段与平台渲染版 YAML 必须同源。历史上发生过
-> agent config sync 用平台渲染版覆盖本地 `config/prod.yaml`、冲掉手工项
-> （voxcpm/diarization/livekit_worker）的事故。v2 编辑器上线后手工项本身就是平台内
-> 节点/参数，渲染版不再缺项；但过渡期发布流必须保留 etag + diff 预览 + 明确确认，禁止静默覆盖。
 
 ---
 
-## 5. 编辑器画布（设计 · 第 4 段）
+## 5. 编辑器画布
 
 ### 5.1 页面结构与布局
 
-新路由页 `PipelineView.vue`（`meta.navGroup='console'`，侧栏经 `buildNavGroups()` 路由派生）。
-页面结构：顶栏（定义选择器/脏标记/校验/发布/版本 diff 入口）+ 左侧画布（拓扑/时序两 tab）+
-右侧检视器（节点参数 / 边只读 / pipeline 全局三态）+ 底部诊断抽屉（校验错误列表可点击定位、
-发布检查清单）。
+新路由页 `PipelineView.vue`（`/console/pipeline`，`meta.navGroup='console'`，侧栏经 `buildNavGroups()` 路由派生）。
+页面结构：顶栏（profile / 实例选择器、脏标记、校验、发布、版本 diff 入口、漂移提示）+
+左侧画布（拓扑 / 时序两 tab）+ 右侧检视器（节点参数 / 边只读 / pipeline 全局）+
+底部诊断抽屉（校验错误列表可点击定位、发布检查清单）。
 
-拓扑 tab（编辑态）**只允许拖到锚点，不允许自由摆放**：主干四节点按 catalog 锚点顺序固定水平
-排列（position 由布局函数派生，不可拖动）；旁路节点从锚点 ➕ 抽屉（catalog 按锚点过滤）添加，
-落在主干节点上下的吸附槽位。`position` 只是渲染细节，回写 spec 时丢弃——spec 是单一事实源，
-不存画布坐标，避免坐标漂移产生假 diff 污染版本链。
+拓扑 tab（编辑态）**只允许挂到锚点，不允许自由摆放**：
+
+- 主干四节点按目录顺序固定水平排列（vad → stt → llm → tts），不可拖动。
+- 内联节点渲染在锚点右侧的主干上，带"内联"徽标。
+- 分接/前置节点从锚点 ➕ 抽屉添加（目录按锚点过滤，不兼容选项禁用），落在锚点上下的吸附槽位。
+- **确定性布局**：同一锚点下的节点按 `(type, node_id)` 排序，上/下交替分布；同一文档在任何浏览器得到同一布局。
+- `position` 只是渲染细节，回写文档时丢弃——文档是单一事实源，不存画布坐标。
 
 样式约定：边按 `carries` 着色（audio 实线粗 / text 实线细 / event 点线 / control 灰虚线一组）；
 节点徽标显示 backend 名 + impl 形态图标 + enabled 开关；占位节点灰色不可配置，tooltip 注明
-"P3 实装"。
+"当前引擎版本未实装"。
+
+运行态只读拓扑（`RuntimeTopology.vue`）复用现有 `TopoChart` / `PPipe` 组件，不加载 Vue Flow。
 
 ### 5.2 全双工时序可视化（时序 tab）
 
-原则：不重绘引擎内部状态机，把已有事件词汇表投影成图。词汇表完全来自现状：
-`SpeculativeTurnTracker` 的 TurnPhase（LISTENING/CLOSED/HELD…）、`SpeechStarted/Stopped`、
-revision 重开、cancel generation、partial transcription、`response.done`。
+原则：不重绘引擎内部状态机，把已有事件词汇表投影成图。每一类事件的数据来源见 §6.3。
 
-**① Turn 泳道时序图（回放/实时通用）**——数据源为现有 Realtime 事件流 + `TURN_LATENCY`
-metadata，无需新埋点：
+**① Turn 泳道时序图（回放/实时通用）**
 
 ```
-turn_7  rev0 ──●speech_started ──●speech_stopped ──(held 0.3s)──✕ superseded
-turn_7  rev1 ──────────────────────●speech_reopen ──●stopped ──▶ stt ──▶ llm(sp1) ──▶ tts(sp3) ──▶ done
-        ▲ 用户插话触发 barge-in：cancel_gen#12 → tts 残留音频按 AudioOutput.cancel_generation 丢弃
+turn_7  rev0 ──●speech_started ──●speech_stopped ──────────────✕ superseded (drop_stale)
+turn_7  rev1 ───●speech_started(reopen) ──●speech_stopped ──▶ stt ──▶ llm(sp1) ──▶ tts(sp3) ──▶ done
+        ▲ 用户插话：barge_in → cancel(cancel_gen#12) → tts 残留音频丢弃
 ```
 
-横轴时间、纵轴 turn/revision 泳道；打断点画剪刀符号（标注中断的 response_id 与已播放时长→
-truncate 位置）；投机重开画成分叉汇合。回放（P2）与实时（P1）共用同一渲染组件，
-只是事件来自存档还是 SSE。
+横轴时间、纵轴 turn/revision 泳道；打断点画剪刀符号（标注中断的 `response_id` 与已播放时长）；
+投机重开画成分叉汇合。`drop_stale` 不逐条画，以节点上方的细线计数表示。
+回放（M6）与实时（M5）共用同一渲染组件，只是事件来自归档还是 SSE。
 
-**② 双工状态叠加层**——拓扑 tab 节点在实时染色之外，显示当前 turn 游标（该节点正在处理哪个
-turn/rev、队列积压几项），并把"输入输出同时进行"表达为主干上两条方向相反的行进光带
-（audio 下行 vs 事件/音频上行），不另画图。
+**② 状态带与双工叠加层**
+
+- 状态带：`LISTENING / SOFT_ENDED / ANSWERING / CLOSED`（直接读取 `TurnPhase`），
+  与门控决策 `accept / drop / hold` 并列显示。
+- 拓扑 tab 节点在实时染色之外，显示当前 turn 游标（该节点正在处理哪个 turn/rev、队列积压几项），
+  并把"输入输出同时进行"表达为主干上两条方向相反的行进光带（audio 下行 vs 事件上行）。
 
 ### 5.3 参数面板
 
-- 表单由 catalog items 驱动，沿用 ParamsView 既有渲染约定（范围/枚举/热更标记），检视器内不跳转旧页面。
-- 字段标注四类徽标：`启动生效` / `会话热更` / `需重启` / `有风险`——来自 catalog 现有属性，
-  把"改了文件没重启不生效"的配置漂移坑前置到界面上。
-- 后端切换（如 voxcpm↔qwen3）整体切换 `config_type` 字段集，未识别字段标黄提示"将丢弃"。
+- 表单由 catalog items 驱动，沿用 ParamsView 既有渲染约定（范围/枚举），检视器内不跳转旧页面。
+- 字段标注徽标：`启动生效`（`effect: startup`）/ `会话热更`（`effect: hot`）/
+  `启动与热更皆可`（`effect: both`）/ `有风险`——均来自 catalog 现有属性。
+- 后端切换（如 voxcpm↔qwen3）整体切换 `config_type` 字段集；**同名同类型字段自动保留**，
+  其余未识别字段标黄提示"将丢弃"。
+- env 类参数（catalog `stage: env`）在检视器中以"写入 .env"标识显示。
 
 ### 5.4 校验回显
 
-- 错误来自 `/internal/validate` 的结构化路径（如
-  `("nodes","stt","settings","qwen3_asr_gen_max_new_tokens")`），前端做路径→节点/字段映射：
-  节点红框、字段红行、底部抽屉按错误排序可点击定位；warning（显存/依赖）黄色不阻断。
-- 编辑时防抖调用 catalog 本地子集校验（纯结构规则：锚点/类型/必填），远端全量校验只在手动
-  "校验"与发布前触发。前端本地校验只负责即时反馈，合法性判定以引擎侧为唯一权威。
-- 发布检查清单：结构 / 参数 / 组合 / 资源 warnings / 与运行版本的节点级 diff
-  （新增节点、backend 变更、参数修改分类列出），确认弹窗内直接看差异再发布。
+- 错误来自结构化诊断的路径（如 `("nodes","stt","settings","qwen3_asr_gen_max_new_tokens")`），
+  前端做路径→节点/字段映射：节点红框、字段红行、底部抽屉按错误排序可点击定位；warning 黄色不阻断。
+- 编辑时防抖调用目录下发的本地规则（纯结构：锚点/类型/必填），远端全量校验只在手动
+  "校验"与发布前触发。合法性判定以引擎为唯一权威。
+- 诊断结果面板显示 `mode`（engine / runtime / structural）与 `engine_version`；
+  structural 模式下发布按钮禁用。runtime 模式允许发布（含实例离线时——现有发布链的
+  重启步骤正是拉起离线实例的手段），但清单标注 console 包版本与目标引擎可能偏斜（R1）。
+- 发布检查清单：结构 / 参数 / 组合 / 资源 warnings / 与运行版本的节点级 diff /
+  在途会话数（`/v1/pool` 的 `in_use`）/ 生效方式（需重启或可热更）。确认弹窗内直接看差异再发布。
 
 ### 5.5 前端分层与测试
 
-沿用 viewmodel 模式：`pipeline.viewmodel.ts` 为纯函数层（spec↔画布图投影、锚点合法性、
-路径映射、diff 计算），Vue Flow 只做渲染；vitest 覆盖纯函数层（与既有
-`*.viewmodel.spec.ts` 同风格），画布交互不做单测，靠 P1 浏览器验收清单。
+沿用 viewmodel 模式：`pipeline.viewmodel.ts` 为纯函数层（文档↔画布图投影、锚点合法性、
+路径映射、确定性布局、diff 高亮），Vue Flow 只做渲染；vitest 覆盖纯函数层，
+画布交互不做单测，靠 M4 浏览器验收清单。
+
+全部界面文案走 zh-CN / en-US 双语；节点、检视器、诊断抽屉支持键盘操作。
 
 ---
 
-## 6. 运行时与观测（设计 · 第 5 段）
+## 6. 运行时与观测
 
-### 6.1 节点级埋点清单
+### 6.1 热路径改动点
 
-原则：能不改热路径就不改。
+原则：改动点全部列出，可逐项评审；全部是有界结构。
 
-| 数据 | 现有基础 | 新增工作 |
+| 位置 | 改动 | 成本 |
 |---|---|---|
-| handler 耗时 | `BaseHandler._times` 已记录每次 `process()` 耗时 | 只读访问器 |
-| 队列深度 | 标准库 `Queue.qsize()`（O(1) 线程安全） | 采样器周期读取 |
-| 模型调用延迟/资源 | `utils/model_monitor` 已记录 per-call 指标 | 增加内存环形缓冲供 `/internal` 查询 |
-| turn 级事件 | `dispatch_pipeline_event` 已是全量漏斗 | 入口挂观察者镜像（非阻塞 put，满丢弃并计数） |
-| 节点身份 | 现状缺口：事件只有 turn_id/rev | P0 随 v2 装配补齐：装配器注入 `node_id`，所有 `PipelineEvent` 与采样指标统一带 `{node_id, pipeline_index}` |
+| `BaseHandler._run_loop` emit 分支 | `_times`（无界 list、无时间戳）改为有界环形缓冲（256 槽，存耗时与单调时间戳） | 与现状同量级的一次写入；内存从无界变为固定 |
+| `should_process_input` 返回 False | `drop_stale` 计数器 +1；每秒最多镜像 1 帧 | 一次整数加法 |
+| `process()` 异常分支 | `node_error` 计数 +1、保存最近一条错误摘要、镜像一帧 | 仅异常时发生 |
+| `node_id` 注入 | 装配器为每个 handler 设置 `node_id`、`unit_index`，所有 `PipelineEvent` 与指标统一携带 | 构造期一次 |
+| 采样器 | 进程级单线程，1 s 周期，读取各 unit 各节点快照 | 快照对象原子替换，与数据面无锁竞争 |
+| 镜像队列 | 有界、非阻塞 `put_nowait` | 满则丢弃并计数，不等待 |
 
-采样器：每 unit 一个轻量循环（1s 周期），产出每节点
-`{q_in_depth, q_out_depth, last_s, p50/p95(滑窗), error_count, idle|busy|stalled}`——
-零 per-item 开销。`stalled` 判定 = 上游持续产出但本节点队列积压且 last_s 超阈值。
+`node_id`、有界指标、`drop_stale`/`node_error` 计数器随 M0 落地；接入镜像随 M5。
 
 ### 6.2 SSE 事件协议（`GET /internal/metrics/stream`）
 
-与语音数据面完全隔离：独立内网端点、不进 `/v1/*` 反代路径、控制台专用 token。四类帧：
+与语音数据面完全隔离：独立内网端点、不进 `/v1/*` 反代路径、`S2S_INTERNAL_TOKEN` 鉴权。
 
 ```
-graph    {spec_version, nodes:[{id,type,backend,enabled,status}], edges}   # 连接首帧，运行图快照
-stats    {ts, unit, node_id, q_in, q_out, last_s, p95_s, errors, state}    # 周期批量帧（ready/drain/uneven/empty）
-turn     {ts, unit, node_id, conn_id, turn_id, rev, kind, detail}          # 逐事件：speech_started/
-                                                                          # reopen/cancel/barge_in/stt_final/
-                                                                          # llm_first_token/tts_first_audio/
-                                                                          # response_done/error/vad_decision
-session  {conn_id, state, usage:{tokens_in,tokens_out,audio_s}}           # 连接生命周期与累计量
+hello    {protocol:1, engine_version, instance_id, boot_id, spec_hash, replay_buffer:512}
+graph    {seq, spec_hash, schema_version, nodes[{id,type,impl,backend,enabled,state}], edges[],
+          expected_divergence?{reason: hot_update|model_reload, audit_ref}}
+stats    {seq, ts_mono_ms, ts_wall_ms, unit,
+          nodes:[{id, q_in, q_out, last_s, p50_s, p95_s, n, err, state}],
+          state: ready|drain|uneven|empty}
+turn     {seq, ts_mono_ms, ts_wall_ms, unit, conn_id, node_id?,
+          turn_id, rev, response_key?, kind, reason?, detail}
+session  {seq, ts_mono_ms, ts_wall_ms, unit, conn_id, state, usage{tokens_in,tokens_out,audio_s}}
+gap      {from_seq, to_seq}            # 重放缓冲不足时说明缺口
+ping     {}
 ```
 
-console 后端订阅后做扇出（转发给画布/时序视图的浏览器 WS）与归档（turn 帧入库）。
-断线语义：stats 是状态量（最新值覆盖即恢复一致），turn 是事件量（带 seq，断线用存档回补）。
+- 每帧带 `seq` 与 `ts_mono_ms`；`hello` 帧后引擎每 15 s 发一次 `ping`。
+- `boot_id` 每次进程启动生成（R9）：seq 与重放缓冲只在同一 boot 内有效；引擎重启后
+  `Last-Event-ID` 跨 boot 时不重放，直接发 `gap` 由归档补齐。
+- 引擎保留最近 512 条 `turn` 帧的重放缓冲。重连带 `Last-Event-ID` 时先重放；
+  超出缓冲的由 console 从归档补齐，并下发 `gap` 帧。
+- `expected_divergence`（R8）：会话级热更与模型重载造成的"运行态 ≠ 发布版本"是合法分歧，
+  引擎附带原因与审计引用；前端显示徽标而非漂移告警，只有无解释的 `spec_hash` 不一致才告警。
+- 背压：每连接一个有界队列（256）。满时先丢 `stats`，再丢 `session`，`turn` 最后丢且计数。
+- `stats` 是状态量（最新值覆盖即恢复一致），`turn` 是事件量（带 seq）。
+- console 后端订阅后做扇出（同一实例的多个浏览器订阅者共用一条到引擎的连接）与归档（turn 帧入库）。
+- console → 浏览器同为 SSE，响应头 `X-Accel-Buffering: no`、`Cache-Control: no-cache`。
 
-### 6.3 回放索引与录像联动
+节点状态：`stalled` 判定 = 上游持续产出但本节点队列积压且 `last_s` 超阈值；
+`degraded` = 运行期连续失败达到阈值；`disabled` = 启动期降级或运行期连续失败后禁用。
 
-新表 `pipeline_turn_event`（console alembic 迁移）：
-`(id, instance_id, session_record_id, conn_id, turn_id, rev, node_id, kind, ts, payload_json)`，
-索引 `(session_record_id, ts)`。迁移后须重新生成 `alembic/sql/init-*.sql`
+### 6.3 turn 帧的 kind 与数据来源
+
+| kind | 来源 | 是否新增 |
+|---|---|---|
+| `speech_started` | `SpeechStartedEvent`，`reopened=true` 时 reason=`reopen` | 否 |
+| `speech_stopped` | `SpeechStoppedEvent` | 否 |
+| `partial_transcription` | `PartialTranscriptionEvent`（节流后镜像） | 否 |
+| `stt_final` / `stt_failed` | `TranscriptionCompletedEvent` / `TranscriptionFailedEvent` | 否 |
+| `audio_input_completed` | `AudioInputCompletedEvent` | 否 |
+| `llm_first_token` | `TurnLatencyTracker.record_llm_ttft` | 新增：回调钩子 |
+| `llm_first_tts` | `record_llm_first_tts` | 新增：回调钩子 |
+| `tts_first_audio` | `TTSResponseTimer.first_provider_audio` | 新增：回调钩子 |
+| `vad_decision` | Smart Turn 判定处 | 新增：回调钩子 |
+| `tool_call_ready` | `AssistantToolCallReadyEvent` | 否 |
+| `response_done` | `AssistantResponseDoneEvent` + TURN_LATENCY metadata | 否 |
+| `response_failed` | `ResponseFailedEvent` | 否 |
+| `barge_in` | `RealtimeService` 处理 `speech_started` 触发打断处，带被中断的 `response_key` | 新增：钩子 |
+| `cancel` | `handle_response_cancel`，带 `cancel_generation` | 新增：钩子 |
+| `drop_stale` | `BaseHandler.should_process_input` 返回 False 处 | 新增：计数 + 采样上报 |
+| `node_error` | `BaseHandler._run_loop` 异常分支 | 新增：计数 + 首次错误发帧 |
+
+全部在 M5 交付（计数器部分在 M0）。未实现的 kind 在前端显示"未采集"，不显示空白。
+
+### 6.4 回放与时钟锚点
+
+turn 帧归档表 `pipeline_turn_event`（§8.4）。迁移后须重新生成 `alembic/sql/init-*.sql`
 （`tests/unit/test_schema_sql.py` 会校验覆盖）。
 
 - 事件轴从该表重建，回放/实时共用 §5.2 渲染组件。
-- 音频联动现有 `ParamSessionClip`（前端采集已有上传链）：点击泳道事件跳 clip 时间点，
-  `speech_stopped_at_s`/`TURN_LATENCY` 单调时钟对齐到 clip 毫秒轴。
+- 音频联动现有 `ParamSessionClip`：点击泳道事件跳 clip 时间点。
+- **时钟锚点**：引擎延迟量基于 `perf_counter()`（进程内单调钟），clip 是浏览器端采集，二者没有共同原点。
+  协议：会话建立时浏览器上报 `client_t0`；引擎在首个事件回传 `(ts_mono_ms, ts_wall_ms)`；
+  前端以 `ts_wall_ms` 对齐 clip 播放轴，误差在 ±50 ms 内可接受，超出时显示"对齐不确定"。
+  适用范围（R7）：只有 console 前端会话上报 `client_t0` 且有 clip；外部 WS/WebRTC 会话
+  不做时钟对齐，回放仅事件轴（无音频联动）。
 - 归档范围默认只存 turn 帧（KB 级/轮），stats 帧不落库。
+- 保留策略：按 `ts_wall_ms` 定期清理，默认 14 天，可配置。payload 中转写文本的写入受
+  `log_transcripts` 门控，关闭时只存事件骨架。
 
-### 6.4 模拟执行（mock run）
+### 6.5 干跑（mock run）
 
-在 pipeline 进程内跑隔离 unit：按当前 draft spec 装配同一张图，模型 handler 全部换成 mock
-（impl 形态、端口连线、control 广播走与生产完全相同的装配器代码路径——验证的是拓扑而非模型）。
-mock 延迟参数来自 catalog 区间（如 `stt: 0.3–0.8s`、`tts 首音: 0.15–0.4s`）。两种驱动：
+按当前草稿装配同一张图，模型 handler 全部换成 mock（impl 形态、端口连线、control 广播走与生产
+完全相同的装配器代码路径——验证的是拓扑而非模型）。
 
-1. **干跑**：喂内置测试音频，输出每节点收发计数 + 事件序列 + 预估轮延迟区间，秒级完成，发布前一键验证。
-2. **供数回放**：把 §6.3 存档事件流/音频 clip 重放到 mock 图，验证拓扑改动对时序的影响。
+- **在子进程执行**（R6）：console `POST /internal/mock/run` 携带 `{yaml_text}` → 引擎把文本写入
+  **引擎本机**临时文件 → `subprocess.Popen` 启动 `python -m speech_to_speech.pipeline.dry_run --spec <file>`，
+  硬超时 60 s。split 部署下 console 与引擎不同机，不依赖 console 侧文件路径。
+- 子进程使用独立的模型监控实例，不共享生产 unit 的全局状态。
+- mock 延迟参数来自目录区间（如 `stt: 0.3–0.8s`、`tts 首音: 0.15–0.4s`）。两种驱动：
+  1. **干跑**：喂内置测试音频，输出每节点收发计数 + 事件序列 + 预估轮延迟区间。
+  2. **供数回放**：把 §6.4 存档事件流/音频 clip 重放到 mock 图，验证拓扑改动对时序的影响。
+     clip 音频由 console 从库中读出，经请求体 base64 分片传给引擎（`clip_audio_b64` 可选字段），
+     引擎解码后喂入 mock 图；超过 8 MB 拒绝并提示裁剪。
+- 子进程异常退出时，报告附带 stderr 尾部 4 KB。
 
-隔离：mock unit 走独立 `pipeline_index`（如 -1），不占 `/v1/pool` 真实槽位；并发限 1，超时自动销毁。
+### 6.6 单步调试（分级）
 
-### 6.5 单步调试（分级）
+- **A 档 · 回放单步（M6 实装）**：事件序列帧进/退/跳 turn，检视器展示选中事件完整 payload，
+  双栏对照事件轴与音频波形。纯前端+存档，零引擎风险。
+- **B 档 · 活体干预（仅协议预留）**：对干跑子进程暂停节点出队、手动注入
+  `response.create`/barge-in/`SESSION_END`。协议：`POST /internal/mock/step {node_id, action}`。
+  该端点要求 `S2S_ENABLE_MOCK_INJECT=1`，默认关闭；M6 之前返回 501。
+  不做生产 unit 的进程内断点——全双工时序 bug 多在挂起等待中变形，成本极高且结果不可信。
 
-- **A 档 · 回放单步（P2 实装）**：事件序列帧进/退/跳 turn，检视器展示选中事件完整 payload
-  （Pydantic 已序列化），双栏对照事件轴与音频波形。纯前端+存档，零引擎风险。
-- **B 档 · 活体干预（仅协议预留）**：对 mock unit（非生产 unit）暂停节点出队、手动注入
-  `response.create`/barge-in/`SESSION_END`。协议：`POST /internal/mock/step
-  {node_id, action: pause|resume|inject}`。真正的进程内断点不做——全双工时序 bug 多在挂起
-  等待中变形，成本极高且结果不可信。
+### 6.7 错误统计与延迟分布
 
-### 6.6 错误统计与延迟分布
-
-- 错误：`turn kind=error` 帧 + 现有 `response_failed`/`transcription_failed` 计数入库，
-  按节点/类型聚合计入发布检查清单"运行健康"栏。
-- 延迟：复用 `TURN_LATENCY` 与 console 现有 `turn_latency` 表/indexer，新增按节点拆分的
-  可视化（现有为轮级），直方图/分位图画在时序 tab 标尺上，不另建指标管道。
+- 错误：`node_error` 帧 + 现有 `response_failed`/`transcription_failed` 计数入库，
+  按节点/类型聚合，计入发布检查清单"运行健康"栏。
+- 延迟：复用 `TURN_LATENCY` 与 console 现有 `turn_latency` 表/indexer，新增按节点拆分的可视化
+  （现有为轮级），直方图/分位图画在时序 tab 标尺上，不另建指标管道。
 
 ---
 
-## 7. 落地路径（设计 · 第 6 段）
+## 7. 模块划分
 
-### P0 · 定义模型 + 编辑器 + 发布闭环（引擎 ~2 周，console ~3 周，可并行）
+### 7.1 引擎（`src/speech_to_speech/`）
 
-引擎侧：
+```
+pipeline/
+  spec/
+    document.py      PipelineSpecV2 / NodeEntry 的 Pydantic 模型；key 顺序规范化
+    lift_v1.py       lift_v1_to_v2()
+    graph.py         ResolvedGraph、derive_edges()、跨节点约束
+    diagnostics.py   Diagnostic、collect_diagnostics()
+    diff.py          结构级 diff（两份文档 → 节点增删 / backend 变更 / 参数变更）
+  node_registry.py   NodeSpec 注册表
+  ports.py           PortRegistry（unit 持有：命名队列、分接器 Tap）
+  assemble.py        assemble_graph()：按 ResolvedGraph 构造 handlers 与连线；unit.by_role()
+  observe/
+    metrics.py       有界环形缓冲 + 计数器
+    sampler.py       进程级采样器
+    mirror.py        非阻塞镜像队列
+    clock.py         单调钟 ↔ 墙钟锚点对
+  dry_run/           python -m speech_to_speech.pipeline.dry_run（子进程入口）
+config.py            接受 schema_version 1|2；validate/resolve 同源
+baseHandler.py       node_id / unit_index / 有界指标 / 错误计数 / 钩子
+stage_rebuild.py     改用 PortRegistry 与角色查找
+api/openai_realtime/internal_routes.py   /internal/* 端点
+```
 
-- `src/speech_to_speech/config.py`：v2 schema、`normalize_v1_to_v2`、图校验。
-- `src/speech_to_speech/backend_registry.py` + `arguments_classes/vad_arguments.py`：VAD 入表，kind 扩展。
-- `src/speech_to_speech/s2s_pipeline.py`：`_build_handlers` 重构为按图装配（`assemble_graph`），
-  保留 v1 归约特例路径。
-- `src/speech_to_speech/baseHandler.py`、`pipeline/events.py`：`node_id` 注入并贯穿事件。
-- 新内部端点 `/internal/validate`、`/internal/graph`、`/internal/catalog`
-  （新文件 `api/openai_realtime/internal_routes.py`，仿 `emotion_routes.py` 挂载模式）。
-- `config/prod.yaml` 迁移为 v2（现存手工项全部节点化）。
+### 7.2 console 后端（`console/backend/app/`）
 
-console 侧：
+```
+models/pipeline_draft.py                草稿表
+models/pipeline_turn_event.py           turn 帧归档表
+routers/pipeline.py                     草稿 / 校验 / diff / 发布 / catalog / graph / 事件流 / 干跑
+services/pipeline_document_service.py   文档读写、key 规范化、v1→v2 升级预览
+services/pipeline_validate_service.py   三模式校验调度
+services/pipeline_diff_service.py       调引擎 diff；标注 startup / hot
+services/pipeline_metrics_service.py    订阅 SSE、扇出、归档
+services/pipeline_dryrun_service.py     触发子进程干跑、收集报告
+services/validator_service.py           结构校验与引擎对齐（加 models、nodes）
+services/publish_flow_service.py        新增 publish_document() 入口
+alembic 迁移 + 重新生成 alembic/sql/init-*.sql
+```
 
-- 后端：`app/routers/pipeline.py` + `app/services/pipeline_service.py`
-  （draft `kind='pipeline'`、转发校验、canonical 渲染、节点级 diff）；测试仿
-  `tests/integration/test_drafts.py`/`test_publish.py`。
-- 前端：`views/PipelineView.vue` + `pipeline.viewmodel.ts` + Vue Flow 依赖 + 拓扑 tab +
-  检视器 + 校验回显 + 发布检查清单；`router/index.ts` 加路由。
+### 7.3 console 前端（`console/frontend/src/`）
 
-集成方式：发布走现有 publish→渲染文件→supervisor 重启链；agent config sync etag 链不动。
-验收：v1 文件兼容回归通过；画布切换 TTS backend + 关 diarization 节点 → 校验 → 发布重启 →
-`/v1/realtime` 全链路对话正常。
+```
+views/PipelineView.vue
+features/pipeline/
+  model/types.ts             文档、目录、诊断、diff 的 TS 类型
+  pipeline.viewmodel.ts      纯函数：文档↔画布投影、锚点合法性、路径映射、确定性布局、diff 高亮
+  api/pipeline.ts
+components/pipeline/
+  CanvasTopology.vue         编辑态画布（路由级懒加载 Vue Flow）
+  RuntimeTopology.vue        运行态只读拓扑（复用 TopoChart / PPipe）
+  NodeInspector.vue          参数表单（复用 ParamField）
+  TurnSwimlane.vue           泳道时序图（实时 / 回放共用）
+  DiagnosticsDrawer.vue      校验错误列表
+  PublishChecklist.vue       发布检查清单
+i18n/locales/{zh-CN,en-US}/pipeline.ts
+```
 
-### P1 · 实时观测 + 全双工可视化（~3 周）
+---
 
-- 引擎：采样器 + 观察者镜像 + `/internal/metrics/stream` SSE。
-- console：订阅器 + `pipeline_turn_event` 表（alembic + 重新生成 sql 文件）+ 扇出 WS。
-- 前端：拓扑实时染色、时序 tab（turn 泳道图）、双工光带、延迟分布接现有 turn_latency 索引。
-- 验收：真实会话中画布可见 speech_started→reopen→cancel→tts_first_audio 泳道，节点队列深度实时变化。
+## 8. 接口定义
 
-### P2 · 回放 / 模拟 / 单步调试（~4 周）
+### 8.1 console API（`/api/pipeline/*`，需登录）
 
-- 回放：事件轴重建 + `ParamSessionClip` 联动 + A 档单步。
-- 模拟：mock backend 族（挂 `BackendSpec` 同接口）+ 隔离 unit + 干跑 + 供数回放；B 档仅协议文档。
-- 验收：含占位视频节点的 draft 干跑通过；对历史慢会话回放可定位瓶颈段。
+| 方法 | 路径 | 请求 | 响应 |
+|---|---|---|---|
+| GET | `/catalog` | `?instance_id=` | `{mode, engine_version, node_types[], backends[], constraints[]}` |
+| GET | `/draft` | `?profile=` | `{profile, schema_version, base_version, draft_revision, live_version, document, dirty}` |
+| PUT | `/draft` | `{profile, base_version, draft_revision, document}` | 200 / 409 `base_version_conflict` 或 `draft_revision_conflict` |
+| POST | `/draft/discard` | `{profile}` | 204 |
+| POST | `/validate` | `{profile, document, instance_id?}` | `{ok, mode, engine_version, diagnostics[], checks{}}` |
+| POST | `/diff` | `{profile, from, to}` | `{nodes[], params[], requires_restart, hot_applicable[]}` |
+| POST | `/upgrade/preview` | `{profile}` | `{document, changes[]}` |
+| POST | `/publish` | `{profile, base_version, note, instance_ids?}` | 现有 publish 结果 |
+| GET | `/graph` | `?instance_id=` | `{instance_id, boot_id, spec_hash, schema_version, nodes[], edges[], drift, expected_divergence?}` |
+| GET | `/events` | `?instance_id=&profile=` | SSE，透传引擎帧 |
+| POST | `/dry-run` | `{profile, document}` | `{run_id}` |
+| GET | `/dry-run/{run_id}` | — | `{status, report?}` |
+| GET | `/sessions/{id}/turn-events` | — | 归档 turn 帧 |
 
-### P3 · 视频理解实装（契约不变）
+`from` / `to` 取 `{version: int}` 或 `{document: object}`，用于"草稿 vs 运行版本"或任意两版本的对比。
+权限沿用现有角色划分：operator 可编辑草稿与校验，发布与丢弃需 admin。
 
-- 前端上行视频帧（Realtime 协议扩展或 `input_image_buffer` 语义，届时定）；
-  引擎实装 `frame_extractor`（VAD 锚点，on_speech_start 抽帧）与 `vlm`
-  （替换/前置 llm 节点，走既有 chat-completions image content）。
-- 占位节点 `impl` 换实装值，spec/画布零迁移；音画同步复用 viseme 扩展事件通道。
-- 验收：视频+语音混合会话端到端。
+### 8.2 引擎内部端点（`/internal/*`）
+
+鉴权统一：`Authorization: Bearer $S2S_INTERNAL_TOKEN`，未配置 token 时全部返回 503。
+
+| 方法 | 路径 | 请求 | 响应 |
+|---|---|---|---|
+| POST | `/validate` | `{yaml_text, environ?}` | `{ok, engine_version, supported_schema[], diagnostics[]}` |
+| GET | `/catalog` | — | `{engine_version, node_types[], backends[], constraints[]}` |
+| GET | `/graph` | — | `{spec_hash, boot_id, schema_version, nodes[{id,type,impl,backend,enabled,state}], edges[], expected_divergence?}` |
+| GET | `/metrics/stream` | `Last-Event-ID` 可选 | SSE |
+| POST | `/mock/run` | `{yaml_text, clip_audio_b64?}` | `{run_id}` |
+| POST | `/mock/step` | `{run_id, node_id, action}` | M6 前返回 501 |
+
+`/mock/*` 额外要求 `S2S_ENABLE_MOCK_INJECT=1`，默认关闭。
+
+### 8.3 SSE 帧协议
+
+见 §6.2。
+
+### 8.4 数据表
+
+```sql
+pipeline_draft (
+  id             INTEGER PK,
+  profile        VARCHAR(64) UNIQUE NOT NULL,
+  base_version   INTEGER NOT NULL,
+  revision       INTEGER NOT NULL DEFAULT 1,   -- 草稿自身版本，每次 PUT +1（R3）
+  schema_version INTEGER NOT NULL,
+  document       JSON NOT NULL,          -- v2 文档全文
+  updated_by     VARCHAR(64) NOT NULL,
+  updated_at     TIMESTAMPTZ NOT NULL
+)
+
+pipeline_turn_event (
+  id                BIGSERIAL PK,
+  instance_id       VARCHAR(64) NOT NULL,
+  profile           VARCHAR(64) NOT NULL,
+  session_record_id INTEGER NULL,
+  conn_id           VARCHAR(64),
+  seq               BIGINT NOT NULL,
+  ts_mono_ms        BIGINT,
+  ts_wall_ms        BIGINT,
+  unit              INTEGER,
+  node_id           VARCHAR(64),
+  turn_id           VARCHAR(64),
+  rev               INTEGER,
+  response_key      VARCHAR(64),
+  kind              VARCHAR(32),
+  payload_json      JSONB
+);
+CREATE INDEX ON pipeline_turn_event (instance_id, seq);
+CREATE INDEX ON pipeline_turn_event (session_record_id, ts_wall_ms);
+```
+
+---
+
+## 9. 关键交互流程
+
+### 9.1 编辑 → 校验 → 发布
+
+1. 进入 `/console/pipeline?profile=prod`。前端加载目录与草稿；无草稿时以 `live_version` 的文档为基线。
+   若存在 ParamsView 的补丁草稿，弹窗确认二选一（R4）：
+   - **合并**：把补丁按点路径 merge 进基线文档，作为画布草稿保存，同事务原子清空 `param_draft`，
+     记审计（合并前后的参数 diff 可查）；
+   - **丢弃补丁**：以纯基线进入画布，`param_draft` 清除记审计。
+   不允许双草稿并存进入编辑态，避免发布时漏应用或双重应用。两条发布路径（补丁渲染与
+   全文渲染）共用同一 key 规范化函数，同一逻辑配置产出字节一致。
+2. 拖入节点 / 切换 backend / 改参数。viewmodel 把改动写成文档操作，防抖 500 ms `PUT /draft`
+   （携带 `draft_revision`，不匹配时 409 提示 reload，不静默覆盖他人改动，R3）；
+   本地即时校验只做锚点、类型、必填三项。
+3. 点"校验"：`POST /validate`。实例在线走 engine 模式；离线走 runtime；包不可导入走 structural，且禁止发布。
+4. 点"发布"：先 `POST /diff`，弹窗列出节点增删、backend 变更、参数变更，并标注"需重启 / 可热更"。
+5. 确认后 `POST /publish`：
+   - 检查 `base_version == live_version`，否则 409。
+   - 检查目标引擎 `supported_schema`。
+   - 渲染文档（复用 `dump_yaml`，env 类参数写入 `.env`）。
+   - 走现有 写文件 → 校验 → 重启 → 探活 → 失败回滚 流程。
+   - 写入 `param_version`（`yaml_text` 快照）与 `param_audit`。
+6. 仅涉及 `effect: hot` 的参数时，清单提供"免重启应用"：调用现有热更流程，并记审计。
+
+### 9.2 运行观测与漂移对账
+
+1. 页面选定实例后建立 SSE，`hello` 帧带回 `spec_hash` 与 `boot_id`。
+2. 前端比较三方的 `spec_hash`：草稿、已发布版本、运行实例。不一致时先看 `expected_divergence`（R8）：
+   有解释（热更/模型重载，带审计引用）显示徽标；无解释才显示"运行态与发布版本不一致"告警，
+   点开看结构 diff。
+3. `stats` 帧驱动节点染色与队列深度；`turn` 帧驱动泳道图与当前 turn 游标。
+
+### 9.3 回放
+
+1. 从会话记录进入，按 `session_record_id` 拉取归档 turn 帧。
+2. 按 §6.4 的时钟锚点对齐 clip 播放轴。
+3. 泳道组件复用；点击事件跳到 clip 对应时间。
+
+### 9.4 v1 → v2 升级
+
+1. `POST /upgrade/preview` 返回升级后的文档与逐项变更。
+2. 确认后作为新草稿保存，走正常校验与发布流程。
+
+---
+
+## 10. 边界场景与容错
+
+| 场景 | 处理 |
+|---|---|
+| 主干节点 `process()` 运行期异常 | `fail_turn`：计数，发 `node_error` 帧，发 `ResponseFailedEvent` 收尾 response；连续 3 次 → unit `degraded` |
+| 内联节点（lipsync）运行期异常 | `pass_through`：透传当前条目，发 `node_error`，连续失败后 `skip=True` 但保持线程在链上 |
+| 分接节点运行期异常 | `skip`：丢弃当轮结果；连续失败 → `disable_node` |
+| 分接节点处理慢于上游 | 有界队列丢最旧并计数，永不阻塞主干 |
+| `SESSION_END` 到达时分接节点仍有积压 | 分接队列清空；主线上 `SESSION_END` 按原路径级联 |
+| 模型重载 | `StageRebuilder` 通过 `PortRegistry` 取真实队列，通过角色查找取 handler；重载后校验连线完整性 |
+| 占位节点被启用 | 校验错误；画布禁用开关并提示"当前引擎版本未实装" |
+| 发布时存在在途会话 | 清单显示 `/v1/pool` 的 `in_use`；提供"有会话时阻止发布"开关（默认开） |
+| 目标引擎不支持 v2 | `/internal/validate` 返回 `supported_schema: [1]`；console 拒绝发布并提示升级引擎 |
+| 多实例版本不一致 | 目录按实例缓存；画布顶部显示各实例版本，不一致时告警 |
+| 实例离线 | 观测面板显示离线；校验降级到 runtime / structural；structural 禁发布，runtime 允许发布（重启步骤拉起实例，清单标注版本偏斜，R1） |
+| SSE 中途断开 | 重连带 `Last-Event-ID`；同 boot 内引擎重放，跨 boot 或超出缓冲由归档补；仍缺则发 `gap` |
+| console 重启 | 草稿在 DB 中不丢；SSE 自动重连 |
+| 文件被手工修改 | `graph` 帧的 `spec_hash` 与版本不一致且无 `expected_divergence` → 漂移提示；发布时 base_version + etag 双重校验 |
+| 两人同时编辑同一草稿 | `draft_revision` 不匹配 → 409 `draft_revision_conflict`，前端提示 reload，不静默覆盖（R3） |
+| `{env: NAME}` 缺失 | 发布前解析失败，定位到节点字段；错误信息不回显值 |
+| macOS + `num_pipelines > 1` + live transcription | 校验 warning，说明引擎会强制关闭 |
+| 视频节点启用但客户端没有视频轨 | `frame_extractor` 进入 idle，不报错；会话事件标 `vision: inactive` |
+| 干跑子进程超时或崩溃 | 60 s 硬超时终止；报告附 stderr 尾部；不占用在线 unit |
+
+---
+
+## 11. 性能策略
+
+**引擎热路径**：见 §6.1，全部为有界结构。主线队列保持无界（不改现状）；分接队列有界丢最旧。
+
+**SSE**：每连接有界队列；`stats` 批量帧；console 对同一实例只开一条到引擎的连接。
+
+**前端**：泳道图超过 2000 个事件时切换为聚合柱状视图；画布节点数上限 32（目录约束），不需要虚拟化；
+Vue Flow 随路由懒加载。
+
+**干跑**：子进程、硬超时，不占用在线 unit。
+
+---
+
+## 12. 多端适配
+
+| 维度 | 涉及对象 | 处理 |
+|---|---|---|
+| 客户端接入端 | WebSocket、WebRTC、本地音频客户端 | 都经 `RealtimeService`，事件与帧来源一致 |
+| 接入端（绕过 service） | LiveKit worker local ASR、嵌入式 agent、内嵌 SER | 不再扫描 `unit.handlers` 列表，改用 `unit.by_role("stt")`；装配器保证三者一致 |
+| 平台 | Linux/CUDA、macOS（MLX 全局锁）、CPU-only、NPU | 校验 warning 反映平台特例；资源徽标按平台取值；无 `nvidia-smi` 时显存预算跳过（现有行为） |
+| 部署形态 | split（pipeline:8765 + console:8010）、单进程 | 内部端点地址由现有配置决定；单进程形态走回环 |
+| 反向代理 | SSE 经 console 反代 | `X-Accel-Buffering: no`；心跳 15 s 防空闲断开 |
+| 浏览器 | 桌面优先 | 宽度 < 1024 px 时画布降级为节点列表 + 状态徽标；泳道图横向滚动 |
+| 键盘与读屏 | 画布、检视器、诊断抽屉 | Tab 可达全部节点；节点 `role="treeitem"`；诊断列表可点击定位 |
+| 语言 | 全部界面文案 | zh-CN / en-US，沿用现有 i18n 约定 |
+
+---
+
+## 13. 技术选型
+
+| 项 | 选型 | 理由 | 放弃的备选 |
+|---|---|---|---|
+| 画布库 | Vue Flow | MIT、Vue 3 原生、无重传递依赖；布局受锚点约束 | 自绘 SVG：拖拽、缩放、连线命中要自己写 |
+| 配置模型 | Pydantic v2 模型 + 现有 dataclass 参数类 | 与 `BackendSpec.config_type` 校验链一致 | JSON Schema 文件：多一份事实源 |
+| 结构化诊断 | 自定义 `Diagnostic` 列表 | 需带 YAML 路径，并与 console 现有 `{field, message}` 对接 | — |
+| 观测传输 | SSE（引擎→console、console→浏览器） | 单向流、过反代简单、浏览器原生重连；console 已有 `live_transcripts` SSE 先例 | WebSocket：双向能力用不上 |
+| 干跑 | 子进程 + 同一装配代码 | 隔离 GIL 与全局状态 | 进程内 mock unit：干扰在线会话 |
+| diff | 引擎内结构级 diff + console 现有值级 diff | 结构与参数分开展示 | — |
+| 存档 | console 现有库（PostgreSQL / SQLite） | 不引入新存储 | 时序库：量级不需要 |
+
+---
+
+## 14. 落地路径
+
+每个里程碑可独立合并、独立回滚。
+
+| 里程碑 | 内容 | 验收 |
+|---|---|---|
+| **M0 引擎内部重构（行为不变）** | `PortRegistry`、角色查找、`StageRebuilder` 改造、有界指标、`node_id`、`drop_stale`/`node_error` 计数器、VAD 入注册表 | 现有测试全绿；按 AGENTS.md 跑 Big Bench Audio eval 无回归；重载后连线完整性有单测 |
+| **M1 配置模型** | schema_version 2 增量、`lift_v1_to_v2`（含 block 键名校验）、`collect_diagnostics`、backend `vram_mb`、v2 失败策略运行期强制（`response_context_for` 钩子，R2）；console 结构校验对齐 | v1 profile 原样加载且异常行为不变；v1→v2 升级后再按 v1 读取语义等价；v2 `fail_turn` 收尾 response 有专项测试；按 AGENTS.md 跑 tool_conversations 与 Big Bench Audio eval |
+| **M2 内部端点** | `/internal/catalog`、`/graph`、`/validate`（token fail-closed） | 端点契约测试 |
+| **M3 console 后端** | `pipeline_draft`（含 revision 并发防护）、双草稿合并协议、diff、`publish_document()`、升级预览 | 仿 `tests/integration/test_drafts.py`/`test_publish.py` 的集成测试；含并发 409 与补丁合并审计用例 |
+| **M4 编辑器** | 拓扑画布、检视器、诊断回显、发布清单 | 画布切换 TTS backend、关闭 diarization 节点 → 校验 → 发布重启 → `/v1/realtime` 全链路对话正常 |
+| **M5 实时观测 + 全双工可视化** | 采样器、镜像、SSE、泳道图、状态带、漂移对账、§6.3 全部钩子 | 真实会话可见 speech_started → reopen → barge_in → tts_first_audio；节点队列深度实时变化 |
+| **M6 回放与干跑** | turn 帧归档、clip 联动、A 档单步、子进程干跑 | 含占位节点的草稿干跑通过；对慢会话回放可定位瓶颈段 |
+| **M7 视频实装** | 前端上行视频帧（Realtime 协议扩展）、`frame_extractor` 实装（`vad.post`，on_speech_start 抽帧）、音画同步复用 viseme 扩展事件通道 | 视频 + 语音混合会话端到端；占位节点 `impl` 换值后 spec/画布零迁移 |
+
+初版的 P0 被拆成 M0–M4：M0 不改任何用户可见行为，先消除隐式耦合，按图装配才有安全的地基。
 
 ### 风险与缓解
 
 | 风险 | 等级 | 缓解 |
 |---|---|---|
-| P0 装配器重构碰全双工核心（`_build_handlers` 与 turn/cancel 语义耦合深） | 高 | 行为保持重构：先让 v1 归约路径跑通全部现有测试（`tests/` 含 turn 语义专项），再切 v2 装配；音频路径变更按 AGENTS.md 跑 Big Bench Audio eval |
-| config sync 回写覆盖（平台渲染版缺手工项冲掉本地文件） | 高 | P0 迁移时把现存手工项全部节点化进 v2 再切编辑器接管；过渡期发布保留 etag+diff 确认，禁止静默覆盖 |
-| 观测拖慢热路径 | 中 | 只读采样 + 非阻塞镜像 + 丢弃计数；SSE 断开不影响 pipeline |
-| 双事实源复活（画布坐标 / 前端规则漂移） | 中 | spec 不存坐标；前端本地校验仅为即时反馈子集，判定权在引擎 |
-| 模拟结果误导（mock 延迟 ≠ 真模型） | 中 | 报告标注"拓扑验证用途"；延迟区间取 catalog 真实分位数 |
-| Vue Flow 依赖引入 | 低 | MIT、无传递重依赖；布局受锚点约束，不涉自由画布复杂度 |
+| M0 改动全双工核心（`_build_handlers` 与 turn/cancel 语义耦合深） | 高 | 行为保持重构：先让现有路径跑通全部测试（`tests/` 含 turn 语义专项），音频路径变更按 AGENTS.md 跑 Big Bench Audio eval |
+| 配置同步回写覆盖 | 高 | base_version + etag 双重校验；升级 v2 需预览确认，禁止静默覆盖 |
+| 观测拖慢热路径 | 中 | 改动点逐项列出；有界结构；SSE 断开不影响 pipeline |
+| 引擎与 console 版本偏斜 | 中 | 结果带 `engine_version` 与 `supported_schema`；v2 发布要求引擎声明支持 |
+| 泳道数据源缺失 | 中 | §6.3 逐项列出来源；未实现的 kind 显示"未采集" |
+| 模型重载接到空队列 | 中 | M0 用单测复现并以 `PortRegistry` 根治 |
+| 干跑结果误导（mock 延迟 ≠ 真模型） | 中 | 报告标注"仅验证拓扑"；延迟区间取真实分位数 |
+| Vue Flow 依赖引入 | 低 | MIT、无传递重依赖；布局受锚点约束 |
 
-取舍声明：放弃任意 DAG（换全双工时序可校验）、放弃进程内真断点（B 档仅协议）、
-stats 帧不落库（只归档 turn 帧）。
+取舍声明：放弃任意 DAG（换全双工时序可校验）、放弃生产 unit 的进程内真断点、
+`edges` 不持久化、stats 帧不落库。
 
 ---
 
-## 8. 关键能力与接口缺口总结
+## 15. 关键能力与接口缺口总结
 
 | # | 缺口 | 补齐物 | 阶段 |
 |---|---|---|---|
-| 1 | 拓扑硬编码、stages 强制四元 | PipelineSpec v2 节点图 + 归约校验 + 按图装配器 | P0 |
-| 2 | VAD 游离注册表、无节点类型抽象 | registry kind 扩展 + catalog `nodes:` 段（端口/锚点/impl/失败策略/资源） | P0 |
-| 3 | 无节点身份 | `node_id` 贯穿 spec→handler→事件→观测帧 | P0 |
-| 4 | 校验只在启动时 | `/internal/validate` + `/internal/graph` + `/internal/catalog` | P0 |
-| 5 | 无图编辑界面 | Vue Flow 拓扑/时序双 tab + 检视器 + 发布检查清单 | P0/P1 |
-| 6 | 观测逐点打桩、无节点级面 | 采样器 + SSE 事件协议 + turn 帧归档表 | P1 |
-| 7 | 无全双工可视化 | turn/revision 泳道图（barge-in/投机重开/首音锚点） | P1 |
-| 8 | 无回放/模拟基础设施 | 事件存档联动 clip 回放 + mock unit | P2 |
-| 9 | 视频方向零契约 | `video/vlm` 占位类型 + `image_batch` 流类 | P2 契约 / P3 实装 |
-| 10 | 发布链对图无感知 | draft `kind='pipeline'` + canonical 渲染 + 节点级 diff/回滚 | P0 |
+| 1 | 拓扑硬编码、装配存在隐式耦合 | `PortRegistry` + 角色查找 + 按图装配器 | M0 / M2 |
+| 2 | VAD 游离注册表、无节点类型抽象 | VAD 入注册表 + `node_registry`（端口/锚点/impl/失败策略） | M0 / M1 |
+| 3 | 无节点身份 | `node_id` 贯穿 spec→handler→事件→观测帧 | M0 |
+| 4 | 校验只在启动时、错误不可定位 | `collect_diagnostics` + `/internal/validate` + `/graph` + `/catalog` | M1 / M2 |
+| 5 | 无图编辑界面 | Vue Flow 拓扑/时序双 tab + 检视器 + 发布检查清单 | M4 |
+| 6 | 观测逐点打桩、无节点级面 | 有界指标 + 采样器 + SSE + turn 帧归档表 | M5 / M6 |
+| 7 | 无全双工可视化 | turn/revision 泳道图 + 状态带（barge-in/投机重开/首音锚点） | M5 |
+| 8 | 运行态漂移不可见 | `spec_hash` 三方对账 | M5 |
+| 9 | 无回放/干跑基础设施 | 事件存档联动 clip 回放 + 子进程干跑 + A 档单步 | M6 |
+| 10 | 视频无挂接契约 | `frame_extractor` / `vision_captioner` 占位类型 + `image_batch` 流类 | M1 契约 / M7 实装 |
+| 11 | 发布链对图无感知 | `pipeline_draft` + 结构 diff/回滚 + 升级预览 | M3 |
+| 12 | console 与引擎结构校验漂移 | 结构校验接受 `models`、`nodes`、v1|v2 | M1 |
 
-## 9. 参考文件索引
+---
 
-- 引擎：`src/speech_to_speech/{baseHandler.py, s2s_pipeline.py, config.py, backend_registry.py}`、
+## 16. 参考文件索引
+
+- 引擎：`src/speech_to_speech/{baseHandler.py, s2s_pipeline.py, config.py, backend_registry.py, stage_rebuild.py, stage_context.py}`、
   `src/speech_to_speech/pipeline/{events.py, handler_types.py, queue_types.py, messages.py,
   speculative_turns.py, cancel_scope.py, turn_latency.py}`、
   `src/speech_to_speech/api/openai_realtime/{service.py, websocket_router.py, webrtc_session.py,
-  pipeline_unit.py, model_reload.py}`
-- console：`console/backend/app/{routers,services,repositories}`、
-  `console/frontend/src/{views,features/voice,router}`、`console/README.md`
-- 配置与文档：`config/prod.yaml`、`docs/parameter-catalog.yaml`、`docs/model-pipeline.md`、
+  pipeline_unit.py, model_reload.py, reload_assembly.py}`
+- console：`console/backend/app/{routers,services,repositories,models}`、
+  `console/frontend/src/{views,features/voice,components,router}`
+- 配置与文档：`config/<profile>/prod.yaml`、`docs/parameter-catalog.yaml`、`docs/model-pipeline.md`、
   `docs/full-duplex-voice-pipeline-CN.md`、`docs/console-service.md`、`docs/deployment.md`
+- 评审记录：`docs/superpowers/specs/2026-11-28-pipeline-editor-console-design-review.md`
+
+---
+
+## 17. 待核实项
+
+M0 动工前确认：
+
+1. `StageRebuilder._build_context` 用 `getattr(unit, "lm_processed_queue")` 取队列，而 `PipelineUnit`
+   未声明该字段——重载后是否接到新建的空队列。用单测复现。
+2. `docs/parameter-catalog.yaml` 的生成脚本位置，以确认新增 `nodes:` 展示段的正确写入方式。
+3. emotion / voiceprint 的实际挂接关系，决定是否进入后续节点目录。
