@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'path'
 
+import { compileStyleAsync, parse } from '@vue/compiler-sfc'
 // @ts-expect-error 项目未装 @types/less，测试只需要 render 的 css 字段
 import less from 'less'
 import { describe, expect, it } from 'vitest'
@@ -34,5 +35,16 @@ describe('语音舞台原型几何（Less 编译产物）', () => {
     expect(css).toContain('.v-orb[data-state="listening"]')
     expect(css).toContain('.v-orb[data-state="processing"]')
     expect(css).toContain('.v-orb[data-state="ai-speaking"]')
+  })
+})
+
+describe('右栏宽度（VoiceView scoped style 编译产物）', () => {
+  it('1fr + 400px，且保留 ≤1100px 单列回退', async () => {
+    const sfc = parse(readFileSync(join(__dirname, '../views/VoiceView.vue'), 'utf8')).descriptor
+    const scoped = sfc.styles.find((style) => style.scoped && style.lang === 'less')
+    expect(scoped).toBeDefined()
+    const compiled = await compileStyleAsync({ source: scoped!.content, filename: 'VoiceView.vue', id: 'contract' })
+    expect(compiled.code).toContain('grid-template-columns: 1fr 400px')
+    expect(compiled.code).toContain('@media (max-width: 1100px)')
   })
 })

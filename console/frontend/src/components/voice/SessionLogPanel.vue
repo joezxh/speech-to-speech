@@ -223,7 +223,11 @@ const cards = computed<SessionCardVM[]>(() => {
           : null
     })
   }
-  for (const row of store.rows) list.push(savedCardVm(row))
+  // 列表最新在最上：live 卡已在首，存量卡按 createdAt 倒序（并列用 id 倒序）。
+  const saved = [...store.rows].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id
+  )
+  for (const row of saved) list.push(savedCardVm(row))
   return list
 })
 

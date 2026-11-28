@@ -659,7 +659,7 @@ onBeforeUnmount(() => {
       <IdentityBlock />
     </header>
 
-    <!-- 双卡布局（原型 .voice-grid）：左舞台 1fr + 右面板 360px，≤1100px 单列。 -->
+    <!-- 双卡布局（原型 .voice-grid）：左舞台 1fr + 右面板 400px（按需加宽），≤1100px 单列。 -->
     <div class="voice-grid">
       <section class="v-stage">
         <!-- 瞬时气泡只留语音状态词（聆听中/发送中）；逐轮转写由下方 StageTranscript 持久呈现。 -->
@@ -744,10 +744,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="less">
-/* 双卡布局（原型 .voice-grid 271 行）：左 1fr + 右 360px；窄屏单列。 */
+/* 双卡布局（原型 .voice-grid 271 行）：左 1fr + 右 400px；窄屏单列。 */
 .voice-grid {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: 1fr 400px;
   gap: 16px;
   align-items: start;
 }
