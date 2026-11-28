@@ -10,7 +10,9 @@ import { useConsoleStore } from '@/stores/console'
 import { useLocaleStore } from '@/stores/locale'
 import { DRAWER_BREAKPOINT, useShellStore } from '@/stores/shell'
 import { useVoiceStore } from '@/stores/voice'
+import { shellContentClass } from './consoleLayout.viewmodel'
 import AccountWidget from '@/features/voice/components/AccountWidget.vue'
+import PToast from '@/components/proto/PToast.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -272,7 +274,7 @@ function onHistoryClick(): void {
       <a-button type="link" size="small" @click="signOut">{{ t('shell.signOut') }}</a-button>
     </header>
 
-    <main class="shell__content">
+    <main class="shell__content" :class="shellContentClass(route.name)">
       <router-view v-slot="{ Component }">
         <component :is="Component" v-if="Component" />
         <a-empty v-else :description="t('shell.selectMenuPrompt')" />
@@ -280,6 +282,9 @@ function onHistoryClick(): void {
     </main>
 
     <div v-if="shell.drawerOpen" class="shell__scrim" @click="shell.closeDrawer()" />
+
+    <!-- 全局 toast 容器：useToast() 只写单例状态，没有容器就没人渲染它。 -->
+    <PToast />
   </div>
 </template>
 
@@ -630,9 +635,9 @@ function onHistoryClick(): void {
   padding: 22px 26px 60px;
 }
 
-.shell[data-face='voice'] .shell__content {
-  /* 舞台高度由 `.v-page { height: 100% }` 自己管，外壳不再给 100vh。
-     滚动只发生在历史抽屉里，页面本身不滚。 */
+.shell[data-face='voice'] .shell__content--stage {
+  /* 只有对话舞台把高度交给 `.v-page { height: 100% }`：它自己内部滚动。
+     历史/工具/设置虽然也是 voice 面，但内容超过视口时由外壳内容区出滚动条。 */
   overflow: hidden;
   padding: 0;
 }
