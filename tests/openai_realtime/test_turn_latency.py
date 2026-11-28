@@ -38,6 +38,7 @@ from speech_to_speech.pipeline.messages import (
     TTSInput,
     VADAudio,
 )
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.pipeline.turn_latency import TURN_LATENCY_METADATA_KEY
 from speech_to_speech.STT.parakeet_tdt_handler import ParakeetTDTSTTHandler
@@ -362,7 +363,7 @@ def test_stt_worker_discards_latency_when_revision_changes_during_inference(serv
     handler.queue_in = Queue()
     handler.queue_out = Queue()
     handler.pipeline_index = None
-    handler._times = []
+    handler.timings = TimingRing()
     handler.cleanup = lambda: None
     handler._compute_lock_context = lambda **kwargs: nullcontext(True)
     inference_calls = []

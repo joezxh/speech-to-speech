@@ -20,6 +20,7 @@ from speech_to_speech.pipeline.messages import (
     GenerateResponseRequest,
     TTSInput,
 )
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.pipeline.transcript_logging import log_exception
 from speech_to_speech.utils.model_monitor import get_model_monitor
 
@@ -63,7 +64,7 @@ class BaseHandler(Generic[InT, OutT]):
             except BaseException:
                 logger.warning("Handler cleanup failed after setup failure")
             raise
-        self._times: list[float] = []
+        self.timings = TimingRing()
 
     def setup(self, *arg: Any, **kwargs: Any) -> None:
         pass
@@ -214,7 +215,7 @@ class BaseHandler(Generic[InT, OutT]):
                     if not self.should_emit_output(output):
                         start_time = perf_counter()
                         continue
-                    self._times.append(perf_counter() - start_time)
+                    self.timings.record(perf_counter() - start_time, perf_counter())
                     if self.should_log_timing(output):
                         logger.log(self.timing_log_level, "%s: %.3f s", self.__class__.__name__, self.last_time)
                     self.before_emit_output(output)
@@ -231,7 +232,7 @@ class BaseHandler(Generic[InT, OutT]):
 
     @property
     def last_time(self) -> float:
-        return self._times[-1]
+        return self.timings.last() or 0.0
 
     @property
     def min_time_to_debug(self) -> float:

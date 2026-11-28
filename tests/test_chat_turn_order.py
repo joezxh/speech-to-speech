@@ -32,6 +32,7 @@ from speech_to_speech.pipeline.messages import (
     GenerateResponseRequest,
     LLMResponseChunk,
 )
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from tests.llm_history import drive_llm
 
@@ -211,7 +212,7 @@ def test_next_worker_request_reads_accepted_history_before_audio_finishes(monkey
     handler.queue_in, handler.queue_out = Queue(), Queue()
     handler.stop_event = Event()
     handler.pipeline_index = None
-    handler._times = []
+    handler.timings = TimingRing()
     logical_events = Queue()
     processor = object.__new__(LMOutputProcessor)
     processor.setup(speculative_turns=tracker, text_output_queue=logical_events)

@@ -15,6 +15,7 @@ from openai.types.realtime.realtime_response_create_params import RealtimeRespon
 from speech_to_speech.api.openai_realtime.runtime_config import RuntimeConfig
 from speech_to_speech.pipeline.cancel_scope import CancelScope
 from speech_to_speech.pipeline.messages import AUDIO_RESPONSE_DONE, PIPELINE_END, AudioOutput, EndOfResponse, TTSInput
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.pipeline.transcript_logging import set_log_transcripts
 from speech_to_speech.TTS import kitten_tts_handler as kitten_module
@@ -265,7 +266,7 @@ def test_generation_errors_use_base_handler_privacy_gate(caplog, enabled):
     handler.pipeline_index = None
     handler.queue_in = Queue()
     handler.queue_out = Queue()
-    handler._times = []
+    handler.timings = TimingRing()
     handler.queue_in.put(TTSInput(text="Hello"))
     handler.queue_in.put(PIPELINE_END)
     set_log_transcripts(enabled)

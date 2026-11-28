@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.TTS.pocket_tts_handler import PocketTTSHandler
 
 
@@ -586,7 +587,7 @@ def _run_farsi_inputs(handler, inputs):
     handler.queue_in = Queue()
     handler.queue_out = Queue()
     handler.pipeline_index = None
-    handler._times = []
+    handler.timings = TimingRing()
     for item in inputs:
         handler.queue_in.put(item)
     handler.queue_in.put(PIPELINE_END)

@@ -11,6 +11,7 @@ from rich.text import Text
 
 from speech_to_speech.api.openai_realtime.runtime_config import RuntimeConfig
 from speech_to_speech.pipeline.messages import PartialTranscription, Transcription, VADAudio
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.STT import parakeet_tdt_handler
 from speech_to_speech.STT.parakeet_tdt_handler import ParakeetTDTSTTHandler
 from speech_to_speech.STT.smart_progressive_streaming import SmartProgressiveStreamingHandler
@@ -339,7 +340,8 @@ def test_session_auto_reset_keeps_transcript_when_language_detection_fails(monke
 
 def test_parakeet_timing_logs_only_final_transcriptions():
     handler = object.__new__(ParakeetTDTSTTHandler)
-    handler._times = [0.01]
+    handler.timings = TimingRing()
+    handler.timings.record(0.01, ts_mono_s=0.0)
 
     assert handler.timing_log_level == logging.INFO
     assert handler.should_log_timing(Transcription(text="I am here.", language_code="en"))
