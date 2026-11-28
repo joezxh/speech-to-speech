@@ -129,6 +129,11 @@ class PipelineUnit(BaseModel):
     index: int
     service: RealtimeService
     cancel_scope: CancelScope
+    # Pipeline-wide stop event shared by every handler thread. Stage rebuilds
+    # hand it to replacement handlers so a later stop reaches them too.
+    stop_event: Event | None = None
+    # Turn tracker shared by VAD/STT/TTS; replacement handlers must join the same one.
+    speculative_turns: Any | None = None
     should_listen: Event
     response_playing: Event
     input_queue: Queue

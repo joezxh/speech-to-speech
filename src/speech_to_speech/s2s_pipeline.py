@@ -826,6 +826,8 @@ def _build_pipeline_unit(
         index=index,
         service=service,
         cancel_scope=cancel_scope,
+        stop_event=stop_event,
+        speculative_turns=speculative_turns,
         should_listen=should_listen,
         response_playing=response_playing,
         input_queue=recv_audio_chunks_queue,

@@ -2,25 +2,28 @@
 
 首期（阶段 1）支持 ASR 与 TTS 的原地重建；handler 列表长度保持不变，
 下游 handler 与发送循环不会收到 PIPELINE_END 级联停机。
+
+队列、stop_event 与角色一律取自 unit 的 PortRegistry：端口名恒指向被替换
+handler 的真实队列（含装配期决定的 bypass notifier / visemes 分叉）。
 """
 
 from __future__ import annotations
 
-import threading
-from queue import Queue
+from threading import Event
 from typing import Any
 
-from speech_to_speech.backend_registry import create_backend_handler
+from speech_to_speech.backend_registry import HandlerContext, create_backend_handler
 from speech_to_speech.stage_context import StageContextStore
 
+# role -> (queue_in port, queue_out port)
+_STAGE_PORTS: dict[str, tuple[str, str]] = {
+    "stt": ("spoken_prompt", "stt_output"),
+    "tts": ("lm_processed", "tts_output"),
+    "llm": ("text_prompt", "lm_response"),
+}
 
-def _handler_kind(handler: Any) -> str:
-    name = type(handler).__name__
-    if name.endswith("STTHandler"):
-        return "stt"
-    if name.endswith("TTSHandler"):
-        return "tts"
-    return ""
+# 装配期在构造之后回注到 handler 上的属性；重建出的新 handler 必须继承。
+_CARRIED_ATTRS = ("pipeline_index", "turn_latency_store", "language_capabilities", "window_partials_enabled")
 
 
 def build_stt_handlers(stt_handler: Any, context: Any) -> list[Any]:
@@ -40,24 +43,24 @@ class StageRebuilder:
         if store is None:
             raise ValueError("unit has no stage context; cannot rebuild from memory config")
 
-        selection = store.selections("asr" if stage == "asr" else "tts")
-        target_kind = "stt" if stage == "asr" else "tts"
+        kind = "stt" if stage == "asr" else "tts"
+        selection = store.selections(stage)
+        old = unit.by_role(kind)
         handlers = list(unit.handlers)
-        index = next(
-            (i for i, h in enumerate(handlers) if _handler_kind(h) == target_kind),
-            None,
-        )
-        if index is None:
-            raise ValueError(f"no {target_kind} handler found in unit {getattr(unit, 'index', '?')}")
+        try:
+            index = handlers.index(old)
+        except ValueError:
+            raise RuntimeError(f"{kind} handler is not in unit {getattr(unit, 'index', '?')} handlers") from None
 
-        old = handlers[index]
+        carried = {name: getattr(old, name) for name in _CARRIED_ATTRS if hasattr(old, name)}
+        stop_event = self._stop_event(unit, old)
         retire = getattr(old, "retire", None)
         if retire is not None:
             retire()
         else:
             getattr(old, "stop_event", None) and old.stop_event.set()
 
-        context = self._build_context(unit, store, target_kind)
+        context = self._build_context(unit, stop_event, kind)
         new_handler = create_backend_handler(selection, context)
         if stage == "asr":
             rebuilt = build_stt_handlers(new_handler, context)
@@ -67,18 +70,17 @@ class StageRebuilder:
         # 原位替换：保持列表长度与下游索引稳定；多余 handler 从原链继承。
         handlers[index : index + 1] = rebuilt[:1]
         unit.handlers = handlers
+        for name, value in carried.items():
+            setattr(new_handler, name, value)
 
         self._rewire(unit, stage, old, new_handler)
+        self._check_wired(unit, kind, new_handler)
+        unit.ports.replace_role(kind, new_handler)
         return {"stage": stage, "unitIndex": getattr(unit, "index", None), "replaced": True}
 
     def _rebuild_llm(self, unit: Any) -> dict[str, Any]:
         """远程 OpenAI 兼容后端受锁重建客户端；本地后端走 handler 重建。"""
-        lm = next(
-            (h for h in unit.handlers if type(h).__name__.endswith("LanguageModel")),
-            None,
-        )
-        if lm is None:
-            raise ValueError("no language model handler found")
+        lm = unit.by_role("llm")
         reconfigure = getattr(lm, "reconfigure", None)
         if callable(reconfigure):
             reconfigure()
@@ -86,30 +88,36 @@ class StageRebuilder:
         selection = getattr(getattr(unit, "stage_context", None), "llm", None)
         if selection is None:
             raise ValueError("no llm selection for handler rebuild")
-        context = self._build_context(unit, unit.stage_context, "llm")
+        carried = {name: getattr(lm, name) for name in _CARRIED_ATTRS if hasattr(lm, name)}
+        stop_event = self._stop_event(unit, lm)
+        context = self._build_context(unit, stop_event, "llm")
         new_handler = create_backend_handler(selection, context)
         index = next(i for i, h in enumerate(unit.handlers) if h is lm)
-        old = unit.handlers[index]
-        retire = getattr(old, "retire", None)
+        retire = getattr(lm, "retire", None)
         if retire is not None:
             retire()
         unit.handlers[index] = new_handler
+        for name, value in carried.items():
+            setattr(new_handler, name, value)
+        self._check_wired(unit, "llm", new_handler)
+        unit.ports.replace_role("llm", new_handler)
         return {"stage": "llm", "mode": "handler_rebuild"}
 
-    def _build_context(self, unit: Any, store: StageContextStore, kind: str) -> Any:
-        # 复用 unit 现有队列与 stop_event，构造与启动期一致的 HandlerContext。
-        from speech_to_speech.backend_registry import HandlerContext
+    def _stop_event(self, unit: Any, old: Any) -> Any:
+        """The pipeline-wide stop event; must be read before ``old`` is retired."""
+        stop_event = getattr(unit, "stop_event", None)
+        if stop_event is None:
+            stop_event = getattr(old, "stop_event", None) or Event()
+        return stop_event
 
-        if kind == "stt":
-            queue_in = getattr(unit, "spoken_prompt_queue", None) or Queue()
-            queue_out = getattr(unit, "stt_output_queue", None) or getattr(unit, "text_prompt_queue")
-        else:
-            queue_in = getattr(unit, "lm_processed_queue", None) or Queue()
-            queue_out = getattr(unit, "output_queue")
+    def _build_context(self, unit: Any, stop_event: Any, kind: str) -> HandlerContext:
+        # 复用 unit 现有队列与 stop_event，构造与启动期一致的 HandlerContext。
+        queue_in_port, queue_out_port = _STAGE_PORTS[kind]
+        store = unit.stage_context
         return HandlerContext(
-            stop_event=getattr(unit, "stop_event", None) or threading.Event(),
-            queue_in=queue_in,
-            queue_out=queue_out,
+            stop_event=stop_event,
+            queue_in=unit.ports.queue(queue_in_port),
+            queue_out=unit.ports.queue(queue_out_port),
             text_output_queue=getattr(unit, "text_output_queue", None),
             should_listen=getattr(unit, "should_listen", None),
             cancel_scope=getattr(unit, "cancel_scope", None),
@@ -122,7 +130,17 @@ class StageRebuilder:
             live_transcription_update_interval=getattr(
                 getattr(store, "module_kwargs", None), "live_transcription_update_interval", 0.5
             ),
+            detect_llm_output_language=getattr(
+                getattr(store, "module_kwargs", None), "detect_llm_output_language", False
+            ),
         )
+
+    def _check_wired(self, unit: Any, kind: str, handler: Any) -> None:
+        queue_in_port, queue_out_port = _STAGE_PORTS[kind]
+        for attr, port in (("queue_in", queue_in_port), ("queue_out", queue_out_port)):
+            expected = unit.ports.queue(port)
+            if getattr(handler, attr, expected) is not expected:
+                raise RuntimeError(f"rewire integrity: rebuilt {kind} handler is not wired to port {port!r}")
 
     def _rewire(self, unit: Any, stage: str, old: Any, new_handler: Any) -> None:
         if stage == "asr":
