@@ -11,7 +11,7 @@ from typing import Any, Generic, Iterator, TypeVar, cast
 import numpy as np
 
 from speech_to_speech.pipeline.control import PipelineControlMessage, is_control_message, SESSION_END
-from speech_to_speech.pipeline.events import PipelineEvent, TokenUsageEvent, stamp_node
+from speech_to_speech.pipeline.events import PipelineEvent, ResponseFailedEvent, TokenUsageEvent, stamp_node
 from speech_to_speech.pipeline.log_context import pipeline_log_ctx
 from speech_to_speech.pipeline.messages import (
     PIPELINE_END,
@@ -49,6 +49,12 @@ class BaseHandler(Generic[InT, OutT]):
     drop_stale_count: int = 0
     node_error_count: int = 0
     last_error_summary: str | None = None
+    # R2 failure-policy enforcement (§4.4). Defaults preserve v1 behavior exactly:
+    # enforce_failure_policy=False means the v2 path in the exception branch is skipped.
+    enforce_failure_policy: bool = False
+    failure_policy: str = "fail_turn"
+    degraded: bool = False
+    _consecutive_failures: int = 0
 
     def __init__(
         self,
@@ -57,10 +63,16 @@ class BaseHandler(Generic[InT, OutT]):
         queue_out: Queue[OutT | PipelineControlMessage | bytes],
         setup_args: tuple[Any, ...] = (),
         setup_kwargs: dict[str, Any] = {},
+        text_output_queue: Queue[Any] | None = None,
     ) -> None:
         self.stop_event = stop_event
         self.queue_in = queue_in
         self.queue_out = queue_out
+        # R2 side-channel: fail_turn events are emitted here, never on queue_out, so
+        # they cannot violate downstream type contracts (e.g. VAD expects VADAudio).
+        # None until the assembler wires it from HandlerContext (M2); the contract is
+        # landed in M1 so handlers/tests can set it directly.
+        self.text_output_queue = text_output_queue
         self.retired = False
         self.pipeline_index: int | None = None
         # Node identity for observation (design §3.1); set by the assembler.
@@ -86,6 +98,15 @@ class BaseHandler(Generic[InT, OutT]):
 
     def process(self, input: InT) -> Iterator[OutT]:
         raise NotImplementedError
+
+    def response_context_for(self, item: InT) -> dict[str, Any] | None:
+        """R2: extract response identity for a fail_turn event (§4.4).
+
+        Return ``{"response_key", "turn_id", "rev"}`` for the in-progress response
+        that ``item`` belongs to, or ``None`` when no response can be closed (then the
+        handler only counts the failure). Base returns None; handlers override per InT.
+        """
+        return None
 
     def should_process_input(self, item: InT) -> bool:
         if isinstance(item, TTSInput) and item.prefetch_transaction is not None:
@@ -261,6 +282,31 @@ class BaseHandler(Generic[InT, OutT]):
                 log_exception(logger, f"{self.__class__.__name__}: Error in process()", exc)
                 self.node_error_count += 1
                 self.last_error_summary = f"{type(exc).__name__}: {exc}"[:200]
+                # R2 (§4.4): v2 fail_turn enforcement. Skipped entirely for v1
+                # (enforce_failure_policy defaults False), so existing behavior is
+                # byte-for-byte unchanged when the flag is off.
+                if self.enforce_failure_policy and self.failure_policy == "fail_turn":
+                    self._consecutive_failures = getattr(self, "_consecutive_failures", 0) + 1
+                    if self._consecutive_failures >= 3:
+                        self.degraded = True
+                    ctx = self.response_context_for(typed_item)
+                    if ctx is not None:
+                        side = getattr(self, "text_output_queue", None)
+                        if side is not None:
+                            side.put(
+                                ResponseFailedEvent(
+                                    message=(
+                                        f"{self.__class__.__name__} failed: "
+                                        f"{type(exc).__name__}: {exc}"
+                                    ),
+                                    turn_id=ctx.get("turn_id"),
+                                    turn_revision=ctx.get("rev"),
+                                    response_key=ctx.get("response_key"),
+                                )
+                            )
+            else:
+                # A clean process() resets the consecutive-failure streak.
+                self._consecutive_failures = 0
 
     @property
     def last_time(self) -> float:
