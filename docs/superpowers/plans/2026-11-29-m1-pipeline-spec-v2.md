@@ -354,4 +354,53 @@ A → C → D → B → E → F → G → H → I。理由：D 依赖 A+C；B �
 
 ## 验收记录
 
-（Task I 完成后追加）
+执行日期：2026-11-29，分支 `feat/console-settings-align`，基线 `b67f9ca5`（M0.1 验收提交，M1 前最后一个提交），
+M1 提交范围 `856b38a2..4e76df1f`（计划 + Task A–H，每任务一个提交，均按显式路径 add）。
+
+### Task 完成清单
+
+| Task | 内容 | 提交 | 测试 |
+|---|---|---|---|
+| A | `pipeline/spec/document.py`（`PipelineSpecV2` / `NodeEntry` / `NODE_ID_RE` / `MIGRATED_OPTIONS`） | `eab45eed` | `test_spec_document.py` 13 passed |
+| C | `pipeline/node_registry.py`（`NodeSpec` + 4 初始类型） | `5d07adfe` | `test_node_registry.py` 9 passed |
+| D | `pipeline/spec/diagnostics.py`（`Diagnostic` + `collect_diagnostics`） | `c8017a8a` | `test_spec_diagnostics.py` 11 passed |
+| B | `config.py` 接受 `schema_version` 1\|2，v2 路径跑 `collect_diagnostics` | `ebdf08ed` | `test_config.py` 97 passed（含全部 v1 回归） |
+| E | `pipeline/spec/lift_v1.py`（`lift_v1_to_v2` + R10 键名重命名预览） | `769a41bb` | `test_spec_lift_v1.py` 9 passed |
+| F | `BackendSpec.vram_mb` + `VRAM_BUDGET_EXCEEDED` 非阻断 warning | `526233a1` | `test_spec_diagnostics.py` +4 例，四 spec 模块共 46 passed |
+| G | `BaseHandler` R2 失败策略（`response_context_for` 钩子 + `fail_turn` 旁路事件 + `degraded` 标记） | `9573e2ca` | `test_failure_policy.py` 7 passed + handler 回归 27 passed |
+| H | console 结构校验对齐 v2（`models`/`nodes` 顶层键 + sv 1\|2） | `4e76df1f` | `test_validator_service.py` 9 passed |
+
+### Step 1 全量单测回归（v1 行为不变硬约束）
+
+命令：`python -m pytest tests/ -q --tb=line -p no:cacheprovider --no-header`；
+基线在临时 worktree 中以 `PYTHONPATH` 指向其 `src` 运行（已验证 `import speech_to_speech` 解析到 worktree 源码，避开主仓 editable install）。
+
+| | failed | passed | skipped |
+|---|---|---|---|
+| 基线 `b67f9ca5` | 452 | 4232 | 15 |
+| M1 HEAD `4e76df1f` | 444 | 4298 | 15 |
+
+按失败用例 node-id 逐条比对：
+- **NEW（M1 引入）= 0**。M1 HEAD 上不存在任何基线没有的 FAILED/ERROR。
+- FIXED（仅基线失败）= 8，全部为 `test_sensevoice_*`：这与 M0 验收记录中的现象完全一致——clean worktree 缺少主工作树的未跟踪资源导致 SenseVoice HTTP 500，SenseVoice 代码未被 M1 改动，属环境差异而非真实修复。
+- 失败计数与 M0 HEAD（`2c8f9fe4`：444 failed）完全相同；passed 增加的 68 条对应 M1 新增测试（spec 46 + failure_policy 7 + config 新增 5 等）。
+
+结论：**M1 未引入任何回归，v1 行为保持不变。**
+
+### Step 2 tool_conversations eval — 未执行（阻塞）
+
+- `python -m speech_to_speech.evals.tool_conversations --help` 正常，模块可用；`server-config` 默认走 `chat-completions` + `https://router.huggingface.co/v1`。
+- 真实运行未做：`HF_TOKEN` 本机未设置；使用其他付费端点涉及费用与凭据，需人工决定。
+- 补验条件：提供可用的 LLM 端点与凭据后，对 `main` 与本分支各跑 `python -m speech_to_speech.evals.tool_conversations run --out <label>.json --reps 20`，再 `compare`。
+
+### Step 3 Big Bench Audio eval — 未执行（阻塞，与 M0/M0.1 同）
+
+- `python -m speech_to_speech.evals.big_bench_audio run --dry-run` 通过：网络可达，`vibe` 子集 40 题元数据加载正常。
+- 真实运行未做：默认 LLM 走 HF Inference Providers，需要 `HF_TOKEN`（未设置）。
+- 补验条件：提供可用的 LLM 端点与凭据后，对基线与 HEAD 各跑 `--subset vibe --limit 40`，再 `compare`。
+
+### 偏差与备注
+
+1. **Task G 提交 `9573e2ca` 被并行工作污染**：本分支有另一 worker 在并行提交 console 改动并往共享 index 暂存文件。Task G 提交时 `git commit` 提交了整个 index，把 worker 已暂存的 21 个 console 文件一并纳入（本应只含 `baseHandler.py` + `test_failure_policy.py`）。事后尝试 `git reset --soft` + 选择性 unstage 修复被安全钩子拒绝（属 index 手术，无用户授权），且 worker 已在该提交之上新建 `f8b07361`，重写历史会孤立其后提交。故**保留现状**：分支内容正确完整（21 个 console 文件本就该提交，只是归属在我的提交信息下），未重写。自 Task H 起改为「先 `git add` 显式路径 → 单独运行 `git diff --cached --name-only` 核对 → 核对无误才 commit」的两阶段流程，Task H 提交 `4e76df1f` 已验证只含 2 个目标文件。
+2. R2 失败策略在 M1 以**默认关闭**方式落地（`enforce_failure_policy=False`），v1 异常路径字节级不变；`response_context_for` 基类返回 `None`，具体 handler 的 InT 覆盖与 `text_output_queue` 装配留待 M2。
+3. 运行时诊断码（`NODE_SR_MISMATCH` / `ENV_MISSING` / `DEPENDENCY_MISSING` / `PLATFORM_LIVE_TRANSCRIPTION`）按计划推迟到 M2。
