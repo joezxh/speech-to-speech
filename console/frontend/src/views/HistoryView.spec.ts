@@ -100,6 +100,23 @@ afterEach(() => {
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
+describe('HistoryView 摘录列定宽', () => {
+  it('表格用 colgroup 锁列宽，摘录格复用 cell-clip 省略样式', async () => {
+    vi.mocked(sessionRecordsApi.listSessionRecords).mockResolvedValue({
+      list: [row({})],
+      total: 1,
+      page: 1,
+      pageSize: 20
+    })
+    const root = mount()
+    await flush()
+    await nextTick()
+    expect(root.querySelector('table')?.classList.contains('hv__tbl--list')).toBe(true)
+    expect(root.querySelectorAll('colgroup col')).toHaveLength(11)
+    expect(root.querySelector('.hv__excerpt')?.classList.contains('cell-clip')).toBe(true)
+  })
+})
+
 describe('HistoryView（原型对齐）', () => {
   const api = vi.mocked(sessionRecordsApi, true)
 

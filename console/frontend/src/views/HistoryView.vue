@@ -266,7 +266,20 @@ onMounted(() => {
         <span class="hint">{{ t('sessions.hist.count', { n: store.total }) }}</span>
       </h3>
       <div class="hv__tablebox">
-        <table class="hv__tbl">
+        <table class="hv__tbl hv__tbl--list">
+          <colgroup>
+            <col style="width: 36px" />
+            <col style="width: 64px" />
+            <col style="width: 168px" />
+            <col style="width: 130px" />
+            <col style="width: 320px" />
+            <col style="width: 56px" />
+            <col style="width: 56px" />
+            <col style="width: 76px" />
+            <col style="width: 76px" />
+            <col style="width: 84px" />
+            <col style="width: 176px" />
+          </colgroup>
           <thead>
             <tr>
               <th style="width: 36px">
@@ -296,7 +309,7 @@ onMounted(() => {
               <td class="mono">#{{ row.id }}</td>
               <td class="mono">{{ row.createdAt }}</td>
               <td class="mono">{{ routeCell(row.instanceId, row.node) }}</td>
-              <td class="hv__excerpt" :title="row.excerpt">{{ row.excerpt || '—' }}</td>
+              <td class="hv__excerpt cell-clip" :title="row.excerpt">{{ row.excerpt || '—' }}</td>
               <td class="num mono">{{ row.turns }}</td>
               <td class="num mono">{{ row.messageCount }}</td>
               <td class="num mono">{{ fmtDuration(row.durationMs) }}</td>
@@ -456,12 +469,6 @@ onMounted(() => {
       font-size: 12px;
     }
   }
-  &__excerpt {
-    white-space: normal;
-    word-break: break-word;
-    min-width: 260px;
-    max-width: 480px;
-  }
   &__selbar {
     display: inline-flex;
     gap: 8px;
@@ -505,6 +512,11 @@ onMounted(() => {
     .acts {
       white-space: nowrap;
     }
+  }
+  &__tbl--list {
+    min-width: 1242px;
+    // 自动表格布局会让单元格被长文本撑开，cell-clip 的省略号就不生效。
+    table-layout: fixed;
   }
   &__empty {
     color: var(--muted);
