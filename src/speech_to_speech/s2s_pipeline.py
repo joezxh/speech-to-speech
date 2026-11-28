@@ -749,17 +749,19 @@ def _build_pipeline_unit(
         handler.node_id = role
 
     # Validate only against language sets already known to the active backends.
-    # The fixed suffix is STT → [notifier] → LM → processor → TTS → [visemes].
-    tts_index = -2 if module_kwargs.enable_visemes else -1
-    stt_index = tts_index - (3 if stt_selection.spec.capabilities.bypasses_transcription_notifier else 4)
-    stt_handler = handlers[stt_index]
+    # Roles name the stage handlers directly, so the chain order
+    # (STT → [notifier] → LM → processor → TTS → [visemes]) is not decoded from positions.
+    try:
+        stt_handler = roles["stt"]
+        tts_handler = roles["tts"]
+    except KeyError as exc:
+        raise RuntimeError(f"pipeline assembly produced no handler for role {exc}") from None
     service.stt_supported_languages = _stt_session_languages(stt_selection, stt_handler)
     setup_language = stt_selection.config.get("language")
     service.stt_auto_reset_supported = not (
         stt_selection.name == "openai-realtime" and isinstance(setup_language, str) and bool(setup_language.strip())
     )
 
-    tts_handler = handlers[tts_index]
     tts_module = modules[type(tts_handler).__module__]
     if tts_selection.name == "zerogpu":
         service.tts_supported_languages = set(tts_handler.supported_languages)
@@ -903,15 +905,14 @@ def build_pipeline(
 
         livekit_runtime = LiveKitWorkerRuntime(stop_event)
         # local ASR 模式注入 pipeline STT handler（gateway 模式忽略）。所有本地 STT
-        # 后端都是 BaseSTTHandler 子类，真实接口是 process(VADAudio)；用 isinstance
-        # 精准命中（TranscriptionNotifier 等也有 process 但不是 STT），并由
-        # SttHandlerAdapter 把 process 契约包装成 worker 的 transcribe_chunk。
+        # local ASR 模式注入 pipeline STT handler（gateway 模式忽略）。按角色取 STT，
+        # isinstance 只作类型守卫（"none" 后端的 AudioInputNotifier 占着该角色但不是 STT），
+        # 由 SttHandlerAdapter 把 process 契约包装成 worker 的 transcribe_chunk。
         handler_sample_rate = args.vad_handler_kwargs.sample_rate
         for unit in pool:
-            for handler in unit.handlers:
-                if isinstance(handler, BaseSTTHandler):
-                    livekit_runtime.attach_stt_handler(SttHandlerAdapter(handler, handler_sample_rate))
-                    break
+            handler = unit.by_role("stt")
+            if isinstance(handler, BaseSTTHandler):
+                livekit_runtime.attach_stt_handler(SttHandlerAdapter(handler, handler_sample_rate))
 
     server = RealtimeServer(
         stop_event=stop_event,

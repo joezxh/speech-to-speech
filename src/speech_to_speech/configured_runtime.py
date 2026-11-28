@@ -409,10 +409,10 @@ def build_configured_server(
             livekit = LiveKitWorkerRuntime(event)
             sample_rate = args.vad_handler_kwargs.sample_rate
             for unit in pool:
-                for handler in unit.handlers:
-                    if isinstance(handler, BaseSTTHandler):
-                        livekit.attach_stt_handler(SttHandlerAdapter(handler, sample_rate))
-                        break
+                # Role lookup + type guard, mirroring the flag-mode build_pipeline worker block.
+                handler = unit.by_role("stt")
+                if isinstance(handler, BaseSTTHandler):
+                    livekit.attach_stt_handler(SttHandlerAdapter(handler, sample_rate))
             result._handlers.append(livekit)
         if client_config is not None:
             result.client = RealtimeAudioClient(event, client_config)

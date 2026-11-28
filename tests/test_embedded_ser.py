@@ -19,6 +19,7 @@ from speech_to_speech.embedded_ser import (
     resolve_embedded_ser_options,
     start_embedded_ser,
 )
+from speech_to_speech.pipeline.ports import PortRegistry
 
 
 class _FakeHandler:
@@ -35,6 +36,10 @@ class _FakeHandler:
 class _Unit:
     def __init__(self, handlers) -> None:
         self.handlers = handlers
+        # Real units register their stage handlers on PortRegistry roles.
+        self.ports = PortRegistry()
+        if handlers:
+            self.ports.register_role("stt", handlers[0])
 
 
 def _sensevoice_named_handler():

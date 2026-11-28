@@ -8,6 +8,7 @@ import pytest
 
 from speech_to_speech import configured_runtime as runtime
 from speech_to_speech.config import ConfigurationError, load_config, resolve_config
+from speech_to_speech.pipeline.ports import PortRegistry
 
 BASE = """schema_version: 1
 blocks:
@@ -691,8 +692,15 @@ def stt_builder(monkeypatch):
     def build(**kwargs):
         handler = FakeSTT(kwargs["stop_event"], Queue(), Queue())
         kwargs["resource_ledger"].append(handler)
+        ports = PortRegistry()
+        ports.register_role("stt", handler)
         return SimpleNamespace(
-            index=kwargs["index"], handlers=[handler], input_queue=Queue(), output_queue=Queue()
+            index=kwargs["index"],
+            handlers=[handler],
+            input_queue=Queue(),
+            output_queue=Queue(),
+            ports=ports,
+            by_role=ports.handler,
         )
 
     monkeypatch.setattr("speech_to_speech.s2s_pipeline._build_pipeline_unit", build)

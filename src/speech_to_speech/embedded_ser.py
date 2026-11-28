@@ -173,10 +173,12 @@ _runtime_lock = Lock()
 
 
 def _pool_sensevoice_handler(pool: Iterable[Any] | None) -> Any:
+    """The handler on the ``stt`` role when it is SenseVoice; units without ports are skipped."""
     for unit in pool or []:
-        for handler in getattr(unit, "handlers", None) or []:
-            if type(handler).__name__ == "SenseVoiceSTTHandler":
-                return handler
+        ports = getattr(unit, "ports", None)
+        stt = ports.roles().get("stt") if ports is not None else None
+        if stt is not None and type(stt).__name__ == "SenseVoiceSTTHandler":
+            return stt
     return None
 
 

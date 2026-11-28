@@ -137,7 +137,9 @@ def test_session_language_rejection_separates_coverage_from_hint_support(
         handlers[-1].language = "english"
         handlers[-1].is_farsi = False
         handlers[-1].queue_out = Queue()
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: (handlers, {}))
+    monkeypatch.setattr(
+        s2s_pipeline, "_build_handlers", lambda **_kwargs: (handlers, {"stt": handlers[1], "tts": handlers[-1]})
+    )
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -268,7 +270,9 @@ def test_remote_language_declarations_drive_discovery_and_validation(monkeypatch
 
         handlers[1] = Handler()
         handlers[1].queue_out = Queue()
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: (handlers, {}))
+    monkeypatch.setattr(
+        s2s_pipeline, "_build_handlers", lambda **kwargs: (handlers, {"stt": handlers[1], "tts": handlers[-1]})
+    )
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -326,7 +330,10 @@ def test_language_declarations_cannot_contradict_loaded_model_metadata(monkeypat
     monkeypatch.setattr(
         s2s_pipeline,
         "_build_handlers",
-        lambda **kwargs: ([SimpleNamespace(queue_out=Queue()), stt, *[SimpleNamespace(queue_out=Queue()) for _ in range(4)]], {}),
+        lambda **kwargs: (
+            [SimpleNamespace(queue_out=Queue()), stt, *[SimpleNamespace(queue_out=Queue()) for _ in range(4)]],
+            {"stt": stt, "tts": SimpleNamespace(queue_out=Queue())},
+        ),
     )
     with pytest.raises(ValueError, match="conflicts with the active backend"):
         s2s_pipeline._build_pipeline_unit(
@@ -360,7 +367,11 @@ def test_faster_whisper_loaded_languages_control_session_update(
         handlers.insert(1, SimpleNamespace(queue_out=Queue()))
         handlers.append(SimpleNamespace(queue_out=Queue()))
         args.module_kwargs.enable_visemes = True
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: (handlers, {}))
+    # The appended stand-in is the visemes stage; TTS sits just before it.
+    tts_handler = handlers[-2] if optional_workers else handlers[-1]
+    monkeypatch.setattr(
+        s2s_pipeline, "_build_handlers", lambda **_kwargs: (handlers, {"stt": stt_handler, "tts": tts_handler})
+    )
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -401,6 +412,7 @@ def test_transformers_whisper_session_language_uses_loaded_generation_config(
     stt_handler = SimpleNamespace(
         model=SimpleNamespace(generation_config=SimpleNamespace(is_multilingual=is_multilingual)), queue_out=Queue()
     )
+    tts_handler = SimpleNamespace(queue_out=Queue())
     monkeypatch.setattr(
         s2s_pipeline,
         "_build_handlers",
@@ -411,9 +423,9 @@ def test_transformers_whisper_session_language_uses_loaded_generation_config(
                 SimpleNamespace(queue_out=Queue()),
                 SimpleNamespace(queue_out=Queue()),
                 SimpleNamespace(queue_out=Queue()),
-                SimpleNamespace(queue_out=Queue()),
+                tts_handler,
             ],
-            {},
+            {"stt": stt_handler, "tts": tts_handler},
         ),
     )
     unit = s2s_pipeline._build_pipeline_unit(
@@ -453,10 +465,11 @@ def test_openai_realtime_stt_auto_reset_is_rejected_only_when_setup_hint_cannot_
     if setup_language is not None:
         cli.extend(["--openai_realtime_stt_language", setup_language])
     args = parse_arguments(cli)
+    handlers = [SimpleNamespace(queue_out=Queue()) for _ in range(6)]
     monkeypatch.setattr(
         s2s_pipeline,
         "_build_handlers",
-        lambda **_kwargs: ([SimpleNamespace(queue_out=Queue()) for _ in range(6)], {}),
+        lambda **_kwargs: (handlers, {"stt": handlers[1], "tts": handlers[-1]}),
     )
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
@@ -565,7 +578,8 @@ def test_phonon_session_languages_match_fixed_normalizer(monkeypatch, normalizer
     ]
     if enable_visemes:
         handlers.append(SimpleNamespace(queue_out=Queue()))
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: (handlers, {}))
+    roles = {"stt": handlers[1], "tts": handlers[-2] if enable_visemes else handlers[-1]}
+    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: (handlers, roles))
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
