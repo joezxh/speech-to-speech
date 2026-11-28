@@ -38,7 +38,17 @@ class BaseHandler(Generic[InT, OutT]):
     Objects placed in the input queue will be processed by the `process` method, and the yielded results will be placed in the output queue.
     `SESSION_END` is a soft control message used to reset per-session state without stopping the handler thread.
     The cleanup method handles stopping the handler, and PIPELINE_END is placed in the output queue.
+
+    Observation counters (design §6.1), written only by the handler thread and read by
+    samplers: ``drop_stale_count`` counts inputs rejected by ``should_process_input``,
+    ``node_error_count`` / ``last_error_summary`` count and describe swallowed
+    ``process()`` failures. Class-level defaults keep them usable on handlers that
+    were built without ``__init__``.
     """
+
+    drop_stale_count: int = 0
+    node_error_count: int = 0
+    last_error_summary: str | None = None
 
     def __init__(
         self,
@@ -210,6 +220,7 @@ class BaseHandler(Generic[InT, OutT]):
                 if self.stop_event.is_set():
                     break
             if not self.should_process_input(typed_item):
+                self.drop_stale_count += 1
                 continue
 
             # Response events share the TTS queue with their audio. Forwarding
@@ -239,6 +250,8 @@ class BaseHandler(Generic[InT, OutT]):
                     start_time = perf_counter()
             except Exception as exc:
                 log_exception(logger, f"{self.__class__.__name__}: Error in process()", exc)
+                self.node_error_count += 1
+                self.last_error_summary = f"{type(exc).__name__}: {exc}"[:200]
 
     @property
     def last_time(self) -> float:
