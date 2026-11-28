@@ -28,7 +28,7 @@ from typing import Any
 
 import yaml
 
-TOP_LEVEL_KEYS = {"schema_version", "runtime", "blocks", "pipelines"}
+TOP_LEVEL_KEYS = {"schema_version", "runtime", "blocks", "pipelines", "models", "nodes"}
 STAGES = ("vad", "stt", "llm", "tts")
 
 # Measured on an RTX 5070 Ti Laptop (12 GB): VAD + STT + TTS hold ~4.6 GB per
@@ -294,9 +294,9 @@ def _check_structure(document: dict[str, Any], profile: str) -> list[dict[str, A
             {"field": None, "message": f"unknown top-level keys: {', '.join(sorted(extra))}"}
         )
 
-    if document.get("schema_version") != 1:
+    if document.get("schema_version") not in (1, 2):
         errors.append(
-            {"field": "schema_version", "message": "must be the integer 1"}
+            {"field": "schema_version", "message": "must be the integer 1 or 2"}
         )
 
     blocks = document.get("blocks")
