@@ -44,6 +44,7 @@ from speech_to_speech.console_integration import (
 )
 from speech_to_speech.pipeline.cancel_scope import CancelScope
 from speech_to_speech.pipeline.console import console, model_startup_output
+from speech_to_speech.pipeline.ports import PortRegistry
 from speech_to_speech.pipeline.queue_types import (
     AudioInItem,
     AudioOutItem,
@@ -450,10 +451,15 @@ def _build_handlers(
     cancel_scope: CancelScope,
     pipeline_index: int,
     resource_ledger: list[Any] | None = None,
-) -> list[Any]:
-    """Build a handler chain: VAD → STT/AudioInput → LM → TTS."""
+) -> tuple[list[Any], dict[str, Any]]:
+    """Build a handler chain: VAD → STT/AudioInput → LM → TTS.
+
+    Returns ``(handlers, roles)``: the ordered chain for ThreadManager, plus
+    the role -> handler registry consumed by PortRegistry (design §7.1).
+    """
     from speech_to_speech.LLM.lm_output_processor import LMOutputProcessor
 
+    roles: dict[str, Any] = {}
     vad = VADHandler(
         stop_event,
         queue_in=recv_audio_chunks_queue,
@@ -468,6 +474,7 @@ def _build_handlers(
             "speculative_turns": speculative_turns,
         },
     )
+    roles["vad"] = vad
 
     if resource_ledger is not None:
         resource_ledger.append(vad)
@@ -515,6 +522,7 @@ def _build_handlers(
             resource_ledger.remove(diarizer)
             resource_ledger.append(vad.diarization_worker)
         side_handlers.append(vad.diarization_worker)
+        roles["diarization"] = vad.diarization_worker
 
     needs_notifier = not stt_backend.spec.capabilities.bypasses_transcription_notifier
     stt_queue_out: Queue[Any] = stt_output_queue if needs_notifier else text_prompt_queue
@@ -532,6 +540,7 @@ def _build_handlers(
         live_transcription_update_interval=module_kwargs.live_transcription_update_interval,
     )
     stt_handler = create_backend_handler(stt_backend, stt_context)
+    roles["stt"] = stt_handler
     if resource_ledger is not None:
         resource_ledger.append(stt_handler)
     if stt_backend.spec.capabilities.streams_audio_chunks:
@@ -553,6 +562,7 @@ def _build_handlers(
         if resource_ledger is not None:
             resource_ledger.append(transcription_notifier)
         speech_input_handlers.append(transcription_notifier)
+        roles["transcription_notifier"] = transcription_notifier
 
     def handler_context(queue_in: Queue[Any], queue_out: Queue[Any]) -> HandlerContext:
         return HandlerContext(
@@ -575,6 +585,7 @@ def _build_handlers(
         llm_backend,
         lm_context,
     )
+    roles["llm"] = lm
 
     if resource_ledger is not None:
         resource_ledger.append(lm)
@@ -589,6 +600,7 @@ def _build_handlers(
             "detect_llm_output_language": module_kwargs.detect_llm_output_language,
         },
     )
+    roles["lm_processor"] = lm_processor
 
     if resource_ledger is not None:
         resource_ledger.append(lm_processor)
@@ -599,6 +611,7 @@ def _build_handlers(
         tts_backend,
         tts_context,
     )
+    roles["tts"] = tts
 
     if resource_ledger is not None:
         resource_ledger.append(tts)
@@ -621,7 +634,8 @@ def _build_handlers(
         )
         if resource_ledger is not None:
             resource_ledger.append(handlers[-1])
-    return handlers
+        roles["visemes"] = handlers[-1]
+    return handlers, roles
 
 
 def _stt_session_languages(selection: BackendSelection, handler: Any) -> set[str] | None:
@@ -706,7 +720,7 @@ def _build_pipeline_unit(
         vad_kw.enable_realtime_transcription = True
         vad_kw.realtime_processing_pause = module_kwargs.live_transcription_update_interval
 
-    handlers = _build_handlers(
+    handlers, roles = _build_handlers(
         stop_event=stop_event,
         should_listen=should_listen,
         recv_audio_chunks_queue=recv_audio_chunks_queue,
@@ -793,6 +807,21 @@ def _build_pipeline_unit(
         module_kwargs=module_kwargs,
     )
 
+    # 命名队列与角色注册（设计 §7.1）：stt_output/tts_output 恒等于对应
+    # handler 的真实 queue_out（bypass notifier / visemes 分叉由装配保证）。
+    ports = PortRegistry()
+    ports.register_queue("recv_audio", recv_audio_chunks_queue)
+    ports.register_queue("spoken_prompt", spoken_prompt_queue)
+    ports.register_queue("stt_output", stt_handler.queue_out)
+    ports.register_queue("text_prompt", text_prompt_queue)
+    ports.register_queue("lm_response", lm_response_queue)
+    ports.register_queue("lm_processed", lm_processed_queue)
+    ports.register_queue("tts_output", tts_handler.queue_out)
+    ports.register_queue("send_audio", send_audio_chunks_queue)
+    ports.register_queue("text_output", text_output_queue)
+    for role, handler in roles.items():
+        ports.register_role(role, handler)
+
     return PipelineUnit(
         index=index,
         service=service,
@@ -805,6 +834,7 @@ def _build_pipeline_unit(
         text_prompt_queue=text_prompt_queue,
         output_signal=output_signal,
         handlers=handlers,
+        ports=ports,
         stage_context=stage_context,
     )
 

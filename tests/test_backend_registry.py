@@ -126,15 +126,17 @@ def test_session_language_rejection_separates_coverage_from_hint_support(
     from speech_to_speech.TTS.pocket_tts_handler import PocketTTSHandler
 
     args = parse_arguments(cli)
-    handlers = [SimpleNamespace() for _ in range(6)]
+    handlers = [SimpleNamespace(queue_out=Queue()) for _ in range(6)]
     if args.stt_backend.name == "parakeet-tdt":
         handlers[1] = ParakeetTDTSTTHandler.__new__(ParakeetTDTSTTHandler)
         handlers[1].model_name = "nvidia/parakeet-tdt-0.6b-v3"
+        handlers[1].queue_out = Queue()
     if args.tts_backend.name == "pocket":
         handlers[-1] = PocketTTSHandler.__new__(PocketTTSHandler)
         handlers[-1].language = "english"
         handlers[-1].is_farsi = False
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: handlers)
+        handlers[-1].queue_out = Queue()
+    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: (handlers, {}))
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -255,7 +257,7 @@ def test_remote_language_declarations_drive_discovery_and_validation(monkeypatch
         ]
     args = parse_arguments(cli)
     prepare_all_args(args)
-    handlers = [SimpleNamespace() for _ in range(6)]
+    handlers = [SimpleNamespace(queue_out=Queue()) for _ in range(6)]
     if read_only_metadata:
 
         class Handler:
@@ -264,7 +266,8 @@ def test_remote_language_declarations_drive_discovery_and_validation(monkeypatch
                 return SpeechLanguageCapabilities()
 
         handlers[1] = Handler()
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: handlers)
+        handlers[1].queue_out = Queue()
+    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: (handlers, {}))
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -318,11 +321,11 @@ def test_language_coverage_declarations_reject_sentinels_before_loading_models(i
 def test_language_declarations_cannot_contradict_loaded_model_metadata(monkeypatch, declarations):
     args = parse_arguments(["--stt", "faster-whisper", "--tts", "openai", *declarations])
     prepare_all_args(args)
-    stt = SimpleNamespace(model=SimpleNamespace(supported_languages=["en"]))
+    stt = SimpleNamespace(model=SimpleNamespace(supported_languages=["en"]), queue_out=Queue())
     monkeypatch.setattr(
         s2s_pipeline,
         "_build_handlers",
-        lambda **kwargs: [SimpleNamespace(), stt, *[SimpleNamespace() for _ in range(4)]],
+        lambda **kwargs: ([SimpleNamespace(queue_out=Queue()), stt, *[SimpleNamespace(queue_out=Queue()) for _ in range(4)]], {}),
     )
     with pytest.raises(ValueError, match="conflicts with the active backend"):
         s2s_pipeline._build_pipeline_unit(
@@ -350,13 +353,13 @@ def test_faster_whisper_loaded_languages_control_session_update(
     args = parse_arguments(
         ["--stt", "faster-whisper", "--tts", "openai", "--faster_whisper_stt_model_name", model_name]
     )
-    stt_handler = SimpleNamespace(model=SimpleNamespace(supported_languages=supported_languages))
-    handlers = [SimpleNamespace(), stt_handler, *[SimpleNamespace() for _ in range(4)]]
+    stt_handler = SimpleNamespace(model=SimpleNamespace(supported_languages=supported_languages), queue_out=Queue())
+    handlers = [SimpleNamespace(queue_out=Queue()), stt_handler, *[SimpleNamespace(queue_out=Queue()) for _ in range(4)]]
     if optional_workers:
-        handlers.insert(1, SimpleNamespace())
-        handlers.append(SimpleNamespace())
+        handlers.insert(1, SimpleNamespace(queue_out=Queue()))
+        handlers.append(SimpleNamespace(queue_out=Queue()))
         args.module_kwargs.enable_visemes = True
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: handlers)
+    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: (handlers, {}))
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -395,19 +398,22 @@ def test_transformers_whisper_session_language_uses_loaded_generation_config(
 ):
     args = parse_arguments(["--stt", "whisper", "--tts", "openai"])
     stt_handler = SimpleNamespace(
-        model=SimpleNamespace(generation_config=SimpleNamespace(is_multilingual=is_multilingual))
+        model=SimpleNamespace(generation_config=SimpleNamespace(is_multilingual=is_multilingual)), queue_out=Queue()
     )
     monkeypatch.setattr(
         s2s_pipeline,
         "_build_handlers",
-        lambda **_kwargs: [
-            SimpleNamespace(),
-            stt_handler,
-            SimpleNamespace(),
-            SimpleNamespace(),
-            SimpleNamespace(),
-            SimpleNamespace(),
-        ],
+        lambda **_kwargs: (
+            [
+                SimpleNamespace(queue_out=Queue()),
+                stt_handler,
+                SimpleNamespace(queue_out=Queue()),
+                SimpleNamespace(queue_out=Queue()),
+                SimpleNamespace(queue_out=Queue()),
+                SimpleNamespace(queue_out=Queue()),
+            ],
+            {},
+        ),
     )
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
@@ -446,7 +452,11 @@ def test_openai_realtime_stt_auto_reset_is_rejected_only_when_setup_hint_cannot_
     if setup_language is not None:
         cli.extend(["--openai_realtime_stt_language", setup_language])
     args = parse_arguments(cli)
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **_kwargs: [SimpleNamespace() for _ in range(6)])
+    monkeypatch.setattr(
+        s2s_pipeline,
+        "_build_handlers",
+        lambda **_kwargs: ([SimpleNamespace(queue_out=Queue()) for _ in range(6)], {}),
+    )
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -549,10 +559,12 @@ def test_phonon_stays_on_cpu_when_global_device_is_set():
 def test_phonon_session_languages_match_fixed_normalizer(monkeypatch, normalizer, expected, enable_visemes):
     args = parse_arguments(["--stt", "openai", "--tts", "phonon", "--phonon_tts_language", normalizer])
     args.module_kwargs.enable_visemes = enable_visemes
-    handlers = [SimpleNamespace() for _ in range(5)] + [SimpleNamespace(language=normalizer)]
+    handlers = [SimpleNamespace(queue_out=Queue()) for _ in range(5)] + [
+        SimpleNamespace(language=normalizer, queue_out=Queue())
+    ]
     if enable_visemes:
-        handlers.append(SimpleNamespace())
-    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: handlers)
+        handlers.append(SimpleNamespace(queue_out=Queue()))
+    monkeypatch.setattr(s2s_pipeline, "_build_handlers", lambda **kwargs: (handlers, {}))
     unit = s2s_pipeline._build_pipeline_unit(
         index=0,
         stop_event=Event(),
@@ -867,7 +879,7 @@ def test_windowed_http_stt_configuration_reaches_handler_and_vad(monkeypatch, li
     args.module_kwargs.enable_live_transcription = live
     other = BackendSpec("dummy", "llm", FakeArguments, lambda *_args: object())
     selection = BackendSelection(other, other.normalize(FakeArguments()))
-    handlers = s2s_pipeline._build_handlers(
+    handlers, _roles = s2s_pipeline._build_handlers(
         stop_event=Event(),
         should_listen=Event(),
         recv_audio_chunks_queue=Queue(),
@@ -946,7 +958,7 @@ def test_streaming_stt_backend_is_attached_to_vad_without_changing_notifier_path
     monkeypatch.setattr(s2s_pipeline, "TranscriptionNotifier", DummyNotifier)
     monkeypatch.setattr("speech_to_speech.LLM.lm_output_processor.LMOutputProcessor", DummyHandler)
 
-    handlers = s2s_pipeline._build_handlers(
+    handlers, _roles = s2s_pipeline._build_handlers(
         stop_event=Event(),
         should_listen=Event(),
         recv_audio_chunks_queue=Queue(),
@@ -998,7 +1010,7 @@ def test_new_stt_backend_gets_transcription_notifier_by_default(monkeypatch):
     monkeypatch.setattr(s2s_pipeline, "TranscriptionNotifier", DummyNotifier)
     monkeypatch.setattr("speech_to_speech.LLM.lm_output_processor.LMOutputProcessor", DummyHandler)
 
-    handlers = s2s_pipeline._build_handlers(
+    handlers, _roles = s2s_pipeline._build_handlers(
         stop_event=Event(),
         should_listen=Event(),
         recv_audio_chunks_queue=Queue(),
@@ -1330,7 +1342,7 @@ def test_viseme_stage_is_optional_and_connected_after_tts(monkeypatch, enabled):
     specs = [BackendSpec(name, name, FakeArguments, factory(name)) for name in ("stt", "llm", "tts")]
     output_queue = Queue()
     cancel_scope = CancelScope()
-    handlers = s2s_pipeline._build_handlers(
+    handlers, _roles = s2s_pipeline._build_handlers(
         stop_event=Event(),
         should_listen=Event(),
         recv_audio_chunks_queue=Queue(),

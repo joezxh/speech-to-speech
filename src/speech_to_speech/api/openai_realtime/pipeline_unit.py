@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from speech_to_speech.api.openai_realtime.service import RealtimeService
 from speech_to_speech.api.openai_realtime.transports import SessionTransport
 from speech_to_speech.pipeline.cancel_scope import CancelScope
+from speech_to_speech.pipeline.ports import PortRegistry
 
 
 class OutputSignal:
@@ -138,6 +139,9 @@ class PipelineUnit(BaseModel):
     # output_queue and text_output_queue (both NotifyingQueue).
     output_signal: OutputSignal
     handlers: list[Any]
+    # 命名队列与角色注册表（设计 §7.1）：重载/观测按端口名与角色取对象，
+    # 不再依赖 handlers 列表位置或类名扫描。
+    ports: PortRegistry = Field(default_factory=PortRegistry)
 
     # 阶段重建上下文：保存启动时的 BackendSelection/HandlerContext，
     # 模型重载时原地重建 handler 而不重新解析配置（首期范围）。
@@ -145,3 +149,6 @@ class PipelineUnit(BaseModel):
     maintenance: bool = False
 
     session: Optional[SessionState] = None
+
+    def by_role(self, role: str) -> Any:
+        return self.ports.handler(role)
