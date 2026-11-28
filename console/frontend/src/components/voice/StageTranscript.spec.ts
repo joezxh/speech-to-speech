@@ -48,15 +48,33 @@ describe('StageTranscript 对齐原型 .bubble 两侧分布', () => {
     expect(rows[2].textContent).toContain('你好')
   })
 
-  it('partial 更新不搬动行：同 key 仍是 assistant 且保留 caret', async () => {
-    const root = mountComp([
+  it('partial 同 key 连续更新不重挂载行、不丢 caret、不重置滚动', async () => {
+    const entries = ref<TranscriptEntry[]>([
       entry({ key: 'a:1', role: 'assistant', text: '正在回复', partial: true }),
       entry({ key: 'u:1', role: 'user', text: '你好' })
     ])
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    roots.push(root)
+    const app = createApp(defineComponent({ render: () => h(StageTranscript, { entries: entries.value }) }))
+    app.use(i18n)
+    app.mount(root)
     await nextTick()
-    const partial = root.querySelector('[data-partial="true"]') as HTMLElement
-    expect(partial.dataset.role).toBe('assistant')
-    expect(partial.textContent).toContain('正在回复')
+    const box = root.querySelector('.st') as HTMLElement
+    const before = root.querySelector('[data-role="assistant"]') as HTMLElement
+    box.scrollTop = 20
+
+    entries.value = [{ ...entries.value[0], text: '正在回复更多' }, entries.value[1]]
+    await nextTick()
+    const after = root.querySelector('[data-role="assistant"]') as HTMLElement
+    expect(after).toBe(before)
+    expect(after.textContent).toContain('正在回复更多')
+    expect(after.querySelector('.st__caret')).toBeTruthy()
+    expect(Array.from(root.querySelectorAll('[data-role]')).map((row) => (row as HTMLElement).dataset.role)).toEqual([
+      'user',
+      'assistant'
+    ])
+    expect(box.scrollTop).toBe(20)
   })
 
   it('新消息到达后滚动回顶部', async () => {
