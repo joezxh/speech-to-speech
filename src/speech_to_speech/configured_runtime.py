@@ -231,10 +231,7 @@ class ConfiguredRuntime:
                 for handler in self._handlers:
                     if self._stop.is_set():
                         raise ConfiguredRuntimeError("Configured startup stopped before completion.")
-                    thread = Thread(target=self._run, args=(handler,))
-                    thread.start()
-                    self._threads.append(thread)
-                    self._started.add(id(handler))
+                    self._start_handler(handler)
                 monitor = Thread(target=self._watch, daemon=True)
                 monitor.start()
                 self._monitor = monitor
@@ -243,6 +240,24 @@ class ConfiguredRuntime:
                 self._failure = "Configured thread startup failed."
                 self.stop()
                 raise ConfiguredRuntimeError(self._failure) from None
+
+    def _start_handler(self, handler: Any) -> None:
+        thread = Thread(target=self._run, args=(handler,))
+        thread.start()
+        self._threads.append(thread)
+        self._started.add(id(handler))
+
+    def launch(self, handler: Any) -> None:
+        """Start a handler that joins a running pipeline (a rebuilt stage).
+
+        The thread enters the same bookkeeping as startup threads, so stop() joins it.
+        """
+        with self._lock:
+            if self.state != "running":
+                raise ConfiguredRuntimeError("A rebuilt handler can only start on a running configured runtime.")
+            if self._stop.is_set():
+                raise ConfiguredRuntimeError("Configured runtime is stopping; rebuilt handler not started.")
+            self._start_handler(handler)
 
     def stop(self) -> None:
         with self._lock:
@@ -372,10 +387,9 @@ def build_configured_server(
                 build_embedded_agent,
                 pool_usage_provider,
             )
-
             from speech_to_speech.api.openai_realtime.reload_assembly import build_reload_provider
 
-            reload_provider, _coordinator = build_reload_provider(pool)
+            reload_provider, _coordinator = build_reload_provider(pool, lifecycle=result)
             agent = build_embedded_agent(
                 agent_options,
                 stop_event=event,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from queue import Empty, Queue
-from threading import Event
+from threading import Event, Thread, current_thread
 from time import perf_counter
 from typing import Any, Generic, Iterator, TypeVar, cast
 
@@ -66,6 +66,8 @@ class BaseHandler(Generic[InT, OutT]):
         # Node identity for observation (design §3.1); set by the assembler.
         self.node_id: str | None = None
         self.unit_index: int | None = None
+        # The thread running run(), set there; None until the handler is started.
+        self.thread: Thread | None = None
         # Shared monitor used by model handlers (TTS / STT / LLM) to record
         # per-call latency, resource usage and input/output payloads.
         self.monitor = get_model_monitor()
@@ -151,9 +153,16 @@ class BaseHandler(Generic[InT, OutT]):
         模型重载时单个 handler 被替换；若写哨兵会级联停掉下游与发送循环。
         """
         self.retired = True
+        # stop_event is shared by every handler of the unit. Swap in a private,
+        # already-set one so only this thread exits; the old model is released by
+        # cleanup() once the loop stops.
+        self.stop_event = Event()
         self.stop_event.set()
 
     def run(self) -> None:
+        # Recorded so a stage rebuild can wait for this thread before loading the
+        # replacement model.
+        self.thread = current_thread()
         try:
             self._run_loop()
         finally:

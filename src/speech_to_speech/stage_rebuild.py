@@ -9,11 +9,15 @@ handler 的真实队列（含装配期决定的 bypass notifier / visemes 分叉
 
 from __future__ import annotations
 
-from threading import Event
+import logging
+from threading import Event, current_thread
 from typing import Any
 
+from speech_to_speech.api.openai_realtime.handler_lifecycle import RebuildLauncher
 from speech_to_speech.backend_registry import HandlerContext, create_backend_handler
 from speech_to_speech.stage_context import StageContextStore
+
+logger = logging.getLogger(__name__)
 
 # role -> (queue_in port, queue_out port)
 _STAGE_PORTS: dict[str, tuple[str, str]] = {
@@ -39,7 +43,15 @@ def build_stt_handlers(stt_handler: Any, context: Any) -> list[Any]:
 
 
 class StageRebuilder:
-    """按 stage 在 PipelineUnit 中就地替换 handler。"""
+    """按 stage 在 PipelineUnit 中就地替换 handler。
+
+    ``lifecycle`` 启动重建出的 handler；没有它时新 handler 只被接线、不会被运行
+    （仅供不跑线程的调用方/测试使用）。
+    """
+
+    def __init__(self, lifecycle: RebuildLauncher | None = None, *, retire_timeout_s: float = 5.0) -> None:
+        self.lifecycle = lifecycle
+        self.retire_timeout_s = retire_timeout_s
 
     def rebuild(self, unit: Any, stage: str) -> dict[str, Any]:
         if stage == "llm":
@@ -61,11 +73,7 @@ class StageRebuilder:
 
         carried = {name: getattr(old, name) for name in _CARRIED_ATTRS if hasattr(old, name)}
         stop_event = self._stop_event(unit, old)
-        retire = getattr(old, "retire", None)
-        if retire is not None:
-            retire()
-        else:
-            getattr(old, "stop_event", None) and old.stop_event.set()
+        self._retire(old)
 
         context = self._build_context(unit, stop_event, kind)
         new_handler = create_backend_handler(selection, context)
@@ -83,6 +91,7 @@ class StageRebuilder:
         self._rewire(unit, stage, old, new_handler)
         self._check_wired(unit, kind, new_handler)
         unit.ports.replace_role(kind, new_handler)
+        self._launch(new_handler)
         return {"stage": stage, "unitIndex": getattr(unit, "index", None), "replaced": True}
 
     def _rebuild_llm(self, unit: Any) -> dict[str, Any]:
@@ -97,18 +106,45 @@ class StageRebuilder:
             raise ValueError("no llm selection for handler rebuild")
         carried = {name: getattr(lm, name) for name in _CARRIED_ATTRS if hasattr(lm, name)}
         stop_event = self._stop_event(unit, lm)
+        index = next(i for i, h in enumerate(unit.handlers) if h is lm)
+        self._retire(lm)
         context = self._build_context(unit, stop_event, "llm")
         new_handler = create_backend_handler(selection, context)
-        index = next(i for i, h in enumerate(unit.handlers) if h is lm)
-        retire = getattr(lm, "retire", None)
-        if retire is not None:
-            retire()
         unit.handlers[index] = new_handler
         for name, value in carried.items():
             setattr(new_handler, name, value)
         self._check_wired(unit, "llm", new_handler)
         unit.ports.replace_role("llm", new_handler)
+        self._launch(new_handler)
         return {"stage": "llm", "mode": "handler_rebuild"}
+
+    def _retire(self, old: Any) -> None:
+        """Stop the old handler's own thread and wait (bounded) for it to exit.
+
+        Waiting first releases the old model before the replacement is loaded
+        and keeps the retired handler from emitting next to the new one.
+        """
+        retire = getattr(old, "retire", None)
+        if retire is not None:
+            retire()
+        else:
+            getattr(old, "stop_event", None) and old.stop_event.set()
+        thread = getattr(old, "thread", None)
+        if thread is None or thread is current_thread():
+            return
+        thread.join(self.retire_timeout_s)
+        if thread.is_alive():
+            logger.warning(
+                "retired %s thread did not exit within %.1fs; continuing with the rebuild",
+                type(old).__name__,
+                self.retire_timeout_s,
+            )
+
+    def _launch(self, handler: Any) -> None:
+        if self.lifecycle is None:
+            logger.warning("StageRebuilder has no lifecycle: the rebuilt %s will not be started", type(handler).__name__)
+            return
+        self.lifecycle.launch(handler)
 
     def _stop_event(self, unit: Any, old: Any) -> Any:
         """The pipeline-wide stop event; must be read before ``old`` is retired."""

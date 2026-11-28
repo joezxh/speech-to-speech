@@ -881,13 +881,17 @@ def build_pipeline(
     # The embedded agent shares the server's stop event: the server's finally
     # block sets it on a failed bind, and ThreadManager.stop() sets it too, so
     # the agent never keeps the process alive.
+    # Created before the embedded agent: the reload provider needs the manager to
+    # start rebuilt stage threads. The handlers join its list further down.
+    managed: list[Any] = []
+    manager = ThreadManager(managed)
     agent = None
     if agent_options is not None and agent_options.autostart:
         from speech_to_speech.agent_integration import build_embedded_agent, pool_usage_provider
-
+        from speech_to_speech.api.openai_realtime.handler_lifecycle import ThreadManagerLifecycle
         from speech_to_speech.api.openai_realtime.reload_assembly import build_reload_provider
 
-        reload_provider, _coordinator = build_reload_provider(pool)
+        reload_provider, _coordinator = build_reload_provider(pool, lifecycle=ThreadManagerLifecycle(manager))
         agent = build_embedded_agent(
             agent_options,
             stop_event=stop_event,
@@ -904,7 +908,6 @@ def build_pipeline(
         from speech_to_speech.STT.base_stt_handler import BaseSTTHandler
 
         livekit_runtime = LiveKitWorkerRuntime(stop_event)
-        # local ASR 模式注入 pipeline STT handler（gateway 模式忽略）。所有本地 STT
         # local ASR 模式注入 pipeline STT handler（gateway 模式忽略）。按角色取 STT，
         # isinstance 只作类型守卫（"none" 后端的 AudioInputNotifier 占着该角色但不是 STT），
         # 由 SttHandlerAdapter 把 process 契约包装成 worker 的 transcribe_chunk。
@@ -926,15 +929,14 @@ def build_pipeline(
         agent=agent,
     )
 
-    handlers: list[Any] = []
     for unit in pool:
-        handlers.extend(unit.handlers)
-    handlers.append(server)
+        managed.extend(unit.handlers)
+    managed.append(server)
     if agent is not None:
-        handlers.append(agent)
+        managed.append(agent)
     if livekit_runtime is not None:
-        handlers.append(livekit_runtime)
-    return ThreadManager(handlers)
+        managed.append(livekit_runtime)
+    return manager
 
 
 def build_local_pipeline(
