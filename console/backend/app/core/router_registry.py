@@ -30,6 +30,7 @@ def register_api_routers(app: FastAPI) -> None:
         runtime,
         sessions,
         sessions_records,
+        settings,
         smart_settings,
         status,
         templates,
@@ -71,6 +72,8 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(tools.router)
     # 智能设置（原型 smartPanel）：拉取走机器读权限，分析独立权限码。
     app.include_router(smart_settings.router)
+    # 前台设置（spec 2026-11-28）：字段目录 + 账号级设置读写。
+    app.include_router(settings.router)
     # 会话记录（对话页「会话记录」面板 + 历史页）：查询 operator 可看，写 operator 可写。
     app.include_router(sessions_records.router)
     # S1 spec §10.2: read-only traffic settings snapshot; no write path, no DB, no audit.

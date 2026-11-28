@@ -239,7 +239,7 @@ uv.lock
 node_modules/
 /cache/
 
-# Parameter platform runtime state (demo/param_platform). Of `config.local/`, only
+# Parameter platform runtime state (demo/param_platform). Of `config/`, only
 # `prod.yaml` and `prod.env.example` are meant to be committed: the rendered
 # `.env` holds credentials, and every backup and temp file the publish flow
 # writes is named after it.

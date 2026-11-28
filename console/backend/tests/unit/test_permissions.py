@@ -48,6 +48,9 @@ def test_registry_contains_the_registered_codes():
         "console:tool:create",
         "console:tool:update",
         "console:tool:delete",
+        # 前台设置（spec 2026-11-28）
+        "console:settings:query",
+        "console:settings:write",
     }
     assert PERMISSION_ROLES["console:cluster:switch"] == frozenset({"admin", "operator"})
     assert PERMISSION_ROLES["console:cluster:create"] == frozenset({"admin"})

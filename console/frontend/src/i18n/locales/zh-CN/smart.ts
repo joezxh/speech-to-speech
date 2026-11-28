@@ -14,7 +14,7 @@ export default {
   rulesNote: '规则兜底结果：LLM 暂不可用，以下为保守建议，应用前请人工确认。',
   source: { llm: 'AI 分析', rules: '规则兜底' },
   currentParams: '当前部署参数',
-  currentCol: { key: '参数', actual: '实际值', expected: '期望值', effect: '生效方式' },
+  currentCol: { key: '参数', actual: '实际值', expected: '期望值', effect: '生效方式', src: '目录溯源' },
   logs: '近期日志',
   recommendations: '推荐参数',
   recCol: { key: '参数', from: '现值', to: '建议值', reason: '理由' },

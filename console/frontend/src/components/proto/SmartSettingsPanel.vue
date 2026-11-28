@@ -1,14 +1,19 @@
 <script setup lang="ts">
 // 原型 smartPanel（前台/运维共用）：agent 拉取当前参数与日志 + AI 故障分析 + 逐条应用。
-import { ref, watch } from 'vue'
+// 结构逐字对齐 console/design/console-refactor-demo.html 的 smartPanel(m, mode)。
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import type { FrontField } from '@/api/settings'
+import type { MachineParamRow } from '@/api/machineConfig'
+import { useFrontSettingsStore } from '@/stores/settings'
 import { useSmartSettingsStore } from '@/stores/smartSettings'
 
 const props = defineProps<{ machineId: string; mode: 'live' | 'deploy' }>()
 const emit = defineEmits<{ apply: [key: string, value: string] }>()
 const { t } = useI18n()
 const store = useSmartSettingsStore()
+const frontStore = useFrontSettingsStore()
 
 const fault = ref('')
 
@@ -31,160 +36,159 @@ function apply(key: string, value: string): void {
   emit('apply', key, value)
 }
 
-/** 应用语义随模式不同：live=对话态热更（session.update），deploy=写机器草稿。 */
-const applyHint = () =>
-  props.mode === 'live' ? t('smart.appliedHint') : t('templates.panel.applyNote')
+/** 前台字段目录（后端目录真源）。live 模式按它裁剪表格；deploy 模式保持全部参数。 */
+const frontFields = computed<FrontField[]>(() => frontStore.fields ?? [])
+
+/** agent 行按目录键精确匹配，失败再按后缀匹配（键可能是 vad.thresh 或 thresh）。 */
+function matchRow(field: FrontField, rows: MachineParamRow[]): MachineParamRow | undefined {
+  const suffix = field.catalogKey.split('.').pop() ?? field.catalogKey
+  return (
+    rows.find((row) => row.key === field.catalogKey) ??
+    rows.find((row) => row.key === field.key || row.key === suffix || row.key.endsWith(`.${suffix}`))
+  )
+}
+
+interface CurrentRow {
+  key: string
+  actual: string
+  effect: string
+  src: string
+}
+
+const currentRows = computed<CurrentRow[]>(() => {
+  const fetched = store.data.fetched
+  if (!fetched) return []
+  const rows = fetched.params
+  // live 模式只列前台字段；目录还没加载出来时退回全部参数（不空表）。
+  if (props.mode !== 'live' || frontFields.value.length === 0) {
+    return rows.map((row) => ({
+      key: row.key,
+      actual: row.actual ?? row.expected ?? '—',
+      effect: row.effect ?? '',
+      src: row.source ?? ''
+    }))
+  }
+  return frontFields.value.map((field) => {
+    const row = matchRow(field, rows)
+    return {
+      key: field.key,
+      actual: row?.actual ?? row?.expected ?? '—',
+      effect: field.hot ? t('tpl.hot') : t('tpl.restart'),
+      src: field.src ?? ''
+    }
+  })
+})
+
+const logText = computed(() =>
+  (store.data.fetched?.logs ?? []).map((line) => (line.ts ? `[${line.ts}] ${line.text}` : line.text)).join('\n')
+)
+
+interface RecRow {
+  key: string
+  label: string
+  from: string
+  to: string
+  reason: string
+  applicable: boolean
+}
+
+/** 推荐条目的 key 先按别名、再按后缀归一到前台字段；归一不到的一律只读。 */
+function normalizeRec(key: string): FrontField | undefined {
+  const suffix = key.split('.').pop() ?? key
+  return frontFields.value.find(
+    (field) =>
+      field.key === key ||
+      field.catalogKey === key ||
+      field.key === suffix ||
+      field.catalogKey === suffix ||
+      field.catalogKey.endsWith(`.${suffix}`)
+  )
+}
+
+const recRows = computed<RecRow[]>(() => {
+  const recs = store.data.analysis?.recommendations ?? []
+  return recs.map((rec) => {
+    const field = props.mode === 'live' ? normalizeRec(rec.key) : undefined
+    return {
+      key: field?.key ?? rec.key,
+      label: field?.key ?? rec.key,
+      from: rec.from,
+      to: rec.to,
+      reason: rec.reason,
+      applicable: props.mode !== 'live' || field !== undefined
+    }
+  })
+})
 </script>
 
 <template>
-  <div class="ssp">
-    <div class="ssp__head">
-      <b>{{ t('smart.title') }}</b>
-      <span class="ssp__hint">{{ t('smart.hint', { machine: machineId || '—' }) }}</span>
-      <span class="ssp__spacer" />
-      <button class="ssp__btn" :disabled="store.data.loading || !machineId" @click="store.fetch(machineId)">
-        {{ store.data.loading ? t('smart.busy') : t('smart.fetch') }}
+  <div class="card">
+    <h3>
+      {{ t('smart.title') }}
+      <span class="hint">{{ t('smart.hint', { machine: machineId || '—' }) }}</span>
+      <span class="tag accent">AI</span>
+    </h3>
+
+    <div class="rowline">
+      <button class="btn sm" :disabled="store.data.loading || !machineId" @click="store.fetch(machineId)">
+        {{ t('smart.fetch') }}
       </button>
+      <span class="muted">{{ t('smart.fetchHint') }}</span>
+      <span class="spacer"></span>
+      <span v-if="store.data.fetched" class="tag ok">{{ t('smart.fetched') }}</span>
     </div>
 
-    <p v-if="store.data.error" class="ssp__error">{{ store.data.error.message }}</p>
+    <p v-if="store.data.error" class="note">{{ store.data.error.message }}</p>
 
     <template v-if="store.data.fetched">
-      <div class="ssp__section">
-        <b>{{ t('smart.currentParams') }} ({{ store.data.fetched.params.length }})</b>
-        <div class="ssp__scroll">
-          <table class="ssp__tbl">
-            <thead>
-              <tr>
-                <th>{{ t('smart.currentCol.key') }}</th>
-                <th>{{ t('smart.currentCol.actual') }}</th>
-                <th>{{ t('smart.currentCol.expected') }}</th>
-                <th>{{ t('smart.currentCol.effect') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in store.data.fetched.params" :key="row.key">
-                <td class="mono">{{ row.key }}</td>
-                <td class="mono">{{ row.actual ?? '—' }}</td>
-                <td class="mono">{{ row.expected ?? '—' }}</td>
-                <td>{{ row.effect }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="tscroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>{{ t('smart.currentCol.key') }}</th>
+              <th>{{ t('smart.currentCol.actual') }}</th>
+              <th>{{ t('smart.currentCol.effect') }}</th>
+              <th>{{ t('smart.currentCol.src') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in currentRows" :key="row.key">
+              <td class="mono">{{ row.key }}</td>
+              <td class="mono">{{ row.actual }}</td>
+              <td>{{ row.effect }}</td>
+              <td class="mono">{{ row.src }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-
-      <div class="ssp__section">
-        <b>{{ t('smart.logs') }} ({{ store.data.fetched.logs.length }})</b>
-        <pre v-if="store.data.fetched.logs.length" class="ssp__logs">{{ store.data.fetched.logs.map((line) => `${line.ts} ${line.text}`).join('\n') }}</pre>
-        <span v-else class="ssp__hint">—</span>
-      </div>
+      <pre v-if="logText" class="smart-log">{{ logText }}</pre>
     </template>
 
-    <div class="ssp__section">
-      <b>{{ t('smart.fault') }}</b>
-      <textarea v-model="fault" class="ssp__fault" :placeholder="t('smart.faultPlaceholder')" rows="2" />
-      <div class="ssp__rowline">
-        <button class="ssp__btn primary" :disabled="store.data.analyzing" @click="analyze">
-          {{ store.data.analyzing ? t('smart.busy') : t('smart.analyze') }}
-        </button>
-        <span class="ssp__hint">{{ applyHint() }}</span>
-      </div>
+    <div class="field" style="margin-top: 14px">
+      <label>{{ t('smart.fault') }}</label>
+      <textarea v-model="fault" class="fin" rows="2" :placeholder="t('smart.faultPlaceholder')"></textarea>
     </div>
 
-    <div v-if="store.data.analysis" class="ssp__section ssp__analysis">
-      <div class="ssp__rowline">
-        <b>{{ t('smart.recommendations') }}</b>
-        <span class="ssp__source" :data-source="store.data.analysis.source">
-          {{ t(`smart.source.${store.data.analysis.source}`) }} · {{ store.data.analysis.durationMs }}ms
-        </span>
+    <div class="rowline">
+      <button class="btn primary sm" :disabled="store.data.analyzing" @click="analyze">
+        {{ t('smart.analyze') }}
+      </button>
+      <span v-if="store.data.analyzing" class="muted">{{ t('smart.busy') }}</span>
+    </div>
+
+    <div v-if="store.data.analysis" style="margin-top: 12px">
+      <p class="note">{{ store.data.analysis.summary }}</p>
+      <p v-if="store.data.analysis.source === 'rules'" class="note">{{ t('smart.rulesNote') }}</p>
+      <div v-for="rec in recRows" :key="rec.key" class="rec">
+        <div class="rec-top">
+          <span class="rname mono">{{ rec.label }}</span>
+          <span class="mono">{{ rec.from || '—' }} → <b>{{ rec.to }}</b></span>
+          <button v-if="rec.applicable" class="btn sm" @click="apply(rec.key, rec.to)">
+            {{ t('smart.apply') }}
+          </button>
+        </div>
+        <div class="p-risk">{{ rec.reason }}</div>
       </div>
-      <p class="ssp__summary">{{ store.data.analysis.summary }}</p>
-      <p v-if="store.data.analysis.source === 'rules'" class="ssp__rules">{{ t('smart.rulesNote') }}</p>
-      <table class="ssp__tbl">
-        <thead>
-          <tr>
-            <th>{{ t('smart.recCol.key') }}</th><th>{{ t('smart.recCol.from') }}</th>
-            <th>{{ t('smart.recCol.to') }}</th><th>{{ t('smart.recCol.reason') }}</th><th />
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="rec in store.data.analysis.recommendations" :key="rec.key">
-            <td class="mono">{{ rec.key }}</td>
-            <td class="mono">{{ rec.from || '—' }}</td>
-            <td class="mono">{{ rec.to }}</td>
-            <td>{{ rec.reason }}</td>
-            <td>
-              <button class="ssp__btn" @click="apply(rec.key, rec.to)">{{ t('smart.apply') }}</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   </div>
 </template>
-
-<style scoped lang="less">
-.ssp {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  &__head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-  &__hint { color: var(--muted); font-size: 12px; }
-  &__spacer { flex: 1; }
-  &__btn {
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 4px 12px;
-    cursor: pointer;
-    color: var(--text);
-    &.primary { background: var(--accent); color: var(--surface); }
-    &:disabled { opacity: 0.6; cursor: default; }
-  }
-  &__error { color: var(--danger-text); font-size: 12px; }
-  &__section {
-    border-top: 1px solid var(--border);
-    padding-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  &__scroll { max-height: 200px; overflow: auto; }
-  &__tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-  &__tbl th, &__tbl td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  &__logs {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 8px;
-    font-size: 11px;
-    max-height: 140px;
-    overflow: auto;
-    margin: 0;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-  &__fault {
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    border-radius: 4px;
-    padding: 6px 8px;
-    resize: vertical;
-  }
-  &__rowline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  &__source {
-    font-size: 11px;
-    border-radius: 999px;
-    padding: 2px 8px;
-    border: 1px solid var(--border);
-    &[data-source='llm'] { color: var(--ok-text); }
-    &[data-source='rules'] { color: var(--warn-text); }
-  }
-  &__summary { margin: 0; font-size: 13px; }
-  &__rules { margin: 0; font-size: 12px; color: var(--warn-text); }
-}
-.mono { font-family: var(--mono, monospace); }
-</style>

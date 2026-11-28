@@ -44,6 +44,8 @@ describe('permission mirror', () => {
       'console:machine:update',
       'console:release:query',
       'console:release:write',
+      'console:settings:query',
+      'console:settings:write',
       'console:smart:analyze',
       'console:template:create',
       'console:template:delete',

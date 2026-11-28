@@ -16,5 +16,10 @@ export default {
   hotRejected: '未下发（非白名单）: {names}',
   pickMachine: '先在上方选择机器。',
   smartTitle: '智能设置',
-  smartApplyNote: 'AI 推荐值写入上方热更表后手动「应用热更」生效。'
+  smartApplyNote: 'AI 推荐值写入上方热更表后手动「应用热更」生效。',
+  f: {
+    init_chat_prompt: '语音助理的人设。请控制在 2000 字以内 —— 提示词过长会抬高首 token 延迟与 KV 显存。',
+    instructions: '由客户端在首帧下发，会覆盖 role 提示词。',
+    voice: '新建通话使用的音色。'
+  }
 }

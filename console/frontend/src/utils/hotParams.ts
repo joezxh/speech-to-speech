@@ -1,67 +1,7 @@
-// utils/hotParams.ts — 对话态热更参数表（原型「对话态热更」模块的数据与白名单判定）。
+// utils/hotParams.ts — 对话态热更的白名单判定与下发 patch 组装。
 // 白名单与后端 hot_update_service.WHITELIST 同源维护：instructions、extensions、
-// audio.input.turn_detection、audio.input.transcription.language。模板/设置页可以
-// 展示更多「运行时可变」参数，但下发前必须先过这里的判定，避免 400 unsupported_field。
-
-export interface HotParamDef {
-  name: string
-  /** session.update 里的路径（后端 prune 的对象）。 */
-  patch: string
-  /** 目录参数键（机器配置视图里匹配 actual 值用；后缀匹配，容忍前缀差异）。 */
-  catalogKey: string
-  label: { zh: string; en: string }
-}
-
-export const HOT_PARAMS: HotParamDef[] = [
-  {
-    name: 'thresh',
-    patch: 'audio.input.turn_detection.threshold',
-    catalogKey: 'vad.thresh',
-    label: { zh: 'VAD 语音阈值', en: 'VAD speech threshold' }
-  },
-  {
-    name: 'min_silence_ms',
-    patch: 'audio.input.turn_detection.silence_duration_ms',
-    catalogKey: 'vad.min_silence_ms',
-    label: { zh: '判停静音时长', en: 'Endpointing silence' }
-  },
-  {
-    name: 'qwen3_asr_language',
-    patch: 'audio.input.transcription.language',
-    catalogKey: 'stt.qwen3_asr_language',
-    label: { zh: '识别语言', en: 'Transcription language' }
-  },
-  {
-    name: 'init_chat_prompt',
-    patch: 'instructions',
-    catalogKey: 'llm.init_chat_prompt',
-    label: { zh: '对话人设提示词', en: 'Chat persona prompt' }
-  },
-  {
-    name: 'instructions',
-    patch: 'instructions',
-    catalogKey: 'llm.instructions',
-    label: { zh: '会话指令', en: 'Session instructions' }
-  },
-  {
-    name: 'qwen3_tts_speaker',
-    patch: 'audio.output.voice',
-    catalogKey: 'tts.qwen3_tts_speaker',
-    label: { zh: 'TTS 音色', en: 'TTS voice' }
-  },
-  {
-    name: 'voice',
-    patch: 'audio.output.voice',
-    catalogKey: 'tts.voice',
-    label: { zh: '输出音色', en: 'Output voice' }
-  },
-  {
-    name: 'model',
-    patch: 'model',
-    catalogKey: 'llm.model_name',
-    label: { zh: '对话模型', en: 'Conversation model' }
-  }
-]
+// audio.input.turn_detection、audio.input.transcription.language。字段目录本身
+// （哪些字段、patch 路径、别名消歧）已移到后端 front_setting_catalog —— 前端只消费。
 
 /** 与后端 prune 同构的路径判定：先切路径，再逐级对白名单树放行。 */
 const WHITELIST: Record<string, unknown> = {
@@ -85,9 +25,6 @@ export function isHotPath(patch: string): boolean {
   return node === null
 }
 
-export const hotParamByName = (name: string): HotParamDef | undefined =>
-  HOT_PARAMS.find((param) => param.name === name)
-
 /** 机器配置行里按目录键后缀匹配实际值（键可能是 vad.min_silence_ms 或 min_silence_ms）。 */
 export function actualForParam(rows: Array<{ key: string; actual: string | null }>, catalogKey: string): string | null {
   const suffix = catalogKey.split('.').pop() ?? catalogKey
@@ -97,33 +34,58 @@ export function actualForParam(rows: Array<{ key: string; actual: string | null 
   return row?.actual ?? null
 }
 
-/** 把若干 (参数名, 值) 组装成 session.update 形状的 patch（丢弃不在白名单里的项）。 */
-export function buildSessionPatch(values: Record<string, string>): {
-  patch: Record<string, unknown>
-  rejected: string[]
-} {
+/** 下发用的字段形状：只需要 key 与 patch。 */
+export interface HotFieldLike {
+  key: string
+  patch: string
+  /** 同一条 patch 上的优先者（别名消歧）。 */
+  patchOwner: string
+}
+
+/**
+ * 把若干 (参数名, 值) 组装成 session.update 形状的 patch。
+ *
+ * - 不在白名单里的字段进 `rejected`（保存可以，推送不行）。
+ * - 同一条 patch 上有多个字段时，值非空且靠前（目录顺序）的那个生效，
+ *   其它被覆盖的 key 进 `overridden`（提示用，不丢数据）。
+ */
+export function buildSessionPatch(
+  fields: HotFieldLike[],
+  values: Record<string, string | number | boolean>
+): { patch: Record<string, unknown>; rejected: string[]; overridden: string[] } {
   const patch: Record<string, unknown> = {}
   const rejected: string[] = []
-  for (const [name, value] of Object.entries(values)) {
-    const def = hotParamByName(name)
-    if (!def) {
-      rejected.push(name)
+  const overridden: string[] = []
+  const byPath = new Map<string, HotFieldLike[]>()
+  for (const field of fields) {
+    if (!isHotPath(field.patch)) {
+      rejected.push(field.key)
       continue
     }
-    if (!isHotPath(def.patch)) {
-      rejected.push(name)
-      continue
+    const bucket = byPath.get(field.patch) ?? []
+    bucket.push(field)
+    byPath.set(field.patch, bucket)
+  }
+  for (const [path, bucket] of byPath) {
+    const parts = path.split('.')
+    let chosen: { key: string; value: string | number | boolean } | null = null
+    for (const field of bucket) {
+      const raw = values[field.key]
+      const text = raw === undefined || raw === null ? '' : String(raw)
+      if (!text) continue
+      if (chosen === null) chosen = { key: field.key, value: raw as string | number | boolean }
+      else overridden.push(field.key)
     }
-    const parts = def.patch.split('.')
+    if (chosen === null) continue
     let node = patch as Record<string, unknown>
     for (let index = 0; index < parts.length; index += 1) {
       const part = parts[index]
-      if (index === parts.length - 1) node[part] = value
+      if (index === parts.length - 1) node[part] = chosen.value
       else {
         if (typeof node[part] !== 'object' || node[part] === null) node[part] = {}
         node = node[part] as Record<string, unknown>
       }
     }
   }
-  return { patch, rejected }
+  return { patch, rejected, overridden }
 }

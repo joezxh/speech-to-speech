@@ -14,7 +14,7 @@ export default {
   rulesNote: 'Rule-based fallback: the LLM is unavailable, these are conservative suggestions — review before applying.',
   source: { llm: 'AI analysis', rules: 'Rule fallback' },
   currentParams: 'Current deployed params',
-  currentCol: { key: 'Parameter', actual: 'Actual', expected: 'Expected', effect: 'Effect' },
+  currentCol: { key: 'Parameter', actual: 'Actual', expected: 'Expected', effect: 'Effect', src: 'Catalog ref' },
   logs: 'Recent logs',
   recommendations: 'Recommended params',
   recCol: { key: 'Parameter', from: 'Current', to: 'Suggested', reason: 'Reason' },

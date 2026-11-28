@@ -220,6 +220,8 @@ COMMENT ON TABLE "param_proxy_metric" IS '数据面代理采样：按实例与�
 
 COMMENT ON TABLE "param_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
 
+COMMENT ON TABLE "param_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
+
 COMMENT ON TABLE "param_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
 
 COMMENT ON TABLE "param_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器';
@@ -477,6 +479,18 @@ COMMENT ON COLUMN "param_config"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "param_config"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "param_config"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "param_front_setting"."id" IS '主键标识';
+
+COMMENT ON COLUMN "param_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+
+COMMENT ON COLUMN "param_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+
+COMMENT ON COLUMN "param_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+
+COMMENT ON COLUMN "param_front_setting"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "param_front_setting"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_machine"."id" IS '主键标识';
 
@@ -1404,6 +1418,8 @@ COMMENT ON TABLE "param_proxy_metric" IS '数据面代理采样：按实例与�
 
 COMMENT ON TABLE "param_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
 
+COMMENT ON TABLE "param_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
+
 COMMENT ON TABLE "param_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
 
 COMMENT ON TABLE "param_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器';
@@ -1661,6 +1677,18 @@ COMMENT ON COLUMN "param_config"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "param_config"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "param_config"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "param_front_setting"."id" IS '主键标识';
+
+COMMENT ON COLUMN "param_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+
+COMMENT ON COLUMN "param_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+
+COMMENT ON COLUMN "param_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+
+COMMENT ON COLUMN "param_front_setting"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "param_front_setting"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_machine"."id" IS '主键标识';
 
@@ -2554,15 +2582,30 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', 1, 1, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-28T08:49:11.433240+00:00', '2026-11-28T08:49:11.433240+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-28T17:28:22.318267+00:00', '2026-11-28T17:28:22.318267+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', 0, 1, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-28T08:49:11.433240+00:00', '2026-11-28T08:49:11.433240+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-28T17:28:22.318267+00:00', '2026-11-28T17:28:22.318267+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', 1, 1, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-28T08:49:11.433240+00:00', '2026-11-28T08:49:11.433240+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-28T17:28:22.318267+00:00', '2026-11-28T17:28:22.318267+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', 0, 1, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-28T08:49:11.433240+00:00', '2026-11-28T08:49:11.433240+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-28T17:28:22.318267+00:00', '2026-11-28T17:28:22.318267+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
+
+-- Running upgrade 0022_tools -> 0023_front_settings
+
+CREATE TABLE param_front_setting (
+    id SERIAL NOT NULL,
+    config_key VARCHAR(128) NOT NULL,
+    value VARCHAR(2048) DEFAULT '' NOT NULL,
+    value_type VARCHAR(16) DEFAULT 'str' NOT NULL,
+    updated_by VARCHAR(64) DEFAULT '' NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_param_front_setting_key UNIQUE (config_key)
+);
+
+UPDATE alembic_version SET version_num='0023_front_settings' WHERE alembic_version.version_num = '0022_tools';
 
 COMMIT;
 

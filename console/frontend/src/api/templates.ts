@@ -41,7 +41,7 @@ export interface TemplatePayload {
   status: string
   scene: string
   minVramGb: number | null
-  fields: Array<{ key: string; value: string }>
+  fields: Array<{ key: string; value: string; patch?: string; source?: string }>
   desc: string
 }
 

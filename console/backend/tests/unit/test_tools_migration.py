@@ -51,3 +51,25 @@ def test_0022_tools_creates_tables_and_seeds_builtins(tmp_path, monkeypatch):
         assert "ai_console_tool" not in names
         assert "ai_console_calendar_event" not in names
     engine.dispose()
+
+
+def test_0022_seed_uses_sql_boolean_literals(monkeypatch):
+    """SQLite 会把整数 1/0 当 boolean 接受，PostgreSQL 不会；seed 必须发 TRUE/FALSE。"""
+    import runpy
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "0022_tools.py"
+    mod = runpy.run_path(str(path))
+
+    statements: list[str] = []
+    monkeypatch.setattr("alembic.op.execute", lambda sql: statements.append(sql))
+    monkeypatch.setattr("alembic.op.create_table", lambda *a, **kw: None)
+    monkeypatch.setattr("alembic.op.create_index", lambda *a, **kw: None)
+
+    mod["upgrade"]()
+
+    assert len(statements) == 4
+    for sql in statements:
+        assert ", TRUE, TRUE," in sql or ", FALSE, TRUE," in sql, sql
+        assert "'global', 1, 1," not in sql
+        assert "'global', 0, 1," not in sql

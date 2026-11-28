@@ -8,6 +8,7 @@ export default {
   statusStuck: 'Stuck',
   cancel: 'Cancel',
   confirm: 'Confirm',
+  all: 'All',
   edit: 'Edit',
   save: 'Save',
   delete: 'Delete',

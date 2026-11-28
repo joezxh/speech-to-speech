@@ -1,4 +1,4 @@
-# config.local.split.0.6b.2/prod.env 含真实凭据（GPUStack key、声纹 key、JWT 密钥），不入库。
+# config.split.0.6b.2/prod.env 含真实凭据（GPUStack key、声纹 key、JWT 密钥），不入库。
 # 可提交的占位版是 prod.env.example。
 prod.env
 prod.env.tmp

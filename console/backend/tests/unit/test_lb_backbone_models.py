@@ -57,9 +57,9 @@ def test_ten_backbone_tables_are_registered():
     assert NEW_TABLES <= {table.name for table in Base.metadata.sorted_tables}
 
 
-def test_head_is_0022():
-    # head 由 0021 前进到 0022（工具注册表 + 本地日历事件）。
-    assert _head().startswith("0022")
+def test_head_is_0023():
+    # head 由 0022 前进到 0023（前台设置表，对话态热更参数的账号级取值）。
+    assert _head().startswith("0023")
 
 
 def test_param_machine_state_defaults_to_pending_register():

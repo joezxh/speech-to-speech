@@ -25,29 +25,44 @@ blocks:
     # the file self-describing.
     backend: silero
     settings:
-      # 每轮结束要等的尾部静音；STT 必须等它结束才开始，因此这段纯等待直接
-      # 计入每一轮延迟。从 700→450→300ms，每轮再省约 150ms 纯等待。
-      # 300ms 是 silero iterator 的默认下限；再低（<300）在说话停顿处容易
-      # 误切分，故保留 300ms 不再下探。
-      min_silence_ms: 300
+      # 尾部静音从 300 回到 500ms：300ms 在中文自然停顿处会把一句话切成多段，
+      # 短段随后被 min_speech_ms 丢弃，正是「语音丢失」的直接来源。
+      # 500ms 与 docker-compose.local.yml 的实测调优值一致。
+      min_silence_ms: 500
+      # 显式锁 0.6，抑制环境噪声/播放回声误开新轮、误打断正在播放的回复。
+      thresh: 0.6
+      # 默认 384ms 过大，"嗯/好/短句"会被整段丢弃；250ms 与 local compose 一致。
+      min_speech_ms: 250
+      # 高置信语音 128ms 即可开轮（VAD README 推荐），保住短促但清晰的回答。
+      min_confident_speech_ms: 128
+      # 默认 0 不拼接碎片；800ms 把被停顿切开的短段拼回一句，消除丢字/断点。
+      short_segment_merge_ms: 800
+      # 句子收尾后的输出宽限：0 会在用户停顿后立刻送 TTS，接着说就变新一轮；
+      # 800ms 又让每轮首音多等 0.8s（"来不及"的主因）。取 300ms 折中，
+      # 碎片拼接交给 short_segment_merge_ms，避免靠长宽限兜底。
+      speculative_reopen_ms: 300
       # --no_smart_turn: pure silence detection, no Smart Turn
       smart_turn: false
       # Kept even though smart_turn is off: a missing path makes the backend
       # download v3.2 at startup, which stalls an offline container.
       smart_turn_model_path: cache/smart-turn-v3.2-cpu.onnx
-      speculative_reopen_ms: 0
-      unanswered_reopen_ms: 0
+      # 连续语音的关键：重开窗口被 max(speculative_reopen_ms, 本值) 决定。
+      # 之前为 0 → 实际只有 300ms，来电人一句话中间的停顿稍长就无法续接同一轮，
+      # 段被判过短丢弃，但 speech_stopped 已让前端进 processing，而丢弃段不会
+      # 产生 response.done → 永久卡在 Thinking。恢复默认 7000ms 让连续语音
+      # 在 7s 内的停顿都按 continuation 处理（只需 192ms 有效语音）。
+      unanswered_reopen_ms: 7000
 
   stt:
     kind: stt
-    # Qwen3-ASR-1.7B：自回归多模态 ASR，准确率高于 SenseVoiceSmall/Large，
-    # 代价是 RTF 0.47~0.90（自回归解码），比 CTC 非自回归慢一个数量级。
-    backend: qwen3-asr
+    # SenseVoiceSmall：funasr 非自回归 CTC，本机实测稳态 RTF 0.06（比 Qwen3-ASR
+    # 快约 7~14 倍）；device 显式 cuda，走本地权重，不访问 HF。
+    # SER_PROVIDER=local 的情感端点复用本 handler，不额外加载模型。
+    backend: sense-voice
     settings:
-      qwen3_asr_model_name: {env: S2S_ASR_MODEL_DIR}
-      qwen3_asr_device: cuda
-      qwen3_asr_language: auto
-      qwen3_asr_gen_max_new_tokens: 256
+      sense_voice_stt_model_name: {env: S2S_SENSEVOICE_MODEL_DIR}
+      sense_voice_stt_device: cuda
+      sense_voice_stt_language: zh
 
   llm:
     kind: llm
@@ -73,20 +88,22 @@ blocks:
       # 这里把会话人格部分换成中文，模型回答语言会随提示词一起偏回中文。
       init_chat_prompt: "你是一个语音助手。请始终用中文回答，回复要简短：一两句话即可，除非用户要求展开细节。"
       # 注入语言指令（"Please reply to my message in <language>."）。
-      # 依赖 STT 产出 language_code —— sense-voice handler 已提供（按 SenseVoice
-      # 实际听到的语种判定），否则这一段不会注入。
+      # 依赖 STT 产出 language_code —— sense-voice handler 已提供；当前固定 zh，
+      # 若改回 auto 则按 SenseVoice 实际听到的语种判定。
       enable_lang_prompt: true
 
   tts:
     kind: tts
-    # 从 qwen3-tts-1.7b-customvoice 换成 VoxCPM2-2B：更高音质（48 kHz），
-    # 扩散式语音生成，支持流式输出。
-    backend: voxcpm
+    # Qwen3-TTS-12Hz-1.7B-CustomVoice：本地权重 + torch 后端，device 显式 cuda。
+    # 与 config/split-0.6b/prod.yaml 的 TTS 段一致；streaming_chunk_size 4 首音更快。
+    backend: qwen3
     settings:
-      voxcpm_tts_model_name: {env: S2S_TTS_MODEL_DIR}
-      voxcpm_tts_device: cuda
-      voxcpm_tts_dtype: auto
-      voxcpm_tts_streaming: true
+      qwen3_tts_model_name: {env: S2S_TTS_MODEL_DIR}
+      qwen3_tts_backend: torch
+      qwen3_tts_device: cuda
+      qwen3_tts_language: auto
+      qwen3_tts_non_streaming_mode: false
+      qwen3_tts_streaming_chunk_size: 4
 
 pipelines:
   # `--name prod` in the compose command selects this definition and nothing
@@ -98,20 +115,18 @@ pipelines:
       # --no_enable_live_transcription. Lives here rather than in a block because
       # it is a ModuleArguments field, not a component setting.
       enable_live_transcription: false
-      # STV 口型（ModuleArguments 字段，放 options）。打开后 pipeline 会挂载
-      # Wav2Vec2STVHandler，并在 TTS 音频上产出 viseme 扩展事件。默认模型是
-      # 英语音素 wav2vec2；本机 HF 不可达、ModelScope 无镜像，故 setup 会
-      # soft-fail 为 skip（仅记日志，不影响音频链路），capability 标 not_ready。
-      # 拿到模型后放入本地目录并把 stv_model_name 指过去即可自动启用。
-      enable_visemes: true
+      # STV 口型：实测本地权重已加载成功（capability ready=true），并非注释
+      # 原先预估的 soft-fail。Wav2Vec2STVHandler 会在 TTS 音频上做 CPU 推理，
+      # 最多引入 0.5s 累积缓冲，是流式播放「卡顿」的可探测来源；英语音素模型
+      # 对中文也未验证。纯语音对话不需要口型事件，关掉收益最直接。
+      enable_visemes: false
       stv_model_name: {env: S2S_STV_MODEL_DIR}
       stv_device: cpu
-      # 说话人分离：file 模式不接受 --with-diarization 命令行开关（cli.py 会
-      # 直接 exit 2），只能经本 YAML 起停。置 true 后随 serve 启动嵌入式
-      # DiarizationWorker。prod.env 的 HF_HUB_OFFLINE=1 下任何 repo id 都会因
-      # 无缓存而启动失败，故权重已预取到本地目录（仅 safetensors+配置，
-      # 经 hf-mirror 拉取）；删掉 model_name 行则回退默认 repo id（需联网）。
-      diarization: true
+      # 说话人分离：单人语音对话无用，但会随 serve 启动嵌入式
+      # DiarizationWorker 并常驻 nemotron3 模型，挤占 CPU/显存并放大推理抖动。
+      # 会议转录场景需要时再打开（file 模式不接受 --with-diarization 开关，
+      # 只能经本 YAML 起停）。
+      diarization: false
       diarization_model_name: cache/nemotron3-diarization
       # 12GB 卡显存吃紧（服务独占 ~10.4GB 并已溢出到共享显存）：默认 fp32
       # 改 bf16 可省 ~0.5GB，对说话人分离精度几乎无感。取值限

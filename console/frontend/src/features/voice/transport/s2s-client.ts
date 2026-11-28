@@ -100,6 +100,13 @@ export function sameOriginRealtimeUrl(href: string = globalThis.location?.href ?
   }
 }
 
+/**
+ * 服务端在丢弃过短 VAD 段时仍会发 speech_stopped，但不会产生 response.done；
+ * 前端若只在 response.done 退出 processing，就会永久停在 Thinking。
+ * 这个兜底只解除 UI 状态，不改会话语义；正常轮次会在一到两秒内被清掉。
+ */
+const PROCESSING_GUARD_MS = 15000
+
 /** orb 只画这九态；`connected`/`closed` 是 transport 词，由 store 归一。 */
 const PAINTED_STATES = new Set([
   'idle',
@@ -181,6 +188,8 @@ export class S2sClient extends EventTarget {
   // `setTimeout` 的返回值随宿主类型变化（DOM 是 number，node 是 Timeout），交给推断。
   private joinWaiter: { resolve: () => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null
 
+  private processingGuard: ReturnType<typeof setTimeout> | null = null
+
   constructor(private readonly options: S2sClientOptions) {
     super()
   }
@@ -195,7 +204,27 @@ export class S2sClient extends EventTarget {
     // 画出一个没有图标的球，而且没有任何报错。
     if (next !== 'closed' && !PAINTED_STATES.has(next)) return
     this.status = next
+    if (next === 'processing') this.armProcessingGuard()
+    else this.clearProcessingGuard()
     this.emit('status', { status: next })
+  }
+
+  private armProcessingGuard(): void {
+    this.clearProcessingGuard()
+    this.processingGuard = setTimeout(() => {
+      this.processingGuard = null
+      if (this.status !== 'processing') return
+      // `connected` 不在 PAINTED_STATES 白名单里，setStatus 会静默丢弃；
+      // 这里必须落到 orb 画得出的 listening，才能真正退出 Thinking。
+      this.setStatus('listening')
+      this.emit('processing-timeout', { waitedMs: PROCESSING_GUARD_MS })
+    }, PROCESSING_GUARD_MS)
+  }
+
+  private clearProcessingGuard(): void {
+    if (this.processingGuard === null) return
+    clearTimeout(this.processingGuard)
+    this.processingGuard = null
   }
 
   private emit(type: string, detail: unknown): void {

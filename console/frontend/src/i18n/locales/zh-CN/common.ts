@@ -8,6 +8,7 @@ export default {
   statusStuck: '卡住',
   cancel: '取消',
   confirm: '确认',
+  all: '全部',
   edit: '编辑',
   save: '保存',
   delete: '删除',

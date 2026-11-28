@@ -133,7 +133,7 @@ def upgrade() -> None:
             [
                 literal(row["id"]), literal(row["name"]), literal(row["type"]),
                 literal(row["description"]), literal(row["endpoint"]), literal(row["method"]),
-                literal(row["scope"]), "1" if row["enabled"] else "0", "1" if row["builtin"] else "0",
+                literal(row["scope"]), "TRUE" if row["enabled"] else "FALSE", "TRUE" if row["builtin"] else "FALSE",
                 literal(row["owner"]), literal(row["params"]), literal(row["config"]),
                 "'system'", "'system'", literal(now), literal(now),
             ]
