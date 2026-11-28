@@ -24,9 +24,9 @@ import type { ToolCall, ToolDef, TranscriptEntry, TurnLatency, VoiceSettings } f
 import SessionLogPanel from '@/components/voice/SessionLogPanel.vue'
 import StageTranscript from '@/components/voice/StageTranscript.vue'
 import type { LiveCard } from '@/components/voice/SessionCards.vue'
-import { uploadSessionClip } from '@/api/sessionRecords'
+import { saveSessionRecordKeepalive, uploadSessionClip } from '@/api/sessionRecords'
 import { useShellStore } from '@/stores/shell'
-import { decidePostSave, toSavePayload, usableEntriesOf, useSessionRecordsStore } from '@/stores/sessionRecords'
+import { callContextOf, decidePostSave, toSavePayload, usableEntriesOf, useSessionRecordsStore } from '@/stores/sessionRecords'
 import { useVoiceStore } from '@/stores/voice'
 import type { VoiceStatus } from '@/stores/voice'
 import { useToolsStore } from '@/stores/tools'
@@ -248,6 +248,9 @@ async function connect(): Promise<void> {
   store.resetTranscript()
   resetBubbles()
   connectedAtMs = Date.now()
+  savedThisCall = false
+  directSessionId.value =
+    globalThis.crypto?.randomUUID?.() ?? `direct-${Date.now()}-${Math.random().toString(36).slice(2)}`
   micError.value = ''
   notice.value = ''
   queueFull.value = false
@@ -417,6 +420,10 @@ async function teardown(): Promise<void> {
 
 /** 本次通话的起始墙钟（保存会话记录时算 durationMs 用）。 */
 let connectedAtMs = 0
+/** 直连模式没有 /api/session 票据；本地生成的 ID 是这条通话的合并键。 */
+const directSessionId = ref<string | null>(null)
+/** 显式结束已成功后，pagehide 不再重复保存。 */
+let savedThisCall = false
 
 /** 挂断后的待处置 live 卡（先入列表，保存成功后与后端记录合并/移除）。 */
 const pendingLive = ref<LiveCard | null>(null)
@@ -475,22 +482,22 @@ async function uploadClips(recordId: number, entries: readonly TranscriptEntry[]
  */
 async function saveSessionFromCall(): Promise<void> {
   const entries = store.entries
-  if (!store.grant || entries.length === 0) return
-  pendingLive.value = {
-    entries: [...entries],
-    pipelineSessionId: store.grant.sessionId,
-    instanceId: '',
-    node: store.config.pipeline.container,
-    startedAtMs: connectedAtMs || undefined
-  }
-  saveState.value = 'pending'
-  const payload = toSavePayload(entries, {
-    pipelineSessionId: store.grant.sessionId,
+  if (entries.length === 0) return
+  const context = callContextOf(store.grant, directSessionId.value, {
     instanceId: '',
     node: store.config.pipeline.container,
     state: store.state === 'error' ? 'failed' : 'done',
     durationMs: connectedAtMs ? Date.now() - connectedAtMs : 0
   })
+  pendingLive.value = {
+    entries: [...entries],
+    pipelineSessionId: context.pipelineSessionId,
+    instanceId: context.instanceId,
+    node: context.node,
+    startedAtMs: connectedAtMs || undefined
+  }
+  saveState.value = 'pending'
+  const payload = toSavePayload(entries, context)
   if (payload.messages.length === 0) {
     pendingLive.value = null
     return
@@ -499,6 +506,7 @@ async function saveSessionFromCall(): Promise<void> {
     const saved = await records.saveFromCall(payload)
     const failedClips = await uploadClips(saved.id, entries)
     saveState.value = failedClips > 0 ? 'partial' : 'saved'
+    savedThisCall = true
     const decision = decidePostSave(payload.pipelineSessionId ?? '', true)
     if (decision === 'keep-unsaved') return
     // merge/drop 都收掉待处置卡；merge 的合并本体是后端列表刷新后的新行。
@@ -516,6 +524,24 @@ async function saveSessionFromCall(): Promise<void> {
     const msg = caught instanceof Error ? caught.message : String(caught)
     toast.push(`Failed to save session record: ${msg}`, 'warn')
   }
+}
+
+/** 刷新/关页不会走 stop()；pagehide + keepalive 至少把会话与消息落库。 */
+function onPageHide(): void {
+  if (savedThisCall) return
+  const entries = store.entries
+  if (entries.length === 0) return
+  const payload = toSavePayload(
+    entries,
+    callContextOf(store.grant, directSessionId.value, {
+      instanceId: '',
+      node: store.config.pipeline.container,
+      state: store.state === 'error' ? 'failed' : 'done',
+      durationMs: connectedAtMs ? Date.now() - connectedAtMs : 0
+    })
+  )
+  if (payload.messages.length === 0) return
+  void saveSessionRecordKeepalive(payload).catch(() => {})
 }
 
 async function stop(): Promise<void> {
@@ -630,6 +656,7 @@ async function refreshMe(): Promise<void> {
 }
 
 onMounted(async () => {
+  window.addEventListener('pagehide', onPageHide)
   store.config = await getDemoConfig()
   store.loadSettings()
   await toolsStore.load()
@@ -641,6 +668,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', onPageHide)
   // 页面卸载必须退回预约：sendBeacon 能在 unload 之后仍送达。
   if (store.grant?.sessionId) endSessionBeacon(store.grant.sessionId)
   if (store.queue?.queueId) leaveQueueBeacon(store.queue.queueId)

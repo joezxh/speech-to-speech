@@ -1,5 +1,6 @@
 import { api, client } from './client'
 import type { Page } from '@/types/api'
+import { readToken } from '@/utils/storage'
 
 /**
  * `/api/v1/session-records`：会话记录管理（一次通话 = 一条记录 + 逐行消息）。
@@ -121,6 +122,23 @@ export const getSessionRecord = (id: number): Promise<SessionRecordRow> =>
 
 export const saveSessionRecord = (payload: SessionSavePayload): Promise<SessionRecordRow> =>
   api.post<SessionRecordRow>('/session-records', payload)
+
+/**
+ * 页面刷新/关闭时 axios 请求会被取消；用原生 fetch + keepalive 把消息记录送出去。
+ * 音频片段走不到这里（浏览器 keepalive body 限额），由显式结束通话的 stop() 路径上传。
+ */
+export const saveSessionRecordKeepalive = async (payload: SessionSavePayload): Promise<void> => {
+  const token = readToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetch('/api/v1/session-records', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+    keepalive: true
+  })
+  if (!response.ok) throw new Error(`save on unload failed: ${response.status}`)
+}
 
 export const updateSessionRecord = (
   id: number,
