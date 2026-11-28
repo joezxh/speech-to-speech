@@ -46,7 +46,16 @@ export const voiceTokens = {
   voiceUser: 'var(--voice-listening)',
   voiceAssistant: 'var(--voice-accent)',
   voiceTool: 'var(--voice-processing)',
-  voiceRadius: '14px'
+  voiceRadius: '14px',
+  // console-refactor-demo.html:275-278 的 .orb 四态渐变，逐字复刻。
+  voiceProtoOrbIdleA: '#2a3350',
+  voiceProtoOrbIdleB: '#12141d',
+  voiceProtoOrbListenA: '#164b57',
+  voiceProtoOrbListenB: '#0d1520',
+  voiceProtoOrbThinkA: '#4a3a1c',
+  voiceProtoOrbThinkB: '#14101c',
+  voiceProtoOrbSpeakA: '#3b3170',
+  voiceProtoOrbSpeakB: '#14122a'
 } as const
 
 /** hex 禁令的作用域。每完成一个子项目就把该页文件加进来，只增不减。 */
