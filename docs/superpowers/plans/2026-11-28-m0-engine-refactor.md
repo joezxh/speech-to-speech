@@ -613,6 +613,21 @@ M0 提交范围 `8d125dee..2c8f9fe4`（Task 1–7，每个 Task 一个提交，�
 这两处属于行为变更（线程生命周期归属、旧模型资源释放、`ThreadManager` 簿记），超出本计划"行为保持重构"的边界，
 **未在 M0 中修复**，待决策后作为 M0.1 处理。Step 3.3（visemes）同样未执行。
 
+### M0.1 修复与验收（2026-11-29）
+
+修复上述两处重载链路缺陷（提交 `680e4fb1`，分支 `feat/console-settings-align`，仅提交 7 个文件）。
+
+**修复内容：**
+1. `BaseHandler.retire()` 不再 `self.stop_event.set()`（停整个 unit），改为把 `self.stop_event` 替换为一个已置位的私有 `Event`，只让本 handler 线程退出；`run()` 开头记录 `self.thread`。
+2. 重建出的 handler 真正启动：新增 `RebuildLauncher` protocol（`launch(handler)`）；`ThreadManagerLifecycle`（flag 模式）与 `ConfiguredRuntime`（file 模式）各实现 `launch()`，并在 `start()` 把新线程追加到 `manager.threads`，使 `ThreadManager.stop()/wait()` 能 join 重建线程。
+3. `StageRebuilder` 拆出 `_retire(old)`（退役 + 有界 join，先释放旧模型再加载新模型）和 `_launch(new)`；`build_reload_provider(pool, lifecycle=...)` 接受可选 lifecycle，传 `None` 时只接线不运行（warning 日志）。
+
+**测试：** `tests/test_reload_lifecycle.py`（10 例）覆盖 retire 只停本线程、flag 模式重建后线程存活、旧线程 join 在加载新模型前完成、LLM 重建、file 模式 launch、launch 状态守卫、provider 接线。全绿（`10 passed`）；ruff 在触及文件上无告警（顺带修掉 M0 遗留的 `configured_runtime.py` / `s2s_pipeline.py` 两处 I001 导入排序告警）。
+
+**回归比对：** 范围 `tests/openai_realtime` 及相关 13 个目录，`-q --tb=no -rfEs`；基线失败集自校验 409/409 通过。结果 `87 failed, 1291 passed, 4 skipped`——**所有 87 个失败均落在基线失败集内，无新增 FAILED/ERROR**。跳过 2 项为既有的 `no tool call to cancel` / `POSIX terminal mode`。
+
+**未执行（与 M0 同阻塞项）：** Big Bench Audio eval 与真实会话冒烟仍需可用的 LLM 端点与凭据（`HF_TOKEN` 未设置）；M0.1 用进程内复现（真实 `BaseHandler` 线程 + 假阶段工厂 + 真实 `ReloadExecutor`/`StageRebuilder`）替代运行时确认，已由 `tests/test_reload_lifecycle.py` 钉住重载后线程存活与旧线程 join。
+
 ### 遗留的类名扫描（未在 M0 处理）
 
 `emotion_local_service.py:99`（`SenseVoiceSTTHandler`）、`visemes_routes.py:68`（`Wav2Vec2STVHandler`）、
