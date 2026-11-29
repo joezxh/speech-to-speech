@@ -123,6 +123,14 @@ export default {
       lane: 'Lane turn {{id}} rev {{rev}}',
       frame: '{{kind}} · seq {{seq}} · node {{node}}',
       barge: 'Barge-in marker'
+    },
+    drift: {
+      healthy: 'Running instance matches draft version',
+      restarted: 'Engine restarted (boot_id changed) — confirm draft still matches',
+      offline: 'Engine offline — cannot compare versions',
+      healthyShort: 'Match',
+      restartedShort: 'Restarted',
+      offlineShort: 'Offline'
     }
   }
 }

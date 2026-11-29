@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { message } from 'ant-design-vue'
@@ -9,6 +9,8 @@ import NodeInspector from '@/components/pipeline/NodeInspector.vue'
 import DiagnosticsDrawer from '@/components/pipeline/DiagnosticsDrawer.vue'
 import PublishChecklist from '@/components/pipeline/PublishChecklist.vue'
 import TurnSwimlane from '@/components/pipeline/TurnSwimlane.vue'
+import { usePipelineEvents } from '@/features/pipeline/composables/usePipelineEvents'
+import { classifyTurnPhase } from '@/features/pipeline/model/metrics'
 import { pipelineApi } from '@/features/pipeline/api/pipeline'
 import { getDraft, discardDraft } from '@/api/profiles'
 import {
@@ -61,6 +63,41 @@ const diff = ref<DiffHighlights | null>(null)
 
 const addType = ref<string>()
 
+// ── Task I: runtime status band (only when instance_id on the URL) ────────
+const { state: rtState, subscribe: rtSubscribe, unsubscribe: rtUnsubscribe } = usePipelineEvents()
+
+const runtimeLane = computed(() => {
+  if (!rtState.frames.some(f => f.type === 'turn')) return null
+  const latest = [...rtState.frames]
+    .filter(f => f.type === 'turn')
+    .sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))[0] as { turn_id?: string } | undefined
+  if (!latest?.turn_id) return null
+  const laneFrames = rtState.frames
+    .filter(f => f.type === 'turn' && (f as { turn_id?: string }).turn_id === latest.turn_id)
+    .map(f => f as import('@/features/pipeline/model/metrics').TurnFrame)
+  return { turn_id: latest.turn_id, phase: classifyTurnPhase(laneFrames), frames: laneFrames }
+})
+
+// ── Task J: spec_hash drift (boot_id stability as proxy) ────────────────────
+const firstBootId = ref<string | null>(null)
+const bootIdChanged = computed(
+  () => firstBootId.value !== null && rtState.bootId !== null && firstBootId.value !== rtState.bootId
+)
+watch(
+  () => rtState.bootId,
+  (bid) => {
+    if (bid && firstBootId.value === null) firstBootId.value = bid
+  }
+)
+
+const runtimeActive = computed(() => !!instanceId.value)
+const driftStatus = computed<'offline' | 'healthy' | 'restarted' | 'unattached'>(() => {
+  if (!runtimeActive.value) return 'unattached'
+  if (rtState.bootId === null) return 'offline'
+  if (bootIdChanged.value) return 'restarted'
+  return 'healthy'
+})
+
 const graph = computed<CanvasGraph>(() =>
   catalog.value ? documentToGraph(document.value, catalog.value) : { nodes: [], edges: [] }
 )
@@ -105,7 +142,16 @@ function scheduleSave() {
   if (saveTimer !== null) window.clearTimeout(saveTimer)
   saveTimer = window.setTimeout(saveDraft, 500)
 }
+// ── Task I+J: auto-subscribe runtime stream on instance_id query param ────
+watch(instanceId, (id, prev) => {
+  if (prev) rtUnsubscribe()
+  if (id) void rtSubscribe(id)
+  // Reset firstBoot tracking so a new instance starts clean.
+  if (id !== prev) firstBootId.value = null
+}, { immediate: true })
+
 onBeforeUnmount(() => {
+  rtUnsubscribe()
   if (saveTimer !== null) window.clearTimeout(saveTimer)
 })
 
@@ -258,6 +304,54 @@ async function discardCanvasDraft() {
     <header class="pipeline-view__bar">
       <h2 class="pipeline-view__title">{{ t('pipeline.title') }}</h2>
       <a-tag>{{ profile }}</a-tag>
+
+      <!-- M5 Task I+J: runtime status band (only visible when instance_id on URL) -->
+      <template v-if="runtimeActive">
+        <span
+          class="pv-runtime-pill"
+          :class="
+            rtState.connected
+              ? 'pv-runtime-pill--up'
+              : 'pv-runtime-pill--down'
+          "
+          :title="rtState.bootId ? `boot_id=${rtState.bootId}` : ''"
+        >
+          {{ rtState.connected ? t('pipeline.swimlane.connected') : t('pipeline.swimlane.disconnected') }}
+        </span>
+        <span
+          v-if="runtimeLane"
+          class="pv-runtime-pill pv-runtime-pill--phase"
+          :class="`pv-runtime-pill--phase-${runtimeLane.phase.toLowerCase()}`"
+        >
+          {{ runtimeLane.phase }}
+        </span>
+        <span
+          class="pv-runtime-pill pv-runtime-pill--drift"
+          :class="
+            driftStatus === 'healthy'
+              ? 'pv-runtime-pill--healthy'
+              : driftStatus === 'restarted'
+                ? 'pv-runtime-pill--restarted'
+                : 'pv-runtime-pill--offline'
+          "
+          :title="
+            driftStatus === 'healthy'
+              ? t('pipeline.swimlane.drift.healthy')
+              : driftStatus === 'restarted'
+                ? t('pipeline.swimlane.drift.restarted')
+                : t('pipeline.swimlane.drift.offline')
+          "
+        >
+          {{
+            driftStatus === 'healthy'
+              ? t('pipeline.swimlane.drift.healthyShort')
+              : driftStatus === 'restarted'
+                ? t('pipeline.swimlane.drift.restartedShort')
+                : t('pipeline.swimlane.drift.offlineShort')
+          }}
+        </span>
+      </template>
+
       <span class="pipeline-view__status">
         <template v-if="saving">{{ t('pipeline.status.saving') }}</template>
         <template v-else-if="dirty">{{ t('pipeline.status.dirty') }}</template>
@@ -396,4 +490,27 @@ async function discardCanvasDraft() {
   justify-content: flex-end;
   margin-top: 12px;
 }
+
+/* M5 Task I+J runtime pills */
+.pv-runtime-pill {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  white-space: nowrap;
+  cursor: default;
+}
+.pv-runtime-pill--up { border-color: #52c41a; color: #389e0d; background: #f6ffed; }
+.pv-runtime-pill--down { border-color: #ff4d4f; color: #cf1322; background: #fff1f0; }
+.pv-runtime-pill--phase { border-color: #8c8c8c; color: #262626; }
+.pv-runtime-pill--phase-listening { background: #e6f4ff; border-color: #91caff; color: #0958d9; }
+.pv-runtime-pill--phase-soft_ended { background: #fff7e6; border-color: #ffd591; color: #d46b08; }
+.pv-runtime-pill--phase-answering { background: #f9f0ff; border-color: #d3adf7; color: #531dab; }
+.pv-runtime-pill--phase-closed { background: #f6ffed; border-color: #b7eb8f; color: #389e0d; }
+.pv-runtime-pill--phase-failed { background: #fff1f0; border-color: #ffa39e; color: #cf1322; }
+.pv-runtime-pill--drift { font-style: italic; }
+.pv-runtime-pill--healthy { border-color: #52c41a; color: #389e0d; }
+.pv-runtime-pill--restarted { border-color: #faad14; color: #d46b08; background: #fffbe6; }
+.pv-runtime-pill--offline { border-color: #d9d9d9; color: #8c8c8c; }
 </style>

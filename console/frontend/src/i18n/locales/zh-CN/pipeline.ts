@@ -123,6 +123,14 @@ export default {
       lane: '泳道 turn {{id}} rev {{rev}}',
       frame: '{{kind}} · seq {{seq}} · node {{node}}',
       barge: '打断标记'
+    },
+    drift: {
+      healthy: '运行实例与草稿版本一致',
+      restarted: '引擎重启（boot_id 变更），请确认草稿是否匹配',
+      offline: '引擎离线，无法比对版本',
+      healthyShort: '版本一致',
+      restartedShort: '已重启',
+      offlineShort: '离线'
     }
   }
 }
