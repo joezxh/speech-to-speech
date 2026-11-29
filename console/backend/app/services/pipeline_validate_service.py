@@ -1,0 +1,217 @@
+"""3-mode pipeline document validation for the editor (spec 2026-11-28 §8).
+
+Tier selection (best available wins):
+1. **engine**   — the live pipeline instance is reachable; proxy to its
+                  `/internal/validate` (the same diagnostics a running engine
+                  reports, including env-resolved values).
+2. **runtime**  — the engine package is importable in-process; call M2's
+                  `introspection.validate_yaml` directly (offline, no network).
+3. **structural** — neither; parse the YAML and check the top-level shape.
+                  Never claims a document is good, only that it isn't obviously
+                  broken.
+
+All tiers return the same contract shape:
+`{ok, engine_version, supported_schema, diagnostics, mode}`.
+"""
+from __future__ import annotations
+
+import os
+import time
+from typing import Any
+
+import httpx
+import yaml
+
+from app.core.errors import ApiError
+from app.services import validator_service
+
+SUPPORTED_SCHEMA = (1, 2)
+_PROBE_TIMEOUT_S = 2.0
+_VALIDATE_TIMEOUT_S = 10.0
+_PROBE_TTL_S = 5.0
+
+# Cheap reachability probe, cached briefly so a burst of editor validations
+# doesn't hammer the instance with a GET each time.
+_probe_cache: dict[str, Any] = {"ts": 0.0, "ok": False}
+
+
+def current_mode() -> str:
+    """The tier the next `validate()` call would take, with no caller override."""
+    if _engine_reachable():
+        return "engine"
+    if validator_service.mode() == "runtime":
+        return "runtime"
+    return "structural"
+
+
+def validate(
+    profile: str,
+    yaml_text: str,
+    *,
+    environ: dict[str, str] | None = None,
+    mode: str | None = None,
+) -> dict[str, Any]:
+    resolved_mode = mode or current_mode()
+    if resolved_mode == "engine":
+        result = _validate_via_engine(yaml_text, environ)
+    elif resolved_mode == "runtime":
+        result = _validate_in_process(yaml_text, environ)
+    else:
+        result = _validate_structural(yaml_text)
+    result.setdefault("mode", resolved_mode)
+    return result
+
+
+def _engine_reachable() -> bool:
+    now = time.monotonic()
+    if now - _probe_cache["ts"] < _PROBE_TTL_S:
+        return bool(_probe_cache["ok"])
+    ok = _probe_engine()
+    _probe_cache["ts"] = now
+    _probe_cache["ok"] = ok
+    return ok
+
+
+def _probe_engine() -> bool:
+    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    if not token:
+        return False
+    try:
+        from app.config import console  # noqa: PLC0415
+        base = (console.pipeline_base_url or "").rstrip("/")
+    except Exception:  # noqa: BLE001 - misconfigured console ≠ a reachable engine
+        return False
+    if not base:
+        return False
+    try:
+        response = httpx.get(
+            f"{base}/internal/catalog",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=_PROBE_TIMEOUT_S,
+        )
+    except httpx.HTTPError:
+        return False
+    return response.status_code == 200
+
+
+def _validate_via_engine(yaml_text: str, environ: dict[str, str] | None) -> dict[str, Any]:
+    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    if not token:
+        raise ApiError(
+            "internal_token_missing",
+            "S2S_INTERNAL_TOKEN is not configured for the console",
+            502,
+        )
+    from app.config import console  # noqa: PLC0415
+
+    url = f"{console.pipeline_base_url.rstrip('/')}/internal/validate"
+    try:
+        response = httpx.post(
+            url,
+            json={"yaml_text": yaml_text, "environ": environ or {}},
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=_VALIDATE_TIMEOUT_S,
+        )
+    except httpx.HTTPError as exc:
+        raise ApiError(
+            "pipeline_unavailable",
+            f"the pipeline is not reachable: {type(exc).__name__}",
+            502,
+        ) from exc
+
+    if response.status_code in (401, 503):
+        raise ApiError(
+            "pipeline_token_missing",
+            "the pipeline rejected the internal token; check S2S_INTERNAL_TOKEN",
+            502,
+        )
+    if response.status_code == 404:
+        raise ApiError(
+            "not_implemented",
+            "this pipeline has no /internal/validate yet; publish instead",
+            501,
+        )
+
+    body = _json(response)
+    if response.status_code >= 400:
+        error = body.get("error") if isinstance(body.get("error"), dict) else {}
+        raise ApiError(
+            str(error.get("code") or "validate_failed"),
+            str(error.get("message") or "validation failed"),
+            response.status_code,
+        )
+    return body
+
+
+def _validate_in_process(yaml_text: str, environ: dict[str, str] | None) -> dict[str, Any]:
+    result = _call_introspection(yaml_text, environ or {})
+    return dict(result)
+
+
+def _call_introspection(yaml_text: str, environ: dict[str, str]) -> dict[str, Any]:
+    validator_service._ensure_runtime_importable()
+    try:
+        from speech_to_speech.pipeline.spec.introspection import validate_yaml
+    except Exception as exc:  # noqa: BLE001
+        raise ApiError("engine_unavailable", f"in-process validation not available: {exc}", 503) from exc
+    try:
+        return validate_yaml(yaml_text, environ=environ)
+    except ApiError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - a validator bug must not 500 the console
+        raise ApiError("engine_unavailable", f"in-process validation failed: {exc}", 503) from exc
+
+
+def _validate_structural(yaml_text: str) -> dict[str, Any]:
+    diagnostics: list[dict[str, Any]] = []
+    try:
+        parsed = yaml.safe_load(yaml_text)
+    except yaml.YAMLError as exc:
+        return {
+            "ok": False,
+            "engine_version": None,
+            "supported_schema": list(SUPPORTED_SCHEMA),
+            "diagnostics": [_diag("error", "INVALID_YAML", f"YAML parse error: {exc}")],
+            "mode": "structural",
+        }
+    if not isinstance(parsed, dict):
+        return {
+            "ok": False,
+            "engine_version": None,
+            "supported_schema": list(SUPPORTED_SCHEMA),
+            "diagnostics": [_diag("error", "NOT_A_MAPPING", "the top level is not a mapping")],
+            "mode": "structural",
+        }
+
+    schema_version = parsed.get("schema_version", 1)
+    if schema_version not in SUPPORTED_SCHEMA:
+        diagnostics.append(
+            _diag(
+                "error",
+                "UNSUPPORTED_SCHEMA",
+                f"schema_version {schema_version!r} is not in {SUPPORTED_SCHEMA}",
+            )
+        )
+
+    return {
+        "ok": not any(d["level"] == "error" for d in diagnostics),
+        "engine_version": None,
+        "supported_schema": list(SUPPORTED_SCHEMA),
+        "diagnostics": diagnostics,
+        "mode": "structural",
+    }
+
+
+def _diag(level: str, code: str, message: str, path: str | None = None) -> dict[str, Any]:
+    entry: dict[str, Any] = {"level": level, "code": code, "message": message}
+    if path is not None:
+        entry["path"] = path
+    return entry
+
+
+def _json(response: httpx.Response) -> dict[str, Any]:
+    try:
+        body = response.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
