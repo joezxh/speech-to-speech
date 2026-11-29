@@ -129,3 +129,25 @@ class AgentClient:
         )
         response.raise_for_status()
         return response.json()["data"]
+
+    def report_pipeline(self, token: str, body: dict) -> dict:
+        """上报本机引擎快照（catalog/graph/engine_info/validate）。"""
+        response = httpx.post(
+            f"{self.base_url}/api/v1/agent/pipeline/report",
+            json=body,
+            headers=self._headers(token),
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return response.json()["data"]
+
+    def post_pipeline_events(self, token: str, batch: dict) -> dict:
+        """SSE 指标批次中继（Task 0.4 消费）。"""
+        response = httpx.post(
+            f"{self.base_url}/api/v1/agent/pipeline/events",
+            json=batch,
+            headers=self._headers(token),
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return response.json()["data"]

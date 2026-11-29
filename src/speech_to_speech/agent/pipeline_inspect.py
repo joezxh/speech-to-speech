@@ -6,6 +6,7 @@ nvidia-smi。密钥类参数一律掩码，缺失配置返回空而不是编造�
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import os
@@ -334,3 +335,57 @@ def collect_container_logs(settings: Any) -> list[dict]:
             picked.append(_redact_log(line))
         rows.append({"source": source, "lines": list(reversed(picked))})
     return rows
+
+
+# ── 引擎内省（console ↔ pipeline 唯一经 agent）────────────────────
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()[:16]
+
+
+def collect_catalog(client: Any) -> dict:
+    """拉取引擎声明目录；令牌缺失由 EngineClient 抛错，不返回空目录冒充成功。"""
+    return client.get_catalog()
+
+
+def collect_graph(client: Any) -> dict:
+    return client.get_graph()
+
+
+def collect_engine_info(client: Any) -> dict:
+    return client.get_engine_info()
+
+
+def pipeline_digest(catalog: dict, graph: dict) -> str:
+    """engine_version + supported_schema + spec_hash + catalog_digest 的稳定摘要。"""
+    supported = catalog.get("supported_schema")
+    if supported is None:
+        supported = next(
+            (
+                item.get("value")
+                for item in catalog.get("constraints", []) or []
+                if isinstance(item, dict) and item.get("kind") == "supported_schema"
+            ),
+            [],
+        )
+    material = {
+        "engine_version": str(catalog.get("engine_version") or ""),
+        "supported_schema": supported,
+        "spec_hash": str(graph.get("spec_hash") or ""),
+        "catalog_digest": _digest(catalog),
+    }
+    return hashlib.sha256(_canonical(material).encode("utf-8")).hexdigest()[:16]
+
+
+def collect_pipeline_digest(settings: Any = None, *, client: Any = None) -> str:
+    """一次采集目录+运行图并计算摘要；采集失败向上抛，由心跳层降级。"""
+    if client is None:
+        from speech_to_speech.agent import engine_client  # noqa: PLC0415 - 避免循环导入
+
+        client = engine_client.EngineClient.from_settings(settings)
+    return pipeline_digest(collect_catalog(client), collect_graph(client))

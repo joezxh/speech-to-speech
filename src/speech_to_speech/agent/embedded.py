@@ -23,7 +23,7 @@ from typing import Any
 
 from loguru import logger
 
-from speech_to_speech.agent import collectors, config_sync, pipeline_inspect
+from speech_to_speech.agent import collectors, config_sync, engine_client, pipeline_inspect
 from speech_to_speech.agent import commands as command_executor
 from speech_to_speech.agent.client import AgentClient
 from speech_to_speech.agent.collectors import Usage, UsageDelta
@@ -57,6 +57,8 @@ AGENT_ACTIONS = (
     "register",
     "drain",
     "logs",
+    "pipeline_inspect",
+    "pipeline_validate",
 )
 
 
@@ -227,6 +229,18 @@ class EmbeddedAgent:
 
     # ── 心跳 ──────────────────────────────────────────────────────
 
+    def _pipeline_digest(self) -> str:
+        """带 TTL 的引擎摘要；采集失败返回空串，console 据此触发全量采集。"""
+
+        def collect() -> str:
+            try:
+                return pipeline_inspect.collect_pipeline_digest(self.settings)
+            except Exception as exc:  # noqa: BLE001 - 采集失败不能阻断心跳
+                logger.warning("pipeline digest collection failed: {}", exc)
+                return ""
+
+        return self._cached("pipeline_digest", TTL_DEPLOYMENT_S, collect)
+
     def _heartbeat_body(self, usage: Usage | UsageDelta, uptime_s: int) -> dict:
         metrics = pipeline_inspect.collect_node_metrics()
         deployment = pipeline_inspect.collect_deployment_params(self.settings)
@@ -244,6 +258,7 @@ class EmbeddedAgent:
                 **{key: value for key, value in metrics.items() if key != "gpu_name"},
             },
             "capabilities": list(AGENT_CAPABILITIES),
+            "pipeline_digest": self._pipeline_digest(),
             "workloads": workloads,
             "runtime": {"deployment": deployment},
             "tokens": usage.__dict__,

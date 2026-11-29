@@ -9,10 +9,11 @@ from __future__ import annotations
 import httpx
 from loguru import logger
 
-from speech_to_speech.agent import config_sync
+from speech_to_speech.agent import config_sync, engine_client, pipeline_inspect
 from speech_to_speech.agent.collectors import collect_workloads
 
 PROBE_TIMEOUT_S = 2.0
+PIPELINE_REPORT_KINDS = ("catalog", "graph", "engine_info")
 
 # model_reload 契约：模块白名单与规范顺序（asr → llm → tts）。
 RELOAD_MODULES = ("asr", "llm", "tts")
@@ -173,6 +174,42 @@ def _health_check(settings, service_id: str) -> tuple[bool, dict, str]:
     )
 
 
+def _pipeline_inspect(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    """采集本机引擎目录/运行图/运行信息，逐项上报 console。"""
+    kinds = [
+        str(kind)
+        for kind in (command.get("payload") or {}).get("kinds", list(PIPELINE_REPORT_KINDS))
+        if str(kind) in PIPELINE_REPORT_KINDS
+    ] or list(PIPELINE_REPORT_KINDS)
+    engine = engine_client.EngineClient.from_settings(settings)
+    collectors = {
+        "catalog": pipeline_inspect.collect_catalog,
+        "graph": pipeline_inspect.collect_graph,
+        "engine_info": pipeline_inspect.collect_engine_info,
+    }
+    payloads = {kind: collectors[kind](engine) for kind in kinds}
+    digest = pipeline_inspect.pipeline_digest(
+        payloads.get("catalog", {}), payloads.get("graph", {})
+    )
+    for kind, payload in payloads.items():
+        client.report_pipeline(
+            token,
+            {"kind": kind, "pipeline_digest": digest, "payload": payload},
+        )
+    return True, {"kinds": kinds, "pipeline_digest": digest}, ""
+
+
+def _pipeline_validate(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    payload = command.get("payload") or {}
+    yaml_text = payload.get("yaml_text", payload.get("yamlText", ""))
+    if not isinstance(yaml_text, str) or not yaml_text.strip():
+        return False, {"stage": "validation"}, "yaml_text is required"
+    engine = engine_client.EngineClient.from_settings(settings)
+    result = engine.validate(yaml_text, payload.get("environ"))
+    ok = bool(result.get("ok"))
+    return ok, result, "" if ok else "engine validation failed"
+
+
 def execute(
     command: dict,
     settings,
@@ -227,6 +264,10 @@ def execute(
         return _recover(client, token)
     if kind == "health_check":
         return _health_check(settings, str(payload.get("service_id") or ""))
+    if kind == "pipeline_inspect":
+        return _pipeline_inspect(command, settings, client, token)
+    if kind == "pipeline_validate":
+        return _pipeline_validate(command, settings, client, token)
     return False, {"reason": "unsupported_kind"}, f"unsupported command kind: {kind}"
 
 
