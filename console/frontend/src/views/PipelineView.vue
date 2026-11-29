@@ -1,28 +1,341 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { message } from 'ant-design-vue'
+
+import CanvasTopology from '@/components/pipeline/CanvasTopology.vue'
+import NodeInspector from '@/components/pipeline/NodeInspector.vue'
+import DiagnosticsDrawer from '@/components/pipeline/DiagnosticsDrawer.vue'
+import PublishChecklist from '@/components/pipeline/PublishChecklist.vue'
+import { pipelineApi } from '@/features/pipeline/api/pipeline'
+import { getDraft, discardDraft } from '@/api/profiles'
+import {
+  TRUNK_ORDER,
+  addNode,
+  deterministicLayout,
+  diffHighlights,
+  documentToGraph,
+  removeNode,
+  type CanvasGraph,
+  type DiffHighlights
+} from '@/features/pipeline/pipeline.viewmodel'
+import type {
+  CatalogResponse,
+  Diagnostic,
+  DraftSaveResponse,
+  PipelineDef,
+  PipelineDocument,
+  ValidateMode
+} from '@/features/pipeline/model/types'
 
 const route = useRoute()
 const { t } = useI18n()
 
 const profile = computed(() => (route.query.profile as string) || 'prod')
+
+const catalog = ref<CatalogResponse | null>(null)
+const document = ref<PipelineDocument>({})
+const baseVersion = ref(0)
+const draftRevision = ref<number | null>(null)
+
+const selectedId = ref<string | null>(null)
+const activeTab = ref<'topology' | 'timeline'>('topology')
+
+const diagnostics = ref<Diagnostic[]>([])
+const validateMode = ref<ValidateMode | null>(null)
+const engineVersion = ref<string | null>(null)
+const diagOpen = ref(false)
+
+const dirty = ref(false)
+const saving = ref(false)
+const validating = ref(false)
+const loading = ref(false)
+
+const r4Open = ref(false)
+const publishOpen = ref(false)
+const publishing = ref(false)
+const diff = ref<DiffHighlights | null>(null)
+
+const addType = ref<string>()
+
+const graph = computed<CanvasGraph>(() =>
+  catalog.value ? documentToGraph(document.value, catalog.value) : { nodes: [], edges: [] }
+)
+const positions = computed(() => deterministicLayout(graph.value))
+const selectedNode = computed(() => graph.value.nodes.find((n) => n.id === selectedId.value))
+const addableTypes = computed(
+  () => catalog.value?.node_types.filter((nt) => nt.impl && nt.impl !== 'placeholder') ?? []
+)
+
+// ── load ───────────────────────────────────────────────────────────────────
+onMounted(load)
+
+async function load() {
+  loading.value = true
+  try {
+    const [cat, draft] = await Promise.all([
+      pipelineApi.getCatalog(),
+      pipelineApi.getDraft(profile.value)
+    ])
+    catalog.value = cat
+    document.value = draft.document
+    baseVersion.value = draft.baseVersion
+    draftRevision.value = draft.draftRevision
+    // R4: a pending param (patch) draft must be resolved before editing.
+    try {
+      const pd = await getDraft(profile.value)
+      if (pd.draft && Object.keys(pd.draft).length > 0) r4Open.value = true
+    } catch {
+      /* no param draft */
+    }
+  } catch (e) {
+    message.error('加载管线草稿失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// ── debounced draft save (R3 revision CAS) ─────────────────────────────────
+let saveTimer: number | null = null
+function scheduleSave() {
+  dirty.value = true
+  if (saveTimer !== null) window.clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(saveDraft, 500)
+}
+onBeforeUnmount(() => {
+  if (saveTimer !== null) window.clearTimeout(saveTimer)
+})
+
+async function saveDraft() {
+  saving.value = true
+  try {
+    const res: DraftSaveResponse = await pipelineApi.putDraft(profile.value, {
+      document: document.value,
+      baseVersion: baseVersion.value,
+      draftRevision: draftRevision.value
+    })
+    document.value = res.document
+    baseVersion.value = res.baseVersion
+    draftRevision.value = res.draftRevision
+    dirty.value = false
+  } catch (e) {
+    // 409 base_version_conflict / draft_revision_conflict → never silently overwrite.
+    message.error(t('pipeline.conflict.reload'))
+  } finally {
+    saving.value = false
+  }
+}
+
+// ── edits (trunk → blocks[stages]; attach → nodes) ─────────────────────────
+function patchNode(nodeId: string, patch: Record<string, unknown>) {
+  const next = JSON.parse(JSON.stringify(document.value)) as PipelineDocument
+  if ((TRUNK_ORDER as readonly string[]).includes(nodeId)) {
+    const pipelines: Record<string, PipelineDef> = next.pipelines ?? {}
+    const def = Object.values(pipelines).find((p) => !!p.stages?.[nodeId])
+    const blockId = def?.stages?.[nodeId] as string | undefined
+    if (blockId) {
+      next.blocks = next.blocks ?? {}
+      next.blocks[blockId] = { ...(next.blocks[blockId] ?? {}), ...patch }
+    }
+  } else {
+    next.nodes = next.nodes ?? {}
+    next.nodes[nodeId] = { ...(next.nodes[nodeId] ?? {}), ...patch }
+  }
+  document.value = next
+  scheduleSave()
+}
+
+function onBackend(nodeId: string, backend: string) {
+  patchNode(nodeId, { backend: backend || null })
+}
+function onEnabled(nodeId: string, enabled: boolean) {
+  patchNode(nodeId, { enabled })
+}
+function onSettings(nodeId: string, settings: Record<string, unknown>) {
+  patchNode(nodeId, { settings })
+}
+function onRemove(nodeId: string) {
+  document.value = removeNode(document.value, nodeId)
+  if (selectedId.value === nodeId) selectedId.value = null
+  scheduleSave()
+}
+function doAddNode() {
+  if (!addType.value || !catalog.value) return
+  const id = `${addType.value}_${Date.now().toString(36)}`
+  document.value = addNode(document.value, id, {
+    type: addType.value,
+    enabled: true,
+    attach: { node: 'stt', anchor: 'pre' }
+  })
+  selectedId.value = id
+  addType.value = undefined
+  scheduleSave()
+}
+
+// ── validate ────────────────────────────────────────────────────────────────
+async function doValidate() {
+  validating.value = true
+  try {
+    const res = await pipelineApi.validate(profile.value, { document: document.value })
+    diagnostics.value = res.diagnostics
+    validateMode.value = res.mode
+    engineVersion.value = res.engine_version
+    diagOpen.value = true
+    if (res.ok) message.success('校验通过')
+  } catch {
+    message.error('校验失败')
+  } finally {
+    validating.value = false
+  }
+}
+
+// ── publish (diff preflight → confirm → publish) ───────────────────────────
+async function openPublish() {
+  try {
+    const res = await pipelineApi.diff(profile.value, {
+      source: { version: baseVersion.value },
+      target: { document: document.value }
+    })
+    diff.value = diffHighlights(res)
+    publishOpen.value = true
+  } catch {
+    message.error('diff 失败')
+  }
+}
+async function doPublish() {
+  publishing.value = true
+  try {
+    await pipelineApi.publish(profile.value, { baseVersion: baseVersion.value })
+    message.success('发布成功')
+    publishOpen.value = false
+    await load()
+  } catch {
+    message.error('发布失败')
+  } finally {
+    publishing.value = false
+  }
+}
+
+// ── R4 dual-draft resolution ────────────────────────────────────────────────
+async function r4Merge() {
+  try {
+    const res = await pipelineApi.mergeParamDraft(profile.value)
+    if (!res.merged) {
+      message.info(res.reason ? t(`pipeline.merge.reason.${res.reason}`) : '无参数草稿')
+    }
+    r4Open.value = false
+    await load()
+  } catch {
+    message.error('合并失败')
+  }
+}
+async function r4Discard() {
+  try {
+    await discardDraft(profile.value)
+    r4Open.value = false
+    message.success('已丢弃补丁')
+  } catch {
+    message.error('丢弃失败')
+  }
+}
+
+async function discardCanvasDraft() {
+  try {
+    await pipelineApi.discardDraft(profile.value)
+    await load()
+    message.success('已丢弃画布草稿')
+  } catch {
+    message.error('丢弃失败')
+  }
+}
 </script>
 
 <template>
   <div class="pipeline-view">
     <header class="pipeline-view__bar">
       <h2 class="pipeline-view__title">{{ t('pipeline.title') }}</h2>
-      <span class="pipeline-view__profile">{{ profile }}</span>
+      <a-tag>{{ profile }}</a-tag>
+      <span class="pipeline-view__status">
+        <template v-if="saving">保存中…</template>
+        <template v-else-if="dirty">{{ t('pipeline.status.dirty') }}</template>
+        <template v-else>{{ t('pipeline.status.saved') }}</template>
+      </span>
+      <div class="pipeline-view__spacer" />
+      <a-select
+        v-model:value="addType"
+        placeholder="+ 添加节点"
+        style="width: 180px"
+        :options="addableTypes.map((nt) => ({ value: nt.type, label: nt.type }))"
+        @update:value="doAddNode"
+      />
+      <a-button :loading="validating" @click="doValidate">{{ t('pipeline.actions.validate') }}</a-button>
+      <a-button type="primary" @click="openPublish">{{ t('pipeline.actions.publish') }}</a-button>
+      <a-button danger @click="discardCanvasDraft">{{ t('pipeline.actions.discard') }}</a-button>
     </header>
-    <div class="pipeline-view__body">
-      <section class="pipeline-view__canvas">
-        <div class="pipeline-view__placeholder">{{ t('pipeline.tabs.topology') }}</div>
-      </section>
-      <aside class="pipeline-view__inspector">
-        <div class="pipeline-view__placeholder">{{ t('pipeline.inspector.empty') }}</div>
-      </aside>
-    </div>
+
+    <a-tabs v-model:active-key="activeTab" class="pipeline-view__tabs">
+      <a-tab-pane key="topology" :tab="t('pipeline.tabs.topology')">
+        <div class="pipeline-view__body">
+          <section class="pipeline-view__canvas">
+            <div v-if="loading" class="pipeline-view__placeholder">加载中…</div>
+            <CanvasTopology
+              v-else
+              :graph="graph"
+              :positions="positions"
+              :diagnostics="diagnostics"
+              :selected-id="selectedId"
+              @select="(id) => (selectedId = id)"
+            />
+          </section>
+          <aside class="pipeline-view__inspector">
+            <NodeInspector
+              :node-id="selectedId"
+              :node="selectedNode"
+              :document="document"
+              :catalog="catalog ?? { engine_version: '', node_types: [], backends: [], constraints: [] }"
+              @backend="onBackend"
+              @enabled="onEnabled"
+              @settings="onSettings"
+              @remove="onRemove"
+            />
+          </aside>
+        </div>
+      </a-tab-pane>
+      <a-tab-pane key="timeline" :tab="t('pipeline.tabs.timeline')">
+        <div class="pipeline-view__placeholder">{{ t('pipeline.timelinePlaceholder') }}</div>
+      </a-tab-pane>
+    </a-tabs>
+
+    <DiagnosticsDrawer
+      :open="diagOpen"
+      :diagnostics="diagnostics"
+      :mode="validateMode"
+      :engine-version="engineVersion"
+      @select="(id) => (selectedId = id)"
+      @close="diagOpen = false"
+    />
+
+    <PublishChecklist
+      :open="publishOpen"
+      :diff="diff"
+      :loading="publishing"
+      @confirm="doPublish"
+      @cancel="publishOpen = false"
+    />
+
+    <a-modal
+      :open="r4Open"
+      :title="t('pipeline.merge.title')"
+      :footer="null"
+      @cancel="r4Open = false"
+    >
+      <p>{{ t('pipeline.merge.desc') }}</p>
+      <div class="pipeline-view__r4">
+        <a-button type="primary" @click="r4Merge">{{ t('pipeline.merge.merge') }}</a-button>
+        <a-button danger @click="r4Discard">{{ t('pipeline.merge.discard') }}</a-button>
+      </div>
+    </a-modal>
   </div>
 </template>
 
@@ -35,13 +348,26 @@ const profile = computed(() => (route.query.profile as string) || 'prod')
 .pipeline-view__bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 8px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-color, #eee);
 }
 .pipeline-view__title {
   margin: 0;
   font-size: 16px;
+}
+.pipeline-view__status {
+  font-size: 12px;
+  color: #888;
+}
+.pipeline-view__spacer {
+  flex: 1;
+}
+.pipeline-view__tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .pipeline-view__body {
   display: flex;
@@ -50,13 +376,22 @@ const profile = computed(() => (route.query.profile as string) || 'prod')
 }
 .pipeline-view__canvas {
   flex: 1;
+  min-height: 420px;
 }
 .pipeline-view__inspector {
-  width: 320px;
+  width: 340px;
   border-left: 1px solid var(--border-color, #eee);
+  overflow: auto;
 }
 .pipeline-view__placeholder {
-  padding: 16px;
-  color: #888;
+  padding: 24px;
+  color: #999;
+  text-align: center;
+}
+.pipeline-view__r4 {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>
