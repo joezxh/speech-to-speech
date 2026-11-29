@@ -1,0 +1,65 @@
+# M6：回放与干跑（Replay + Dry Run）
+
+## 背景 / 目标
+
+依据 spec `docs/superpowers/specs/2026-11-28-pipeline-editor-console-design.md`
+§6.4（回放：浏览器从 console 后端拉历史 turn 帧重放 TurnSwimlane）、§6.5（干跑：
+在独立进程里用固定驱动模拟完整管线一轮，便于 CI 验证管线配置正确性）、
+§14 里程碑表 M6 行。
+
+M5 已交付的可观测链路在 `pipeline_turn_event` 表落所有 turn 帧，引擎
+`/internal/metrics/stream` 带 replay_buffer + Last-Event-ID 重放能力。M6
+把这条链路从"实时只看"延伸到"存档回放 + 离线干跑"两条支线。
+
+## 范围冻结
+
+- **Task A — archive query API**：console 后端
+    * `repositories/pipeline_turn_event_repository.py`：`list_frames(instance_id, *, seq_from=None, seq_to=None, limit=1000, turn_id=None, kind=None, cursor=None)` — cursor 用 `(ingested_at, id)` 组合翻页，避免 seq 跳洞时漏帧。
+    * `GET /api/v1/pipeline/events/archive`：query param `instance_id, seq_from, seq_to, turn_id, kind, limit, cursor`，返回 `{ frames: [...], next_cursor: str|null, total: int }`；与 realtime `/pipeline/events` 走同一个 hub，但后端自己查 archive（因为 SSE hub 只有活着的连接才 fan-out，archive 需持久层）。
+    * 鉴权同 `/pipeline/events`（require_user）。
+    * 并发保护：limit ≤ 2000（hard clamp）；instance_id 空 → 400。
+- **Task B — single-step playback API**：console 后端
+    * `POST /api/v1/pipeline/events/replay-step`：接收 `{ instance_id, turn_id, seq_target, speed_ms }`，返回 `{ frame: TurnFrame|null, remaining: int }`。不是实时流，而是"step 一次吐一帧"的拉接口，让 TurnSwimlane 在回放模式下一帧一帧推进。
+    * 内部走 `PipelineMetricsHub.get_hub().replay_step(instance_id, seq_target)` — 让 hub 同时挂接"回放驱动模式"（非 SSE）。
+    * Task B 同时扩展 hub：加 `replay_frames(instance_id, seq_from, seq_to)` 公开方法，内部查 `PipelineTurnEventRepository`。
+- **Task C — engine dry_run 入口**（**暂缓**）
+    * `pipeline/dry_run/__main__.py`：python -m 入口；接受 `--config --profile --mock-driver --frames N --max-turns M`；加载管线 spec、构造一个 driver 向 MetricBus 推送 turn 帧；非实时，直接驱动 bus 产帧。
+    * scaffold 先搭：骨架 + 单一测试驱动（人工构造 PipelineEvent），不跑真实 handler。
+    * **本轮标记 Task C=scaffold only，真正的"接真实 handler"留 M7 视频里程碑后**。
+- **Task D — frontend replay tab**：console 前端
+    * TurnSwimlane.vue 已经双模式（realtime / replay 通过 `frames` prop），M6 只需接一个 archive query client + "Step" / "Run" / "Seek" 控制条。
+    * `features/pipeline/api/pipeline.ts` 加 `getArchive(...)` / `postReplayStep(...)`；`features/pipeline/composables/usePipelineReplay.ts` 纯 API 调用封装。
+    * PipelineView timeline tab 加一个 radio "实时/回放"切换；回放模式下隐藏 instance_id pill，显示控制条。
+- **Task E — acceptance record**
+
+## 非目标
+
+- 引擎 `/mock/*` 端点（原始 spec 提到，但 M5 未搭 scaffold；replay 直接走 archive 更简单；本轮不做）。
+- 视频节点的 dry_run（归 M7）。
+- 多实例关联（clip linkage）—— Task A/B 只支持单 instance_id 维度。
+- 前端 timelinePlaceholder 旧 i18n key 清理 — M5 已记偏差，M6 不触碰。
+
+## 硬约束
+
+- 两阶段提交纪律：`git add <显式路径>` → 单独 `git diff --cached --name-only` 校验 → 仅含目标文件再 commit。永不 `git add -A`/`.`。
+- v1 行为字节不变：archive 查询 / replay step / dry_run 全部走新增文件 / 新路由；不改 M5 hub 的实时路径。
+- 测试栈隔离同 M5：engine `repo根\.venv\Scripts\python.exe -m pytest`；console backend `cd console/backend; .venv\Scripts\python.exe -m pytest`；frontend `cd console/frontend; npm test`。
+- 并行 worker 的 firered 文件永不暂存；phantom CRLF 文件（`backend_registry.py`, `baseHandler.py`）永不暂存。
+
+## 任务清单（TDD 逐任务提交）
+
+- **Task A** — archive repository + `/events/archive` 路由 + 单测。
+- **Task B** — hub replay_frames 扩展 + `/events/replay-step` 路由 + 集成测试。
+- **Task C** — engine dry_run scaffold + `-m pipeline.dry_run` 入口 + 单测（**纯驱动，不跑真实 handler**）。
+- **Task D** — 前端 replay client + usePipelineReplay composable + PipelineView 控制条。
+- **Task E** — acceptance record。
+
+## 验收（自动化门禁）
+
+| 层 | 命令 | 期望 |
+|----|------|------|
+| console backend Task A | `.venv\Scripts\python -m pytest tests/unit/test_pipeline_turn_event_repository.py tests/integration/test_pipeline_events_api.py -q` | green |
+| console backend Task B | 同上 + `tests/integration/test_pipeline_replay_step.py` | green |
+| engine Task C | `.venv\Scripts\python -m pytest tests/test_pipeline_dry_run.py` | green |
+| 前端 | `npm test` (vitest run) | 无回归（M5 已 457 通过）|
+| 前端 eslint | `npx eslint <files> --max-warnings 0` | 0 error / 0 warning |
