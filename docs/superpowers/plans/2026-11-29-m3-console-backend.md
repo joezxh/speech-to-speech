@@ -60,7 +60,7 @@
     - `requires_restart` = 存在任一 `effect: startup` 项；`hot_applicable` = 所有 `effect: hot` 项的路径列表。
   - 对 v1 文档（无 `nodes`）：按 `blocks` / `pipelines.stages` 做 backend 变更 diff（最低限度，让 v1→v2 升级前也能看变化）；或直接返回空 nodes（仅 params）。实现时选不引入歧义的方案，记录入验收。
 
-- [ ] **Step 1: 写失败测试** `tests/test_pipeline_diff.py`
+- [x] **Step 1: 写失败测试** `tests/test_pipeline_diff.py`
   - `test_diff_nodes_added_removed`：old 缺节点 X、new 有 → `nodes` 含 X `added`；反向 `removed`。
   - `test_diff_node_backend_change_is_startup`：同节点 backend 变 → `change: modified`、`requires_restart=True`。
   - `test_diff_settings_value_change`：settings 某 key 值变 → `params` 含该路径、old/new。
@@ -68,10 +68,10 @@
   - `test_diff_hot_applicable_for_known_hot_key`：`runtime.log_level` 变更 → 该项 `effect: hot` 且出现在 `hot_applicable`。
   - `test_diff_identical_documents_empty`：两份相同 → `nodes`/`params` 空、`requires_restart=False`。
   - `test_diff_no_nodes_doc`：v1 文档（只有 blocks/pipelines）不抛异常，返回结构合法。
-- [ ] **Step 2: 运行 → 失败**。
-- [ ] **Step 3: 实现** `diff.py`。先做 v2 `nodes` 路径；v1 blocks 路径用最小实现。
-- [ ] **Step 4: 运行 → 全绿**；ruff `--fix`。
-- [ ] **Step 5: 两阶段提交**（仅 `diff.py` + 测试）。
+- [x] **Step 2: 运行 → 失败**。
+- [x] **Step 3: 实现** `diff.py`。先做 v2 `nodes` 路径；v1 blocks 路径用最小实现。
+- [x] **Step 4: 运行 → 全绿**；ruff `--fix`。
+- [x] **Step 5: 两阶段提交**（仅 `diff.py` + 测试）。
 
 ---
 
@@ -88,12 +88,12 @@
 - `PipelineDraft` 表（spec §8.4）：`id PK`、`profile VARCHAR(64) UNIQUE NOT NULL`、`base_version INTEGER NOT NULL`、`revision INTEGER NOT NULL DEFAULT 1`、`schema_version INTEGER NOT NULL`、`document JSON NOT NULL`、`updated_by VARCHAR(64) NOT NULL`、`updated_at TIMESTAMPTZ NOT NULL`。
 - `PipelineDraftRepository`：`get(profile) -> PipelineDraft | None`、`put(profile, *, base_version, revision, schema_version, document, actor) -> PipelineDraft`（upsert，revision 由调用方传入新值）、`drop(profile) -> bool`、`bump_revision` 逻辑放 service 层（读→比较→写）。
 
-- [ ] **Step 1: 核对** 现有 `param_draft.py` / `draft_repository.py` 模式（已读）与 `models/__init__.py` 导出方式、`alembic/sql` 重新生成命令（grep `init-` 生成脚本 / Makefile / `alembic/env.py`）。
-- [ ] **Step 2: 写模型 + 仓库**。
-- [ ] **Step 3: 生成迁移** `0024`（优先 `alembic revision --autogenerate -m "pipeline_draft"`，从 `console/backend` 用其 venv；若 autogenerate 不可用则手写 upgrade/downgrade）。核对只建 `pipeline_draft`，不建 `pipeline_turn_event`（M6）。
-- [ ] **Step 4: 重新生成 init sql**（按项目既有命令）；核对 diff 只含新表。
-- [ ] **Step 5: console 单测**（可选，仿 repository 单测）+ `alembic upgrade head` 在测试库冒烟通过。
-- [ ] **Step 6: ruff + 两阶段提交**。
+- [x] **Step 1: 核对** 现有 `param_draft.py` / `draft_repository.py` 模式（已读）与 `models/__init__.py` 导出方式、`alembic/sql` 重新生成命令（grep `init-` 生成脚本 / Makefile / `alembic/env.py`）。
+- [x] **Step 2: 写模型 + 仓库**。
+- [x] **Step 3: 生成迁移** `0024`（优先 `alembic revision --autogenerate -m "pipeline_draft"`，从 `console/backend` 用其 venv；若 autogenerate 不可用则手写 upgrade/downgrade）。核对只建 `pipeline_draft`，不建 `pipeline_turn_event`（M6）。
+- [x] **Step 4: 重新生成 init sql**（按项目既有命令）；核对 diff 只含新表。
+- [x] **Step 5: console 单测**（可选，仿 repository 单测）+ `alembic upgrade head` 在测试库冒烟通过。
+- [x] **Step 6: ruff + 两阶段提交**。
 
 ---
 
@@ -113,11 +113,11 @@
 - `pipeline_diff_service`:
   - `diff(profile, versions, *, source, target) -> dict` — `source`/`target` 各为 `{"version": int}` 或 `{"document": dict}`；解析两份文档 → 进程内调引擎 `diff_documents` → 包成 `{nodes[], params[], requires_restart, hot_applicable[]}`。version 不存在 → 404。
 
-- [ ] **Step 1: 核对** `renderer_service` 的 key 规范化位置（抽共用函数 or 复制）；`version_repository` 取 live `yaml_text` 的方法名。
-- [ ] **Step 2: 写失败单测**（console venv）：文档 normalize 幂等、upgrade_preview 对 v1 文档返回 changes、diff 对两份文档返回结构（stub 引擎 diff 或用真实小文档）。
-- [ ] **Step 3: 实现两个 service**。`lift_v1_to_v2` 用 `_ensure_runtime_importable` 同款可选导入（console 已在 `validator_service` 建立此模式，复用）。
-- [ ] **Step 4: 单测全绿 + ruff**。
-- [ ] **Step 5: 两阶段提交**。
+- [x] **Step 1: 核对** `renderer_service` 的 key 规范化位置（抽共用函数 or 复制）；`version_repository` 取 live `yaml_text` 的方法名。
+- [x] **Step 2: 写失败单测**（console venv）：文档 normalize 幂等、upgrade_preview 对 v1 文档返回 changes、diff 对两份文档返回结构（stub 引擎 diff 或用真实小文档）。
+- [x] **Step 3: 实现两个 service**。`lift_v1_to_v2` 用 `_ensure_runtime_importable` 同款可选导入（console 已在 `validator_service` 建立此模式，复用）。
+- [x] **Step 4: 单测全绿 + ruff**。
+- [x] **Step 5: 两阶段提交**。
 
 ---
 
@@ -134,11 +134,11 @@
   - **structural 模式**：引擎包不可导入 → 仅结构校验，`checks` 标明，且调用方（发布）应拒绝。
 - `mode()` — 当前会走的模式（仿 `validator_service.mode()`）。
 
-- [ ] **Step 1: 核对** console 现有 HTTP 客户端模式（`instance_probe` / `live_transcripts` 如何调引擎实例 + 拿 token），复用其 client/基址解析。
-- [ ] **Step 2: 写失败单测**：instance 在线 → engine 模式（stub HTTP）；离线 → runtime；包不可导入 → structural。
-- [ ] **Step 3: 实现**；引擎不可导入时 `introspection` 导入也可能失败——用 `validator_service._ensure_runtime_importable` 同款恢复。
-- [ ] **Step 4: 单测全绿 + ruff**。
-- [ ] **Step 5: 两阶段提交**。
+- [x] **Step 1: 核对** console 现有 HTTP 客户端模式（`instance_probe` / `live_transcripts` 如何调引擎实例 + 拿 token），复用其 client/基址解析。
+- [x] **Step 2: 写失败单测**：instance 在线 → engine 模式（stub HTTP）；离线 → runtime；包不可导入 → structural。
+- [x] **Step 3: 实现**；引擎不可导入时 `introspection` 导入也可能失败——用 `validator_service._ensure_runtime_importable` 同款恢复。
+- [x] **Step 4: 单测全绿 + ruff**。
+- [x] **Step 5: 两阶段提交**。
 
 ---
 
@@ -162,11 +162,11 @@
 - `GET /api/pipeline/graph?instance_id=` → 代理 `GET /internal/graph`；不可达 → 明确错误。
 - `publish_document(db, profile, *, base_version, note, actor, role, request_id)`：取 `pipeline_draft.document` → `base_version` 校验 409 → `dump_yaml` 渲染（env 参数写 `.env`，复用 `renderer_service`）→ 复用 `_deploy`（含回滚）→ 成功后 `pipeline_draft.drop` + 审计；`_exclusive` 锁与 `publish()` 共用同一把锁（同一部署一次只一个发布）。
 
-- [ ] **Step 1: 核对** `router_registry` 注册方式 + 现有路由的登录/角色依赖装饰器（`deps` / `permissions`）；`publish_flow_service._deploy` 签名能否接收文档渲染产物（`Rendered`）——`publish_document` 构造一个 `Rendered` 传入。
-- [ ] **Step 2: 写集成测试** `test_pipeline_draft.py`（仿 `test_drafts.py` 的 client fixture + 登录）：draft 读写、PUT revision 409、base_version 409、validate、diff、publish 成功后草稿清空、publish 失败后草稿保留。render/发布可 monkeypatch stub（同 `test_drafts.py` 做法）。
-- [ ] **Step 3: 实现路由 + `publish_document`**。
-- [ ] **Step 4: 集成测试全绿 + ruff**。
-- [ ] **Step 5: 两阶段提交**。
+- [x] **Step 1: 核对** `router_registry` 注册方式 + 现有路由的登录/角色依赖装饰器（`deps` / `permissions`）；`publish_flow_service._deploy` 签名能否接收文档渲染产物（`Rendered`）——`publish_document` 构造一个 `Rendered` 传入。
+- [x] **Step 2: 写集成测试** `test_pipeline_draft.py`（仿 `test_drafts.py` 的 client fixture + 登录）：draft 读写、PUT revision 409、base_version 409、validate、diff、publish 成功后草稿清空、publish 失败后草稿保留。render/发布可 monkeypatch stub（同 `test_drafts.py` 做法）。
+- [x] **Step 3: 实现路由 + `publish_document`**。
+- [x] **Step 4: 集成测试全绿 + ruff**。
+- [x] **Step 5: 两阶段提交**。
 
 ---
 
@@ -182,10 +182,10 @@
 - 另：`GET /draft` 响应可带 `param_draft_pending: true` 提示前端进入画布前先处理（可选，最小实现先在 `merge-param` 返回足够信息）。
 - 丢弃补丁走现有 `draft_service.discard_draft`（ParamsView 已有），画布路径复用即可。
 
-- [ ] **Step 1: 写失败测试**：有 param_draft → merge 后 param_draft 清空、pipeline_draft 含合并值、audit 有记录；无 param_draft → merged:false。
-- [ ] **Step 2: 实现**（事务：`db` 同一 session，先写 pipeline_draft 再 drop param_draft，失败回滚）。
-- [ ] **Step 3: 测试全绿 + ruff**。
-- [ ] **Step 4: 两阶段提交**。
+- [x] **Step 1: 写失败测试**：有 param_draft → merge 后 param_draft 清空、pipeline_draft 含合并值、audit 有记录；无 param_draft → merged:false。
+- [x] **Step 2: 实现**（事务：`db` 同一 session，先写 pipeline_draft 再 drop param_draft，失败回滚）。
+- [x] **Step 3: 测试全绿 + ruff**。
+- [x] **Step 4: 两阶段提交**。
 
 ---
 
@@ -195,11 +195,11 @@
 - Modify: `docs/superpowers/plans/2026-11-29-m3-console-backend.md`（追加 `## 验收记录`）
 
 **Steps:**
-- [ ] **Step 1: 引擎回归** `.venv\Scripts\python.exe -m pytest tests/test_pipeline_diff.py tests/ -q --tb=no`（或先 `tests/` 全量），确认无新失败。
-- [ ] **Step 2: console 回归** `cd console/backend; .venv\Scripts\python.exe -m pytest tests/ -q`，确认既有 `test_drafts.py`/`test_publish.py` 全绿 + 新增 M3 测试全绿。
-- [ ] **Step 3: eval 门槛** — M3 不改音频/LLM/prompt/tool 热路径，不强制 tool_conversations / Big Bench Audio；记录判定依据。若 Step 1/2 出现热路径回归则补跑。
-- [ ] **Step 4: 写验收记录** 追加到本计划文件：任务完成表（A–G 状态 + 提交 hash）、引擎 & console 回归对比表、eval 判定、偏差说明（如 console `/validate` 选进程内而非代理的最终决策、v1 diff 的最小实现选择、hot 键白名单的初始范围）。
-- [ ] **Step 5: commit**（仅计划文件）。两阶段：`git add docs/.../m3-console-backend.md` → 核对 staged 只含此文件 → commit。
+- [x] **Step 1: 引擎回归** `.venv\Scripts\python.exe -m pytest tests/test_pipeline_diff.py tests/ -q --tb=no`（或先 `tests/` 全量），确认无新失败。
+- [x] **Step 2: console 回归** `cd console/backend; .venv\Scripts\python.exe -m pytest tests/ -q`，确认既有 `test_drafts.py`/`test_publish.py` 全绿 + 新增 M3 测试全绿。
+- [x] **Step 3: eval 门槛** — M3 不改音频/LLM/prompt/tool 热路径，不强制 tool_conversations / Big Bench Audio；记录判定依据。若 Step 1/2 出现热路径回归则补跑。
+- [x] **Step 4: 写验收记录** 追加到本计划文件：任务完成表（A–G 状态 + 提交 hash）、引擎 & console 回归对比表、eval 判定、偏差说明（如 console `/validate` 选进程内而非代理的最终决策、v1 diff 的最小实现选择、hot 键白名单的初始范围）。
+- [x] **Step 5: commit**（仅计划文件）。两阶段：`git add docs/.../m3-console-backend.md` → 核对 staged 只含此文件 → commit。
 
 ---
 
@@ -211,3 +211,72 @@
 4. **`/catalog` console 形状**：spec §8.1 要 `{mode, engine_version, node_types[], backends[], constraints[]}`——`mode` 字段 M2 引擎 `/internal/catalog` 不返回，console 代理时补 `mode: "engine"`，进程内补 `mode: "runtime"|"structural"`。
 5. **`publish_document` 与 `publish` 共用 `_exclusive` 锁**：确认同一把 `_lock` 对两条路径都生效（避免补丁发布与文档发布并发）。
 6. **alembic init sql 重新生成**：核对项目是否有自动脚本；若需手动，只追加新表 DDL，不动既有。
+
+---
+
+## 验收记录
+
+> 生成时间：2026-11-29。分支：`feat/console-settings-align`。基线对照：M2 验收提交 `fdde833c`（隔离 git worktree 重跑，`PYTHONPATH` 指向 worktree `src` 以避免 editable 安装泄漏主仓库代码）。
+
+### 任务完成表
+
+| 任务 | 状态 | 提交 | 说明 |
+|---|---|---|---|
+| A 引擎 `pipeline/spec/diff.py` 结构级 diff | ✅ | `dacc49fa` | 纯函数零新依赖；`tests/test_pipeline_diff.py` 10 测试全绿 |
+| B console `pipeline_draft` 模型/仓库/迁移 0024 | ✅ | `2ce7b5fb` | 模型 + `PipelineDraftRepository` + alembic `0024_pipeline_draft` + init sql 重生成 + `models/__init__.py` 导出 |
+| C `pipeline_document_service` + `pipeline_diff_service` | ✅ | `716e533d` | 文档读写/规范化/升级预览 + diff 代理；12 + 6 单测 |
+| D `pipeline_validate_service` 三模式 | ✅ | `08559b3c` | engine > runtime > structural 分级降级；14 单测 |
+| E `routers/pipeline.py` + `publish_document()` | ✅ | `9d9efe89` | 9 条路由 + 发布入口复用 `_deploy`/回滚链；14 集成测试 |
+| F 双草稿合并协议 R4 | ✅ | `df2facfb` | 单事务 merge + 原子 drop `param_draft` + 审计；7 单测 + 3 集成 |
+| G 全量回归 + 验收记录 | ✅ | `02459159`（回归修复）+ 本提交 | 见下 |
+
+### 引擎回归对比（仓库根 `.venv`，`pytest tests/ -q`）
+
+| 指标 | M2 基线（`fdde833c`，隔离 worktree 重跑） | M3（`df2facfb`） | 变化 |
+|---|---|---|---|
+| failed | 453 | 443 | -10 |
+| passed | 4313 | 4333 | +20 |
+| skipped | 15 | 15 | 0 |
+
+**失败用例集合差（`Compare-Object`，干净提取 node-id 去除日志前缀）：**
+- `only in M3`（仅 M3 失败 = 潜在新失败）：**0**
+- `only in baseline`（基线失败但 M3 通过）：10，全是 `test_sensevoice_*` / `test_openai_realtime` / `test_turn_latency` 等环境与时序敏感用例；M3 未触碰这些模块，属运行间波动。
+- 结论：**M3 引入的新引擎失败数 = 0**。
+
+**为什么用集合差而非绝对数：** M2 验收记录记载的上一会话基线为 442 failed / 4324 passed；本次同机隔离 worktree 重跑得 453 / 4313。跨会话环境状态漂移（模型缓存、网络、时序）使绝对数不可直接比较，故以**同会话失败用例集合差**作为"无新失败"的判定依据。
+
+**新增模块隔离性验证：** M3 引擎侧仅新增 `src/speech_to_speech/pipeline/spec/diff.py` 与 `tests/test_pipeline_diff.py`。检查确认 `pipeline/spec/__init__.py` 为空、引擎 `src/` 无任何模块 `import pipeline.spec.diff`——新增模块不可能被热路径误加载，机械上无法破坏既有测试。`test_pipeline_diff.py`（10 测试）全绿且不在失败列表。
+
+### Console 回归对比（`console/backend/.venv`，`pytest tests/ -q`）
+
+| 指标 | M3 首轮（修复前） | M3 最终（修复后） | 说明 |
+|---|---|---|---|
+| failed | 4 | 2 | 2 个 M3 引入回归已修复 |
+| passed | 836 | 838 | |
+| 耗时 | 20:58 | 20:24 | |
+
+**M3 引入并已修复的 2 个回归（commit `02459159`）：**
+- `tests/unit/test_comments.py::test_every_table_and_column_has_a_chinese_comment`：Task B 新增 `pipeline_draft` 表未在 `app/models/comments.py` 注册中文注释 → 已补全表注释 + 8 列注释（遵循 `0023` 等既有表不在迁移内联注释、统一由 `comment_statements` backfill 的模式）。
+- `tests/unit/test_lb_backbone_models.py::test_head_is_0023`：Task B 新增迁移 `0024` 使 alembic head 前进 → 断言更新为 `0024`（测试重命名 `test_head_is_0024`）。
+- 修复后两文件 17 测试全绿；M3 最终全量回归这 2 个用例不再失败。
+
+**剩余 2 个失败（预存环境问题，非 M3 引入）：**
+- `tests/integration/test_smart_settings_api.py::test_fetch_returns_machine_params`（`no such table: param_config` → `KeyError: 'data'`）
+- `tests/unit/test_smart_settings_service.py::test_fetch_returns_params_and_empty_logs_when_log_dir_missing`（`unknown_profile: prod.yaml does not exist`）
+- 二者需要测试夹具提供 `param_config` 表与 `prod.yaml` 配置文件，与 M3 无关；已在 M2 基线 worktree 单独跑这两个用例复现**同样报错**，判定为预存环境/夹具缺失。
+
+**既有补丁路径零回归：** `tests/integration/test_drafts.py`、`test_publish.py` 在 M3 最终全量回归中保持全绿——M3 是新增全文文档路径，未改 `param_draft` / `draft_service` / `publish_flow_service.publish` / `rollback` / `validator_service` 的既有签名与行为（Global Constraint 满足）。
+
+### Eval 门槛判定
+
+M3 改动范围：引擎侧仅新增 `pipeline/spec/diff.py` 纯函数（不被热路径导入）；console 侧新增草稿表、service、路由与 `publish_document` 入口。未触碰音频（VAD/STT/TTS/延迟）、LLM 后端、prompt、tool-handling、chat template 或对话历史。按 AGENTS.md：**`tool_conversations` 与 Big Bench Audio 不强制**。引擎全量回归已确认 `only in M3 = 0` 新失败，满足"无新失败"门槛。
+
+### 偏差与未决项（已敲定，对应计划 §"偏差与未决项"）
+
+1. **console `/validate` 模式**：按 spec §9.1，实例可达 → engine 模式（代理 `/internal/validate`，反映目标实例真实校验）> 引擎包可导入 → runtime（进程内 `introspection.validate_yaml` 全量结构化诊断）> structural。`current_mode()` 分级选择；`validate()` 支持 `mode=` 强制覆盖。
+2. **`diff_documents` 的 v1 路径**：v1 文档（无 `nodes`）不抛异常，对存在的结构做最小 diff；v1→v2 的语义变化由 `upgrade_preview` 的 `changes` 展示（`test_diff_no_nodes_doc` 钉住不抛异常）。
+3. **hot 键白名单来源**：未用硬编码白名单——`pipeline_diff_service.hot_paths(profile)` 从 `front_setting_catalog.FIELD_CATALOG` 的 `hot` 字段派生点路径 `{group}.settings.{key}`，与引擎 `diff.py` 输出的 `f"{node_id}.settings"` 前缀对齐；catalog 不可得时退化为空集（所有变更报 startup，安全）。
+4. **`/catalog` console 形状**：代理成功补 `mode: "engine"`，进程内回退补 `mode: "runtime"`；`/graph` 仅代理，实例不可达 → 503 `graph_unavailable`（fail-closed，不返回空数据撒谎）。
+5. **`publish_document` 与 `publish` 共用 `_exclusive` 锁**：确认同一把 `_lock`，补丁发布与文档发布两条路径互斥。
+6. **alembic init sql 重新生成**：Task B 按项目既有方式重生成 `init-*.sql`，diff 仅含 `pipeline_draft` 新表。
+7. **审计写入位置（计划接口小偏差）**：Task F 接口写的是 service 返回 `audit_id`，实际实现把 `draft.merge_param` 审计放在路由层写入（与 Task E 其他路由一致），service 专注事务合并；响应含 `auditId`，语义等价。
