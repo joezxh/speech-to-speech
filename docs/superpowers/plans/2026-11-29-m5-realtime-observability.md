@@ -130,3 +130,68 @@ M5 交付端到端可观测链路：
 - console service 用 fake httpx SSE 源测扇出 / 归档 / 断线重连 / gap 下发。
 - 热路径钩子用可注入回调测，单测里不起真实模型 / 不跑真实会话。
 - 画布交互不做单测，靠浏览器验收清单（同 M4 约定）。
+
+---
+
+## 验收记录（Task K）
+
+### 提交链（`feat/console-settings-align`）
+
+| Task | Commit | 说明 |
+|------|--------|------|
+| Plan | `d631ccbe` | M5 实时观测计划 |
+| **A** | `08e5fb0e` | observe 纯层：ClockAnchor / MetricBus / Sampler + 16 单测 |
+| **B** | `eddbb75b` | SSE `/internal/metrics/stream` + 协议生成器 |
+| **C** | `a8bcef4c` | §6.3 数据面 turn 帧钩子（9 种 kind 投影） |
+| **D** | `718b6714` | `pipeline_turn_event` 归档模型 + alembic 迁移 + 重新生成 SQL |
+| **E** | `dc6e6c6f` | `PipelineMetricsHub`（引擎 SSE ingest / 扇出 / 归档 / 重连） |
+| **F** | `d0c452ed` | console 路由：`/pipeline/events` SSE 扇出 + `/pipeline/graph` 离线代理 |
+| **G** | `72b54216` | 前端：metrics 帧类型 + SseParser + swimlane viewmodel + usePipelineEvents |
+| **H** | `1e91fe98` | `TurnSwimlane.vue`（realtime + replay 双模式）+ 双语 i18n + a11y |
+| **I+J** | `b6b90476` | PipelineView runtime status pills（连接 / phase / drift badge）|
+
+### 自动化门禁
+
+| 层 | 命令 | 结果 |
+|----|------|------|
+| 引擎 observe | `.venv\Scripts\python -m pytest tests/test_observe_{hooks,sse,sampler,metrics}.py` | **42 passed** |
+| console backend Task F | `.venv\Scripts\python -m pytest tests/unit/test_pipeline_graph_proxy.py tests/integration/test_pipeline_events_api.py` | **10 passed** |
+| console backend 回归 | `.venv\Scripts\python -m pytest tests/unit/test_pipeline_validate_service.py tests/integration/test_runtime_api.py tests/unit/test_schema_sql.py tests/unit/test_pipeline_graph_proxy.py tests/integration/test_pipeline_events_api.py` | **35 passed** |
+| 前端 vitest（全量） | `npm test` (vitest run) | **72 files / 457 passed / 1 skipped / 1 todo** |
+| 前端 eslint（变更文件） | `npx eslint <files> --max-warnings 0` | **0 errors / 0 warnings** |
+
+### 浏览器验收清单（留待人 — 本会话无 console 后端运行实例）
+
+- [ ] 访问 `/console/pipeline?instance_id=<instance>` 可见连接 pill 变绿、running phase pill 随 turn 变化
+- [ ] Timeline tab → TurnSwimlane 显示 turn·rev 泳道，speech_started/stopped 帧按序出现
+- [ ] barge_in 帧在泳道上显示剪刀 ✂ 标记
+- [ ] 后端重启（boot_id 变更）→ drift pill 变黄，泳道自动清旧帧、重新开始
+- [ ] 键盘 Tab 进泳道区 → Arrow 键在帧 pill 间导航、Home/End 跳首尾
+
+### 偏差登记
+
+| 项 | 偏差 | 处理 |
+|----|------|------|
+| 未接线热路径 kind | `llm_first_token` / `tts_first_audio` / `vad_decision` / `drop_stale` / `node_error` 未 emit turn 帧 | 前端显示「未采集」占位；引擎侧 Task C hooks.py 已把这 5 种标记为 deferred |
+| stats 帧（队列深度）| 引擎 sampler 未 emit stats 帧；前端 Task I+J 的 `latestStats` scaffold 已留位 | 引擎 M6 接 stats → 前端队列深度染色一行扩展 |
+| spec_hash 三方漂移 | 目前只用 boot_id 稳定性做 proxy；engine graph 帧的 spec_hash 尚未透传 | 引擎 graph route 加 spec_hash 字段 → PipelineView 一行扩展 |
+| Timeline 占位文本残留 | 原 `timelinePlaceholder` i18n key 仍在 locale 文件里但不再引用 | M6 清理时移除 |
+| 基线 lint 债务 | 全量 `npm run lint` 基线 3 errors + 56 warnings（非 M5 新增）| 沿 M4 L-1 记，不触碰 |
+| console backend 全量 pytest | 会话结束时仍在跑（14 min+ 超时），但 targeted 35 passed | 合并前补一次全量确认 |
+| Phantom CRLF 文件 | `src/speech_to_speech/backend_registry.py` / `baseHandler.py` | 两阶段提交纪律继续守护，永不暂存 |
+| firered 并行 worker | git status 里多份未跟踪 `firered_*` 文件 | 永不暂存，两阶段 `git diff --cached --name-only` 校验守护 |
+
+### 任务清单全勾
+
+- [x] Task A — observe 纯层
+- [x] Task B — SSE 端点 + 协议生成
+- [x] Task C — 数据面 turn 帧钩子
+- [x] Task D — PipelineTurnEvent 模型 + 迁移
+- [x] Task E — PipelineMetricsHub
+- [x] Task F — console routes events + graph proxy
+- [x] Task G — 前端 metrics 类型 + composable + swimlane viewmodel
+- [x] Task H — TurnSwimlane.vue + i18n + a11y
+- [x] Task I — runtime status band（连接 / phase pill）
+- [x] Task J — spec_hash drift badge（boot_id proxy）
+- [x] Task K — 本验收记录
+
