@@ -208,6 +208,8 @@ COMMENT ON TABLE "param_cluster" IS '集群登记表：一个负载均衡注册�
 
 COMMENT ON TABLE "param_draft" IS '配置草稿：每个配置档一份增量补丁，不是整份配置';
 
+COMMENT ON TABLE "pipeline_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+
 COMMENT ON TABLE "param_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "param_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -335,6 +337,22 @@ COMMENT ON COLUMN "param_draft"."patch" IS '增量补丁（JSON），不是整�
 COMMENT ON COLUMN "param_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "param_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipeline_draft"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipeline_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+
+COMMENT ON COLUMN "pipeline_draft"."base_version" IS '草稿所基于的配置版本号';
+
+COMMENT ON COLUMN "pipeline_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipeline_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipeline_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_instance"."id" IS '主键标识';
 
@@ -1406,6 +1424,8 @@ COMMENT ON TABLE "param_cluster" IS '集群登记表：一个负载均衡注册�
 
 COMMENT ON TABLE "param_draft" IS '配置草稿：每个配置档一份增量补丁，不是整份配置';
 
+COMMENT ON TABLE "pipeline_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+
 COMMENT ON TABLE "param_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "param_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -1533,6 +1553,22 @@ COMMENT ON COLUMN "param_draft"."patch" IS '增量补丁（JSON），不是整�
 COMMENT ON COLUMN "param_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "param_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipeline_draft"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipeline_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+
+COMMENT ON COLUMN "pipeline_draft"."base_version" IS '草稿所基于的配置版本号';
+
+COMMENT ON COLUMN "pipeline_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipeline_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipeline_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_instance"."id" IS '主键标识';
 
@@ -2582,13 +2618,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T03:13:10.279938+00:00', '2026-11-29T03:13:10.279938+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-29T03:13:10.279938+00:00', '2026-11-29T03:13:10.279938+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-29T03:13:10.279938+00:00', '2026-11-29T03:13:10.279938+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T03:13:10.279938+00:00', '2026-11-29T03:13:10.279938+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -2623,6 +2659,43 @@ CREATE TABLE pipeline_draft (
 );
 
 UPDATE alembic_version SET version_num='0024_pipeline_draft' WHERE alembic_version.version_num = '0023_front_settings';
+
+-- Running upgrade 0024_pipeline_draft -> 0025_pipeline_turn_event
+
+CREATE TABLE pipeline_turn_event (
+    id SERIAL NOT NULL,
+    instance_id VARCHAR(64) NOT NULL,
+    conn_id VARCHAR(96) NOT NULL,
+    unit INTEGER,
+    seq BIGINT NOT NULL,
+    ts_mono_ms BIGINT,
+    ts_wall_ms BIGINT,
+    turn_id VARCHAR(96),
+    rev INTEGER,
+    node_id VARCHAR(64),
+    response_key VARCHAR(96),
+    kind VARCHAR(48) NOT NULL,
+    reason VARCHAR(128),
+    detail JSON,
+    ingested_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+
+CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
+
+UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
 COMMIT;
 

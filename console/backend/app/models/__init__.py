@@ -20,6 +20,7 @@ from .param_proxy_metric import ParamProxyMetric
 from .param_user import ParamUser
 from .param_version import ParamVersion
 from .pipeline_draft import PipelineDraft
+from .pipeline_turn_event import PipelineTurnEvent
 from .release import ParamRelease
 from .session_record import ParamSessionClip, ParamSessionMessage, ParamSessionRecord
 from .template import ParamTemplate
@@ -62,6 +63,7 @@ __all__ = [
     "ParamUser",
     "ParamVersion",
     "PipelineDraft",
+    "PipelineTurnEvent",
     "TurnLatencyRow",
     "Voice",
 ]
