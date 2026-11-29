@@ -7,7 +7,9 @@ import TemplateViewModal from '@/components/proto/TemplateViewModal.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import type { TemplatePayload, TemplateRow } from '@/api/templates'
+import { getBackend } from '@/api/models'
 import { useAuthStore } from '@/stores/auth'
+import { useModelsStore } from '@/stores/models'
 import { useTemplatesStore } from '@/stores/templates'
 import { SCENE_KEYS } from '@/views/scenesProto'
 import { formatTime } from '@/utils/format'
@@ -16,6 +18,8 @@ const { t } = useI18n()
 const toast = useToast()
 const auth = useAuthStore()
 const store = useTemplatesStore()
+const modelsStore = useModelsStore()
+const fieldKeyOptions = ref<string[]>([])
 
 const filter = reactive({ effect: '', platform: '', status: '', q: '' })
 const visibleRows = computed(() => store.applyFilter(filter))
@@ -118,8 +122,18 @@ async function removeRow(row: TemplateRow): Promise<void> {
 const platformTagColor = (row: TemplateRow) => ({ gpu: 'geekblue', npu: 'purple', amd: 'red', cpu: 'default' }[row.platform] ?? 'default')
 const sceneLabel = (row: TemplateRow) => (row.scene ? t(`templates.scene.${row.scene}`) : t('templates.scene.none'))
 
-onMounted(() => {
-  store.load()
+onMounted(async () => {
+  await store.load()
+  await modelsStore.load()
+  const keys = new Set<string>()
+  for (const key of new Set(modelsStore.rows.map((row) => row.backendName).filter(Boolean))) {
+    try {
+      Object.keys((await getBackend(key)).paramSchema).forEach((item) => keys.add(item))
+    } catch {
+      // 单个后端没有快照不阻塞模板编辑。
+    }
+  }
+  fieldKeyOptions.value = [...keys].sort()
 })
 </script>
 
@@ -265,7 +279,7 @@ onMounted(() => {
             <a-button size="small" @click="addField">{{ t('templates.form.addField') }}</a-button>
           </div>
           <div v-for="(field, index) in form.fields" :key="index" class="tv__field-row">
-            <a-input v-model:value="field.key" :placeholder="t('templates.form.fieldKey')" />
+            <a-auto-complete v-model:value="field.key" :dataSource="fieldKeyOptions" :placeholder="t('templates.form.fieldKey')" />
             <a-input v-model:value="field.value" :placeholder="t('templates.form.fieldValue')" />
             <a-button size="small" danger @click="removeField(index)">{{ t('templates.form.removeField') }}</a-button>
           </div>

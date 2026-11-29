@@ -7,6 +7,8 @@ export default {
   settings: 'Settings',
   machines: 'Machines',
   deploy: 'Deployments & Params',
+  models: 'Model Registry',
+  services: 'Service Registry',
   templates: 'Template Management',
   pipeline: 'Pipeline Editor',
   sessionUpdate: 'Session Hot Update',

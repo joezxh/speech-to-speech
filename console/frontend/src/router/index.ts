@@ -63,6 +63,10 @@ export const routes: RouteRecordRaw[] = [
             meta: { navGroup: 'ops', navKey: 'nav.deploy', navIcon: 'cpu', navOrder: 20 } },
           { path: 'templates', name: 'templates', component: () => import('@/views/TemplatesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.templates', navIcon: 'layers', navOrder: 25 } },
+          { path: 'models', name: 'models', component: () => import('@/views/ModelsView.vue'),
+            meta: { navGroup: 'ops', navKey: 'nav.models', navIcon: 'cpu', navOrder: 26 } },
+          { path: 'services', name: 'services', component: () => import('@/views/ServicesView.vue'),
+            meta: { navGroup: 'ops', navKey: 'nav.services', navIcon: 'server', navOrder: 27 } },
           { path: 'pipeline', name: 'pipeline', component: () => import('@/views/PipelineView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.pipeline', navIcon: 'pipeline', navOrder: 22 } },
           // 旧的 profile 参数树保留为子页（草稿/发布仍可用）。

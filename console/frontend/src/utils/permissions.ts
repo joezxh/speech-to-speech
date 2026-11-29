@@ -34,7 +34,12 @@ export const PERMISSION_ROLES: Record<string, readonly string[]> = {
   'console:tool:update': ['admin', 'operator'],
   'console:tool:delete': ['admin', 'operator'],
   'console:settings:query': ['admin', 'operator'],
-  'console:settings:write': ['admin', 'operator']
+  'console:settings:write': ['admin', 'operator'],
+  'console:model:query': ['admin', 'operator'],
+  'console:model:write': ['admin'],
+  'console:model:sync': ['admin'],
+  'console:service:query': ['admin', 'operator'],
+  'console:service:write': ['admin']
 }
 
 export function roleHasPermission(role: string, code: string): boolean {

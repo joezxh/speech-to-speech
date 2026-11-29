@@ -12,8 +12,10 @@ import TemplateSelectBar from '@/components/proto/TemplateSelectBar.vue'
 import { machineConfigApi, type MachineParamRow } from '@/api/machineConfig'
 import { useLogsStore } from '@/stores/logs'
 import { useMachineStore as useMachinesStore } from '@/stores/machine'
+import { useModelsStore } from '@/stores/models'
 import { DASH } from '@/utils/format'
 import { SCENES } from './scenes'
+import { modelOptions } from './models.viewmodel'
 import {
   deployDetailRows,
   deployKpis,
@@ -28,6 +30,9 @@ const { t } = useI18n()
 const route = useRoute()
 const machinesStore = useMachinesStore()
 const logsStore = useLogsStore()
+const modelsStore = useModelsStore()
+const modelChoices = computed(() => modelOptions(modelsStore.rows))
+const selectedModelId = ref('')
 const selectedMachine = ref(String(route.query.machine ?? ''))
 const paramSource = ref<'runtime' | 'declared'>('runtime')
 const rows = ref<MachineParamRow[]>([])
@@ -131,7 +136,10 @@ function applyTemplate(values: Record<string, string>): void {
   notice.value = t('templates.panel.applyNote')
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void modelsStore.load()
+})
 </script>
 
 <template>
@@ -155,6 +163,16 @@ onMounted(load)
     </header>
 
     <TemplateSelectBar />
+
+    <div class="filters">
+      <label>模型快照
+        <select v-model="selectedModelId">
+          <option value="">未选择</option>
+          <option v-for="item in modelChoices" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+      </label>
+      <small v-if="!modelChoices.length">尚无模型快照，请先在模型注册页同步</small>
+    </div>
 
     <p v-if="driftCount" class="alert">{{ t('deploy.driftAlert') }}: {{ driftCount }}</p>
     <p v-if="machine && machine.state !== 'ok'" class="alert">{{ t('deploy.offline', { machine: machine.machineId }) }}</p>
