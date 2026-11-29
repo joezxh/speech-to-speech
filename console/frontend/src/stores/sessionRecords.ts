@@ -60,6 +60,27 @@ export function decidePostSave(pipelineSessionId: string, ok: boolean): 'merge' 
   return pipelineSessionId === '' ? 'drop' : 'merge'
 }
 
+/**
+ * 直连模式（allowDirect，无 LB）不会请求 /api/session，也就没有 grant。
+ * 这种通话同样要落库：用页面生成的直连会话 ID 作合并键；有 grant 时仍以网关 ID 为准。
+ */
+export function callContextOf(
+  grant: { sessionId: string } | null,
+  directSessionId: string | null,
+  rest: { instanceId: string; node: string; state: 'done' | 'failed'; durationMs: number }
+): {
+  pipelineSessionId: string
+  instanceId: string
+  node: string
+  state: 'done' | 'failed'
+  durationMs: number
+} {
+  return {
+    pipelineSessionId: grant?.sessionId || directSessionId || '',
+    ...rest
+  }
+}
+
 export function toSavePayload(
   entries: readonly TranscriptEntry[],
   opts: { title?: string; pipelineSessionId?: string; instanceId?: string; node?: string; state?: 'done' | 'failed'; durationMs?: number } = {}

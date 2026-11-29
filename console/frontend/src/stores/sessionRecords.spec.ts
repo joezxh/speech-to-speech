@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import * as sessionRecordsApi from '@/api/sessionRecords'
-import { decidePostSave, useSessionRecordsStore, toSavePayload, usableEntriesOf } from '@/stores/sessionRecords'
+import { callContextOf, decidePostSave, useSessionRecordsStore, toSavePayload, usableEntriesOf } from '@/stores/sessionRecords'
 import type { SessionRecordRow } from '@/api/sessionRecords'
 import type { TranscriptEntry } from '@/features/voice/types'
 
@@ -114,6 +114,21 @@ describe('toSavePayload', () => {
     usable.forEach((item, index) => {
       expect(item.role).toBe(payload.messages[index].role)
     })
+  })
+})
+
+describe('callContextOf（直连模式无 grant 也要能保存）', () => {
+  const rest = { instanceId: '', node: 'pipe-a', state: 'done' as const, durationMs: 1200 }
+
+  it('grant 为空时用直连会话 ID，不返回 null', () => {
+    const context = callContextOf(null, 'direct-uuid-1', rest)
+    expect(context).not.toBeNull()
+    expect(context?.pipelineSessionId).toBe('direct-uuid-1')
+  })
+
+  it('有 grant 时优先用网关会话 ID', () => {
+    const context = callContextOf({ sessionId: 'psid-9' }, 'direct-uuid-1', rest)
+    expect(context?.pipelineSessionId).toBe('psid-9')
   })
 })
 

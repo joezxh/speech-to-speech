@@ -1,5 +1,12 @@
 <template>
-  <div class="switch" :class="{ on: modelValue }" role="switch" @click="emit('update:modelValue', !modelValue)"></div>
+  <button
+    type="button"
+    class="switch"
+    :class="{ on: modelValue }"
+    role="switch"
+    :aria-checked="modelValue ? 'true' : 'false'"
+    @click="emit('update:modelValue', !modelValue)"
+  ></button>
 </template>
 
 <script setup lang="ts">

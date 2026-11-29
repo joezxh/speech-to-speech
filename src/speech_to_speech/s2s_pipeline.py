@@ -44,6 +44,7 @@ from speech_to_speech.console_integration import (
 )
 from speech_to_speech.pipeline.cancel_scope import CancelScope
 from speech_to_speech.pipeline.console import console, model_startup_output
+from speech_to_speech.pipeline.ports import PortRegistry
 from speech_to_speech.pipeline.queue_types import (
     AudioInItem,
     AudioOutItem,
@@ -450,10 +451,15 @@ def _build_handlers(
     cancel_scope: CancelScope,
     pipeline_index: int,
     resource_ledger: list[Any] | None = None,
-) -> list[Any]:
-    """Build a handler chain: VAD → STT/AudioInput → LM → TTS."""
+) -> tuple[list[Any], dict[str, Any]]:
+    """Build a handler chain: VAD → STT/AudioInput → LM → TTS.
+
+    Returns ``(handlers, roles)``: the ordered chain for ThreadManager, plus
+    the role -> handler registry consumed by PortRegistry (design §7.1).
+    """
     from speech_to_speech.LLM.lm_output_processor import LMOutputProcessor
 
+    roles: dict[str, Any] = {}
     vad = VADHandler(
         stop_event,
         queue_in=recv_audio_chunks_queue,
@@ -468,6 +474,7 @@ def _build_handlers(
             "speculative_turns": speculative_turns,
         },
     )
+    roles["vad"] = vad
 
     if resource_ledger is not None:
         resource_ledger.append(vad)
@@ -515,6 +522,7 @@ def _build_handlers(
             resource_ledger.remove(diarizer)
             resource_ledger.append(vad.diarization_worker)
         side_handlers.append(vad.diarization_worker)
+        roles["diarization"] = vad.diarization_worker
 
     needs_notifier = not stt_backend.spec.capabilities.bypasses_transcription_notifier
     stt_queue_out: Queue[Any] = stt_output_queue if needs_notifier else text_prompt_queue
@@ -532,6 +540,7 @@ def _build_handlers(
         live_transcription_update_interval=module_kwargs.live_transcription_update_interval,
     )
     stt_handler = create_backend_handler(stt_backend, stt_context)
+    roles["stt"] = stt_handler
     if resource_ledger is not None:
         resource_ledger.append(stt_handler)
     if stt_backend.spec.capabilities.streams_audio_chunks:
@@ -553,6 +562,7 @@ def _build_handlers(
         if resource_ledger is not None:
             resource_ledger.append(transcription_notifier)
         speech_input_handlers.append(transcription_notifier)
+        roles["transcription_notifier"] = transcription_notifier
 
     def handler_context(queue_in: Queue[Any], queue_out: Queue[Any]) -> HandlerContext:
         return HandlerContext(
@@ -575,6 +585,7 @@ def _build_handlers(
         llm_backend,
         lm_context,
     )
+    roles["llm"] = lm
 
     if resource_ledger is not None:
         resource_ledger.append(lm)
@@ -589,6 +600,7 @@ def _build_handlers(
             "detect_llm_output_language": module_kwargs.detect_llm_output_language,
         },
     )
+    roles["lm_processor"] = lm_processor
 
     if resource_ledger is not None:
         resource_ledger.append(lm_processor)
@@ -599,6 +611,7 @@ def _build_handlers(
         tts_backend,
         tts_context,
     )
+    roles["tts"] = tts
 
     if resource_ledger is not None:
         resource_ledger.append(tts)
@@ -621,7 +634,8 @@ def _build_handlers(
         )
         if resource_ledger is not None:
             resource_ledger.append(handlers[-1])
-    return handlers
+        roles["visemes"] = handlers[-1]
+    return handlers, roles
 
 
 def _stt_session_languages(selection: BackendSelection, handler: Any) -> set[str] | None:
@@ -706,7 +720,7 @@ def _build_pipeline_unit(
         vad_kw.enable_realtime_transcription = True
         vad_kw.realtime_processing_pause = module_kwargs.live_transcription_update_interval
 
-    handlers = _build_handlers(
+    handlers, roles = _build_handlers(
         stop_event=stop_event,
         should_listen=should_listen,
         recv_audio_chunks_queue=recv_audio_chunks_queue,
@@ -730,19 +744,24 @@ def _build_pipeline_unit(
     for h in handlers:
         h.pipeline_index = index
         h.turn_latency_store = turn_latency_store
+        h.unit_index = index
+    for role, handler in roles.items():
+        handler.node_id = role
 
     # Validate only against language sets already known to the active backends.
-    # The fixed suffix is STT → [notifier] → LM → processor → TTS → [visemes].
-    tts_index = -2 if module_kwargs.enable_visemes else -1
-    stt_index = tts_index - (3 if stt_selection.spec.capabilities.bypasses_transcription_notifier else 4)
-    stt_handler = handlers[stt_index]
+    # Roles name the stage handlers directly, so the chain order
+    # (STT → [notifier] → LM → processor → TTS → [visemes]) is not decoded from positions.
+    try:
+        stt_handler = roles["stt"]
+        tts_handler = roles["tts"]
+    except KeyError as exc:
+        raise RuntimeError(f"pipeline assembly produced no handler for role {exc}") from None
     service.stt_supported_languages = _stt_session_languages(stt_selection, stt_handler)
     setup_language = stt_selection.config.get("language")
     service.stt_auto_reset_supported = not (
         stt_selection.name == "openai-realtime" and isinstance(setup_language, str) and bool(setup_language.strip())
     )
 
-    tts_handler = handlers[tts_index]
     tts_module = modules[type(tts_handler).__module__]
     if tts_selection.name == "zerogpu":
         service.tts_supported_languages = set(tts_handler.supported_languages)
@@ -783,10 +802,37 @@ def _build_pipeline_unit(
             known = set(capabilities.languages)
             setattr(service, f"{kind}_supported_languages", known if allowed is None else allowed & known)
 
+    from speech_to_speech.stage_context import StageContextStore
+
+    stage_context = StageContextStore(
+        stt=stt_selection,
+        llm=llm_selection,
+        tts=tts_selection,
+        vad_kwargs=vad_kw,
+        module_kwargs=module_kwargs,
+    )
+
+    # 命名队列与角色注册（设计 §7.1）：stt_output/tts_output 恒等于对应
+    # handler 的真实 queue_out（bypass notifier / visemes 分叉由装配保证）。
+    ports = PortRegistry()
+    ports.register_queue("recv_audio", recv_audio_chunks_queue)
+    ports.register_queue("spoken_prompt", spoken_prompt_queue)
+    ports.register_queue("stt_output", stt_handler.queue_out)
+    ports.register_queue("text_prompt", text_prompt_queue)
+    ports.register_queue("lm_response", lm_response_queue)
+    ports.register_queue("lm_processed", lm_processed_queue)
+    ports.register_queue("tts_output", tts_handler.queue_out)
+    ports.register_queue("send_audio", send_audio_chunks_queue)
+    ports.register_queue("text_output", text_output_queue)
+    for role, handler in roles.items():
+        ports.register_role(role, handler)
+
     return PipelineUnit(
         index=index,
         service=service,
         cancel_scope=cancel_scope,
+        stop_event=stop_event,
+        speculative_turns=speculative_turns,
         should_listen=should_listen,
         response_playing=response_playing,
         input_queue=recv_audio_chunks_queue,
@@ -795,6 +841,8 @@ def _build_pipeline_unit(
         text_prompt_queue=text_prompt_queue,
         output_signal=output_signal,
         handlers=handlers,
+        ports=ports,
+        stage_context=stage_context,
     )
 
 
@@ -824,17 +872,31 @@ def build_pipeline(
         for index in range(module_kwargs.num_pipelines)
     ]
 
+    # 内嵌情感服务：STT 不是 SenseVoice 时，池里没有情绪来源，单独加载一个
+    # SenseVoiceSmall 供内置情感端点使用（崩溃隔离，详见 embedded_ser.py）。
+    from speech_to_speech.embedded_ser import start_embedded_ser
+
+    start_embedded_ser(pool)
+
     # The embedded agent shares the server's stop event: the server's finally
     # block sets it on a failed bind, and ThreadManager.stop() sets it too, so
     # the agent never keeps the process alive.
+    # Created before the embedded agent: the reload provider needs the manager to
+    # start rebuilt stage threads. The handlers join its list further down.
+    managed: list[Any] = []
+    manager = ThreadManager(managed)
     agent = None
     if agent_options is not None and agent_options.autostart:
         from speech_to_speech.agent_integration import build_embedded_agent, pool_usage_provider
+        from speech_to_speech.api.openai_realtime.handler_lifecycle import ThreadManagerLifecycle
+        from speech_to_speech.api.openai_realtime.reload_assembly import build_reload_provider
 
+        reload_provider, _coordinator = build_reload_provider(pool, lifecycle=ThreadManagerLifecycle(manager))
         agent = build_embedded_agent(
             agent_options,
             stop_event=stop_event,
             usage_provider=pool_usage_provider(pool),
+            reload_provider=reload_provider,
         )
 
     # The embedded LiveKit transcript worker shares the same stop event and follows
@@ -846,16 +908,14 @@ def build_pipeline(
         from speech_to_speech.STT.base_stt_handler import BaseSTTHandler
 
         livekit_runtime = LiveKitWorkerRuntime(stop_event)
-        # local ASR 模式注入 pipeline STT handler（gateway 模式忽略）。所有本地 STT
-        # 后端都是 BaseSTTHandler 子类，真实接口是 process(VADAudio)；用 isinstance
-        # 精准命中（TranscriptionNotifier 等也有 process 但不是 STT），并由
-        # SttHandlerAdapter 把 process 契约包装成 worker 的 transcribe_chunk。
+        # local ASR 模式注入 pipeline STT handler（gateway 模式忽略）。按角色取 STT，
+        # isinstance 只作类型守卫（"none" 后端的 AudioInputNotifier 占着该角色但不是 STT），
+        # 由 SttHandlerAdapter 把 process 契约包装成 worker 的 transcribe_chunk。
         handler_sample_rate = args.vad_handler_kwargs.sample_rate
         for unit in pool:
-            for handler in unit.handlers:
-                if isinstance(handler, BaseSTTHandler):
-                    livekit_runtime.attach_stt_handler(SttHandlerAdapter(handler, handler_sample_rate))
-                    break
+            handler = unit.by_role("stt")
+            if isinstance(handler, BaseSTTHandler):
+                livekit_runtime.attach_stt_handler(SttHandlerAdapter(handler, handler_sample_rate))
 
     server = RealtimeServer(
         stop_event=stop_event,
@@ -869,15 +929,14 @@ def build_pipeline(
         agent=agent,
     )
 
-    handlers: list[Any] = []
     for unit in pool:
-        handlers.extend(unit.handlers)
-    handlers.append(server)
+        managed.extend(unit.handlers)
+    managed.append(server)
     if agent is not None:
-        handlers.append(agent)
+        managed.append(agent)
     if livekit_runtime is not None:
-        handlers.append(livekit_runtime)
-    return ThreadManager(handlers)
+        managed.append(livekit_runtime)
+    return manager
 
 
 def build_local_pipeline(

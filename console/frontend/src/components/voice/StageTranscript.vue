@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { TranscriptEntry } from '@/features/voice/types'
@@ -11,6 +12,19 @@ import type { TranscriptEntry } from '@/features/voice/types'
 const props = defineProps<{ entries: TranscriptEntry[] }>()
 
 const { t } = useI18n()
+const box = ref<HTMLElement | null>(null)
+
+/** 最新在最上：只改渲染顺序，store.entries 与保存/片段对齐契约不动。 */
+const newestFirst = computed(() => [...props.entries].reverse())
+
+/** 新条目到达后把视口带回顶部，否则用户会盯着旧消息看不到刚说的那句。 */
+watch(
+  () => props.entries.length,
+  () => {
+    if (box.value) box.value.scrollTop = 0
+  },
+  { flush: 'post' }
+)
 
 /** 扳手图形与 BubbleStack 同一条 path（工具行沿用）。 */
 const WRENCH_PATH =
@@ -18,11 +32,11 @@ const WRENCH_PATH =
 </script>
 
 <template>
-  <div class="st" aria-live="polite">
-    <div v-if="!props.entries.length" class="st__meta">{{ t('voiceStage.hint') }}</div>
+  <div ref="box" class="st" aria-live="polite">
+    <div v-if="!newestFirst.length" class="st__meta">{{ t('voiceStage.hint') }}</div>
     <template v-else>
       <div
-        v-for="item in props.entries"
+        v-for="item in newestFirst"
         :key="item.key"
         class="st__bubble"
         :class="`st__bubble--${item.role}`"
@@ -53,12 +67,16 @@ const WRENCH_PATH =
 <style scoped lang="less">
 .st {
   margin-top: 14px;
+  // 吃掉舞台里 orb 之外的全部剩余高度；内容超出时只在这里滚动。
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   text-align: left;
-  max-height: 300px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 0 4px;
 
   &__meta {

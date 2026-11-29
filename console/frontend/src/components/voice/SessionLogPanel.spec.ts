@@ -6,7 +6,10 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import i18n from '@/i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import * as sessionRecordsApi from '@/api/sessionRecords'
+import type { SessionRecordRow } from '@/api/sessionRecords'
 import { useClusterStore } from '@/stores/cluster'
+import { useSessionRecordsStore } from '@/stores/sessionRecords'
 import { useVoiceStore } from '@/stores/voice'
 import type { ClusterRow } from '@/types/api'
 import SessionLogPanel from './SessionLogPanel.vue'
@@ -103,6 +106,51 @@ describe('SessionLogPanel 右栏常驻卡', () => {
     expect(liveCard).not.toBeNull()
     expect(liveCard?.textContent).toContain('进行中')
     expect(liveCard?.textContent).toContain('你好')
+  })
+})
+
+describe('SessionLogPanel 会话记录倒序', () => {
+  const row = (id: number, pipelineSessionId: string, createdAt: string): SessionRecordRow => ({
+    id,
+    userId: 'u-1',
+    title: '',
+    note: '',
+    pipelineSessionId,
+    instanceId: 'inst-1',
+    node: 'node-a',
+    state: 'done',
+    turns: 1,
+    durationMs: 1000,
+    ttfaMs: null,
+    createdAt,
+    updatedAt: createdAt,
+    messageCount: 2,
+    excerpt: ''
+  })
+
+  it('live 卡置顶，saved 卡按 createdAt 倒序', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const rows = [
+      row(1, 'psid-old', '2026-11-27T09:00:00Z'),
+      row(2, 'psid-new', '2026-11-28T09:00:00Z')
+    ]
+    // 面板挂载即 store.load()，mock 必须给完整分页信封，否则 rows 会被清空。
+    vi.mocked(sessionRecordsApi.listSessionRecords).mockResolvedValue({ list: rows, total: rows.length, page: 1, pageSize: 20 })
+    useSessionRecordsStore().rows = rows
+    const live: LiveCard = {
+      entries: [],
+      pipelineSessionId: 'psid-live',
+      instanceId: 'inst-1',
+      node: 'node-a',
+      startedAtMs: Date.now()
+    }
+    const root = mountPanelWithHandler(() => {}, 'log', { live }, pinia)
+    await Promise.resolve()
+    const ids = Array.from(root.querySelectorAll('.scard')).map(
+      (card) => card.querySelector('.scard__foot > .scard__mono')?.textContent
+    )
+    expect(ids).toEqual(['psid-live', 'psid-new', 'psid-old'])
   })
 })
 

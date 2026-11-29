@@ -281,8 +281,9 @@ console/backend/data/
 .env.agentconsole
 
 # agentconsole runtime artifacts
-config.container/prod.env
+config.container.0.6b/prod.env
 config.container/*.etag
 data/
 /.transfer/
 /.screenshots/
+/deploy/

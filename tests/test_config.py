@@ -74,7 +74,7 @@ def test_invalid_selection(document, names):
     "change",
     [
         lambda d: d.update(schema_version=True),
-        lambda d: d.update(schema_version=2),
+        lambda d: d.update(schema_version=3),
         lambda d: d.update(variables={}),
         lambda d: d["blocks"].update({"bad.id": {"kind": "vad", "backend": "silero"}}),
         lambda d: d["blocks"]["vad"].update(kind="other"),
@@ -603,3 +603,53 @@ def test_runtime_livekit_worker_client_only_omits_it(document):
     document.data["runtime"] = {"livekit_worker": {"enabled": True}}
     result = resolve_config(document, client_only=True, environ={})
     assert "livekit_worker" not in result.runtime
+
+
+V2_BASE = """schema_version: 2
+blocks:
+  vad: {kind: vad, backend: silero}
+  stt: {kind: stt, backend: openai}
+  llm: {kind: llm, backend: chat-completions}
+  tts: {kind: tts, backend: openai}
+nodes:
+  diarization:
+    type: speaker_diarization
+    attach: {node: vad, point: post}
+    on_failure: skip
+pipelines:
+  primary:
+    stages: {vad: vad, stt: stt, llm: llm, tts: tts}
+"""
+
+
+def test_validate_accepts_schema_version_2(tmp_path):
+    doc = write(tmp_path, V2_BASE)
+    validate_config(doc)  # must not raise
+
+
+def test_validate_v1_still_validates(document):
+    # v1 path is unchanged: the BASE v1 fixture still validates cleanly.
+    validate_config(document)
+
+
+def test_validate_v2_rejects_unknown_node(tmp_path):
+    text = V2_BASE + "  weird:\n    type: nope\n"
+    doc = write(tmp_path, text)
+    with pytest.raises(ConfigurationError):
+        validate_config(doc)
+
+
+def test_validate_v2_rejects_options_moved_key(tmp_path):
+    text = V2_BASE.replace(
+        "stages: {vad: vad, stt: stt, llm: llm, tts: tts}",
+        "stages: {vad: vad, stt: stt, llm: llm, tts: tts}\n    options: {enable_visemes: true}",
+    )
+    doc = write(tmp_path, text)
+    with pytest.raises(ConfigurationError):
+        validate_config(doc)
+
+
+def test_validate_rejects_schema_version_3(tmp_path):
+    doc = write(tmp_path, V2_BASE.replace("schema_version: 2", "schema_version: 3"))
+    with pytest.raises(ConfigurationError):
+        validate_config(doc)

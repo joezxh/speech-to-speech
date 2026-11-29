@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from sqlalchemy import UniqueConstraint
+
 import app.models  # noqa: F401 - 在 Base.metadata 上注册全部表
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -19,7 +21,6 @@ from app.db.base import Base
 from app.models.lb import ParamLbAffinity, ParamLbRouteLog
 from app.models.machine import ParamMachine
 from app.models.release import ParamRelease
-from sqlalchemy import UniqueConstraint
 
 BACKEND = Path(__file__).resolve().parents[2]
 
@@ -57,9 +58,9 @@ def test_ten_backbone_tables_are_registered():
     assert NEW_TABLES <= {table.name for table in Base.metadata.sorted_tables}
 
 
-def test_head_is_0021():
-    # head 由 0020 前进到 0021（会话音频片段表）后由 0021 起继续。
-    assert _head().startswith("0021")
+def test_head_is_0024():
+    # head 由 0023 前进到 0024（pipeline_draft 全文文档草稿表，M3 / R3）。
+    assert _head().startswith("0024")
 
 
 def test_param_machine_state_defaults_to_pending_register():

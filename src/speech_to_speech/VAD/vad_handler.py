@@ -15,7 +15,7 @@ import torch
 
 from speech_to_speech.api.openai_realtime.runtime_config import RuntimeConfig
 from speech_to_speech.baseHandler import BaseHandler
-from speech_to_speech.pipeline.events import SpeechStartedEvent, SpeechStoppedEvent
+from speech_to_speech.pipeline.events import PipelineEvent, SpeechStartedEvent, SpeechStoppedEvent, stamp_node
 from speech_to_speech.pipeline.handler_types import VADIn, VADOut
 from speech_to_speech.pipeline.messages import VADAudio
 from speech_to_speech.pipeline.queue_types import TextEventItem
@@ -353,6 +353,10 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
 
     def _current_turn_metadata(self) -> tuple[str | None, int | None]:
         return self.speculative_turns.current_turn()
+
+    def _emit(self, event: PipelineEvent) -> None:
+        """Side-channel events skip ``_run_loop``, so the node is stamped here."""
+        self.text_output_queue.put(stamp_node(event, getattr(self, "node_id", None)))
 
     def _notify_streaming_turn(self, turn_id: str | None, turn_revision: int | None) -> None:
         sink = getattr(self, "streaming_stt_sink", None)
@@ -721,7 +725,7 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
                     turn_revision,
                 )
                 if self.text_output_queue:
-                    self.text_output_queue.put(
+                    self._emit(
                         SpeechStartedEvent(
                             audio_start_ms=effective_start_ms,
                             turn_id=turn_id,
@@ -821,13 +825,7 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
                 logger.info("VAD: phantom trigger (empty buffer), closing speech pair")
                 if self._speech_started_emitted and self.text_output_queue:
                     turn_id, turn_revision = self._current_turn_metadata()
-                    self.text_output_queue.put(
-                        SpeechStoppedEvent(
-                            audio_end_ms=self._audio_ms,
-                            turn_id=turn_id,
-                            turn_revision=turn_revision,
-                        )
-                    )
+                    self._emit(SpeechStoppedEvent(audio_end_ms=self._audio_ms, turn_id=turn_id, turn_revision=turn_revision))
                 if self._speech_started_emitted:
                     self.speculative_turns.segment_discarded()
                 else:
@@ -893,13 +891,7 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
                     self._discard_streaming_utterance()
                 if self._speech_started_emitted and self.text_output_queue:
                     turn_id, turn_revision = self._current_turn_metadata()
-                    self.text_output_queue.put(
-                        SpeechStoppedEvent(
-                            audio_end_ms=self._audio_ms,
-                            turn_id=turn_id,
-                            turn_revision=turn_revision,
-                        )
-                    )
+                    self._emit(SpeechStoppedEvent(audio_end_ms=self._audio_ms, turn_id=turn_id, turn_revision=turn_revision))
                 if self._speech_started_emitted:
                     self.speculative_turns.segment_discarded()
                 else:
@@ -915,7 +907,7 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
                 if not self._speech_started_emitted:
                     turn_id, turn_revision, reopened = self._ensure_turn_for_speech_start(start_ms)
                     if self.text_output_queue:
-                        self.text_output_queue.put(
+                        self._emit(
                             SpeechStartedEvent(
                                 audio_start_ms=start_ms,
                                 turn_id=turn_id,
@@ -961,7 +953,7 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
                 speaker_pending = self._speaker_pending(len(array))
                 combined_duration_s = len(output_array) / self.sample_rate
                 if self.text_output_queue:
-                    self.text_output_queue.put(
+                    self._emit(
                         SpeechStoppedEvent(
                             duration_s=combined_duration_s,
                             audio_end_ms=end_ms,

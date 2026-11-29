@@ -241,8 +241,8 @@ def test_builder_loads_and_warms_separate_models_per_pipeline(monkeypatch, caplo
     monkeypatch.setattr(StreamingDiarizer, "from_pretrained", load)
     monkeypatch.setattr(torch.cuda, "is_available", lambda: "cuda" in available)
     monkeypatch.setattr(torch.backends.mps, "is_available", lambda: "mps" in available)
-    monkeypatch.setattr(s2s_pipeline, "VADHandler", lambda *args, **kwargs: SimpleNamespace())
-    monkeypatch.setattr(s2s_pipeline, "create_backend_handler", lambda *args: SimpleNamespace())
+    monkeypatch.setattr(s2s_pipeline, "VADHandler", lambda *args, **kwargs: SimpleNamespace(queue_out=Queue()))
+    monkeypatch.setattr(s2s_pipeline, "create_backend_handler", lambda *args: SimpleNamespace(queue_out=Queue()))
     args = s2s_pipeline.parse_arguments(
         [
             "--diarization_model_name",

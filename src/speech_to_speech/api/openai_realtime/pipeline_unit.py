@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from speech_to_speech.api.openai_realtime.service import RealtimeService
 from speech_to_speech.api.openai_realtime.transports import SessionTransport
 from speech_to_speech.pipeline.cancel_scope import CancelScope
+from speech_to_speech.pipeline.ports import PortRegistry
 
 
 class OutputSignal:
@@ -128,6 +129,11 @@ class PipelineUnit(BaseModel):
     index: int
     service: RealtimeService
     cancel_scope: CancelScope
+    # Pipeline-wide stop event shared by every handler thread. Stage rebuilds
+    # hand it to replacement handlers so a later stop reaches them too.
+    stop_event: Event | None = None
+    # Turn tracker shared by VAD/STT/TTS; replacement handlers must join the same one.
+    speculative_turns: Any | None = None
     should_listen: Event
     response_playing: Event
     input_queue: Queue
@@ -138,5 +144,16 @@ class PipelineUnit(BaseModel):
     # output_queue and text_output_queue (both NotifyingQueue).
     output_signal: OutputSignal
     handlers: list[Any]
+    # 命名队列与角色注册表（设计 §7.1）：重载/观测按端口名与角色取对象，
+    # 不再依赖 handlers 列表位置或类名扫描。
+    ports: PortRegistry = Field(default_factory=PortRegistry)
+
+    # 阶段重建上下文：保存启动时的 BackendSelection/HandlerContext，
+    # 模型重载时原地重建 handler 而不重新解析配置（首期范围）。
+    stage_context: Any | None = None
+    maintenance: bool = False
 
     session: Optional[SessionState] = None
+
+    def by_role(self, role: str) -> Any:
+        return self.ports.handler(role)

@@ -155,13 +155,15 @@ describe('proto components carry the prototype class names verbatim', () => {
       })
     )
     app.mount(root)
-    const sw = root.querySelector('.switch') as HTMLElement
-    expect(sw.classList.contains('on')).toBe(false)
-    sw.click()
-    await nextTick()
+    const sw = root.querySelector('button.switch') as HTMLButtonElement
+    expect(sw.getAttribute('role')).toBe('switch')
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    await sw.click()
+    expect(sw.getAttribute('aria-checked')).toBe('true')
     expect(sw.classList.contains('on')).toBe(true)
-    sw.click()
+    await sw.click()
     await nextTick()
+    expect(sw.getAttribute('aria-checked')).toBe('false')
     expect(sw.classList.contains('on')).toBe(false)
   })
 

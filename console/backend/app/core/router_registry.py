@@ -24,16 +24,19 @@ def register_api_routers(app: FastAPI) -> None:
         live_transcripts,
         logs,
         machines,
+        pipeline,
         profiles,
         realtime,
         releases,
         runtime,
         sessions,
         sessions_records,
+        settings,
         smart_settings,
         status,
         templates,
         tokens,
+        tools,
         traffic,
         turn_latency,
         voices,
@@ -44,6 +47,8 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(auth.router)
     app.include_router(catalog.router)
     app.include_router(profiles.router)
+    # 管线编辑器（spec 2026-11-28 §8）：v2 文档草稿生命周期，发布/丢弃仅管理员。
+    app.include_router(pipeline.router)
     app.include_router(instances.router)
     app.include_router(clusters.router)
     # 配置面（spec 2026-11-17 §6.1）：读给所有登录用户，写仅管理员。
@@ -66,8 +71,12 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(status.router)
     # 参数模板（原型「模板管理」）：查询 operator 可看，写仅管理员。
     app.include_router(templates.router)
+    # 会话工具（原型「工具」页）：启停只要求登录，边界由 service 校验。
+    app.include_router(tools.router)
     # 智能设置（原型 smartPanel）：拉取走机器读权限，分析独立权限码。
     app.include_router(smart_settings.router)
+    # 前台设置（spec 2026-11-28）：字段目录 + 账号级设置读写。
+    app.include_router(settings.router)
     # 会话记录（对话页「会话记录」面板 + 历史页）：查询 operator 可看，写 operator 可写。
     app.include_router(sessions_records.router)
     # S1 spec §10.2: read-only traffic settings snapshot; no write path, no DB, no audit.

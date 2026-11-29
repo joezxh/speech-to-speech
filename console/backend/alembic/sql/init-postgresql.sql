@@ -208,6 +208,8 @@ COMMENT ON TABLE "param_cluster" IS '集群登记表：一个负载均衡注册�
 
 COMMENT ON TABLE "param_draft" IS '配置草稿：每个配置档一份增量补丁，不是整份配置';
 
+COMMENT ON TABLE "pipeline_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+
 COMMENT ON TABLE "param_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "param_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -219,6 +221,8 @@ COMMENT ON TABLE "param_allocator_lease" IS '选台占位租约明细：预留�
 COMMENT ON TABLE "param_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量';
 
 COMMENT ON TABLE "param_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
+
+COMMENT ON TABLE "param_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
 
 COMMENT ON TABLE "param_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
 
@@ -261,6 +265,10 @@ COMMENT ON TABLE "voices" IS '音色上传记录，音频与特征路径相对�
 COMMENT ON TABLE "callback_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试';
 
 COMMENT ON TABLE "callback_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留';
+
+COMMENT ON TABLE "ai_console_tool" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域';
+
+COMMENT ON TABLE "ai_console_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
 
 COMMENT ON COLUMN "param_user"."id" IS '主键标识';
 
@@ -329,6 +337,22 @@ COMMENT ON COLUMN "param_draft"."patch" IS '增量补丁（JSON），不是整�
 COMMENT ON COLUMN "param_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "param_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipeline_draft"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipeline_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+
+COMMENT ON COLUMN "pipeline_draft"."base_version" IS '草稿所基于的配置版本号';
+
+COMMENT ON COLUMN "pipeline_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipeline_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipeline_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_instance"."id" IS '主键标识';
 
@@ -473,6 +497,18 @@ COMMENT ON COLUMN "param_config"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "param_config"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "param_config"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "param_front_setting"."id" IS '主键标识';
+
+COMMENT ON COLUMN "param_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+
+COMMENT ON COLUMN "param_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+
+COMMENT ON COLUMN "param_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+
+COMMENT ON COLUMN "param_front_setting"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "param_front_setting"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_machine"."id" IS '主键标识';
 
@@ -1009,6 +1045,52 @@ COMMENT ON COLUMN "callback_delivery_log"."duration_ms" IS '本次尝试耗时�
 COMMENT ON COLUMN "callback_delivery_log"."status" IS '尝试结果：success、retrying 或 failed';
 
 COMMENT ON COLUMN "callback_delivery_log"."error" IS '失败原因摘要，成功时为空';
+
+COMMENT ON COLUMN "ai_console_tool"."id" IS '工具稳定标识，对话页与语音工具声明按此引用';
+
+COMMENT ON COLUMN "ai_console_tool"."name" IS '工具名称，全局唯一';
+
+COMMENT ON COLUMN "ai_console_tool"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP';
+
+COMMENT ON COLUMN "ai_console_tool"."description" IS '工具描述，作为模型选择工具时的提示';
+
+COMMENT ON COLUMN "ai_console_tool"."endpoint" IS '自定义 HTTP 工具的接口地址';
+
+COMMENT ON COLUMN "ai_console_tool"."method" IS '自定义 HTTP 工具的请求方法';
+
+COMMENT ON COLUMN "ai_console_tool"."scope" IS '作用域：全局、会话或租户';
+
+COMMENT ON COLUMN "ai_console_tool"."enabled" IS '工具是否启用';
+
+COMMENT ON COLUMN "ai_console_tool"."builtin" IS '是否内置工具，内置工具对所有登录用户可见';
+
+COMMENT ON COLUMN "ai_console_tool"."owner" IS '自定义工具的拥有者用户名，内置工具为空';
+
+COMMENT ON COLUMN "ai_console_tool"."params" IS '参数声明数组，元素包含名称、类型与是否必填';
+
+COMMENT ON COLUMN "ai_console_tool"."config" IS '执行期配置，例如搜索 provider 优先级';
+
+COMMENT ON COLUMN "ai_console_tool"."created_by" IS '创建人用户名';
+
+COMMENT ON COLUMN "ai_console_tool"."updated_by" IS '最近修改人用户名';
+
+COMMENT ON COLUMN "ai_console_tool"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "ai_console_tool"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."id" IS '主键标识';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."owner" IS '事件拥有者用户名，按此隔离';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."title" IS '事件标题';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."description" IS '事件说明';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."created_at" IS '创建时间（UTC）';
 
 UPDATE alembic_version SET version_num='0007_comments' WHERE alembic_version.version_num = '0006_clusters';
 
@@ -1342,6 +1424,8 @@ COMMENT ON TABLE "param_cluster" IS '集群登记表：一个负载均衡注册�
 
 COMMENT ON TABLE "param_draft" IS '配置草稿：每个配置档一份增量补丁，不是整份配置';
 
+COMMENT ON TABLE "pipeline_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+
 COMMENT ON TABLE "param_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "param_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -1353,6 +1437,8 @@ COMMENT ON TABLE "param_allocator_lease" IS '选台占位租约明细：预留�
 COMMENT ON TABLE "param_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量';
 
 COMMENT ON TABLE "param_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
+
+COMMENT ON TABLE "param_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
 
 COMMENT ON TABLE "param_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
 
@@ -1395,6 +1481,10 @@ COMMENT ON TABLE "voices" IS '音色上传记录，音频与特征路径相对�
 COMMENT ON TABLE "callback_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试';
 
 COMMENT ON TABLE "callback_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留';
+
+COMMENT ON TABLE "ai_console_tool" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域';
+
+COMMENT ON TABLE "ai_console_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
 
 COMMENT ON COLUMN "param_user"."id" IS '主键标识';
 
@@ -1463,6 +1553,22 @@ COMMENT ON COLUMN "param_draft"."patch" IS '增量补丁（JSON），不是整�
 COMMENT ON COLUMN "param_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "param_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipeline_draft"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipeline_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+
+COMMENT ON COLUMN "pipeline_draft"."base_version" IS '草稿所基于的配置版本号';
+
+COMMENT ON COLUMN "pipeline_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipeline_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipeline_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipeline_draft"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_instance"."id" IS '主键标识';
 
@@ -1607,6 +1713,18 @@ COMMENT ON COLUMN "param_config"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "param_config"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "param_config"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "param_front_setting"."id" IS '主键标识';
+
+COMMENT ON COLUMN "param_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+
+COMMENT ON COLUMN "param_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+
+COMMENT ON COLUMN "param_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+
+COMMENT ON COLUMN "param_front_setting"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "param_front_setting"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "param_machine"."id" IS '主键标识';
 
@@ -2144,6 +2262,52 @@ COMMENT ON COLUMN "callback_delivery_log"."status" IS '尝试结果：success、
 
 COMMENT ON COLUMN "callback_delivery_log"."error" IS '失败原因摘要，成功时为空';
 
+COMMENT ON COLUMN "ai_console_tool"."id" IS '工具稳定标识，对话页与语音工具声明按此引用';
+
+COMMENT ON COLUMN "ai_console_tool"."name" IS '工具名称，全局唯一';
+
+COMMENT ON COLUMN "ai_console_tool"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP';
+
+COMMENT ON COLUMN "ai_console_tool"."description" IS '工具描述，作为模型选择工具时的提示';
+
+COMMENT ON COLUMN "ai_console_tool"."endpoint" IS '自定义 HTTP 工具的接口地址';
+
+COMMENT ON COLUMN "ai_console_tool"."method" IS '自定义 HTTP 工具的请求方法';
+
+COMMENT ON COLUMN "ai_console_tool"."scope" IS '作用域：全局、会话或租户';
+
+COMMENT ON COLUMN "ai_console_tool"."enabled" IS '工具是否启用';
+
+COMMENT ON COLUMN "ai_console_tool"."builtin" IS '是否内置工具，内置工具对所有登录用户可见';
+
+COMMENT ON COLUMN "ai_console_tool"."owner" IS '自定义工具的拥有者用户名，内置工具为空';
+
+COMMENT ON COLUMN "ai_console_tool"."params" IS '参数声明数组，元素包含名称、类型与是否必填';
+
+COMMENT ON COLUMN "ai_console_tool"."config" IS '执行期配置，例如搜索 provider 优先级';
+
+COMMENT ON COLUMN "ai_console_tool"."created_by" IS '创建人用户名';
+
+COMMENT ON COLUMN "ai_console_tool"."updated_by" IS '最近修改人用户名';
+
+COMMENT ON COLUMN "ai_console_tool"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "ai_console_tool"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."id" IS '主键标识';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."owner" IS '事件拥有者用户名，按此隔离';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."title" IS '事件标题';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."description" IS '事件说明';
+
+COMMENT ON COLUMN "ai_console_calendar_event"."created_at" IS '创建时间（UTC）';
+
 UPDATE alembic_version SET version_num='0014_comments_backfill' WHERE alembic_version.version_num = '0013_machine_deploy_details';
 
 -- Running upgrade 0014_comments_backfill -> 0015_callback_subsystem
@@ -2413,6 +2577,125 @@ CREATE TABLE param_session_clip (
 CREATE INDEX ix_param_session_clip_session_id ON param_session_clip (session_id);
 
 UPDATE alembic_version SET version_num='0021_session_clips' WHERE alembic_version.version_num = '0020_session_message_fields';
+
+-- Running upgrade 0021_session_clips -> 0022_tools
+
+CREATE TABLE ai_console_tool (
+    id VARCHAR(64) NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    type VARCHAR(32) NOT NULL,
+    description VARCHAR(512) DEFAULT '' NOT NULL,
+    endpoint VARCHAR(512) DEFAULT '' NOT NULL,
+    method VARCHAR(8) DEFAULT 'GET' NOT NULL,
+    scope VARCHAR(16) DEFAULT 'global' NOT NULL,
+    enabled BOOLEAN DEFAULT true NOT NULL,
+    builtin BOOLEAN DEFAULT false NOT NULL,
+    owner VARCHAR(64) DEFAULT '' NOT NULL,
+    params JSON DEFAULT '[]' NOT NULL,
+    config JSON DEFAULT '{}' NOT NULL,
+    created_by VARCHAR(64) DEFAULT '' NOT NULL,
+    updated_by VARCHAR(64) DEFAULT '' NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_ai_console_tool_name UNIQUE (name)
+);
+
+CREATE INDEX ix_ai_console_tool_type ON ai_console_tool (type);
+
+CREATE INDEX ix_ai_console_tool_owner ON ai_console_tool (owner);
+
+CREATE TABLE ai_console_calendar_event (
+    id SERIAL NOT NULL,
+    owner VARCHAR(64) DEFAULT '' NOT NULL,
+    title VARCHAR(256) NOT NULL,
+    start_at VARCHAR(32) DEFAULT '' NOT NULL,
+    end_at VARCHAR(32) DEFAULT '' NOT NULL,
+    description VARCHAR(1024) DEFAULT '' NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
+
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+
+UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
+
+-- Running upgrade 0022_tools -> 0023_front_settings
+
+CREATE TABLE param_front_setting (
+    id SERIAL NOT NULL,
+    config_key VARCHAR(128) NOT NULL,
+    value VARCHAR(2048) DEFAULT '' NOT NULL,
+    value_type VARCHAR(16) DEFAULT 'str' NOT NULL,
+    updated_by VARCHAR(64) DEFAULT '' NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_param_front_setting_key UNIQUE (config_key)
+);
+
+UPDATE alembic_version SET version_num='0023_front_settings' WHERE alembic_version.version_num = '0022_tools';
+
+-- Running upgrade 0023_front_settings -> 0024_pipeline_draft
+
+CREATE TABLE pipeline_draft (
+    id SERIAL NOT NULL,
+    profile VARCHAR(64) NOT NULL,
+    base_version INTEGER DEFAULT '0' NOT NULL,
+    revision INTEGER DEFAULT '1' NOT NULL,
+    schema_version INTEGER NOT NULL,
+    document JSON NOT NULL,
+    updated_by VARCHAR(64) DEFAULT '' NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_pipeline_draft_profile UNIQUE (profile)
+);
+
+UPDATE alembic_version SET version_num='0024_pipeline_draft' WHERE alembic_version.version_num = '0023_front_settings';
+
+-- Running upgrade 0024_pipeline_draft -> 0025_pipeline_turn_event
+
+CREATE TABLE pipeline_turn_event (
+    id SERIAL NOT NULL,
+    instance_id VARCHAR(64) NOT NULL,
+    conn_id VARCHAR(96) NOT NULL,
+    unit INTEGER,
+    seq BIGINT NOT NULL,
+    ts_mono_ms BIGINT,
+    ts_wall_ms BIGINT,
+    turn_id VARCHAR(96),
+    rev INTEGER,
+    node_id VARCHAR(64),
+    response_key VARCHAR(96),
+    kind VARCHAR(48) NOT NULL,
+    reason VARCHAR(128),
+    detail JSON,
+    ingested_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+
+CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
+
+UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
 COMMIT;
 

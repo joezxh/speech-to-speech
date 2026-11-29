@@ -231,10 +231,7 @@ class ConfiguredRuntime:
                 for handler in self._handlers:
                     if self._stop.is_set():
                         raise ConfiguredRuntimeError("Configured startup stopped before completion.")
-                    thread = Thread(target=self._run, args=(handler,))
-                    thread.start()
-                    self._threads.append(thread)
-                    self._started.add(id(handler))
+                    self._start_handler(handler)
                 monitor = Thread(target=self._watch, daemon=True)
                 monitor.start()
                 self._monitor = monitor
@@ -243,6 +240,24 @@ class ConfiguredRuntime:
                 self._failure = "Configured thread startup failed."
                 self.stop()
                 raise ConfiguredRuntimeError(self._failure) from None
+
+    def _start_handler(self, handler: Any) -> None:
+        thread = Thread(target=self._run, args=(handler,))
+        thread.start()
+        self._threads.append(thread)
+        self._started.add(id(handler))
+
+    def launch(self, handler: Any) -> None:
+        """Start a handler that joins a running pipeline (a rebuilt stage).
+
+        The thread enters the same bookkeeping as startup threads, so stop() joins it.
+        """
+        with self._lock:
+            if self.state != "running":
+                raise ConfiguredRuntimeError("A rebuilt handler can only start on a running configured runtime.")
+            if self._stop.is_set():
+                raise ConfiguredRuntimeError("Configured runtime is stopping; rebuilt handler not started.")
+            self._start_handler(handler)
 
     def stop(self) -> None:
         with self._lock:
@@ -353,11 +368,18 @@ def build_configured_server(
     try:
         from speech_to_speech.api.openai_realtime.audio_client import RealtimeAudioClient
         from speech_to_speech.api.openai_realtime.server import RealtimeServer
+        from speech_to_speech.pipeline.spec.introspection import build_graph
         from speech_to_speech.s2s_pipeline import build_llm_proxy_config
 
         args = next(iter(arguments.values()))
         event = result._events[0]
         pool = next(iter(result.pools.values()))
+        # 内置情感端点需要一个 SenseVoice handler：STT 不是 SenseVoice（qwen3-asr /
+        # whisper / …）时池里没有，内嵌运行时在独立线程里加载一个（崩溃隔离：加载失败
+        # 只让情感端点不可用，转写链路不受影响）。池里已有 SenseVoice 时它自己不上。
+        from speech_to_speech.embedded_ser import start_embedded_ser
+
+        start_embedded_ser(pool)
         # The embedded agent shares the pipeline event: ConfiguredRuntime.stop()
         # sets it, so the agent never keeps the shutdown waiting.
         agent = None
@@ -366,11 +388,14 @@ def build_configured_server(
                 build_embedded_agent,
                 pool_usage_provider,
             )
+            from speech_to_speech.api.openai_realtime.reload_assembly import build_reload_provider
 
+            reload_provider, _coordinator = build_reload_provider(pool, lifecycle=result)
             agent = build_embedded_agent(
                 agent_options,
                 stop_event=event,
                 usage_provider=pool_usage_provider(pool),
+                reload_provider=reload_provider,
             )
         result.server = RealtimeServer(
             stop_event=event,
@@ -382,6 +407,7 @@ def build_configured_server(
             else None,
             console_attachment=console_attachment,
             agent=agent,
+            runtime_graph_provider=lambda: build_graph(config.data, pool),
         )
         result._resources.append(result.server)
         result._handlers.append(result.server)
@@ -399,10 +425,10 @@ def build_configured_server(
             livekit = LiveKitWorkerRuntime(event)
             sample_rate = args.vad_handler_kwargs.sample_rate
             for unit in pool:
-                for handler in unit.handlers:
-                    if isinstance(handler, BaseSTTHandler):
-                        livekit.attach_stt_handler(SttHandlerAdapter(handler, sample_rate))
-                        break
+                # Role lookup + type guard, mirroring the flag-mode build_pipeline worker block.
+                handler = unit.by_role("stt")
+                if isinstance(handler, BaseSTTHandler):
+                    livekit.attach_stt_handler(SttHandlerAdapter(handler, sample_rate))
             result._handlers.append(livekit)
         if client_config is not None:
             result.client = RealtimeAudioClient(event, client_config)

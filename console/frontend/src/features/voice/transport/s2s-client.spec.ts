@@ -236,3 +236,45 @@ describe('user audio recording', () => {
     ])
   })
 })
+
+// 服务端丢弃过短 VAD 段时只发 speech_stopped、不发 response.done。
+// 没有兜底的话前端会永久停在 processing（ orb 显示为 Thinking）。
+describe('processing timeout guard', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function clientWithStatusSpy(): { client: any; statuses: string[]; timeouts: any[] } {
+    const client: any = new S2sClient({ transport: 'websocket', tools: [] } as any)
+    const statuses: string[] = []
+    const timeouts: any[] = []
+    client.addEventListener('status', (event: any) => statuses.push(event.detail.status))
+    client.addEventListener('processing-timeout', (event: any) => timeouts.push(event.detail))
+    return { client, statuses, timeouts }
+  }
+
+  it('releases Thinking when no response.done ever arrives', () => {
+    const { client, statuses, timeouts } = clientWithStatusSpy()
+
+    client.setStatus('processing')
+    expect(client.currentStatus).toBe('processing')
+    expect(client.processingGuard).not.toBeNull()
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+
+    vi.advanceTimersByTime(15000)
+
+    expect(client.currentStatus).toBe('listening')
+    expect(statuses).toContain('listening')
+    expect(timeouts).toEqual([{ waitedMs: 15000 }])
+  })
+
+  it('does not fire when the turn completes normally', () => {
+    const { client, timeouts } = clientWithStatusSpy()
+
+    client.setStatus('processing')
+    vi.advanceTimersByTime(2000)
+    client.setStatus('listening')
+    vi.advanceTimersByTime(20000)
+
+    expect(timeouts).toEqual([])
+  })
+})

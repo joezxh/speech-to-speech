@@ -41,6 +41,24 @@ def prune(session: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     return clean, rejected
 
 
+def hot_whitelisted(path: str) -> bool:
+    """True when `path` survives A.9's whitelist.
+
+    Same tree as `prune`, but answering for one dotted path instead of a
+    payload: the front-office settings page needs to know which fields it
+    may push to live sessions before it offers to push them.
+    """
+    node: Any = WHITELIST
+    for part in path.split("."):
+        if node is None:
+            return True
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        else:
+            return False
+    return node is None
+
+
 def _walk(
     node: Any, tree: dict[str, Any], prefix: str, out: dict[str, Any], rejected: list[str]
 ) -> None:

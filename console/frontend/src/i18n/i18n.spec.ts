@@ -3,7 +3,6 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { describe, expect, it } from 'vitest'
 
 import { routes } from '@/router/index'
-import { frontOverlays } from '@/router/nav'
 import en from './locales/en-US'
 import zh from './locales/zh-CN'
 
@@ -28,16 +27,39 @@ describe('i18n parity', () => {
     }
   })
 
-  it('every navKey from routes and frontOverlays resolves in both locales', () => {
+  it('every navKey from routes resolves in both locales', () => {
     const router = createRouter({ history: createMemoryHistory(), routes })
     const keys = [
-      ...router.getRoutes().map((r) => (r.meta as { navKey?: string }).navKey),
-      ...frontOverlays.map((o) => o.navKey)
+      ...router.getRoutes().map((r) => (r.meta as { navKey?: string }).navKey)
     ].filter((k): k is string => Boolean(k))
     expect(keys.length).toBeGreaterThanOrEqual(12)
     for (const key of keys) {
       expect(typeof resolveKey(zh as never, key), `zh missing ${key}`).toBe('string')
       expect(typeof resolveKey(en as never, key), `en missing ${key}`).toBe('string')
+    }
+  })
+
+  it('resolves common keys used by ToolsView in both locales', () => {
+    for (const key of ['common.all', 'common.delete', 'tools.page.desc', 'tools.kpi.total']) {
+      expect(resolveKey(zh as never, key), `zh missing ${key}`).toBeTypeOf('string')
+      expect(resolveKey(en as never, key), `en missing ${key}`).toBeTypeOf('string')
+    }
+  })
+
+  it('exposes the front-office template copy in both locales', async () => {
+    const { default: zh } = await import('./locales/zh-CN')
+    const { default: en } = await import('./locales/en-US')
+    for (const key of [
+      'tpl.title', 'tpl.desc', 'tpl.source', 'tpl.effectRuntime',
+      'tpl.live.title', 'tpl.live.col.field', 'tpl.field.thresh.label',
+      'tpl.field.thresh.hint', 'tpl.save.label', 'tpl.saveAs.label',
+      'tpl.toast.hot',
+      'set.page.desc', 'set.reset.label', 'set.reset.body',
+      'set.toast.saved', 'set.toast.reset',
+      'settings.f.init_chat_prompt', 'settings.f.instructions', 'settings.f.voice'
+    ]) {
+      expect(zh).toHaveProperty(key)
+      expect(en).toHaveProperty(key)
     }
   })
 })

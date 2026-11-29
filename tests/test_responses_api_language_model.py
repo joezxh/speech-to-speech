@@ -50,6 +50,7 @@ from speech_to_speech.pipeline.messages import (
     ResponsePrefetchTransaction,
     TokenUsage,
 )
+from speech_to_speech.pipeline.observe.metrics import TimingRing
 from speech_to_speech.pipeline.turn_latency import TurnLatencyStore
 from tests.llm_history import close_llm_runners as close_llm_runners
 from tests.llm_history import drive_llm, mock_async_client
@@ -1364,7 +1365,8 @@ def test_generation_continues_while_ordered_tool_output_is_pending():
 
 def test_responses_api_timing_logs_only_text_chunks():
     handler = object.__new__(ResponsesApiModelHandler)
-    handler._times = [0.01]
+    handler.timings = TimingRing()
+    handler.timings.record(0.01, ts_mono_s=0.0)
 
     assert handler.timing_log_level == logging.INFO
     assert handler.should_log_timing(LLMResponseChunk(text="Hello."))

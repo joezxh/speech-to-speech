@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Callable, Literal, TypeVar
 
 import numpy as np
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from openai.types.realtime import (
     ConversationItemCreateEvent,
     ConversationItemDeleteEvent,
@@ -64,6 +64,7 @@ from speech_to_speech.pipeline.events import (
 )
 from speech_to_speech.pipeline.log_context import pipeline_log_ctx
 from speech_to_speech.pipeline.messages import AUDIO_RESPONSE_DONE, PIPELINE_END, AudioOutput
+from speech_to_speech.pipeline.spec import introspection
 from speech_to_speech.pipeline.speculative_turns import TurnOutputHeld
 from speech_to_speech.pipeline.transcript_logging import log_exception
 
@@ -636,13 +637,38 @@ def create_app(
     # unquoted annotation would be evaluated at import time and raise NameError.
     console_attachment: "ConsoleAttachment | None" = None,
     agent: Any | None = None,
+    runtime_graph_provider: Callable[[], dict[str, Any] | None] | None = None,
 ) -> FastAPI:
+    # M5: process-wide metric bus + 1 Hz sampler (spec §6.1 / §6.2). The bus is
+    # fed by the sampler and by the data-path turn hooks (Task C);
+    # GET /internal/metrics/stream drains it. boot_id reuses
+    # introspection.BOOT_ID so /graph and the stream agree on process identity.
+    # Created per create_app call (not module-level) so tests that build apps
+    # get an independent bus.
+    from speech_to_speech import __version__ as _engine_version
+    from speech_to_speech.pipeline.observe import (
+        MetricBus,
+        Sampler,
+        collect_pool_stats,
+    )
+    from speech_to_speech.pipeline.observe.sse import metrics_event_stream
+
+    _metric_bus = MetricBus(boot_id=introspection.BOOT_ID)
+    _metric_sampler = Sampler(_metric_bus, lambda: collect_pool_stats(pool))
+    # Expose the bus to the data path: additive §6.3 turn-frame hooks emit here
+    # when a bus is registered and are no-ops everywhere else (flag mode/tests).
+    from speech_to_speech.pipeline.observe.hooks import register_metric_bus
+
+    register_metric_bus(_metric_bus, _metric_sampler.clock)
+
     @asynccontextmanager
     async def pipeline_lifespan(app: FastAPI) -> AsyncIterator[None]:
         # One send loop per pipeline unit; notifications wake it to forward
         # queued output to the transport currently attached via unit.session.
+        _metric_sampler.start()
         send_tasks = [asyncio.create_task(_send_loop_for(unit)) for unit in pool]
         yield
+        _metric_sampler.stop()
         for task in send_tasks:
             task.cancel()
         for task in send_tasks:
@@ -716,7 +742,7 @@ def create_app(
         with transport=None and attaches the session object once constructed.
         """
         for unit in pool:
-            if unit.session is None:
+            if unit.session is None and not getattr(unit, "maintenance", False):
                 unit.session = SessionState(transport=transport)
                 return unit
         return None
@@ -896,7 +922,8 @@ def create_app(
             "返回 pipeline 实例池的容量与占用情况。\n\n"
             "* `size`：实例总数；`in_use`：当前被会话占用的实例数。\n"
             "* `units[].state` 取值：`idle`（空闲）、`active`（会话进行中）、"
-            "`draining`（客户端已断开，等待 SESSION_END 排空）、`stuck`（排空超时，需人工介入）。\n\n"
+            "`draining`（客户端已断开，等待 SESSION_END 排空）、`stuck`（排空超时，需人工介入）、"
+            "`maintenance`（模型重载中，不接新会话）。\n\n"
             "```bash\ncurl http://localhost:8765/v1/pool\n```"
         ),
         tags=["观测与运维"],
@@ -920,7 +947,7 @@ def create_app(
                                             "index": {"type": "integer", "example": 0},
                                             "state": {
                                                 "type": "string",
-                                                "enum": ["idle", "active", "draining", "stuck"],
+                                                "enum": ["idle", "active", "draining", "stuck", "maintenance"],
                                                 "description": "实例状态。",
                                                 "example": "active",
                                             },
@@ -946,6 +973,8 @@ def create_app(
         now = time.monotonic()
 
         def _state(u: PipelineUnit) -> dict[str, Any]:
+            if getattr(u, "maintenance", False):
+                return {"index": u.index, "state": "maintenance", "session_id": None}
             s = u.session
             if s is None:
                 return {"index": u.index, "state": "idle", "session_id": None}
@@ -974,7 +1003,10 @@ def create_app(
 
         return {
             "size": len(pool),
-            "in_use": sum(1 for u in pool if u.session is not None),
+            # 维护中的实例计入占用，避免 console 分配器把会话派到即将重载的 unit。
+            "in_use": sum(
+                1 for u in pool if u.session is not None or getattr(u, "maintenance", False)
+            ),
             "units": [_state(u) for u in pool],
         }
 
@@ -990,6 +1022,21 @@ def create_app(
         header = request.headers.get("authorization", "")
         return header[7:].strip() if header.lower().startswith("bearer ") else ""
 
+    def _require_internal_token(request: Request) -> JSONResponse | None:
+        """Fail-closed S2S_INTERNAL_TOKEN check shared by all /internal/* routes.
+
+        Returns None when the caller is authorized; otherwise the 503/401 error
+        response to return. With no token configured every internal route refuses
+        all traffic, so a stripped-down deploy cannot expose unauthenticated
+        introspection on loopback (same policy as /internal/sessions/update).
+        """
+        expected = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+        if not expected:
+            return _internal_error(503, "internal_token_missing", "S2S_INTERNAL_TOKEN is not configured")
+        if not hmac.compare_digest(_bearer(request).encode(), expected.encode()):
+            return _internal_error(401, "unauthorized", "invalid internal token")
+        return None
+
     @app.post("/internal/sessions/update", include_in_schema=False)
     async def internal_sessions_update(request: Request) -> JSONResponse:
         """Fan a ``session.update`` out to live connections (console-only).
@@ -998,11 +1045,9 @@ def create_app(
         stripped-down deploy cannot accidentally expose an unauthenticated
         config push on loopback.
         """
-        expected = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
-        if not expected:
-            return _internal_error(503, "internal_token_missing", "S2S_INTERNAL_TOKEN is not configured")
-        if not hmac.compare_digest(_bearer(request).encode(), expected.encode()):
-            return _internal_error(401, "unauthorized", "invalid internal token")
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
 
         try:
             payload = _InternalPayload.model_validate(await request.json())
@@ -1036,6 +1081,83 @@ def create_app(
                     code = getattr(getattr(error, "error", None), "code", None) or "invalid_request_error"
                     failed.append({"session_id": session_id, "error": str(code)})
         return JSONResponse({"updated": updated, "failed": failed})
+
+    @app.post("/internal/validate", include_in_schema=False)
+    async def internal_validate(request: Request) -> JSONResponse:
+        """Offline config validation returning the full diagnostic list (spec §8.2)."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        try:
+            payload = await request.json()
+        except Exception:
+            return _internal_error(400, "invalid_request_error", "request body must be valid JSON")
+        if not isinstance(payload, dict) or "yaml_text" not in payload:
+            return _internal_error(400, "invalid_request_error", "yaml_text is required")
+        yaml_text = payload["yaml_text"]
+        if not isinstance(yaml_text, str):
+            return _internal_error(400, "invalid_request_error", "yaml_text must be a string")
+        return JSONResponse(introspection.validate_yaml(yaml_text, payload.get("environ")))
+
+    @app.get("/internal/catalog", include_in_schema=False)
+    async def internal_catalog(request: Request) -> JSONResponse:
+        """Engine-declared node catalog, backends, and constraints (spec §8.2)."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        return JSONResponse(introspection.build_catalog())
+
+    @app.get("/internal/graph", include_in_schema=False)
+    async def internal_graph(request: Request) -> JSONResponse:
+        """Running pipeline graph: declared topology merged with runtime state (spec §8.2)."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        if runtime_graph_provider is None:
+            return _internal_error(503, "graph_unavailable", "runtime graph provider is not wired")
+        try:
+            snapshot = runtime_graph_provider()
+        except Exception:
+            logger.exception("internal_graph: provider raised")
+            return _internal_error(503, "graph_unavailable", "runtime graph snapshot failed")
+        if snapshot is None:
+            return _internal_error(503, "graph_unavailable", "runtime graph is unavailable")
+        return JSONResponse(snapshot)
+
+    @app.get("/internal/metrics/stream", include_in_schema=False)
+    async def internal_metrics_stream(request: Request) -> Response:
+        """SSE metrics stream: hello / graph / stats / turn / gap / ping (spec §6.2).
+
+        Thin wrapper around the pure ``metrics_event_stream`` generator so the
+        protocol is unit-testable without HTTP. Auth is fail-closed
+        (``S2S_INTERNAL_TOKEN``), identical to the sibling /internal/* routes.
+        """
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        last_event_id = request.headers.get("last-event-id")
+        try:
+            last_seq = int(last_event_id) if last_event_id else 0
+        except ValueError:
+            last_seq = 0
+        instance_id = os.environ.get("S2S_INSTANCE_ID") or None
+        stream = metrics_event_stream(
+            _metric_bus,
+            runtime_graph_provider,
+            last_seq,
+            engine_version=_engine_version,
+            instance_id=instance_id,
+            boot_id=introspection.BOOT_ID,
+        )
+        return StreamingResponse(
+            stream,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
 
     def _live_units(scope: Any, target: Any) -> tuple[list[PipelineUnit], JSONResponse | None]:
         """Which units a fanout reaches (spec §5.3's three scopes).
@@ -1568,6 +1690,18 @@ def create_app(
                     if isinstance(text_msg, SpeechStartedEvent) and session_id:
                         if was_in_response or was_response_pending:
                             if interrupt_enabled:
+                                # M5 §6.3: mark the swimlane scissors where
+                                # user speech cuts an in-progress response.
+                                from speech_to_speech.pipeline.observe.hooks import emit_turn_frame
+
+                                _barge_st = unit.service._state(session_id)
+                                emit_turn_frame(
+                                    {
+                                        "kind": "barge_in",
+                                        "conn_id": session_id,
+                                        "response_key": _barge_st.current_response_key,
+                                    }
+                                )
                                 unit.cancel_scope.cancel()
                                 unit.service.close_pending_responses(session_id)
                                 _flush_queue(unit.text_prompt_queue, preserve=_keep_pipeline_control)

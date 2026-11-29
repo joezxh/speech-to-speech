@@ -103,6 +103,10 @@ class ResolvedConfig:
     pipelines: dict[str, ResolvedPipeline] = field(repr=False)
     client: dict[str, Any] | None = field(default=None, repr=False)
     sources: dict[tuple[str | int, ...], str] = field(default_factory=dict, repr=False)
+    # Raw source document (the parsed YAML mapping). Retained so M2 /internal/graph
+    # can reconstruct the declared graph without re-reading the file; additive field
+    # with a default so existing positional construction is unaffected.
+    data: dict[str, Any] = field(default_factory=dict, repr=False)
 
 
 def _error(document: ConfigDocument, path: tuple[str | int, ...], message: str) -> NoReturn:
@@ -447,9 +451,15 @@ def _apply_model_overrides(document: ConfigDocument, environment: Mapping[str, s
 def validate_config(document: ConfigDocument) -> None:
     """Validate every definition without reading environment values or starting resources."""
     module, server, vad, registries = _metadata()
-    data = _mapping(document, document.data, (), {"schema_version", "runtime", "blocks", "pipelines", "models"})
-    if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
-        _error(document, ("schema_version",), "Use integer schema_version: 1.")
+    data = _mapping(
+        document,
+        document.data,
+        (),
+        {"schema_version", "runtime", "blocks", "pipelines", "models", "nodes"},
+    )
+    schema_version = data.get("schema_version")
+    if type(schema_version) is not int or schema_version not in (1, 2):
+        _error(document, ("schema_version",), "Use integer schema_version: 1 or 2.")
     runtime = _mapping(
         document, data.get("runtime", {}), ("runtime",), _MODULE_PROCESS | {"server", "client", "livekit_worker"}
     )
@@ -518,6 +528,15 @@ def validate_config(document: ConfigDocument) -> None:
         )
         _check_composition(document, name, stage_blocks, options, registries)
     _validate_models_section(document)
+    if schema_version == 2:
+        # v2 node-contract validation (§3.4): collect_diagnostics is pure; raise the
+        # first error so validate_config keeps its ConfigurationError signature. v1
+        # documents never reach this branch.
+        from speech_to_speech.pipeline.spec.diagnostics import collect_diagnostics
+
+        for diag in collect_diagnostics(document.data, registries=registries):
+            if diag.level == "error":
+                _error(document, diag.path, diag.message)
 
 
 def resolve_config(
@@ -624,4 +643,4 @@ def resolve_config(
                 selection = BackendSelection(spec, spec.normalize(config_type(**deepcopy(settings))))
             stages[kind] = ResolvedStage(block_id, kind, block["backend"], settings, selection)
         resolved[name] = ResolvedPipeline(count, stages, options, _apply_model_overrides(document, environment))
-    return ResolvedConfig(runtime, resolved, client, sources)
+    return ResolvedConfig(runtime, resolved, client, sources, data=document.data)

@@ -325,6 +325,100 @@ def publish(
         _lock.release()
 
 
+def publish_document(
+    db,
+    profile: str,
+    *,
+    base_version: int | None = None,
+    note: str = "",
+    actor: str = "",
+    role: str = "",
+    request_id: str = "",
+) -> dict[str, Any]:
+    """Publish a full v2 document from the pipeline draft (spec §9.1).
+
+    Unlike `publish` (which renders a patch against the live file), this renders
+    the draft's stored document verbatim via `renderer_service.dump_yaml`, so
+    what the editor reviewed is exactly what gets deployed. Validation goes
+    through `pipeline_validate_service` (v2-aware); `validator_service` is
+    v1-shaped and would reject a `nodes` top-level key. Reuses the same
+    `_exclusive` lock, `_deploy` write/restart/probe chain and revert ordering
+    as patch publishes.
+    """
+    started = time.monotonic()
+    _exclusive()
+    try:
+        require_profile(profile)
+
+        from app.repositories.pipeline_draft_repository import PipelineDraftRepository
+        from app.services import pipeline_document_service, pipeline_validate_service
+
+        drafts = PipelineDraftRepository(db)
+        draft = drafts.get(profile)
+        if draft is None:
+            raise ApiError(code="no_draft", message="there is no pipeline draft to publish", status=404)
+
+        versions = VersionRepository(db)
+        current = live_version(profile, versions)
+        if base_version is not None and base_version != current:
+            raise ApiError(
+                code="base_version_conflict",
+                message=f"the live version moved to {current}",
+                status=409,
+                detail=[{"expected": current, "got": base_version}],
+            )
+        if draft.base_version != current:
+            raise ApiError(
+                code="base_version_conflict",
+                message="the draft was built against a stale live version; re-open the draft",
+                status=409,
+                detail=[{"expected": current, "got": draft.base_version}],
+            )
+
+        document = pipeline_document_service.normalize_document(draft.document)
+        text = renderer_service.dump_yaml(document)
+        check = pipeline_validate_service.validate(profile, text, environ=dict(os.environ))
+        if not check.get("ok"):
+            raise ApiError(
+                code="validation_failed",
+                message="the pipeline document does not pass validation",
+                status=422,
+                detail=check.get("diagnostics") or [],
+            )
+
+        row = versions.create(
+            profile,
+            status="publishing",
+            yaml_text=text,
+            env_sha256=_sha(""),
+            note=note,
+            author=actor,
+        )
+        rendered = Rendered(
+            text=text,
+            values={},
+            applied=[],
+            expected_size=expected_size({}, text, profile),
+            resolved={},
+            warnings=[],
+        )
+        outcome = _deploy(
+            db,
+            profile,
+            rendered,
+            row,
+            actor=actor,
+            role=role,
+            note=note,
+            started=started,
+            request_id=request_id,
+        )
+        drafts.drop(profile)
+        return outcome
+    finally:
+        _lock.release()
+
+
 def rollback(
     db,
     profile: str,

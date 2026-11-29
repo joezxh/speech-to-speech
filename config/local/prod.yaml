@@ -1,0 +1,149 @@
+# Rendered from the parameter platform; the file on disk is the live config.
+# Migrated 1:1 from the 40+ CLI flags that used to sit in docker-compose.yml.
+#
+# File mode accepts only -f/--name (cli.py:_run_file_command), so anything not
+# written here cannot be passed at run time.
+#
+# NOTE: edited for local Windows runs — model/cache paths point at the repo's
+# `cache/` directory instead of the container's `/root/.cache`. The Silero VAD
+# repo path is resolved in code (vad_handler.py) and falls back to the in-repo
+# `silero-vad/` directory on Windows. Container deploys (docker-compose.*.yml)
+# use CLI flags, NOT this file, so this change does not affect them.
+#
+# 独立服务（ASR / TTS / 声纹 / 情感）不在本文件声明：顶层键是严格白名单，
+# 新增 services: 段会被 config.py:validate_config 判为 Unknown field。
+# 它们的开关与端点配置全部来自 config/prod.env 的同名环境变量，由
+# create_app() 在启动时挂载；本文件只保留权重路径的 {env: NAME} 联动。
+# 参照部署：docker-compose.voiceprint.yml（声纹，方案 C）与
+# D:/work/mediation_platform/mediation-deploy/ser（emotion2vec_plus_large，情感）。
+schema_version: 1
+
+blocks:
+  vad:
+    kind: vad
+    # No --vad flag was ever passed, so this is the CLI default; stating it keeps
+    # the file self-describing.
+    backend: silero
+    settings:
+      # 尾部静音从 300 回到 500ms：300ms 在中文自然停顿处会把一句话切成多段，
+      # 短段随后被 min_speech_ms 丢弃，正是「语音丢失」的直接来源。
+      # 500ms 与 docker-compose.local.yml 的实测调优值一致。
+      min_silence_ms: 500
+      # 显式锁 0.6，抑制环境噪声/播放回声误开新轮、误打断正在播放的回复。
+      thresh: 0.6
+      # 默认 384ms 过大，"嗯/好/短句"会被整段丢弃；250ms 与 local compose 一致。
+      min_speech_ms: 250
+      # 高置信语音 128ms 即可开轮（VAD README 推荐），保住短促但清晰的回答。
+      min_confident_speech_ms: 128
+      # 默认 0 不拼接碎片；800ms 把被停顿切开的短段拼回一句，消除丢字/断点。
+      short_segment_merge_ms: 800
+      # 句子收尾后的输出宽限：0 会在用户停顿后立刻送 TTS，接着说就变新一轮；
+      # 800ms 又让每轮首音多等 0.8s（"来不及"的主因）。取 300ms 折中，
+      # 碎片拼接交给 short_segment_merge_ms，避免靠长宽限兜底。
+      speculative_reopen_ms: 300
+      # --no_smart_turn: pure silence detection, no Smart Turn
+      smart_turn: false
+      # Kept even though smart_turn is off: a missing path makes the backend
+      # download v3.2 at startup, which stalls an offline container.
+      smart_turn_model_path: cache/smart-turn-v3.2-cpu.onnx
+      # 连续语音的关键：重开窗口被 max(speculative_reopen_ms, 本值) 决定。
+      # 之前为 0 → 实际只有 300ms，来电人一句话中间的停顿稍长就无法续接同一轮，
+      # 段被判过短丢弃，但 speech_stopped 已让前端进 processing，而丢弃段不会
+      # 产生 response.done → 永久卡在 Thinking。恢复默认 7000ms 让连续语音
+      # 在 7s 内的停顿都按 continuation 处理（只需 192ms 有效语音）。
+      unanswered_reopen_ms: 7000
+
+  stt:
+    kind: stt
+    # SenseVoiceSmall：funasr 非自回归 CTC，本机实测稳态 RTF 0.06（比 Qwen3-ASR
+    # 快约 7~14 倍）；device 显式 cuda，走本地权重，不访问 HF。
+    # SER_PROVIDER=local 的情感端点复用本 handler，不额外加载模型。
+    backend: sense-voice
+    settings:
+      sense_voice_stt_model_name: {env: S2S_SENSEVOICE_MODEL_DIR}
+      sense_voice_stt_device: cuda
+      sense_voice_stt_language: zh
+
+  llm:
+    kind: llm
+    backend: chat-completions
+    settings:
+      # LLM 走内网 GPUStack 的 Qwen3-8B（与 config/prod.env 的 GPUSTACK_* 一致）。
+      # 之前这里的 qwen3.8-27b（笔误）+ 百炼 maas 域名与 env 注释矛盾，实测每次
+      # 响应约 6k output tokens，首包被长思考/长回复拖慢。GPUStack 关思考链后
+      # 一次短回复实测 1.26s / 43 tokens。
+      model_name: {env: GPUSTACK_MODEL}
+      responses_api_base_url: {env: GPUSTACK_BASE_URL}
+      # chat-completions 后端同样读这组 responses_api_* 字段；环境变量缺失是
+      # resolve 期硬错误，没有默认值兜底。
+      responses_api_api_key: {env: GPUSTACK_API_KEY}
+      responses_api_stream: true
+      # 空串 = 不发 reasoning_effort；chat-completions 会回退到
+      # chat_template_kwargs.enable_thinking=false，关闭 Qwen3 思考链。
+      responses_api_reasoning_effort: ""
+      # 每攒 1 句就送 TTS，首音最快（默认 3 句会多等 1-2 句的生成时间）。
+      stream_batch_sentences: 1
+      init_chat_role: system
+      # 中文提示词：整段 system prompt 的模板（LLM/voice_prompt.py）仍是英文，
+      # 这里把会话人格部分换成中文，模型回答语言会随提示词一起偏回中文。
+      init_chat_prompt: "你是一个语音助手。请始终用中文回答，回复要简短：一两句话即可，除非用户要求展开细节。"
+      # 注入语言指令（"Please reply to my message in <language>."）。
+      # 依赖 STT 产出 language_code —— sense-voice handler 已提供；当前固定 zh，
+      # 若改回 auto 则按 SenseVoice 实际听到的语种判定。
+      enable_lang_prompt: true
+
+  tts:
+    kind: tts
+    # Qwen3-TTS-12Hz-1.7B-CustomVoice：本地权重 + torch 后端，device 显式 cuda。
+    # 与 config/split-0.6b/prod.yaml 的 TTS 段一致；streaming_chunk_size 4 首音更快。
+    backend: qwen3
+    settings:
+      qwen3_tts_model_name: {env: S2S_TTS_MODEL_DIR}
+      qwen3_tts_backend: torch
+      qwen3_tts_device: cuda
+      qwen3_tts_language: auto
+      qwen3_tts_non_streaming_mode: false
+      qwen3_tts_streaming_chunk_size: 4
+
+pipelines:
+  # `--name prod` in the compose command selects this definition and nothing
+  # else: `serve` requires exactly one selected definition.
+  prod:
+    stages: {vad: vad, stt: stt, llm: llm, tts: tts}
+    num_pipelines: 1
+    options:
+      # --no_enable_live_transcription. Lives here rather than in a block because
+      # it is a ModuleArguments field, not a component setting.
+      enable_live_transcription: false
+      # STV 口型：实测本地权重已加载成功（capability ready=true），并非注释
+      # 原先预估的 soft-fail。Wav2Vec2STVHandler 会在 TTS 音频上做 CPU 推理，
+      # 最多引入 0.5s 累积缓冲，是流式播放「卡顿」的可探测来源；英语音素模型
+      # 对中文也未验证。纯语音对话不需要口型事件，关掉收益最直接。
+      enable_visemes: false
+      stv_model_name: {env: S2S_STV_MODEL_DIR}
+      stv_device: cpu
+      # 说话人分离：单人语音对话无用，但会随 serve 启动嵌入式
+      # DiarizationWorker 并常驻 nemotron3 模型，挤占 CPU/显存并放大推理抖动。
+      # 会议转录场景需要时再打开（file 模式不接受 --with-diarization 开关，
+      # 只能经本 YAML 起停）。
+      diarization: false
+      diarization_model_name: cache/nemotron3-diarization
+      # 12GB 卡显存吃紧（服务独占 ~10.4GB 并已溢出到共享显存）：默认 fp32
+      # 改 bf16 可省 ~0.5GB，对说话人分离精度几乎无感。取值限
+      # float32/float16/bfloat16。
+      diarization_dtype: bfloat16
+
+runtime:
+  server:
+    # Deliberately widened: the catalog default is 127.0.0.1, unreachable from
+    # outside the container.
+    host: 0.0.0.0
+    port: 8765
+
+  # 嵌入式 LiveKit worker：随本服务启动/停止（共享 pipeline stop event），无需
+  # 单独容器。密钥不进 YAML：启动前 fail-fast 校验的 LIVEKIT_URL / API_KEY /
+  # API_SECRET 及 LIVEKIT_WORKER_ASR_MODE=local 均在 config/prod.env 声明；
+  # local 模式要求 STT backend，本文件 stt 块已满足。
+  livekit_worker:
+    enabled: true
+

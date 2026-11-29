@@ -63,6 +63,8 @@ export const routes: RouteRecordRaw[] = [
             meta: { navGroup: 'ops', navKey: 'nav.deploy', navIcon: 'cpu', navOrder: 20 } },
           { path: 'templates', name: 'templates', component: () => import('@/views/TemplatesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.templates', navIcon: 'layers', navOrder: 25 } },
+          { path: 'pipeline', name: 'pipeline', component: () => import('@/views/PipelineView.vue'),
+            meta: { navGroup: 'ops', navKey: 'nav.pipeline', navIcon: 'pipeline', navOrder: 22 } },
           // 旧的 profile 参数树保留为子页（草稿/发布仍可用）。
           { path: 'deploy/profile', name: 'deploy-profile', component: () => import('@/views/ParamsView.vue'),
             meta: { navGroup: 'ops', navIcon: 'sliders', navOrder: 21, hidden: true } },

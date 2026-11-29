@@ -24,14 +24,17 @@ import type { ToolCall, ToolDef, TranscriptEntry, TurnLatency, VoiceSettings } f
 import SessionLogPanel from '@/components/voice/SessionLogPanel.vue'
 import StageTranscript from '@/components/voice/StageTranscript.vue'
 import type { LiveCard } from '@/components/voice/SessionCards.vue'
-import { uploadSessionClip } from '@/api/sessionRecords'
+import { saveSessionRecordKeepalive, uploadSessionClip } from '@/api/sessionRecords'
 import { useShellStore } from '@/stores/shell'
-import { decidePostSave, toSavePayload, usableEntriesOf, useSessionRecordsStore } from '@/stores/sessionRecords'
+import { callContextOf, decidePostSave, toSavePayload, usableEntriesOf, useSessionRecordsStore } from '@/stores/sessionRecords'
 import { useVoiceStore } from '@/stores/voice'
 import type { VoiceStatus } from '@/stores/voice'
+import { useToolsStore } from '@/stores/tools'
+import { buildVoiceToolDefs, describeToolCall, serializeToolResult } from './voiceTools.viewmodel'
 import { useToast } from '@/composables/useToast'
 
 const store = useVoiceStore()
+const toolsStore = useToolsStore()
 const shell = useShellStore()
 const records = useSessionRecordsStore()
 const toast = useToast()
@@ -142,8 +145,6 @@ const CONNECT_ERRORS: Record<string, string> = {
   aborted: ''
 }
 
-const serverKey = computed(() => store.config.search)
-const searchAvailable = computed(() => serverKey.value || Boolean(searchKey.value))
 /**
  * 设置里展示的其实不是“用户输入的地址”，而是本次会话真正 dial 的那一刻（demo 也把
  * 这个字段做成只读）。直连模式列出 ws 地址，LB 模式列出授权接口，二者都不是猜的。
@@ -178,26 +179,9 @@ const subCaption = computed(() =>
 )
 const captionTone = computed<'info' | 'error'>(() => (micError.value || notice.value || store.state === 'error' ? 'error' : 'info'))
 
-const tools = computed<ToolDef[]>(() => {
-  const list: ToolDef[] = []
-  if (store.settings.tools.web && searchAvailable.value) {
-    list.push({
-      type: 'function',
-      name: 'web_search',
-      description: 'Search the web for current or factual information. Returns results with titles, snippets and URLs.',
-      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }
-    })
-  }
-  if (store.settings.tools.camera) {
-    list.push({
-      type: 'function',
-      name: 'camera_snapshot',
-      description: "Capture a frame from the user's webcam when they refer to something visual.",
-      parameters: { type: 'object', properties: {}, required: [] }
-    })
-  }
-  return list
-})
+const tools = computed<ToolDef[]>(() =>
+  buildVoiceToolDefs(toolsStore.enabledTools, store.settings.tools.camera)
+)
 
 const limitCopy = computed(() => {
   const paid = store.me.tier === 'pro' || store.me.tier === 'org'
@@ -235,6 +219,11 @@ const {
 } = useBubbles()
 
 async function runTool(call: ToolCall) {
+  if (call.name !== 'camera_snapshot' && toolsStore.rows.some((row) => row.id === call.name)) {
+    const args = JSON.parse(call.arguments || '{}') as Record<string, unknown>
+    const result = await toolsStore.invoke(call.name, args)
+    return { output: serializeToolResult(result) }
+  }
   if (call.name === 'web_search') {
     const args = JSON.parse(call.arguments || '{}') as { query?: string }
     return { output: await search(args.query ?? '', searchKey.value, store.grant?.sessionId ?? '') }
@@ -251,16 +240,7 @@ async function runTool(call: ToolCall) {
 
 /** 气泡只搬一句话；完整 Input/Output 由 `store.applyToolCall/Result` 落进历史条目。 */
 function describeTool(call: ToolCallRecord): string {
-  if (call.name === 'web_search') {
-    try {
-      const args = JSON.parse(call.arguments || '{}') as { query?: string }
-      return `Searching for “${args.query ?? ''}”`
-    } catch {
-      return 'Searching the web'
-    }
-  }
-  if (call.name === 'camera_snapshot') return 'Capturing a camera frame'
-  return `Running ${call.name}`
+  return describeToolCall(call as ToolCall, toolsStore.rows)
 }
 
 async function connect(): Promise<void> {
@@ -268,6 +248,9 @@ async function connect(): Promise<void> {
   store.resetTranscript()
   resetBubbles()
   connectedAtMs = Date.now()
+  savedThisCall = false
+  directSessionId.value =
+    globalThis.crypto?.randomUUID?.() ?? `direct-${Date.now()}-${Math.random().toString(36).slice(2)}`
   micError.value = ''
   notice.value = ''
   queueFull.value = false
@@ -437,6 +420,10 @@ async function teardown(): Promise<void> {
 
 /** 本次通话的起始墙钟（保存会话记录时算 durationMs 用）。 */
 let connectedAtMs = 0
+/** 直连模式没有 /api/session 票据；本地生成的 ID 是这条通话的合并键。 */
+const directSessionId = ref<string | null>(null)
+/** 显式结束已成功后，pagehide 不再重复保存。 */
+let savedThisCall = false
 
 /** 挂断后的待处置 live 卡（先入列表，保存成功后与后端记录合并/移除）。 */
 const pendingLive = ref<LiveCard | null>(null)
@@ -495,22 +482,22 @@ async function uploadClips(recordId: number, entries: readonly TranscriptEntry[]
  */
 async function saveSessionFromCall(): Promise<void> {
   const entries = store.entries
-  if (!store.grant || entries.length === 0) return
-  pendingLive.value = {
-    entries: [...entries],
-    pipelineSessionId: store.grant.sessionId,
-    instanceId: '',
-    node: store.config.pipeline.container,
-    startedAtMs: connectedAtMs || undefined
-  }
-  saveState.value = 'pending'
-  const payload = toSavePayload(entries, {
-    pipelineSessionId: store.grant.sessionId,
+  if (entries.length === 0) return
+  const context = callContextOf(store.grant, directSessionId.value, {
     instanceId: '',
     node: store.config.pipeline.container,
     state: store.state === 'error' ? 'failed' : 'done',
     durationMs: connectedAtMs ? Date.now() - connectedAtMs : 0
   })
+  pendingLive.value = {
+    entries: [...entries],
+    pipelineSessionId: context.pipelineSessionId,
+    instanceId: context.instanceId,
+    node: context.node,
+    startedAtMs: connectedAtMs || undefined
+  }
+  saveState.value = 'pending'
+  const payload = toSavePayload(entries, context)
   if (payload.messages.length === 0) {
     pendingLive.value = null
     return
@@ -519,6 +506,7 @@ async function saveSessionFromCall(): Promise<void> {
     const saved = await records.saveFromCall(payload)
     const failedClips = await uploadClips(saved.id, entries)
     saveState.value = failedClips > 0 ? 'partial' : 'saved'
+    savedThisCall = true
     const decision = decidePostSave(payload.pipelineSessionId ?? '', true)
     if (decision === 'keep-unsaved') return
     // merge/drop 都收掉待处置卡；merge 的合并本体是后端列表刷新后的新行。
@@ -536,6 +524,24 @@ async function saveSessionFromCall(): Promise<void> {
     const msg = caught instanceof Error ? caught.message : String(caught)
     toast.push(`Failed to save session record: ${msg}`, 'warn')
   }
+}
+
+/** 刷新/关页不会走 stop()；pagehide + keepalive 至少把会话与消息落库。 */
+function onPageHide(): void {
+  if (savedThisCall) return
+  const entries = store.entries
+  if (entries.length === 0) return
+  const payload = toSavePayload(
+    entries,
+    callContextOf(store.grant, directSessionId.value, {
+      instanceId: '',
+      node: store.config.pipeline.container,
+      state: store.state === 'error' ? 'failed' : 'done',
+      durationMs: connectedAtMs ? Date.now() - connectedAtMs : 0
+    })
+  )
+  if (payload.messages.length === 0) return
+  void saveSessionRecordKeepalive(payload).catch(() => {})
 }
 
 async function stop(): Promise<void> {
@@ -634,8 +640,13 @@ function onToolsChange(): void {
   else stopCamera()
 }
 
-/** 右栏路由 tab 的工具开关：与 SettingsDialog 走同一条 onToolsChange 链路。 */
-function onPanelToolChange(key: 'web' | 'camera', value: boolean): void {
+/** 右栏路由 tab 的工具开关：web 交给工具注册表，camera 仍是浏览器本地能力。 */
+async function onPanelToolChange(key: 'web' | 'camera', value: boolean): Promise<void> {
+  if (key === 'web') {
+    await toolsStore.toggle('tool-search', value)
+    onToolsChange()
+    return
+  }
   store.settings.tools[key] = value
   onToolsChange()
 }
@@ -645,13 +656,19 @@ async function refreshMe(): Promise<void> {
 }
 
 onMounted(async () => {
+  window.addEventListener('pagehide', onPageHide)
   store.config = await getDemoConfig()
   store.loadSettings()
+  await toolsStore.load()
+  // 旧版本的 web 开关只存在 localStorage；首次升级时把关闭状态同步到工具注册表。
+  if (!store.settings.tools.web) await toolsStore.toggle('tool-search', false)
+  onToolsChange()
   void refreshMe()
   void refreshDevices()
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', onPageHide)
   // 页面卸载必须退回预约：sendBeacon 能在 unload 之后仍送达。
   if (store.grant?.sessionId) endSessionBeacon(store.grant.sessionId)
   if (store.queue?.queueId) leaveQueueBeacon(store.queue.queueId)
@@ -670,7 +687,7 @@ onBeforeUnmount(() => {
       <IdentityBlock />
     </header>
 
-    <!-- 双卡布局（原型 .voice-grid）：左舞台 1fr + 右面板 360px，≤1100px 单列。 -->
+    <!-- 双卡布局（原型 .voice-grid）：左舞台 1fr + 右面板 400px（按需加宽），≤1100px 单列。 -->
     <div class="voice-grid">
       <section class="v-stage">
         <!-- 瞬时气泡只留语音状态词（聆听中/发送中）；逐轮转写由下方 StageTranscript 持久呈现。 -->
@@ -745,14 +762,9 @@ onBeforeUnmount(() => {
     <ToolsDialog
       v-if="toolsOpen"
       v-model:open="toolsOpen"
-      :search-available="searchAvailable"
-      :server-key="serverKey"
-      :web-search="store.settings.tools.web"
       :camera="store.settings.tools.camera"
-      :search-key="searchKey"
-      @update:web-search="(value: boolean) => { store.settings.tools.web = value; onToolsChange() }"
       @update:camera="(value: boolean) => { store.settings.tools.camera = value; onToolsChange() }"
-      @update:search-key="(value: string) => { searchKey = value; onToolsChange() }"
+      @tools-changed="onToolsChange"
     />
 
     <LimitDialog v-if="limitOpen" v-model:open="limitOpen" v-bind="limitCopy" />
@@ -760,12 +772,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="less">
-/* 双卡布局（原型 .voice-grid 271 行）：左 1fr + 右 360px；窄屏单列。 */
+/* 双卡布局（原型 .voice-grid 271 行）：左 1fr + 右 400px；窄屏单列。 */
 .voice-grid {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: 1fr 400px;
   gap: 16px;
   align-items: start;
+}
+
+/* 舞台吃满 .v-page 中间行：转写区再吃掉 orb 之外的剩余高度，二者合计 = 窗体内可用高度。 */
+.v-stage {
+  height: 100%;
 }
 
 @media (max-width: 1100px) {
