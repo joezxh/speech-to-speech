@@ -115,6 +115,54 @@ def get_instance_graph(
     return ok(pipeline_validate_service.get_graph_for_instance(instance_id, db))
 
 
+@router.get("/pipeline/events/archive")
+def pipeline_events_archive(
+    db: DbSession,
+    instance_id: str,
+    seq_from: int | None = None,
+    seq_to: int | None = None,
+    turn_id: str | None = None,
+    kind: str | None = None,
+    limit: int = 500,
+    cursor: str | None = None,
+    user: CurrentUser = Depends(require_user),
+):
+    """Read archived turn frames for replay (M6 §6.4).
+
+    Filter by instance_id (required), optional seq window, turn_id, kind.
+    Pagination is cursor-based on ``(ingested_at, id)`` because seq is not
+    guaranteed contiguous. ``limit`` hard-clamped at 2000.
+    """
+    from app.repositories.turn_event_repository import (
+        TurnEventRepository,
+        decode_cursor,
+        encode_cursor,
+        row_to_frame_dict,
+    )
+
+    if not instance_id.strip():
+        raise ApiError.bad_request("instance_id is required")
+
+    repo = TurnEventRepository(db)
+    rows, next_cursor, total = repo.list_frames(
+        instance_id,
+        seq_from=seq_from,
+        seq_to=seq_to,
+        turn_id=turn_id,
+        kind=kind,
+        limit=limit,
+        cursor=decode_cursor(cursor),
+    )
+    return ok(
+        {
+            "frames": [row_to_frame_dict(r) for r in rows],
+            "next_cursor": encode_cursor(next_cursor),
+            "total": total,
+            "limit": limit,
+        }
+    )
+
+
 @router.post("/pipeline/draft/merge-param")
 def merge_param_draft(
     payload: PipelineMergeParamRequest,
