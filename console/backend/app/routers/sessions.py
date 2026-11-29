@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 
 from app.core.security import CurrentUser, require_user
 from app.deps import DbSession
@@ -20,15 +21,17 @@ def post_session_update(
     user: CurrentUser = Depends(require_user),
 ):
     """A.9: chain B. admin and operator alike (A.0.2) — nothing is written to disk."""
-    return ok(
-        hot_update_service.update(
-            db,
-            profile,
-            scope=payload.scope,
-            target=payload.target,
-            session=payload.session,
-            actor=user.username,
-            role=user.role,
-            request_id=getattr(request.state, "request_id", ""),
-        )
+    result = hot_update_service.update(
+        db,
+        profile,
+        scope=payload.scope,
+        target=payload.target,
+        session=payload.session,
+        actor=user.username,
+        role=user.role,
+        request_id=getattr(request.state, "request_id", ""),
     )
+    status = int(result.pop("_http_status", 200))
+    if status != 200:
+        return JSONResponse(status_code=status, content=ok(result))
+    return ok(result)

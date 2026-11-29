@@ -51,17 +51,28 @@ def _catalog_entries() -> dict:
         return {}
 
 
-def normalize_fields(raw_fields) -> list[dict]:
+def normalize_fields(raw_fields, db: Session | None = None) -> list[dict]:
     """补 patch / hot / source 派生列；key 不合法（目录已挂载时）→ 400。"""
     entries = _catalog_entries()
+    known = set(entries)
+    if db is not None:
+        from app.services import param_schema_service  # noqa: PLC0415 - 避免环
+
+        known |= param_schema_service.all_param_keys(db)
     out: list[dict] = []
     for item in raw_fields or []:
         key = str(item.key).strip()
         if not key:
             raise ApiError("invalid_request", "template field key must not be empty", 400)
         hot = key in HOT_FIELDS
-        if key not in HOT_FIELDS and entries and key not in entries:
+        if key not in HOT_FIELDS and known and key not in known:
             raise ApiError("invalid_request", f"unknown parameter {key}", 400)
+        if db is not None:
+            from app.services import param_schema_service  # noqa: PLC0415
+
+            valid, reason = param_schema_service.validate_param(db, key, item.value)
+            if not valid:
+                raise ApiError("invalid_param_value", reason, 400)
         patch = str(item.patch or "").strip() or HOT_FIELDS.get(key, key)
         entry = entries.get(key)
         source = str(item.source or "").strip() or (entry.source_ref if entry else "")
@@ -140,7 +151,7 @@ def create_template(db: Session, payload: TemplateCreate, *, actor: str) -> dict
         status=payload.status,
         scene=payload.scene,
         min_vram_gb=payload.minVramGb,
-        fields_json=normalize_fields(payload.fields),
+        fields_json=normalize_fields(payload.fields, db),
         description=payload.desc,
         created_by=actor,
         updated_by=actor,
@@ -166,7 +177,7 @@ def update_template(db: Session, template_id: int, payload: TemplateUpdate, *, a
         if existing is not None and existing.id != row.id:
             raise ValueError(changed["name"])
     if "fields" in changed and changed["fields"] is not None:
-        row.fields_json = normalize_fields(changed["fields"])
+        row.fields_json = normalize_fields(changed["fields"], db)
         changed.pop("fields")
     for attr, value in changed.items():
         column = {"minVramGb": "min_vram_gb", "desc": "description"}.get(attr, attr)

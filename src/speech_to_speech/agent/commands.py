@@ -223,6 +223,17 @@ def _refresh_model_deployments(command: dict, settings, client, token: str) -> t
     return True, {"deployments": len(snapshot.get("deployments") or [])}, ""
 
 
+def _sessions_update(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    payload = command.get("payload") or {}
+    session = payload.get("session")
+    if not isinstance(session, dict) or not session:
+        return False, {"reason": "invalid_payload"}, "session payload is required"
+    result = config_sync.apply_session_patch(
+        settings, session, scope=str(payload.get("scope") or "all"), target=payload.get("target")
+    )
+    return True, result, ""
+
+
 def _verify_service(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
     service_id = str((command.get("payload") or {}).get("service_id") or "")
     if not service_id:
@@ -299,6 +310,8 @@ def execute(
         return _pipeline_inspect(command, settings, client, token)
     if kind == "pipeline_validate":
         return _pipeline_validate(command, settings, client, token)
+    if kind == "sessions_update":
+        return _sessions_update(command, settings, client, token)
     if kind == "refresh_model_cards":
         return _refresh_model_cards(command, settings, client, token)
     if kind == "refresh_model_deployments":

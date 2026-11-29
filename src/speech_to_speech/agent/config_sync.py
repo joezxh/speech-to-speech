@@ -168,6 +168,41 @@ def restart_pipeline(settings: AgentSettings) -> None:
     proxy.supervisor.startProgram(settings.supervisor_program, True)
 
 
+def apply_session_patch(
+    settings: AgentSettings,
+    session: dict,
+    scope: str = "all",
+    target: object = None,
+) -> dict:
+    """把 console 下发来的 session patch 交给本机 pipeline 的既有端点。
+
+    这里仍是唯一写入点：agent 不重新实现会话字段校验和语言检查。
+    """
+    host = os.environ.get("S2S_AGENT_PIPELINE_HOST", "127.0.0.1").strip() or "127.0.0.1"
+    port = int(os.environ.get("S2S_AGENT_PIPELINE_PORT", "0").strip() or 0) or pipeline_port(settings)
+    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    payload = {"scope": scope, "target": target, "session": session}
+    connection = http.client.HTTPConnection(host, port, timeout=CALL_TIMEOUT)
+    try:
+        connection.request(
+            "POST", "/internal/sessions/update", body=json.dumps(payload), headers=headers
+        )
+        response = connection.getresponse()
+        body = response.read().decode("utf-8", errors="replace")
+        if response.status >= 400:
+            raise RuntimeError(f"/internal/sessions/update returned {response.status}: {body[:200]}")
+    finally:
+        connection.close()
+    try:
+        parsed = json.loads(body) if body else {}
+    except ValueError:
+        parsed = {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
 def hot_update(settings: AgentSettings, values: dict) -> None:
     """hot 类参数逐项下发到本机 pipeline 的既有会话更新端点。
 

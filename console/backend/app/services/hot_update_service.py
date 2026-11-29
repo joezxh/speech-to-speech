@@ -7,14 +7,17 @@ against A.9's whitelist and forwards it, so language checks and
 
 from __future__ import annotations
 
-import os
+import asyncio
 from typing import Any
 
-import httpx
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.config import console
 from app.core.errors import ApiError
+from app.models.param_instance import ParamInstance
+from app.models.session_record import ParamSessionRecord
 from app.repositories.audit_repository import AuditRepository
+from app.services import command_waiter, machine_command_service
 
 TIMEOUT_S = 10.0
 SCOPES = frozenset({"all", "pipeline", "session"})
@@ -134,85 +137,92 @@ def update(
 
     fields = sorted(_paths(clean))
     try:
-        body = _forward(scope, target, clean)
+        body = _forward(db, scope, target, clean)
     except ApiError as exc:
         _audit(db, profile, actor, role, request_id, fields, "failed", exc.code)
         raise
 
     audit = _audit(db, profile, actor, role, request_id, fields, "ok", None)
-    return {
+    result = {
         "updated": [str(item) for item in body.get("updated") or []],
         "failed": [
             {"sessionId": str(item.get("session_id", "")), "error": str(item.get("error", ""))}
             for item in body.get("failed") or []
             if isinstance(item, dict)
         ],
+        "perMachine": body.get("perMachine") or [],
         "auditId": str(audit.id),
         "hint": HINT,
     }
+    if body.get("_http_status"):
+        result["_http_status"] = body["_http_status"]
+    return result
 
 
-def _forward(scope: str, target: Any, session: dict[str, Any]) -> dict[str, Any]:
-    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
-    if not token:
-        # The console is misconfigured, not the pipeline. A.11 greys the button
-        # out for the same reason; this is that fact arriving via the write path.
-        raise ApiError(
-            "internal_token_missing",
-            "S2S_INTERNAL_TOKEN is not configured for the console",
-            502,
-            detail=[{"env": "S2S_INTERNAL_TOKEN"}],
+def _target_machines(db: Session, scope: str, target: Any) -> list[str]:
+    """scope→机器：all 广播全部已绑定实例；pipeline 按 unit；session 按会话记录。"""
+    rows = list(db.scalars(select(ParamInstance)).all())
+    if scope == "all":
+        return sorted({row.machine_id for row in rows if row.machine_id})
+    if scope == "pipeline":
+        matched = [
+            row for row in rows
+            if row.machine_id and str((row.labels_json or {}).get("unit")) == str(target)
+        ]
+        return sorted({row.machine_id for row in matched})
+    record = db.scalar(
+        select(ParamSessionRecord).where(ParamSessionRecord.pipeline_session_id == str(target))
+    )
+    if record is None or not record.instance_id:
+        return []
+    row = next((row for row in rows if row.instance_id == record.instance_id), None)
+    return [row.machine_id] if row and row.machine_id else []
+
+
+def _forward(
+    db: Session, scope: str, target: Any, session: dict[str, Any]
+) -> dict[str, Any]:
+    """console 不再直连 pipeline：每条已绑定机器下发 sessions_update 命令并等回执。"""
+    machines = _target_machines(db, scope, target)
+    if not machines:
+        raise ApiError("instance_not_registered", "no bound machine for this target", 400)
+
+    bodies: list[dict[str, Any]] = []
+    per_machine: list[dict[str, Any]] = []
+    for machine_id in machines:
+        try:
+            command = machine_command_service.issue(
+                db,
+                machine_id,
+                "sessions_update",
+                actor="session-hot-update",
+                payload={"scope": scope, "target": target, "session": session},
+            )
+            report = asyncio.run(command_waiter.command_waiter.wait(command["command_id"], TIMEOUT_S))
+        except (KeyError, ValueError) as exc:
+            report = None
+            error = str(exc)
+        else:
+            error = str(report.get("error") or "") if report and not report.get("ok") else ""
+        if report is None:
+            per_machine.append({"machineId": machine_id, "ok": False, "error": error or "agent_timeout"})
+            continue
+        body = dict(report.get("result") or {})
+        bodies.append(body)
+        per_machine.append(
+            {"machineId": machine_id, "ok": bool(report.get("ok")), "error": error}
         )
 
-    url = f"{console.pipeline_base_url.rstrip('/')}/internal/sessions/update"
-    try:
-        response = httpx.post(
-            url,
-            json={"scope": scope, "target": target, "session": session},
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=TIMEOUT_S,
-        )
-    except httpx.HTTPError as exc:
-        raise ApiError(
-            "pipeline_unavailable", f"the pipeline is not reachable: {type(exc).__name__}", 502
-        ) from exc
+    reachable = [item for item in per_machine if item["ok"]]
+    if not reachable:
+        raise ApiError("agent_unreachable", "no agent acknowledged the update", 502)
 
-    if response.status_code == 404:
-        # A.12: a pipeline build that predates Task 1. Tell the operator to use
-        # chain A instead of leaking a bare 404 from loopback.
-        raise ApiError(
-            "not_implemented",
-            "this pipeline has no /internal/sessions/update yet; publish instead",
-            501,
-        )
-    if response.status_code in (401, 503):
-        raise ApiError(
-            "pipeline_token_missing",
-            "the pipeline rejected the internal token; check S2S_INTERNAL_TOKEN in config/prod.env",
-            502,
-        )
-
-    body = _json(response)
-    if response.status_code >= 400:
-        # 400 invalid_request_error / 422 invalid_session_type are the pipeline's
-        # verdicts about *this* patch: pass the code and status through (§A.12).
-        if response.status_code not in (400, 422):
-            raise ApiError("pipeline_unavailable", f"pipeline returned {response.status_code}", 502)
-        error = body.get("error") if isinstance(body.get("error"), dict) else {}
-        raise ApiError(
-            str(error.get("code") or "invalid_parameter"),
-            str(error.get("message") or "the pipeline rejected this session update"),
-            response.status_code,
-        )
-    return body
-
-
-def _json(response: httpx.Response) -> dict[str, Any]:
-    try:
-        body = response.json()
-    except ValueError:
-        return {}
-    return body if isinstance(body, dict) else {}
+    updated = sorted({str(item) for body in bodies for item in body.get("updated") or []})
+    failed = [dict(item) for body in bodies for item in body.get("failed") or []]
+    result: dict[str, Any] = {"updated": updated, "failed": failed, "perMachine": per_machine}
+    if len(reachable) != len(per_machine):
+        result["_http_status"] = 207
+    return result
 
 
 def _audit(db, profile, actor, role, request_id, fields, result, error_code):

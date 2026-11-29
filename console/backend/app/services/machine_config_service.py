@@ -58,7 +58,11 @@ def expected_value(db: Session, machine_id: str, key: str) -> tuple[str | None, 
     live = _locate_live(profile, key)
     if live is not None:
         return live, SOURCE_PROFILE
-    default = entry.default if entry is not None else None
+    if entry is not None and entry.default is not None:
+        return str(entry.default), SOURCE_DEFAULT
+    from app.services import param_schema_service  # noqa: PLC0415 - 避免环
+
+    default = param_schema_service.default_for_key(db, key)
     return (None if default is None else str(default)), SOURCE_DEFAULT
 
 
