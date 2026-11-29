@@ -10,6 +10,7 @@ import DiagnosticsDrawer from '@/components/pipeline/DiagnosticsDrawer.vue'
 import PublishChecklist from '@/components/pipeline/PublishChecklist.vue'
 import TurnSwimlane from '@/components/pipeline/TurnSwimlane.vue'
 import { usePipelineEvents } from '@/features/pipeline/composables/usePipelineEvents'
+import { usePipelineReplay } from '@/features/pipeline/composables/usePipelineReplay'
 import { classifyTurnPhase } from '@/features/pipeline/model/metrics'
 import { pipelineApi } from '@/features/pipeline/api/pipeline'
 import { getDraft, discardDraft } from '@/api/profiles'
@@ -37,6 +38,12 @@ const { t } = useI18n()
 
 const profile = computed(() => (route.query.profile as string) || 'prod')
 const instanceId = computed(() => (route.query.instance_id as string) || '')
+
+// ── M6 Task D: timeline mode (realtime vs replay) ──────────────────────────
+const timelineMode = ref<'realtime' | 'replay'>('realtime')
+const replayInstance = ref('')
+const replayTurnId = ref('')
+const replay = usePipelineReplay()
 
 const catalog = ref<CatalogResponse | null>(null)
 const document = ref<PipelineDocument>({})
@@ -399,7 +406,49 @@ async function discardCanvasDraft() {
         </div>
       </a-tab-pane>
       <a-tab-pane key="timeline" :tab="t('pipeline.tabs.timeline')">
-        <TurnSwimlane :instance-id="instanceId || undefined" />
+        <div class="pv-timeline-toolbar">
+          <a-radio-group v-model:value="timelineMode" size="small">
+            <a-radio-button value="realtime">
+              {{ t('pipeline.swimlane.mode.realtime') }}
+            </a-radio-button>
+            <a-radio-button value="replay">
+              {{ t('pipeline.swimlane.mode.replay') }}
+            </a-radio-button>
+          </a-radio-group>
+          <template v-if="timelineMode === 'replay'">
+            <a-input
+              v-model:value="replayInstance"
+              :placeholder="t('pipeline.swimlane.replay.instancePlaceholder')"
+              :style="{ width: 180 }"
+            />
+            <a-input
+              v-model:value="replayTurnId"
+              :placeholder="t('pipeline.swimlane.replay.turnPlaceholder')"
+              :style="{ width: 140 }"
+            />
+            <a-button
+              size="small"
+              :loading="replay.loading"
+              @click="
+                replay.load({
+                  instance_id: replayInstance,
+                  turn_id: replayTurnId || undefined,
+                  limit: 2000
+                })
+              "
+            >
+              {{ t('pipeline.swimlane.replay.load') }}
+            </a-button>
+            <span v-if="replay.total" class="pv-timeline-meta">
+              {{ t('pipeline.swimlane.replay.total', { n: replay.total }) }}
+            </span>
+          </template>
+        </div>
+        <TurnSwimlane
+          v-if="timelineMode === 'realtime'"
+          :instance-id="instanceId || undefined"
+        />
+        <TurnSwimlane v-else :frames="replay.frames" />
       </a-tab-pane>
     </a-tabs>
 
@@ -513,4 +562,17 @@ async function discardCanvasDraft() {
 .pv-runtime-pill--healthy { border-color: #52c41a; color: #389e0d; }
 .pv-runtime-pill--restarted { border-color: #faad14; color: #d46b08; background: #fffbe6; }
 .pv-runtime-pill--offline { border-color: #d9d9d9; color: #8c8c8c; }
+
+.pv-timeline-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.pv-timeline-meta {
+  font-size: 11px;
+  color: #8c8c8c;
+}
 </style>

@@ -89,6 +89,13 @@ export default {
     totalLanes: '{{n}} lanes',
     totalFrames: '{{n}} frames',
     reopens: '{{n}} reopen forks',
+    mode: { realtime: 'Realtime', replay: 'Replay' },
+    replay: {
+      instancePlaceholder: 'instance_id',
+      turnPlaceholder: 'turn_id (optional)',
+      load: 'Load archive',
+      total: '{{n}} frames loaded'
+    },
     phase: {
       listening: 'LISTENING',
       softEnded: 'SOFT_ENDED',

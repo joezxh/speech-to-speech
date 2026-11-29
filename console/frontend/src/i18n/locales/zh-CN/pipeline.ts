@@ -89,6 +89,13 @@ export default {
     totalLanes: '{{n}} 条泳道',
     totalFrames: '{{n}} 帧',
     reopens: '{{n}} 次再次开启',
+    mode: { realtime: '实时', replay: '回放' },
+    replay: {
+      instancePlaceholder: '实例 ID',
+      turnPlaceholder: 'turn_id（可选）',
+      load: '加载归档',
+      total: '已加载 {{n}} 帧'
+    },
     phase: {
       listening: '监听中',
       softEnded: '软结束',
