@@ -82,11 +82,11 @@ function removeField(key: string) {
 
 function addField() {
   if (!draftKey.value.trim()) {
-    message.warning(t('pipeline.inspector.empty'))
+    message.warning(t('pipeline.inspector.keyEmpty'))
     return
   }
   if (draftKey.value in settings.value) {
-    message.warning('key exists')
+    message.warning(t('pipeline.inspector.keyExists'))
     return
   }
   updateField(draftKey.value.trim(), parseValue(draftValue.value))
@@ -101,15 +101,15 @@ function addField() {
       <div class="pipeline-inspector__head">
         <strong>{{ node.label }}</strong>
         <a-tag v-if="node.isTrunk" color="blue">trunk</a-tag>
-        <a-tag v-if="node.isPlaceholder" color="default">未实装</a-tag>
+        <a-tag v-if="node.isPlaceholder" color="default">{{ t('pipeline.inspector.placeholder') }}</a-tag>
       </div>
 
       <div class="pipeline-inspector__row">
-        <label>backend</label>
+        <label>{{ t('pipeline.inspector.backend') }}</label>
         <a-select
           :value="node.backend ?? undefined"
           :options="backendOptions.map((b) => ({ value: b.name, label: b.name }))"
-          placeholder="选择 backend"
+          :placeholder="t('pipeline.inspector.backendPlaceholder')"
           style="width: 100%"
           allow-clear
           @update:value="(v: string | undefined) => emit('backend', nodeId!, v ?? '')"
@@ -117,12 +117,12 @@ function addField() {
       </div>
 
       <div class="pipeline-inspector__row">
-        <label>enabled</label>
+        <label>{{ t('pipeline.inspector.enabled') }}</label>
         <a-switch :checked="node.enabled" @update:checked="(v: boolean) => emit('enabled', nodeId!, v)" />
       </div>
 
       <div class="pipeline-inspector__section">
-        <div class="pipeline-inspector__section-title">settings</div>
+        <div class="pipeline-inspector__section-title">{{ t('pipeline.inspector.settings') }}</div>
         <div v-for="(val, key) in settings" :key="key" class="pipeline-inspector__field">
           <span class="pipeline-inspector__field-key">{{ key }}</span>
           <a-input
@@ -133,14 +133,14 @@ function addField() {
           <a-button size="small" danger @click="removeField(key as string)">×</a-button>
         </div>
         <div class="pipeline-inspector__add">
-          <a-input v-model:value="draftKey" placeholder="key" />
-          <a-input v-model:value="draftValue" placeholder="value" />
-          <a-button type="primary" size="small" @click="addField">添加</a-button>
+          <a-input v-model:value="draftKey" :placeholder="t('pipeline.inspector.key')" />
+          <a-input v-model:value="draftValue" :placeholder="t('pipeline.inspector.value')" />
+          <a-button type="primary" size="small" @click="addField">{{ t('pipeline.inspector.addField') }}</a-button>
         </div>
       </div>
 
       <a-button v-if="!isTrunk" block danger style="margin-top: 12px" @click="emit('remove', nodeId!)">
-        删除节点
+        {{ t('pipeline.inspector.removeNode') }}
       </a-button>
     </template>
     <div v-else class="pipeline-inspector__empty">{{ t('pipeline.inspector.empty') }}</div>

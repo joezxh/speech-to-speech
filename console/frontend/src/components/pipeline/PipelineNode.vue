@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 import type { CanvasNode } from '@/features/pipeline/pipeline.viewmodel'
 
 const props = defineProps<{ data: { node: CanvasNode; onSelect: () => void } }>()
-
 const node = props.data.node
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -15,8 +18,8 @@ const node = props.data.node
     <div class="pipeline-node__label">{{ node.label }}</div>
     <div v-if="node.backend" class="pipeline-node__backend">{{ node.backend }}</div>
     <div v-if="node.impl" class="pipeline-node__impl">{{ node.impl }}</div>
-    <div v-if="node.isPlaceholder" class="pipeline-node__badge">未实装</div>
-    <div v-if="!node.enabled" class="pipeline-node__badge pipeline-node__badge--off">已停用</div>
+    <div v-if="node.isPlaceholder" class="pipeline-node__badge">{{ t('pipeline.inspector.placeholder') }}</div>
+    <div v-if="!node.enabled" class="pipeline-node__badge pipeline-node__badge--off">{{ t('pipeline.node.disabled') }}</div>
   </div>
 </template>
 

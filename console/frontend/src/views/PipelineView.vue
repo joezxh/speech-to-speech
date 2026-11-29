@@ -90,7 +90,7 @@ async function load() {
       /* no param draft */
     }
   } catch (e) {
-    message.error('加载管线草稿失败')
+    message.error(t('pipeline.error.loadDraft'))
   } finally {
     loading.value = false
   }
@@ -182,9 +182,9 @@ async function doValidate() {
     validateMode.value = res.mode
     engineVersion.value = res.engine_version
     diagOpen.value = true
-    if (res.ok) message.success('校验通过')
+    if (res.ok) message.success(t('pipeline.actions.validatedOk'))
   } catch {
-    message.error('校验失败')
+    message.error(t('pipeline.error.validate'))
   } finally {
     validating.value = false
   }
@@ -200,18 +200,18 @@ async function openPublish() {
     diff.value = diffHighlights(res)
     publishOpen.value = true
   } catch {
-    message.error('diff 失败')
+    message.error(t('pipeline.error.diff'))
   }
 }
 async function doPublish() {
   publishing.value = true
   try {
     await pipelineApi.publish(profile.value, { baseVersion: baseVersion.value })
-    message.success('发布成功')
+    message.success(t('pipeline.actions.publishedOk'))
     publishOpen.value = false
     await load()
   } catch {
-    message.error('发布失败')
+    message.error(t('pipeline.error.publish'))
   } finally {
     publishing.value = false
   }
@@ -222,21 +222,21 @@ async function r4Merge() {
   try {
     const res = await pipelineApi.mergeParamDraft(profile.value)
     if (!res.merged) {
-      message.info(res.reason ? t(`pipeline.merge.reason.${res.reason}`) : '无参数草稿')
+      message.info(res.reason ? t(`pipeline.merge.reason.${res.reason}`) : t('pipeline.merge.reason.no_param_draft'))
     }
     r4Open.value = false
     await load()
   } catch {
-    message.error('合并失败')
+    message.error(t('pipeline.error.merge'))
   }
 }
 async function r4Discard() {
   try {
     await discardDraft(profile.value)
     r4Open.value = false
-    message.success('已丢弃补丁')
+    message.success(t('pipeline.actions.patchDiscarded'))
   } catch {
-    message.error('丢弃失败')
+    message.error(t('pipeline.error.discard'))
   }
 }
 
@@ -244,9 +244,9 @@ async function discardCanvasDraft() {
   try {
     await pipelineApi.discardDraft(profile.value)
     await load()
-    message.success('已丢弃画布草稿')
+    message.success(t('pipeline.actions.canvasDraftDiscarded'))
   } catch {
-    message.error('丢弃失败')
+    message.error(t('pipeline.error.discard'))
   }
 }
 </script>
@@ -257,14 +257,14 @@ async function discardCanvasDraft() {
       <h2 class="pipeline-view__title">{{ t('pipeline.title') }}</h2>
       <a-tag>{{ profile }}</a-tag>
       <span class="pipeline-view__status">
-        <template v-if="saving">保存中…</template>
+        <template v-if="saving">{{ t('pipeline.status.saving') }}</template>
         <template v-else-if="dirty">{{ t('pipeline.status.dirty') }}</template>
         <template v-else>{{ t('pipeline.status.saved') }}</template>
       </span>
       <div class="pipeline-view__spacer" />
       <a-select
         v-model:value="addType"
-        placeholder="+ 添加节点"
+        :placeholder="t('pipeline.actions.addNode')"
         style="width: 180px"
         :options="addableTypes.map((nt) => ({ value: nt.type, label: nt.type }))"
         @update:value="doAddNode"
@@ -278,7 +278,7 @@ async function discardCanvasDraft() {
       <a-tab-pane key="topology" :tab="t('pipeline.tabs.topology')">
         <div class="pipeline-view__body">
           <section class="pipeline-view__canvas">
-            <div v-if="loading" class="pipeline-view__placeholder">加载中…</div>
+            <div v-if="loading" class="pipeline-view__placeholder">{{ t('pipeline.status.loading') }}</div>
             <CanvasTopology
               v-else
               :graph="graph"

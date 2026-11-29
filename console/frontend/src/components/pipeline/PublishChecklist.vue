@@ -36,8 +36,8 @@ function backendText(n: NodeDiffHighlight): string {
     :open="open"
     :title="t('pipeline.publish.title')"
     :confirm-loading="loading"
-    ok-text="确认发布"
-    cancel-text="取消"
+    :ok-text="t('pipeline.publish.confirm')"
+    :cancel-text="t('pipeline.publish.cancel')"
     @ok="emit('confirm')"
     @cancel="emit('cancel')"
   >
@@ -51,14 +51,14 @@ function backendText(n: NodeDiffHighlight): string {
       />
       <a-alert
         v-else
-        message="无结构变更"
+        :message="t('pipeline.publish.noStructuralChange')"
         type="success"
         show-icon
         style="margin-bottom: 12px"
       />
 
       <div v-if="diff.nodes.length" class="pipeline-pub__section">
-        <div class="pipeline-pub__section-title">节点变更 ({{ diff.nodes.length }})</div>
+        <div class="pipeline-pub__section-title">{{ t('pipeline.publish.nodeChanges', { count: diff.nodes.length }) }}</div>
         <div v-for="(n, i) in diff.nodes" :key="i" class="pipeline-pub__row">
           <a-tag :color="changeColor(n.change)">{{ n.change }}</a-tag>
           <strong>{{ n.nodeId }}</strong>
@@ -67,14 +67,14 @@ function backendText(n: NodeDiffHighlight): string {
       </div>
 
       <div v-if="diff.params.length" class="pipeline-pub__section">
-        <div class="pipeline-pub__section-title">参数变更 ({{ diff.params.length }})</div>
+        <div class="pipeline-pub__section-title">{{ t('pipeline.publish.paramChanges', { count: diff.params.length }) }}</div>
         <div v-for="(p, i) in diff.params" :key="i" class="pipeline-pub__row">
           <a-tag :color="effectColor(p.effect)">{{ p.effect === 'hot' ? t('pipeline.publish.hotApplicable') : t('pipeline.publish.requiresRestart') }}</a-tag>
           <code>{{ p.path }}</code>
         </div>
       </div>
 
-      <div v-if="!diff.nodes.length && !diff.params.length" class="pipeline-pub__empty">无变更</div>
+      <div v-if="!diff.nodes.length && !diff.params.length" class="pipeline-pub__empty">{{ t('pipeline.publish.noChange') }}</div>
     </div>
   </a-modal>
 </template>

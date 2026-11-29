@@ -37,13 +37,21 @@ function jump(d: Diagnostic) {
     <div class="pipeline-diag__meta">
       <a-tag v-if="mode">mode: {{ mode }}</a-tag>
       <a-tag v-if="engineVersion">engine: {{ engineVersion }}</a-tag>
-      <a-tag v-if="mode === 'structural'" color="orange">结构校验：目标实例不可达</a-tag>
-      <a-tag v-if="mode === 'runtime'" color="blue">runtime：console 包版本，可能与目标引擎偏斜</a-tag>
+      <a-tag v-if="mode === 'structural'" color="orange">{{ t('pipeline.diagnostics.structuralWarn') }}</a-tag>
+      <a-tag v-if="mode === 'runtime'" color="blue">{{ t('pipeline.diagnostics.runtimeWarn') }}</a-tag>
     </div>
     <div v-if="diagnostics.length === 0" class="pipeline-diag__empty">
       {{ t('pipeline.diagnostics.empty') }}
     </div>
-    <div v-for="(d, i) in diagnostics" :key="i" class="pipeline-diag__row" @click="jump(d)">
+    <div
+      v-for="(d, i) in diagnostics"
+      :key="i"
+      class="pipeline-diag__row"
+      role="button"
+      tabindex="0"
+      @click="jump(d)"
+      @keydown.enter="jump(d)"
+    >
       <a-tag :color="levelColor(d.level)">{{ d.level }}</a-tag>
       <code>{{ d.code }}</code>
       <span class="pipeline-diag__msg">{{ d.message }}</span>
