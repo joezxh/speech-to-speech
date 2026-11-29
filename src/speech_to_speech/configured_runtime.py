@@ -368,6 +368,7 @@ def build_configured_server(
     try:
         from speech_to_speech.api.openai_realtime.audio_client import RealtimeAudioClient
         from speech_to_speech.api.openai_realtime.server import RealtimeServer
+        from speech_to_speech.pipeline.spec.introspection import build_graph
         from speech_to_speech.s2s_pipeline import build_llm_proxy_config
 
         args = next(iter(arguments.values()))
@@ -406,6 +407,7 @@ def build_configured_server(
             else None,
             console_attachment=console_attachment,
             agent=agent,
+            runtime_graph_provider=lambda: build_graph(config.data, pool),
         )
         result._resources.append(result.server)
         result._handlers.append(result.server)

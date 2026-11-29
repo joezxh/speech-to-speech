@@ -64,6 +64,7 @@ from speech_to_speech.pipeline.events import (
 )
 from speech_to_speech.pipeline.log_context import pipeline_log_ctx
 from speech_to_speech.pipeline.messages import AUDIO_RESPONSE_DONE, PIPELINE_END, AudioOutput
+from speech_to_speech.pipeline.spec import introspection
 from speech_to_speech.pipeline.speculative_turns import TurnOutputHeld
 from speech_to_speech.pipeline.transcript_logging import log_exception
 
@@ -636,6 +637,7 @@ def create_app(
     # unquoted annotation would be evaluated at import time and raise NameError.
     console_attachment: "ConsoleAttachment | None" = None,
     agent: Any | None = None,
+    runtime_graph_provider: Callable[[], dict[str, Any] | None] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def pipeline_lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -996,6 +998,21 @@ def create_app(
         header = request.headers.get("authorization", "")
         return header[7:].strip() if header.lower().startswith("bearer ") else ""
 
+    def _require_internal_token(request: Request) -> JSONResponse | None:
+        """Fail-closed S2S_INTERNAL_TOKEN check shared by all /internal/* routes.
+
+        Returns None when the caller is authorized; otherwise the 503/401 error
+        response to return. With no token configured every internal route refuses
+        all traffic, so a stripped-down deploy cannot expose unauthenticated
+        introspection on loopback (same policy as /internal/sessions/update).
+        """
+        expected = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+        if not expected:
+            return _internal_error(503, "internal_token_missing", "S2S_INTERNAL_TOKEN is not configured")
+        if not hmac.compare_digest(_bearer(request).encode(), expected.encode()):
+            return _internal_error(401, "unauthorized", "invalid internal token")
+        return None
+
     @app.post("/internal/sessions/update", include_in_schema=False)
     async def internal_sessions_update(request: Request) -> JSONResponse:
         """Fan a ``session.update`` out to live connections (console-only).
@@ -1004,11 +1021,9 @@ def create_app(
         stripped-down deploy cannot accidentally expose an unauthenticated
         config push on loopback.
         """
-        expected = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
-        if not expected:
-            return _internal_error(503, "internal_token_missing", "S2S_INTERNAL_TOKEN is not configured")
-        if not hmac.compare_digest(_bearer(request).encode(), expected.encode()):
-            return _internal_error(401, "unauthorized", "invalid internal token")
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
 
         try:
             payload = _InternalPayload.model_validate(await request.json())
@@ -1042,6 +1057,48 @@ def create_app(
                     code = getattr(getattr(error, "error", None), "code", None) or "invalid_request_error"
                     failed.append({"session_id": session_id, "error": str(code)})
         return JSONResponse({"updated": updated, "failed": failed})
+
+    @app.post("/internal/validate", include_in_schema=False)
+    async def internal_validate(request: Request) -> JSONResponse:
+        """Offline config validation returning the full diagnostic list (spec §8.2)."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        try:
+            payload = await request.json()
+        except Exception:
+            return _internal_error(400, "invalid_request_error", "request body must be valid JSON")
+        if not isinstance(payload, dict) or "yaml_text" not in payload:
+            return _internal_error(400, "invalid_request_error", "yaml_text is required")
+        yaml_text = payload["yaml_text"]
+        if not isinstance(yaml_text, str):
+            return _internal_error(400, "invalid_request_error", "yaml_text must be a string")
+        return JSONResponse(introspection.validate_yaml(yaml_text, payload.get("environ")))
+
+    @app.get("/internal/catalog", include_in_schema=False)
+    async def internal_catalog(request: Request) -> JSONResponse:
+        """Engine-declared node catalog, backends, and constraints (spec §8.2)."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        return JSONResponse(introspection.build_catalog())
+
+    @app.get("/internal/graph", include_in_schema=False)
+    async def internal_graph(request: Request) -> JSONResponse:
+        """Running pipeline graph: declared topology merged with runtime state (spec §8.2)."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        if runtime_graph_provider is None:
+            return _internal_error(503, "graph_unavailable", "runtime graph provider is not wired")
+        try:
+            snapshot = runtime_graph_provider()
+        except Exception:
+            logger.exception("internal_graph: provider raised")
+            return _internal_error(503, "graph_unavailable", "runtime graph snapshot failed")
+        if snapshot is None:
+            return _internal_error(503, "graph_unavailable", "runtime graph is unavailable")
+        return JSONResponse(snapshot)
 
     def _live_units(scope: Any, target: Any) -> tuple[list[PipelineUnit], JSONResponse | None]:
         """Which units a fanout reaches (spec §5.3's three scopes).

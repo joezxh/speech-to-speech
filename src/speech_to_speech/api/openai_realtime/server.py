@@ -1,7 +1,7 @@
 import logging
 import threading
 from threading import Event
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 import uvicorn
 
@@ -35,6 +35,7 @@ class RealtimeServer:
         # unquoted annotation would be evaluated at import time and raise NameError.
         console_attachment: "ConsoleAttachment | None" = None,
         agent: Any | None = None,
+        runtime_graph_provider: Callable[[], dict[str, Any] | None] | None = None,
     ) -> None:
         if not pool:
             raise ValueError("RealtimeServer requires at least one PipelineUnit in the pool")
@@ -47,6 +48,8 @@ class RealtimeServer:
         # The embedded agent (serve --with-agent). None keeps the agent
         # endpoints registered but disabled (503 agent_disabled).
         self.agent = agent
+        # M2 /internal/graph snapshot provider; None leaves the endpoint 503.
+        self.runtime_graph_provider = runtime_graph_provider
         # Only meaningful with the console integrated: a bare realtime server keeps
         # today's exit-code behaviour untouched.
         self.startup_failed = False
@@ -59,6 +62,7 @@ class RealtimeServer:
             llm_proxy_config=self.llm_proxy_config,
             console_attachment=self.console_attachment,
             agent=self.agent,
+            runtime_graph_provider=self.runtime_graph_provider,
         )
 
         logger.info(

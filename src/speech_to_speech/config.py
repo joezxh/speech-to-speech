@@ -103,6 +103,10 @@ class ResolvedConfig:
     pipelines: dict[str, ResolvedPipeline] = field(repr=False)
     client: dict[str, Any] | None = field(default=None, repr=False)
     sources: dict[tuple[str | int, ...], str] = field(default_factory=dict, repr=False)
+    # Raw source document (the parsed YAML mapping). Retained so M2 /internal/graph
+    # can reconstruct the declared graph without re-reading the file; additive field
+    # with a default so existing positional construction is unaffected.
+    data: dict[str, Any] = field(default_factory=dict, repr=False)
 
 
 def _error(document: ConfigDocument, path: tuple[str | int, ...], message: str) -> NoReturn:
@@ -639,4 +643,4 @@ def resolve_config(
                 selection = BackendSelection(spec, spec.normalize(config_type(**deepcopy(settings))))
             stages[kind] = ResolvedStage(block_id, kind, block["backend"], settings, selection)
         resolved[name] = ResolvedPipeline(count, stages, options, _apply_model_overrides(document, environment))
-    return ResolvedConfig(runtime, resolved, client, sources)
+    return ResolvedConfig(runtime, resolved, client, sources, data=document.data)
