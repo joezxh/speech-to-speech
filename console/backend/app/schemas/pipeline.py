@@ -26,3 +26,7 @@ class PipelineDiffRequest(BaseModel):
 class PipelinePublishRequest(BaseModel):
     baseVersion: int | None = None
     note: str = Field(default="", max_length=500)
+
+
+class PipelineMergeParamRequest(BaseModel):
+    profile: str

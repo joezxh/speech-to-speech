@@ -23,6 +23,7 @@ from app.schemas.common import ok
 from app.schemas.pipeline import (
     PipelineDiffRequest,
     PipelineDraftPutRequest,
+    PipelineMergeParamRequest,
     PipelinePublishRequest,
     PipelineValidateRequest,
 )
@@ -45,6 +46,30 @@ def _request_id(request: Request) -> str:
 def get_catalog(user: CurrentUser = Depends(require_user)):
     """Node-type / backend catalog. Engine proxy when reachable, else in-process."""
     return ok(pipeline_validate_service.get_catalog())
+
+
+@router.post("/pipeline/draft/merge-param")
+def merge_param_draft(
+    payload: PipelineMergeParamRequest,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """Fold a pending param (patch) draft into the baseline document (R4)."""
+    name = validate_profile_name(payload.profile)
+    result = pipeline_document_service.merge_param_draft(db, name, actor=user.username)
+    audit_id = None
+    if result["merged"]:
+        audit = AuditRepository(db).record(
+            actor=user.username,
+            role=user.role,
+            action="draft.merge_param",
+            profile=name,
+            fields=[],
+            request_id=_request_id(request),
+        )
+        audit_id = audit.id
+    return ok({**result, "auditId": audit_id})
 
 
 @router.get("/pipeline/{profile}/draft")

@@ -241,3 +241,50 @@ def test_discard_requires_admin(client):
 
     after = client.get(DRAFT_URL, headers=h).json()
     assert after["data"]["fromDraft"] is False
+
+
+def test_merge_param_folds_patch_and_clears_param_draft(client, db_session):
+    from app.models.param_audit import ParamAudit
+    from app.repositories.draft_repository import DraftRepository
+    from app.repositories.pipeline_draft_repository import PipelineDraftRepository
+
+    h = _auth(client)
+    # Seed a pending param draft with a dotted patch against the v1 base yaml.
+    DraftRepository(db_session).put(
+        "prod", base_version=0, patch={"pipelines.prod.num_pipelines": 4}, actor="alice"
+    )
+
+    body = client.post(
+        "/api/v1/pipeline/draft/merge-param", json={"profile": "prod"}, headers=h
+    ).json()["data"]
+    assert body["merged"] is True
+    assert body["document"]["pipelines"]["prod"]["num_pipelines"] == 4
+    assert body["baseVersion"] == 0
+    assert body["draftRevision"] == 1
+
+    # param_draft dropped atomically; pipeline_draft now holds the merged doc.
+    assert DraftRepository(db_session).get("prod") is None
+    pd = PipelineDraftRepository(db_session).get("prod")
+    assert pd is not None
+    assert pd.document["pipelines"]["prod"]["num_pipelines"] == 4
+
+    audit = db_session.query(ParamAudit).filter(ParamAudit.action == "draft.merge_param").one()
+    assert audit.profile == "prod"
+    assert body["auditId"] == audit.id
+
+
+def test_merge_param_no_draft_returns_merged_false(client, db_session):
+    from app.models.param_audit import ParamAudit
+
+    body = client.post(
+        "/api/v1/pipeline/draft/merge-param", json={"profile": "prod"}, headers=_auth(client)
+    ).json()["data"]
+    assert body["merged"] is False
+    assert body["reason"] == "no_param_draft"
+    assert body["auditId"] is None
+    assert db_session.query(ParamAudit).filter(ParamAudit.action == "draft.merge_param").count() == 0
+
+
+def test_merge_param_requires_auth(client):
+    resp = client.post("/api/v1/pipeline/draft/merge-param", json={"profile": "prod"})
+    assert resp.status_code == 401
