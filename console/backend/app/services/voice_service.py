@@ -43,6 +43,10 @@ BINDINGS: dict[tuple[str, str], dict[str, str]] = {
         "instruct": "openai_tts_instructions",
         "taskType": "openai_tts_task_type",
     },
+    ("clone", "firered-tts3"): {
+        "refAudio": "firered_tts3_ref_audio",
+        "refText": "firered_tts3_ref_text",
+    },
 }
 
 # The roles each catalogued backend exposes, regardless of source (§3.11.1).
@@ -61,6 +65,10 @@ BACKEND_FIELDS: dict[str, dict[str, str]] = {
         "taskType": "openai_tts_task_type",
     },
     "kokoro": {"speaker": "kokoro_voice", "language": "kokoro_lang_code"},
+    "firered-tts3": {
+        "refAudio": "firered_tts3_ref_audio",
+        "refText": "firered_tts3_ref_text",
+    },
 }
 
 # B4 in `docs/parameter-catalog.md`: real backends whose reference-audio fields
@@ -90,7 +98,7 @@ B4_BACKENDS: tuple[tuple[str, str], ...] = (
 )
 
 SOURCES = ("builtin", "clone", "design")
-PATCH_COMPATIBLE = {"qwen3", "openai_compatible", "kokoro"}
+PATCH_COMPATIBLE = {"qwen3", "openai_compatible", "kokoro", "firered-tts3"}
 
 
 def bindings(source: str, backend: str) -> dict[str, str] | None:
@@ -459,7 +467,7 @@ def backends() -> dict[str, Any]:
             "fields": BACKEND_FIELDS[backend],
             "notes": "",
         }
-        for backend in ("qwen3", "openai_compatible", "kokoro")
+        for backend in ("qwen3", "openai_compatible", "kokoro", "firered-tts3")
         if backend in present
     ]
     for stage, backend in B4_BACKENDS:

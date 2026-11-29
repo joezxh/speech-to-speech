@@ -958,6 +958,8 @@ $B screenshot "after-load.png"
 8. drain/resume/reboot/recover 状态驱动按钮组
 9. 编辑机器(地址/角色/服务声明 + 保存校验)
 10. 删除机器 confirm + 行点击跳部署参数
+11. 实例列链接(每个 node 实例一个)与行级「会话 pipeline」按钮：点击后进入 `#/pipeline?node=<机器>&pipeline=<名称>&inst=<实例>&sel=vad`，默认实例为 ok 且在途最少者(node-a01 → s2s-a1-2)，无实例机器(node-d01)按钮禁用并提示
+12. 服务展开行的 pipeline 服务行「会话 pipeline」「部署参数」两个入口，分别进入编辑器与 `#/deploy?node=<机器>&tab=services`
 
 #### 5.4.2 测试提示词
 
@@ -1199,25 +1201,32 @@ $B screenshot "after-load.png"
 
 ### 5.5 CON-05 部署参数
 
-**页面路径**: 左侧菜单「运维」→「部署参数」(`#/deploy`,或由拓扑/机器行点击带入选中机器)  
-**源码文件**: `console/design/console-refactor-demo.html`(`renderDeploy()`、`scenePanel()`、`groupCard()`、`paramRow()`、`applySceneDraft()`、`recCard()`、`sceneDiff()`、`backendBar()/backendFold()`),真实控制台 `console/frontend/src/views/ParamsView.vue`、`components/ParamTree.vue`、`components/ParamField.vue`、`components/DiffTable.vue`、`components/PublishDialog.vue`  
+**页面路径**: 左侧菜单「运维」→「部署参数」(`#/deploy`,或由拓扑/机器行点击带入选中机器；关联链路入口 `#/deploy?node=<机器>&tab=<pipeline|services|models|params>&node_id=<服务节点>&inst=<实例>&pipeline=<名称>`)  
+**源码文件**: `console/design/console-refactor-demo.html`(`renderDeploy()` Tab 外层、`deployTabPipeline()`/`deployTabServices()`/`deployTabModels()`/`deployTabParams()` 四个 Tab、`assocOf()` 关联事实(供各 Tab 关联列使用)、`accessLegend()` 读写边界图例、`scenePanel()`、`groupCard()`、`paramRow()`、`applySceneDraft()`、`recCard()`、`sceneDiff()`、`backendBar()/backendFold()`；页首不设关联关系图/跳转链路条),真实控制台 `console/frontend/src/views/ParamsView.vue`（Tab 形态，见部署参数平台设计 §7.4）、`components/ParamTree.vue`、`components/ParamField.vue`、`components/DiffTable.vue`、`components/PublishDialog.vue`、`components/association/*`  
 **API 文件**: 无(Demo);真实控制台参数平台写接口(见 `docs/console-service.md` 链路 A/B)  
 **权限标识**: 无(Demo);真实控制台 `console:param:update`(写)、ops 级参数另需管理员确认
 
 #### 5.5.1 测试场景
 
-1. 机器 chips 选择与 active 态、空集群提示
-2. KPI 四卡(参数总数/漂移数/ops 参数/热参数)+ 漂移与离线 note
-3. 部署栈信息卡字段与版本标签颜色、配置 push / rollback 按钮 toast
-4. 参数按组统计表与生效方式图例
-5. 场景顾问 chips 切换与推荐卡内容(理由/收益/代价/风险/ref)
-6. 场景 diff 视图展开与「已是目标值」空 diff 态
-7. 场景应用到草稿(apply)、草稿条计数、clear draft、离线机器禁改
-8. 参数组 group chips 过滤(ALL/vad/stt/llm/tts/platform)与计数
-9. 分组卡片 backend 当前/可选条、platform 组只读提示
-10. ops 高危参数 toggle 显示/隐藏
-11. 参数实际值编辑(输入/下拉)触发 mock 提示并还原、漂移行徽章与 push/rollback 单行
-12. 音色类参数(speaker/spk/rvq/instruct)下拉选项来自音色库
+1. 机器 chips 选择与 active 态、空集群提示；换机器后服务节点过滤与实例上下文被清空并回写路由
+2. 页首不出现「关联关系：机器 → node 实例 → pipeline → 服务节点 → 模型 → 部署参数」区块(无链路条、无关系图)；页面顺序为 机器 chips → 漂移/离线提示 → KPI → Tab 条
+3. Tab 条 Pipeline/服务/模型/参数 切换回写路由；无查询串进入 = Pipeline Tab
+4. Pipeline Tab：node 实例表(实例/状态/在途÷容量/pipeline/profile/base_url/引擎版本/漂移)与 pipeline 文档概览只读
+5. 服务 Tab：pipeline 文档投影出的服务节点表(主干 4 + 挂接 3)，行操作「在编辑器打开」「部署参数」
+6. 模型 Tab：按机器过滤的模型部署表与 agent 采集启动参数、验证状态
+7. 参数 Tab：带 `node_id` 时只显示对应参数组并显示过滤标签，「全部服务节点」回到全量
+8. KPI 四卡(参数总数/漂移数/ops 参数/热参数)+ 漂移与离线 note
+9. 部署栈信息卡字段与版本标签颜色、配置 push / rollback 按钮 toast
+10. 参数按组统计表与生效方式图例、读写边界图例(只读/可编辑/校验+发布/启动生效/会话热更)
+11. 场景顾问 chips 切换与推荐卡内容(理由/收益/代价/风险/ref)
+12. 场景 diff 视图展开与「已是目标值」空 diff 态
+13. 场景应用到草稿(apply)、草稿条计数、clear draft、离线机器禁改
+14. 参数组 group chips 过滤(ALL/vad/stt/llm/tts/platform)与计数
+15. 分组卡片 backend 当前/可选条、platform 组只读提示
+16. ops 高危参数 toggle 显示/隐藏
+17. 参数实际值编辑(输入/下拉)触发 mock 提示并还原、漂移行徽章与 push/rollback 单行
+18. 音色类参数(speaker/spk/rvq/instruct)下拉选项来自音色库
+19. 全链：机器管理「会话 pipeline」→ 编辑器选中 stt →「关联部署参数」→ 部署页参数 Tab 仅 STT 组 → 后退回编辑器选中节点不变；部署页 Pipeline/服务 Tab 行「在编辑器打开」→ 编辑器选中对应节点；非法 `node_id`/他机 `inst` 被忽略不报错
 
 #### 5.5.2 测试提示词
 

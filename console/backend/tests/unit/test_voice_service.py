@@ -91,6 +91,15 @@ def test_backends_lists_the_three_catalogued_ones_and_the_b4_gap():
     assert rows["cosyvoice"]["notes"] == "字段未进机器目录"
 
 
+def test_firered_tts3_is_catalogued_for_clone_only():
+    row = {row["backend"]: row for row in voice_service.backends()["list"]}["firered-tts3"]
+
+    assert row["catalogued"] is True
+    assert row["sources"] == ["clone"]
+    assert row["fields"] == {"refAudio": "firered_tts3_ref_audio", "refText": "firered_tts3_ref_text"}
+    assert voice_service.bindings("design", "firered-tts3") is None
+
+
 def test_voice_ids_in_reads_only_the_voices_segment():
     assert voice_service.voice_ids_in(
         ["/app/data/voices/01J1/spk.npy", "plain", "/app/data/voices/01J2/rvq.npy"]

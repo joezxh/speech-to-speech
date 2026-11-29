@@ -62,6 +62,30 @@
 | **draft / version** | 草稿（唯一可变状态，patch 语义）/ 不可变版本快照（append-only） | 同左 |
 | **recreate（容器重建）** | 由宿主执行 `docker compose up -d --force-recreate pipeline`；只有它能改变进程环境变量，控制台不代办 | 「重启」 |
 
+**多机与关联链路术语**（2026-11-29 增补；与 Pipeline 编辑器权威设计 §5.6.0 逐字一致，全仓统一，详见该节）：
+
+| 术语 | 标识 | 含义 | 事实来源 |
+|---|---|---|---|
+| **机器** | machine，`node_id`（如 `node-a01`） | 集群注册的一台主机；机器管理列表的一行 | `param_machine`（注册地址、角色、状态） |
+| **node 实例** | `instance_id`（如 `s2s-a1-1`） | 机器上运行的**一个** speech-to-speech 进程实例（即上表「pipeline 子进程」在多机形态下的称呼）；一台机器 1..n 个 | `param_instance`、`/v1/pool` 的 `in_use` |
+| **pipeline** | `pipeline_name`（`prod`、`canary`） | PipelineSpec 文档中的 `pipelines.<name>`；profile 标识文档形态（`prod` = v2、`legacy` = v1） | `pipeline_draft.document`、`pipeline_engine_snapshot` |
+| **服务节点** | `<role>`（主干）或 `<node_id>`（挂接） | pipeline 文档中的**一个节点**：主干 block（`vad`/`stt`/`llm`/`tts`）或挂接 node（`diarization`/`visemes`/…） | 文档投影 `project(document, catalog, pipeline_name)` |
+| **部署参数** | `<config_prefix>.<raw_field>` | 服务节点的**启动参数**：默认重启生效（链路 A）；标注 `hot` 的字段可经 `session.update` 热更（链路 B） | `parameter-catalog.yaml`（定义）+ `model_deployment.startup_params`（agent 采集的实际值） |
+| **模型** | `model_card_id` | 模型注册表中的一张卡片，经 `model_deployment` 关联到「服务 × 机器」 | `model_card`、`model_deployment` |
+
+用词约束：「节点」单独出现时只指**服务节点**；「实例」只指 **node 实例**；机器一律称「机器」。
+**服务节点决定显示哪些参数组，机器只决定取值来源**——两者正交。
+
+**读写边界（五档，全站同一图例）**：
+
+| 档 | 覆盖对象 | 生效动作 |
+|---|---|---|
+| 只读 | 注册信息（地址 / 角色）、模型卡片、服务注册、agent 采集的实例实际值、运行态与 `spec_hash`、`base_url` | 无 |
+| 可编辑（草稿） | pipeline 文档（节点 / 挂接 / backend / settings）、部署参数目标值（draft patch） | 保存草稿（`draft_revision` CAS） |
+| 校验 + 发布 | pipeline 文档改动（在 Pipeline 编辑器） | `pipeline_validate`（经 agent）→ 发布；structural 模式禁发布 |
+| 需重启 | 服务节点的启动参数 | 发布链 / 推送 → `config_restart`（在途会话中断，须预告） |
+| 可热更 | `effect = hot` / `both` 的字段 | `sessions_update` 命令，不重启 |
+
 ## 2. 源码配置模型结论
 
 ### 2.1 两条独立通道
@@ -191,10 +215,11 @@ YAML 模型的关键事实（`config.py:373-445`、`docs/configuration.md:99-134
 |---|---|---|---|
 | `views/LoginView.vue` | 账号密码登录，写 token 与用户信息 | `POST /api/v1/auth/login` | 不存密码、不做注册 |
 | `layouts/ConsoleLayout.vue` | 顶栏（profile 选择、连接状态、当前用户、退出）+ 侧边导航 | `GET /api/v1/status` | 不做业务逻辑 |
-| `views/ParamsView.vue` | 左树右表单：按 `exposure` 分组渲染 catalog，右侧编辑 draft patch，展示校验结果 | `GET /api/v1/catalog`、`GET / POST /api/v1/profiles/{id}/draft` | 不在前端判定字段合法性（只做类型/范围提示） |
+| `views/ParamsView.vue`（部署参数页，**Tab 形态**，见 §7.4） | 外层：机器 chips + 漂移/离线提示 + KPI + Tab 条（**页首不设关联卡 / 关联关系图 / 跳转链路条**）；四个 Tab 子组件：`DeployPipelineTab`（node 实例表 + pipeline 文档概览，只读）/ `DeployServicesTab`（pipeline 文档投影出的服务节点表，只读）/ `DeployModelsTab`（机器 × 服务 × 模型卡片 + agent 采集的启动参数，只读）/ `DeployParamsTab`（左树右表单：按 `exposure` 分组渲染 catalog，可按服务节点 `node_id` 过滤，编辑 draft patch，展示校验结果、部署栈与推送/回滚） | `GET /api/v1/catalog`、`GET / POST /api/v1/profiles/{id}/draft`、`GET /api/v1/services?machine_id=`、`model_deployment` 读取、实例列表；路由查询串 `node` / `tab` / `node_id` / `inst` / `pipeline` | 前端不判定字段合法性（只做类型/范围提示）；不自行 join 关联数据（统一走 `assocOf`）；结构修改不在此页（去 Pipeline 编辑器） |
 | `views/SessionsView.vue` | 链路 B：只呈现 §2.2 的 4 类可热更字段，服务端错误码翻译成人话 | `POST /api/v1/sessions/update` | 不提供 `model` / `audio.output.voice`（§2.2 判定无效） |
 | `views/VersionsView.vue` | append-only 版本列表 + 回滚（回滚写新版本） | `GET /api/v1/profiles/{id}/versions`、`POST .../rollback` | 不删除历史版本 |
 | `views/InstancesView.vue` | 容器状态 + `/v1/pool` 真实 unit 表 + 用量段 | `GET /api/v1/instances`（轮询） | 不直连 pipeline |
+| `views/MachinesView.vue`（机器管理） | 机器表；**实例列 = 实例数 + 各 node 实例链接**；行级 **「会话 pipeline」** 按钮 → `/console/pipeline?node=&pipeline=&inst=&sel=`（默认实例 = `ok` 且在途最少，规则见 Pipeline 编辑器权威设计 §5.6.2）；服务展开行的 pipeline 服务增「会话 pipeline」「部署参数」 | `GET /api/v1/machines`、实例列表 | 不在此页编辑 pipeline 结构 |
 | `views/AuditView.vue` | 审计表：操作人、版本、结果、耗时、字段名 | `GET /api/v1/profiles/{id}/audit` | 不展示密钥值 |
 | `components/ParamField.vue`、`SecretField.vue` | 单个字段控件；密钥类只写不读（回显 `***`） | props | 不把密钥写进 `localStorage` / 日志 |
 | `components/DiffTable.vue`、`ExposureTag.vue` | 字段 diff、暴露级别标签 | props | 不计算 diff（后端给） |
@@ -1044,6 +1069,32 @@ Content-Type: application/json
 | `ops` | 折叠 + 二次确认 | 同上；密钥用 `SecretField` | 必须先显示风险类别徽标 `安全` / `隐私` / `环境绑定`（§7.2）；类别从 `risk` 前缀解析，解析不出一律按 `安全` 处理并标红 |
 
 `type=fixed` 的条目无论 `exposure` 为何都渲染成只读行（§6.1），**不套用上表**。`operator` 角色下 `expert` / `ops` 渲染为只读（`v-permission` + 后端 403 双保险），但**仍然显示**——隐藏会让人以为参数不存在。
+
+### 7.4 部署参数页 Tab 形态与关联入口（2026-11-29 增补）
+
+多机 + Pipeline 编辑器落地后，「机器管理列表 → Pipeline 编辑器 → 部署参数页 → 服务/模型/参数」是一条连续链路（条款正文见 Pipeline 编辑器权威设计 §5.6，本节只写与本平台直接相关的部分）。原单页长表单（部署栈 + 模板 + 场景 + 全部参数组一次铺开）改为 **Tab 形态**，页面结构自上而下：
+
+```
+机器切换 chips
+漂移 / 离线提示
+KPI 四卡（参数总数 / 运维级 / 热生效 / 当前场景）—— 与 Tab 无关，恒显示
+Tab 条：Pipeline | 服务 | 模型 | 参数
+```
+
+| Tab | 读写 | 内容 | 本平台既有能力的归属 |
+|---|---|---|---|
+| Pipeline | 只读 | 该机器全部 node 实例（实例 / 状态 / 在途 ÷ 容量 / pipeline / profile / `base_url` / 引擎版本 / 漂移）+ pipeline 文档概览；操作列「在编辑器打开」「部署参数」 | 原 `InstancesView` 的 unit 表上移至此 |
+| 服务 | 只读 | pipeline 文档投影出的服务节点（主干 + 挂接）：形态 / backend 或 impl / 挂接锚点 / 启用 / 失败策略 / 关联模型 / 部署参数数 / 运行态 | 新增 |
+| 模型 | 卡片与采集值只读 | 机器 × 服务 × 模型卡片 + agent 采集的启动参数 + 验证状态；「Agent 验证」「从 Agent 采集」 | 原模型注册详情里的「部署机器」在机器侧的镜像 |
+| 参数 | **可编辑**（draft patch） | 智能设置、运维模板、场景顾问、部署栈卡（推送 / 回滚）、参数分组概览、参数目录分组表（§7.3 控件形态不变） | 原 `ParamsView` 全部内容归入此 Tab |
+
+要点：
+
+1. **按服务节点过滤**：路由带 `node_id` 时「参数」Tab 只显示该服务节点对应的参数组（`vad`/`stt`/`llm`/`tts` 各对应同名组；挂接节点按 `data_in` 锚点归属，跨组者归平台公共组；映射来自 `parameter-catalog.yaml` 的 `nodes:` 展示段），并提供「全部服务节点」回到全量。**服务节点决定显示哪些参数组，机器只决定取值来源**。
+2. **上下文只走路由查询串**：`/console/deploy?node=&tab=&node_id=&inst=&pipeline=`；切 Tab、改过滤都回写查询串，刷新 / 后退 / 分享一致；无查询串进入 = Pipeline Tab 全量；非法 `node_id` 或不属于 `node` 的 `inst` 一律忽略并回到默认。
+3. **两条写路径各自标明**：同一参数在「参数」Tab 是部署草稿（推送 → 按 §2.4 徽标走链路 A 重启或链路 B 热更），在 Pipeline 编辑器是文档草稿（校验 → 发布）。两处都要显示五档读写边界图例（§1.4），不得让用户误以为在部署页改完即已发布。
+4. **关联数据单一来源**：四个 Tab 中的关联列统一读 `assocOf(machine_id, pipeline_name)`（权威设计 §5.6.1），本页不自行 join `service_registry` / `model_deployment` / 文档投影。**页首不设关联关系图 / 跳转链路条**（经确认不需要）：页面之间的跳转由侧栏导航、Pipeline / 服务 Tab 行内「在编辑器打开」以及 Pipeline 编辑器检视器的「关联」分区承担。
+5. **`base_url` 只读**：来自机器注册信息，仅供对照；console 不以它发起请求，寻址始终经 agent。
 
 ## 8. 来源优先级
 

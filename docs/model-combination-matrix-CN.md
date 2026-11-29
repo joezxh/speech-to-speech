@@ -76,7 +76,7 @@
 
 ---
 
-## 3. TTS 后端横向对比（15 个，代码为准）
+## 3. TTS 后端横向对比（16 个，代码为准）
 
 | 后端（`--tts`） | 模型标识 | 权重规模 | 设备 | 显存 | 流式 | 许可 | 适用场景 |
 |---|---|---|---|---|---|---|---|
@@ -94,6 +94,7 @@
 | `minimax` | `speech-2.8-hd`（默认）/ `speech-2.8-turbo` | 服务端 | 托管服务 | 本地 0 | ✅ | 服务端 | 商用级音质；**必须** `MINIMAX_API_KEY`；`https://api.minimax.io`（大陆 `api.minimaxi.com`） |
 | `cosyvoice2` | `FunAudioLLM/CosyVoice2-0.5B` | 0.5B | auto | ~1–2 GB | ✅ | Apache-2.0 | 零样本克隆，需参考音频；国产中文音色自然，路径 L 的可选替代 |
 | `voxcpm` | `openbmb/VoxCPM2`（2B，48 kHz）/ `openbmb/VoxCPM1.5`（~0.8B，44.1 kHz）/ `openbmb/VoxCPM-0.5B`（16 kHz） | 0.5–2B | auto（CUDA/MPS/CPU） | 2B 官方建议 8 GB；叠加管线建议 ≥16 GB；0.8B/0.5B 官方未给出 | ✅ 原生流式，经 soxr 重采样到 16 kHz | Apache-2.0 | 30 语言按文本自动识别；`voxcpm` 库要求 Python < 3.13，当前 3.14 开发环境不可运行 |
+| `firered-tts3` | `FireRedTeam/FireRedTTS3`（Base，24 kHz，官方无 pip 包） | ~3.1B（主体 2.12B + REDAE 0.94B，fp32 权重 12.26 GB） | 官方写死 CUDA + flash_attention_2（适配层降级 sdpa） | bf16 稳态 5.9 GB、合成峰值近整卡 | ❌（整句合成后按块下发，官方拆句 + cross-fade） | 官方 README 附"克隆仅限学术研究"声明 | 零样本克隆（必配参考音频）；无预设音色，音色库只支持 clone；官方生成参数为 n_timesteps/inference_cfg/seed，无 temperature/top_k；**实测 RTF≈11，不满足实时对话，仅离线/研究用途** |
 
 > 另有 `zerogpu`：Hugging Face Space 运行时的远端占位后端，不是本机部署选项。
 
@@ -105,7 +106,7 @@
 
 ---
 
-## 4. STT 后端横向对比（15 个，摘要）
+## 4. STT 后端横向对比（17 个，摘要）
 
 | 后端（`--stt`） | 默认模型 | 设备 | 流式 | 备注 |
 |---|---|---|---|---|
@@ -117,6 +118,7 @@
 | `orukeet` | 仓库 `oruk/orukeet` + `orukeet-v0.1.0.nemo` | auto | ✅ | 固定 revision，需 `nemo` extra |
 | `paraformer` | `paraformer-zh`（ModelScope/FunASR） | 默认 cuda | ✅ | 中文+标点最强，需 `paraformer` extra |
 | `sense-voice` | `FunAudioLLM/SenseVoiceSmall` | 默认 cuda | ✅ | 中文+情绪标签，需 `sensevoice` extra |
+| `firered-asr2-aed` | `FireRedTeam/FireRedASR2-AED`（本地权重目录，官方无 pip 包） | auto（官方样例 GPU） | ❌（VAD 终段整段推理） | 1.15B 注意力编解码；中/英/方言/中英混说原生；**无语种开关**（配置语种只作标注）、输出无标点（后续接 FireRedPunc）；实测 fp16 峰值 2250 MiB；6s/33 字转写中位 2.64s（RTF≈0.44），短轮对话 stt≈0.77s 可用 |
 | `whisper` | `distil-whisper/distil-large-v3` | cuda/auto/… | ✅（附加 speculative turns） | 生态最广 |
 | `whisper-mlx` / `mlx-audio-whisper` | `mlx-community/whisper-large-v3-turbo` | 仅 Apple Silicon | ✅ | Mac 专用 |
 | `faster-whisper` | `tiny.en`（可选到 large-v3 / distil-*） | auto，**CPU 可跑** | ✅ | `compute_type=int8` 可省内存 |

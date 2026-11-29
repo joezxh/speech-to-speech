@@ -52,6 +52,8 @@ from speech_to_speech.arguments_classes.qwen3_tts_arguments import Qwen3TTSHandl
 from speech_to_speech.arguments_classes.responses_api_language_model_arguments import (
     ResponsesApiLanguageModelHandlerArguments,
 )
+from speech_to_speech.arguments_classes.firered_asr2_aed_stt_arguments import FireRedASR2AEDSTTHandlerArguments
+from speech_to_speech.arguments_classes.firered_tts3_arguments import FireRedTTS3HandlerArguments
 from speech_to_speech.arguments_classes.sense_voice_stt_arguments import SenseVoiceSTTHandlerArguments
 from speech_to_speech.arguments_classes.supertonic_tts_arguments import SupertonicTTSHandlerArguments
 from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
@@ -508,6 +510,22 @@ STT_BACKENDS = build_backend_registry(
             config_prefix="qwen3_asr",
         ),
         BackendSpec(
+            "firered-asr2-aed",
+            "stt",
+            FireRedASR2AEDSTTHandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.STT.firered_asr2_handler",
+                "FireRedASR2Handler",
+                attach_speculative_turns=True,
+            ),
+            config_prefix="firered_asr2_aed",
+            # 官方没有 pip 包（git clone + pip install --no-deps），不能声明 extra；
+            # 依赖缺失的提示由 handler 的 ImportError 给出。
+            # 2026-11-29 实测（RTX 5070 Ti 12GB Laptop，fp16，2.3s 中文音频）：
+            # torch.cuda.max_memory_allocated 峰值 2250 MiB。
+            vram_mb=2250,
+        ),
+        BackendSpec(
             "openai",
             "stt",
             OpenAICompatibleSTTHandlerArguments,
@@ -795,6 +813,23 @@ TTS_BACKENDS = build_backend_registry(
             ),
             config_prefix="voxcpm_tts",
             required_extra="voxcpm",
+        ),
+        BackendSpec(
+            "firered-tts3",
+            "tts",
+            FireRedTTS3HandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.TTS.firered_tts_handler",
+                "FireRedTTSHandler",
+                setup_should_listen=True,
+                context_kwargs=True,
+            ),
+            config_prefix="firered_tts3",
+            # 官方没有 pip 包（git clone + PYTHONPATH），extra 留空；
+            # 安装提示由 handler 的 ImportError 给出。
+            # 2026-11-29 实测（RTX 5070 Ti 12GB Laptop，bf16 权重）：
+            # torch.cuda.memory_allocated 稳态 5863 MiB，合成中峰值逼近整卡。
+            vram_mb=5863,
         ),
     ],
 )

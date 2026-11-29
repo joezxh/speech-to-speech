@@ -64,6 +64,9 @@ _PATH_FIELDS = {
     "qwen3_tts_ref_spk",
     "qwen3_tts_ref_rvq",
     "voxcpm_tts_ref_audio",
+    "firered_asr2_aed_model_name",
+    "firered_tts3_model_name",
+    "firered_tts3_ref_audio",
 }
 
 

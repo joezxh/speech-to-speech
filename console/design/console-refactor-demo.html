@@ -424,6 +424,35 @@
   @keyframes tpulse { 50% { opacity: .3; } }
   .test-note-ok { margin-top: 12px; padding: 9px 12px; border-radius: 6px; background: rgba(53,196,138,.12); border: 1px solid rgba(53,196,138,.4); color: var(--success); font-size: 12.5px; }
   .test-note-bad { margin-top: 12px; padding: 9px 12px; border-radius: 6px; background: rgba(240,101,92,.12); border: 1px solid rgba(240,101,92,.4); color: var(--danger); font-size: 12.5px; }
+/* ── Pipeline 编辑器（node 节点编辑）：画布为文档投影，坐标不入文档 ── */
+.pipe-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.pipe-canvas{padding:18px;overflow-x:auto}
+.pipe-cols{display:flex;align-items:center;min-width:720px}
+.pipe-col{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:150px;position:relative}
+.pipe-slot{min-height:70px;width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:flex-end}
+.pipe-slot.below{justify-content:flex-start}
+.pnode{position:relative;width:136px;border:1px solid var(--line,#2a2f3a);border-radius:10px;padding:9px 10px;background:var(--panel,#fff);cursor:pointer;text-align:center}
+.pnode.trunk{border-width:2px}
+.pnode.sel{border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,.22)}
+.pnode.off{opacity:.55}
+.pnode.ph{border-style:dashed;color:var(--faint)}
+.pnode .nm{font-weight:600;font-size:13px}
+.pnode .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.pipe-add{position:absolute;right:-8px;top:-10px;width:22px;height:22px;padding:0;border-radius:50%}
+.pipe-arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:70px;font-size:11px;color:var(--muted)}
+.pipe-arrow b{font-size:16px;color:var(--faint);font-weight:400;line-height:1}
+.pipe-sec{margin-bottom:14px}
+.pipe-sec h4{margin:0 0 8px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pipe-drop{background:rgba(245,165,36,.16);border-radius:4px;padding:1px 4px}
+.tabbar{display:flex;gap:4px;border-bottom:1px solid var(--line,#2a2f3a);margin:0 0 14px;flex-wrap:wrap}
+.tabbtn{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:8px 14px;font-size:13px;cursor:pointer}
+.tabbtn.active{color:var(--text,var(--fg,#e6e8ee));border-bottom-color:#1677ff;font-weight:600}
+.acc-ro{color:var(--faint)}
+.pipe-err{color:#e53935}
+.pipe-ok{color:#52c41a}
+.pipe-warn{color:#f5a524}
+.diag-item{cursor:pointer;padding:6px 8px;border-radius:6px}
+.diag-item:hover{background:rgba(22,119,255,.08)}
 </style>
 </head>
 <body>
@@ -481,6 +510,128 @@ const I18N = {
     'nav.history': 'Session History', 'nav.tools': 'Tools', 'nav.settings': 'Settings',
     'nav.machines': 'Machines', 'nav.deploy': 'Deployments & Params', 'nav.voices': 'Voice Library',
     'nav.release': 'Releases & Versions', 'nav.audit': 'Audit Log',
+    'nav.models': 'Model Registry',
+    /* ── 模型注册页（设计 §5.2 / §5.3-1 / §5.2 种子）── */
+    'models.desc': 'Model cards and handler parameter schemas registered from the pipeline (seed data at first boot, refreshed via sync). Single source of truth for template validation, deployment checks and hot-update field declarations.',
+    'models.kpi.cards': 'Registered models', 'models.kpi.available': 'Available', 'models.kpi.backends': 'Handler backends',
+    'models.kpi.schemas': 'Param schemas', 'models.kpi.planned': 'Planned',
+    'models.sync': 'Collect from agents', 'models.synced': 'Last sync', 'models.never': 'never (seed only)',
+    'models.sync.hint': 'agent report → console merge', 'models.seed': 'Seed data · exported with /internal/model-cards',
+    'models.note': 'managed_status is console-side only: sync refreshes snapshots but never overwrites management fields. Unregistered workload models warn but do not block.',
+    'models.col.id': 'Model ID', 'models.col.name': 'Name', 'models.col.kind': 'Kind', 'models.col.backend': 'Backend',
+    'models.col.weight': 'Weights', 'models.col.vram': 'Min VRAM', 'models.col.license': 'License', 'models.col.status': 'Reported status',
+    'models.col.managed': 'Console managed', 'models.col.repo': 'Repo ID', 'models.col.provider': 'Provider', 'models.col.notes': 'Notes',
+    'models.status.available': 'Available', 'models.status.planned': 'Planned', 'models.status.deprecated': 'Deprecated',
+    'models.managed.on': 'Enabled', 'models.managed.off': 'Disabled',
+    'models.managed.enable': 'Enable', 'models.managed.disable': 'Disable',
+    'models.detail.title': 'Model card · {id}', 'models.detail.load': 'Default load params', 'models.detail.none': 'None',
+    'models.detail.schema': 'Handler param schema · {backend}', 'models.detail.caps': 'Capabilities', 'models.detail.tags': 'Service tags',
+    'models.detail.vram': 'backend VRAM', 'models.detail.readonly': 'Validation prefers this schema snapshot with legacy catalog fallback.',
+    'models.schema.type': 'Type', 'models.schema.def': 'Default', 'models.schema.choices': 'Choices', 'models.schema.help': 'Help',
+    'toast.models.synced': 'Sync complete · added {a} / changed {b} / removed {c}',
+    'toast.model.enabled': '{id} enabled for deployment', 'toast.model.disabled': '{id} disabled — deployment will be rejected',
+    'act.models.sync': 'model.sync', 'act.models.manage': 'model.manage',
+    /* ── 设置页 · 会话热更新分区（设计 R1-2 / §5.3-4）── */
+    'hot.title': 'Session hot update', 'hot.tag': 'POST /sessions/update',
+    'hot.hint': 'Push to live sessions without persisting — covers the former session-update page (scope / target / createResponse / interruptResponse / language / extensions).',
+    'hot.scope': 'Scope', 'hot.scope.all': 'All (every pipeline)', 'hot.scope.pipeline': 'Pipeline (one pipeline)', 'hot.scope.session': 'Session (one session)',
+    'hot.target': 'Target', 'hot.target.ph': 'pipeline / session id (for scope ≠ all)',
+    'hot.instructions': 'Instructions', 'hot.createResponse': 'Create response', 'hot.interruptResponse': 'Interrupt response',
+    'hot.language': 'Transcription language', 'hot.extensions': 'Extensions (JSON)', 'hot.extensions.ph': '{"key": "value"}',
+    'hot.push': 'Push update', 'hot.clear': 'Clear form',
+    'hot.push.hint': 'Fields with values are merged into session.update; empty fields are skipped. Not persisted to settings.',
+    'hot.note': 'Changing the default persona/voice still requires publish + restart — hot update only affects currently active connections.',
+    'hot.err.extensions': 'Extensions must be a valid JSON object',
+    'toast.hot.pushed': 'Hot update pushed · {n} field(s) · scope={scope}',
+    'act.hot.push': 'session.update',
+    'audit.cat.models': 'Model registry',
+    /* ── 服务注册 / 机器-模型关联 / agent 通信验证（R2）── */
+    'nav.services': 'Service Registry',
+    'services.desc': 'Registered services bound to cluster machines and model cards. Every association is verified through the machine agent (console → agent command → local pipeline → report).',
+    'services.kpi.services': 'Registered services', 'services.kpi.nodes': 'Machines',
+    'services.kpi.linked': 'Machine-model links', 'services.kpi.online': 'Agents online', 'services.kpi.verified': 'Verified links',
+    'services.hint': 'Registered machines ↔ registered services ↔ registered models',
+    'services.col.id': 'Service ID', 'services.col.kind': 'Kind', 'services.col.machine': 'Machine', 'services.col.agent': 'Agent',
+    'services.col.linkedModel': 'Linked model', 'services.col.params': 'Startup params', 'services.col.verify': 'Verification',
+    'services.note': 'Last agent collection:',
+    'agent.online': 'online', 'agent.degraded': 'degraded', 'agent.draining': 'draining', 'agent.offline': 'offline', 'agent.unregistered': 'unregistered',
+    'agent.verified': 'verified', 'agent.failed': 'failed', 'agent.unverified': 'unverified',
+    'agent.verify': 'Verify via agent', 'agent.verify.all': 'Verify all', 'agent.collect': 'Collect from agents',
+    'toast.agent.ok': 'Agent {machine} verified {id} — local pipeline reachable',
+    'toast.agent.fail': 'Agent {machine} unreachable for {id} — verification failed',
+    'toast.agent.all': 'All service and model associations verified via agents',
+    'toast.agent.collected': 'Collected startup params for {n} machine-model links via agents',
+    'act.agent.verify': 'agent.verify {value}', 'act.agent.collect': 'agent.collect {value}',
+    'models.col.deployed': 'Deployed on', 'models.detail.deployments': 'Machine links (agent collected) · {n}',
+    'models.detail.nodeploy': 'No machine is running this model yet.',
+    /* ── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）── */
+    'nav.pipeline': 'Pipeline Editor',
+    'pipe.desc': 'Node-based pipeline customization on PipelineSpec v2: the document is the single source of truth, the canvas is its projection. Catalog, runtime graph and engine version come from the target instance via its agent; registered models, templates and schemas drive the node inspector.',
+    'pipe.profile': 'Profile', 'pipe.profile.prod': 'prod', 'pipe.profile.legacy': 'legacy',
+    'pipe.pipeline': 'Pipeline', 'pipe.instance': 'Instance', 'pipe.instance.none': 'no instance',
+    'pipe.refresh': 'Refresh via agent', 'pipe.src.instance': 'catalog: instance snapshot', 'pipe.src.degraded': 'catalog: degraded',
+    'pipe.refreshed': 'reported', 'pipe.engineVersion': 'engine',
+    'pipe.drift.ok': 'published = running', 'pipe.drift.draft': 'unpublished draft', 'pipe.drift.runtime': 'runtime drift', 'pipe.drift.diverge': 'expected divergence',
+    'pipe.rev': 'rev {n}', 'pipe.dirty': 'unsaved changes', 'pipe.validate': 'Validate', 'pipe.publish': 'Publish',
+    'pipe.upgrade.banner': 'This profile is schema_version 1. Node editing requires v2 — preview the upgrade before editing.', 'pipe.upgrade.btn': 'Upgrade preview',
+    'pipe.upgrade.title': 'Upgrade preview · v1 → v2', 'pipe.upgrade.c1': 'options.enable_visemes + stv_model_name + stv_device → nodes.visemes (type lipsync, attach tts.inline_post)',
+    'pipe.upgrade.c2': 'options.diarization* → nodes.diarization (type speaker_diarization, attach vad.post)', 'pipe.upgrade.note': 'The file is rewritten only after you confirm; runtime behaviour is unchanged.',
+    'pipe.upgrade.confirm': 'Upgrade draft to v2',
+    'pipe.legend': 'Trunk order and edges come from the catalog (trunkOrder / trunkWiring); attached nodes come from attach.point. Canvas positions are computed at render time and never written to the document.',
+    'pipe.insp.empty': 'Select a node on the canvas.', 'pipe.insp.trunk': 'trunk', 'pipe.insp.backend': 'Backend',
+    'pipe.insp.models': 'Registered models', 'pipe.insp.params': 'Parameters (schema-driven)', 'pipe.insp.noParams': 'No parameters for this backend.',
+    'pipe.insp.templates': 'Parameter templates', 'pipe.insp.apply': 'Apply template', 'pipe.insp.saveTpl': 'Save as template',
+    'pipe.insp.identity': 'Node identity', 'pipe.insp.type': 'Type', 'pipe.insp.impl': 'Impl', 'pipe.insp.enabled': 'Enabled', 'pipe.insp.dataIn': 'Data in',
+    'pipe.insp.placeholder': 'Not implemented in the current engine version.', 'pipe.insp.notAssembled': 'This node is enabled but the engine does not assemble nodes yet — it will not take effect after publish (NODE_NOT_ASSEMBLED).',
+    'pipe.insp.attach': 'Attach (anchor)', 'pipe.insp.failure': 'On failure', 'pipe.insp.remove': 'Remove node',
+    'pipe.insp.runtime': 'Runtime (via agent)', 'pipe.insp.notInstantiated': 'not instantiated on the running instance', 'pipe.insp.diag': 'Diagnostics', 'pipe.insp.noDiag': 'No diagnostics for this node. Run Validate to refresh.',
+    'pipe.effect.startup': 'startup', 'pipe.effect.hot': 'hot', 'pipe.effect.both': 'both', 'pipe.risk': 'risk',
+    'pipe.sw.title': 'Switch backend', 'pipe.sw.retained': 'Retained', 'pipe.sw.dropped': 'Will be dropped', 'pipe.sw.fill': 'Filled with defaults',
+    'pipe.sw.reason.unknown_field': 'not in new schema', 'pipe.sw.reason.type_mismatch': 'type mismatch', 'pipe.sw.reason.choice_mismatch': 'invalid choice',
+    'pipe.sw.note': 'Fields with the same key and type are kept; the rest are dropped. Confirm to apply, cancel to keep the current backend.',
+    'pipe.sw.cancel': 'Cancel', 'pipe.sw.confirm': 'Apply switch',
+    'pipe.add.title': 'Add node at anchor · {a}', 'pipe.add.add': 'Add',
+    'pipe.add.dis.placeholder': 'Placeholder — not available', 'pipe.add.dis.anchor': 'Not allowed at this anchor', 'pipe.add.dis.singleton': 'Already present (singleton)',
+    'pipe.state.ready': 'ready', 'pipe.state.not_instantiated': 'not instantiated',
+    'pipe.diag.title': 'Diagnostics', 'pipe.diag.via': 'via', 'pipe.diag.open': 'Open', 'pipe.diag.close': 'Close',
+    'pipe.diag.none': 'No diagnostics.', 'pipe.diag.closed': 'Diagnostics drawer is closed.', 'pipe.diag.choice': 'value {v} is not in [{c}]',
+    'pipe.diag.type': 'value {v} does not match the field type', 'pipe.diag.unknown': 'node type is not in the catalog',
+    'pipe.diag.placeholder': 'placeholder node cannot be enabled', 'pipe.diag.notAssembled': 'enabled but not assembled by this engine version', 'pipe.diag.anchor': 'attach is not an allowed anchor for this type',
+    'pipe.pub.title': 'Pre-publish check', 'pipe.pub.checks': 'Checks', 'pipe.pub.validation': 'Validation', 'pipe.pub.validationDetail': '{e} error(s) · {w} warning(s)',
+    'pipe.pub.schema': 'Target engine schema', 'pipe.pub.schemaDetail': 'supported_schema = [{v}]', 'pipe.pub.assembles': 'Node assembly',
+    'pipe.pub.assemblesDetail': '{n} enabled node(s) will not be assembled by this engine', 'pipe.pub.sessions': 'In-flight sessions', 'pipe.pub.sessionsDetail': '{n} in use on the selected instance',
+    'pipe.pub.restart': 'Effect', 'pipe.pub.restartDetail': 'restart required', 'pipe.pub.hotDetail': 'hot-applicable only',
+    'pipe.pub.diff': 'Diff vs published', 'pipe.pub.noDiff': 'No changes against the published version.', 'pipe.pub.note': 'base_version must equal live_version; publish reuses the existing validate → restart → probe → rollback chain.',
+    'pipe.pub.cancel': 'Cancel', 'pipe.pub.confirm': 'Confirm publish',
+    'pipe.pub.change.added': 'node added', 'pipe.pub.change.removed': 'node removed', 'pipe.pub.change.enabled': 'enabled', 'pipe.pub.change.backend': 'backend', 'pipe.pub.change.param': 'param',
+    'pipe.toast.added': 'Node {id} added', 'pipe.toast.removed': 'Node {id} removed', 'pipe.toast.sw': 'Backend → {n}: {r} retained, {d} dropped',
+    'pipe.toast.template': 'Template applied: {n} field(s) set, {m} not applicable', 'pipe.toast.saveTpl': 'Saved current node settings as a template',
+    'pipe.toast.refreshed': 'Catalog / graph / engine info refreshed via agent', 'pipe.toast.published': 'Published · {n} change(s)', 'pipe.toast.upgraded': 'Draft upgraded to schema_version 2',
+    'act.pipe.edit': 'pipeline.edit {value}', 'act.pipe.publish': 'pipeline.publish {value}', 'act.pipe.validate': 'pipeline.validate {value}',
+    'act.pipe.upgrade': 'pipeline.upgrade {value}', 'act.pipe.refresh': 'pipeline.refresh {value}',
+    'audit.cat.pipeline': 'Pipeline editor',
+    /* ── 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）── */
+    'ml.pipe.btn': 'Conversation pipeline', 'ml.pipe.btn.tip': 'Open the Pipeline editor on {inst} (pipeline {pipeline}) — the ok instance with the fewest in-flight sessions',
+    'ml.pipe.none': 'No node instance is registered on this machine', 'ml.inst.count': 'node instances', 'ml.inst.open': 'Open {inst} · pipeline {pipeline} in the Pipeline editor',
+    'assoc.col.inst': 'node instances', 'assoc.col.pipeline': 'pipeline', 'assoc.col.node': 'Service node', 'assoc.col.model': 'Model', 'assoc.col.params': 'Deploy params',
+    'assoc.col.draft': 'Draft (editable)', 'assoc.col.access': 'Access', 'assoc.col.inuse': 'in_use / size', 'assoc.col.base': 'base_url (registered)',
+    'assoc.col.drift': 'Drift', 'assoc.col.shape': 'Shape', 'assoc.col.impl': 'Backend / impl', 'assoc.trunk': 'Trunk order', 'assoc.attach': 'Attached nodes',
+    'assoc.none.inst': 'no node instance', 'assoc.none.model': 'no model card linked', 'assoc.model.unregistered': 'not in model registry',
+    'assoc.node.trunk': 'trunk', 'assoc.node.attach': 'attached',
+    'assoc.open.editor': 'Open in editor', 'assoc.open.params': 'Deploy params', 'assoc.deploy.params': 'Deployment params',
+    'assoc.scope.node': 'Scoped to service node {node} · group {group}', 'assoc.scope.all': 'All service nodes',
+    'assoc.scope.hint': 'The service node decides which param groups are shown; the machine only decides where values come from (agent-collected actuals).',
+    'acc.ro': 'Read-only', 'acc.ro.hint': 'registered info, model cards, agent-collected actuals, runtime state',
+    'acc.edit': 'Editable draft', 'acc.edit.hint': 'pipeline document (nodes / attach / backend / settings) and deploy-param targets',
+    'acc.publish': 'Validate + publish', 'acc.publish.hint': 'document changes go validate (via agent) → publish', 'acc.restart.hint': 'startup params trigger restart',
+    'acc.hot': 'Hot', 'acc.hot.hint': 'hot fields apply through sessions.update without restart',
+    'deploy.tab.pipeline': 'Pipeline', 'deploy.tab.services': 'Services', 'deploy.tab.models': 'Models', 'deploy.tab.params': 'Params',
+    'deploy.tab.pipeline.hint': 'node instances registered on this machine · read-only', 'deploy.tab.pipeline.note': 'base_url comes from registered info and is shown for reference only — the console never calls the engine directly; everything goes through the machine agent.',
+    'deploy.tab.pipeline.doc': 'Pipeline document', 'deploy.tab.pipeline.doc.note': 'Structure is read-only here. Edit nodes, backends and node settings in the Pipeline editor, then validate → publish.',
+    'deploy.tab.services.hint': 'service nodes projected from the pipeline document (trunk + attached)',
+    'deploy.tab.models.hint': 'machine × service × model card on {machine}', 'deploy.tab.models.note': 'Startup params are collected by the agent (read-only). Changing a model means switching the backend in the editor or editing the model deployment in the registry.',
+    'pipe.insp.assoc': 'Association (node → model → deploy params)', 'pipe.assoc.view': 'View deploy params', 'pipe.assoc.hide': 'Hide deploy params',
+    'pipe.assoc.link': 'Link deploy params', 'pipe.assoc.note': 'Draft values are editable above and take effect only after Validate → Publish (startup params restart the instance, hot fields go through sessions.update). Actual values are collected by the agent and are read-only.',
     'cluster': 'Cluster', 'health.degraded': 'Degraded', 'version': 'Version', 'model': 'Model',
     'backend': 'Backend', 'status': 'Status', 'instances': 'Instances', 'sessions': 'Sessions',
     'rpm': 'Req/min', 'ttft': 'TTFT', 'rtf': 'RTF', 'err': 'Errors', 'err.rate': 'Error rate', 'load': 'Load',
@@ -765,8 +916,130 @@ const I18N = {
     'nav.group.lb': '负载均衡管理 · 总架构', 'nav.group.front': '语音对话前台', 'nav.group.ops': '运维台 · 集群维度',
     'nav.overview': '集群总览', 'nav.lb': '流量与路由', 'nav.conversation': '对话演示',
     'nav.history': '会话历史', 'nav.tools': '工具', 'nav.settings': '设置',
-    'nav.machines': '机器管理', 'nav.deploy': '机器实际部署与参数', 'nav.voices': '音色库',
+    'nav.machines': '机器管理', 'nav.deploy': '部署参数', 'nav.voices': '音色库',
     'nav.release': '发布与版本管理', 'nav.audit': '操作审计日志',
+    'nav.models': '模型注册',
+    /* ── 模型注册页（设计 §5.2 / §5.3-1 / §5.2 种子）── */
+    'models.desc': '从 pipeline 注册的模型卡片与 handler 参数 schema（首启种子数据，同步刷新）。作为参数模板校验、机器部署校验、热更字段声明的单一事实源。',
+    'models.kpi.cards': '已注册模型', 'models.kpi.available': '可用', 'models.kpi.backends': 'Handler 后端',
+    'models.kpi.schemas': '参数 schema', 'models.kpi.planned': '规划中',
+    'models.sync': '从 Agent 采集', 'models.synced': '最近同步', 'models.never': '未同步（种子数据）',
+    'models.sync.hint': 'agent 上报 → console 合并', 'models.seed': '种子数据 · 与 /internal/model-cards 同源导出',
+    'models.note': 'managed_status 为控制台侧管理字段：同步只刷新快照、不覆盖管理字段。未注册的 workload 模型仅告警不阻断。',
+    'models.col.id': '模型 ID', 'models.col.name': '名称', 'models.col.kind': '类型', 'models.col.backend': '后端',
+    'models.col.weight': '权重格式', 'models.col.vram': '最低显存', 'models.col.license': '许可证', 'models.col.status': '上报状态',
+    'models.col.managed': '控制台启用', 'models.col.repo': '仓库 ID', 'models.col.provider': '提供方', 'models.col.notes': '备注',
+    'models.status.available': '可用', 'models.status.planned': '规划中', 'models.status.deprecated': '已弃用',
+    'models.managed.on': '已启用', 'models.managed.off': '已停用',
+    'models.managed.enable': '启用', 'models.managed.disable': '停用',
+    'models.detail.title': '模型卡片 · {id}', 'models.detail.load': '默认加载参数', 'models.detail.none': '无',
+    'models.detail.schema': 'Handler 参数 schema · {backend}', 'models.detail.caps': '能力', 'models.detail.tags': '服务标签',
+    'models.detail.vram': '后端显存', 'models.detail.readonly': '校验以该 schema 快照优先，旧参数目录兜底。',
+    'models.schema.type': '类型', 'models.schema.def': '默认值', 'models.schema.choices': '可选值', 'models.schema.help': '说明',
+    'toast.models.synced': '同步完成 · 新增 {a} / 变更 {b} / 移除 {c}',
+    'toast.model.enabled': '{id} 已启用（可参与部署校验）', 'toast.model.disabled': '{id} 已停用（部署将被拒绝）',
+    'act.models.sync': 'model.sync', 'act.models.manage': 'model.manage',
+    /* ── 设置页 · 会话热更新分区（设计 R1-2 / §5.3-4）── */
+    'hot.title': '会话热更新', 'hot.tag': 'POST /sessions/update',
+    'hot.hint': '不经落库、直接推送到活跃会话——承接原会话热更页全部能力（scope / target / createResponse / interruptResponse / language / extensions）。',
+    'hot.scope': '作用范围', 'hot.scope.all': '全部（所有 pipeline）', 'hot.scope.pipeline': 'Pipeline（指定 pipeline）', 'hot.scope.session': 'Session（指定会话）',
+    'hot.target': '目标', 'hot.target.ph': 'pipeline / 会话 ID（scope ≠ all 时填写）',
+    'hot.instructions': 'Instructions', 'hot.createResponse': '创建响应', 'hot.interruptResponse': '打断响应',
+    'hot.language': '转录语言', 'hot.extensions': 'Extensions（JSON）', 'hot.extensions.ph': '{"key": "value"}',
+    'hot.push': '推送更新', 'hot.clear': '清空表单',
+    'hot.push.hint': '有值的字段合并进 session.update，空字段跳过；不写入设置存储。',
+    'hot.note': '修改默认人设/音色仍需发布 + 重启——热更新只影响当前活跃连接。',
+    'hot.err.extensions': 'Extensions 必须是合法的 JSON 对象',
+    'toast.hot.pushed': '热更新已推送 · {n} 个字段 · scope={scope}',
+    'act.hot.push': 'session.update',
+    'audit.cat.models': '模型注册',
+    /* ── 服务注册 / 机器-模型关联 / agent 通信验证（R2）── */
+    'nav.services': '服务注册',
+    'services.desc': '注册服务与集群机器、模型卡片相互关联；每条关联均通过机器 Agent 验证（console → agent 命令 → 本机 pipeline → 回执）。',
+    'services.kpi.services': '已注册服务', 'services.kpi.nodes': '机器数',
+    'services.kpi.linked': '机器-模型关联', 'services.kpi.online': 'Agent 在线', 'services.kpi.verified': '已验证关联',
+    'services.hint': '已注册机器 ↔ 已注册服务 ↔ 已注册模型',
+    'services.col.id': '服务 ID', 'services.col.kind': '类型', 'services.col.machine': '机器', 'services.col.agent': 'Agent',
+    'services.col.linkedModel': '关联模型', 'services.col.params': '启动参数', 'services.col.verify': '验证状态',
+    'services.note': '最近一次 agent 采集：',
+    'agent.online': '在线', 'agent.degraded': '降级', 'agent.draining': '排空', 'agent.offline': '离线', 'agent.unregistered': '未注册',
+    'agent.verified': '已验证', 'agent.failed': '验证失败', 'agent.unverified': '未验证',
+    'agent.verify': 'Agent 验证', 'agent.verify.all': '全部验证', 'agent.collect': '从 Agent 采集',
+    'toast.agent.ok': 'Agent {machine} 已验证 {id} —— 本机 pipeline 可达',
+    'toast.agent.fail': 'Agent {machine} 对 {id} 不可达 —— 验证失败',
+    'toast.agent.all': '全部服务与模型关联已通过 Agent 验证',
+    'toast.agent.collected': '经 Agent 采集了 {n} 条机器-模型关联的启动参数',
+    'act.agent.verify': 'agent.verify {value}', 'act.agent.collect': 'agent.collect {value}',
+    'models.col.deployed': '部署机器', 'models.detail.deployments': '机器关联（Agent 采集）· {n}',
+    'models.detail.nodeploy': '当前没有机器运行该模型。',
+    /* ── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）── */
+    'nav.pipeline': 'Pipeline 编辑器',
+    'pipe.desc': '基于 PipelineSpec v2 的 node 节点 pipeline 定制：文档是单一事实源，画布是文档投影。目录、运行图、引擎版本来自目标实例经 agent 拉取的快照；已注册模型、参数模板与 schema 驱动节点配置面板。',
+    'pipe.profile': 'Profile', 'pipe.profile.prod': 'prod', 'pipe.profile.legacy': 'legacy',
+    'pipe.pipeline': 'Pipeline', 'pipe.instance': '实例', 'pipe.instance.none': '不选实例',
+    'pipe.refresh': '从 Agent 刷新', 'pipe.src.instance': '目录：实例快照', 'pipe.src.degraded': '目录：降级',
+    'pipe.refreshed': '上报于', 'pipe.engineVersion': '引擎',
+    'pipe.drift.ok': '已发布 = 运行中', 'pipe.drift.draft': '草稿未发布', 'pipe.drift.runtime': '运行态漂移', 'pipe.drift.diverge': '预期分歧',
+    'pipe.rev': 'rev {n}', 'pipe.dirty': '有未保存修改', 'pipe.validate': '校验', 'pipe.publish': '发布',
+    'pipe.upgrade.banner': '该 profile 为 schema_version 1，node 节点编辑需要 v2——编辑前请先预览升级。', 'pipe.upgrade.btn': '升级预览',
+    'pipe.upgrade.title': '升级预览 · v1 → v2', 'pipe.upgrade.c1': 'options.enable_visemes + stv_model_name + stv_device → nodes.visemes（type lipsync，attach tts.inline_post）',
+    'pipe.upgrade.c2': 'options.diarization* → nodes.diarization（type speaker_diarization，attach vad.post）', 'pipe.upgrade.note': '确认后才会改写文件；运行时行为不变。',
+    'pipe.upgrade.confirm': '将草稿升级到 v2',
+    'pipe.legend': '主干顺序与连线来自目录（trunkOrder / trunkWiring）；挂接节点来自 attach.point。画布坐标在渲染时计算，永不写入文档。',
+    'pipe.insp.empty': '请在画布上选择一个节点。', 'pipe.insp.trunk': '主干', 'pipe.insp.backend': '后端',
+    'pipe.insp.models': '已注册模型', 'pipe.insp.params': '参数（schema 驱动）', 'pipe.insp.noParams': '该后端无可配置参数。',
+    'pipe.insp.templates': '参数模板', 'pipe.insp.apply': '套用模板', 'pipe.insp.saveTpl': '保存为模板',
+    'pipe.insp.identity': '节点身份', 'pipe.insp.type': '类型', 'pipe.insp.impl': '执行形态', 'pipe.insp.enabled': '启用', 'pipe.insp.dataIn': '数据来源',
+    'pipe.insp.placeholder': '当前引擎版本未实装。', 'pipe.insp.notAssembled': '该节点已启用，但引擎尚未装配 nodes——发布后不会生效（NODE_NOT_ASSEMBLED）。',
+    'pipe.insp.attach': '挂接（锚点）', 'pipe.insp.failure': '失败策略', 'pipe.insp.remove': '删除节点',
+    'pipe.insp.runtime': '运行态（经 agent）', 'pipe.insp.notInstantiated': '运行实例上未实例化', 'pipe.insp.diag': '诊断', 'pipe.insp.noDiag': '该节点暂无诊断，点击「校验」刷新。',
+    'pipe.effect.startup': '启动生效', 'pipe.effect.hot': '会话热更', 'pipe.effect.both': '皆可', 'pipe.risk': '有风险',
+    'pipe.sw.title': '切换后端', 'pipe.sw.retained': '保留', 'pipe.sw.dropped': '将丢弃', 'pipe.sw.fill': '补默认值',
+    'pipe.sw.reason.unknown_field': '新 schema 无此键', 'pipe.sw.reason.type_mismatch': '类型不一致', 'pipe.sw.reason.choice_mismatch': '不在可选值内',
+    'pipe.sw.note': '同名同类型字段自动保留，其余将丢弃。确认后应用，取消则保持当前后端。',
+    'pipe.sw.cancel': '取消', 'pipe.sw.confirm': '确认切换',
+    'pipe.add.title': '在锚点添加节点 · {a}', 'pipe.add.add': '添加',
+    'pipe.add.dis.placeholder': '占位——不可用', 'pipe.add.dis.anchor': '不允许挂在该锚点', 'pipe.add.dis.singleton': '已存在（单例）',
+    'pipe.state.ready': '就绪', 'pipe.state.not_instantiated': '未实例化',
+    'pipe.diag.title': '诊断', 'pipe.diag.via': '经', 'pipe.diag.open': '展开', 'pipe.diag.close': '收起',
+    'pipe.diag.none': '无诊断。', 'pipe.diag.closed': '诊断抽屉已收起。', 'pipe.diag.choice': '值 {v} 不在 [{c}] 内',
+    'pipe.diag.type': '值 {v} 不符合字段类型', 'pipe.diag.unknown': '节点类型不在目录中',
+    'pipe.diag.placeholder': '占位节点不能启用', 'pipe.diag.notAssembled': '已启用但当前引擎版本未装配', 'pipe.diag.anchor': 'attach 不在该类型允许的锚点内',
+    'pipe.pub.title': '发布前检查', 'pipe.pub.checks': '检查项', 'pipe.pub.validation': '校验结果', 'pipe.pub.validationDetail': '{e} 个错误 · {w} 个警告',
+    'pipe.pub.schema': '目标引擎 schema', 'pipe.pub.schemaDetail': 'supported_schema = [{v}]', 'pipe.pub.assembles': '节点装配',
+    'pipe.pub.assemblesDetail': '{n} 个已启用节点不会被该引擎装配', 'pipe.pub.sessions': '在途会话', 'pipe.pub.sessionsDetail': '所选实例 in_use = {n}',
+    'pipe.pub.restart': '生效方式', 'pipe.pub.restartDetail': '需重启', 'pipe.pub.hotDetail': '仅可热更',
+    'pipe.pub.diff': '与已发布版本的 diff', 'pipe.pub.noDiff': '相对已发布版本无变更。', 'pipe.pub.note': 'base_version 必须等于 live_version；发布复用既有 校验 → 重启 → 探活 → 回滚 链路。',
+    'pipe.pub.cancel': '取消', 'pipe.pub.confirm': '确认发布',
+    'pipe.pub.change.added': '新增节点', 'pipe.pub.change.removed': '删除节点', 'pipe.pub.change.enabled': '启用翻转', 'pipe.pub.change.backend': '后端', 'pipe.pub.change.param': '参数',
+    'pipe.toast.added': '已添加节点 {id}', 'pipe.toast.removed': '已删除节点 {id}', 'pipe.toast.sw': '后端 → {n}：保留 {r} 项，丢弃 {d} 项',
+    'pipe.toast.template': '已套用模板：设置 {n} 个字段，{m} 个不适用', 'pipe.toast.saveTpl': '已将当前节点参数保存为模板',
+    'pipe.toast.refreshed': '已经 agent 刷新目录 / 运行图 / 引擎信息', 'pipe.toast.published': '已发布 · {n} 项变更', 'pipe.toast.upgraded': '草稿已升级到 schema_version 2',
+    'act.pipe.edit': 'pipeline.edit {value}', 'act.pipe.publish': 'pipeline.publish {value}', 'act.pipe.validate': 'pipeline.validate {value}',
+    'act.pipe.upgrade': 'pipeline.upgrade {value}', 'act.pipe.refresh': 'pipeline.refresh {value}',
+    'audit.cat.pipeline': 'Pipeline 编辑器',
+    /* ── 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）── */
+    'ml.pipe.btn': '会话 pipeline', 'ml.pipe.btn.tip': '在 Pipeline 编辑器打开 {inst}（pipeline {pipeline}）——默认取 state=ok 且在途会话最少的实例',
+    'ml.pipe.none': '该机器尚未注册任何 node 实例', 'ml.inst.count': '个 node 实例', 'ml.inst.open': '在 Pipeline 编辑器打开 {inst} · pipeline {pipeline}',
+    'assoc.col.inst': 'node 实例', 'assoc.col.pipeline': 'pipeline', 'assoc.col.node': '服务节点', 'assoc.col.model': '模型', 'assoc.col.params': '部署参数',
+    'assoc.col.draft': '草稿值（可编辑）', 'assoc.col.access': '读写边界', 'assoc.col.inuse': '在途 / 容量', 'assoc.col.base': 'base_url（注册信息）',
+    'assoc.col.drift': '漂移', 'assoc.col.shape': '形态', 'assoc.col.impl': '后端 / 执行形态', 'assoc.trunk': '主干顺序', 'assoc.attach': '挂接节点',
+    'assoc.none.inst': '无 node 实例', 'assoc.none.model': '未关联模型卡片', 'assoc.model.unregistered': '未在模型注册表登记',
+    'assoc.node.trunk': '主干', 'assoc.node.attach': '挂接',
+    'assoc.open.editor': '在编辑器打开', 'assoc.open.params': '部署参数', 'assoc.deploy.params': '部署参数',
+    'assoc.scope.node': '已按服务节点 {node} 过滤 · 参数组 {group}', 'assoc.scope.all': '全部服务节点',
+    'assoc.scope.hint': '服务节点决定展示哪些参数组；机器只决定取值来源（agent 采集的实际值）。',
+    'acc.ro': '只读', 'acc.ro.hint': '注册信息、模型卡片、agent 采集的实际值、运行态',
+    'acc.edit': '可编辑（草稿）', 'acc.edit.hint': 'pipeline 文档（节点 / 挂接 / backend / settings）与部署参数目标值',
+    'acc.publish': '校验 + 发布', 'acc.publish.hint': '文档改动走 校验（经 agent）→ 发布', 'acc.restart.hint': '启动参数触发重启',
+    'acc.hot': '可热更', 'acc.hot.hint': 'hot 字段经 sessions_update 生效，无需重启',
+    'deploy.tab.pipeline': 'Pipeline', 'deploy.tab.services': '服务', 'deploy.tab.models': '模型', 'deploy.tab.params': '参数',
+    'deploy.tab.pipeline.hint': '该机器注册的 node 实例 · 只读', 'deploy.tab.pipeline.note': 'base_url 来自注册信息，仅供对照——console 不直连引擎，所有通信经机器 agent。',
+    'deploy.tab.pipeline.doc': 'pipeline 文档', 'deploy.tab.pipeline.doc.note': '结构在此只读。节点 / backend / 节点 settings 请在 Pipeline 编辑器修改，再 校验 → 发布。',
+    'deploy.tab.services.hint': '由 pipeline 文档投影出的服务节点（主干 + 挂接）',
+    'deploy.tab.models.hint': '{machine} 上的 机器 × 服务 × 模型卡片', 'deploy.tab.models.note': '启动参数由 agent 采集（只读）。更换模型 = 在编辑器切换 backend，或在注册表调整模型部署。',
+    'pipe.insp.assoc': '关联（服务节点 → 模型 → 部署参数）', 'pipe.assoc.view': '查看部署参数', 'pipe.assoc.hide': '收起部署参数',
+    'pipe.assoc.link': '关联部署参数', 'pipe.assoc.note': '草稿值在上方编辑，需 校验 → 发布 后才生效（启动参数重启实例，hot 字段走 sessions_update）。实际值由 agent 采集，只读。',
     'cluster': '集群', 'health.degraded': '集群降级', 'version': '版本', 'model': '模型',
     'backend': '后端', 'status': '状态', 'instances': '实例', 'sessions': '会话',
     'rpm': '请求/分', 'ttft': '首包延迟', 'rtf': '实时率', 'err': '错误', 'err.rate': '错误率', 'load': '负载',
@@ -1438,7 +1711,7 @@ Object.assign(I18N.zh, {
   'tk.policy.maxtokens': '单轮生成上限', 'tk.policy.context': '上下文历史上文',
   'tk.policy.quota': '每分钟 token 配额', 'tk.policy.watermark': 'token 吞吐量水位',
   'tk.policy.src.catalog': '参数目录', 'tk.policy.src.console': '控制台调度策略 · 非目录参数',
-  'tk.policy.ro.note': '此处只读：来自参数目录的值请在「机器实际部署与参数」下发；配额与水位属于控制台调度，本原型为 Mock。',
+  'tk.policy.ro.note': '此处只读：来自参数目录的值请在「部署参数」下发；配额与水位属于控制台调度，本原型为 Mock。',
   'tk.rules.col.window': 'token（{win}）', 'tk.rules.col.rate': 'tokens/min',
   'tk.rules.col.rule': '规则', 'tk.rules.col.dest': '去向',
   'wl.egress.title': '按负载类型的路由去向', 'wl.egress.hint': '只有标记为参与路由的负载会进会话粘性调度',
@@ -1636,6 +1909,38 @@ const SERVICES = [
   { id: 'svc-x02-llm',  node: 'stage-x02', kind: 'llm',      engine: 'llama.cpp',                  model: 'Qwen3-4B-Q4', port: 8080, state: 'ok', vram: 4.6, hp: '/health · 30s', reg: { en: 'console registry · staging OpenAI-compatible endpoint', zh: '控制台登记 · 预发 OpenAI 兼容入口' }, note: { en: 'CPU-side fallback model used by staging regression runs', zh: '预发回归使用的 CPU 侧兜底模型' } },
 ];
 
+/* ── 注册关联（R2：服务注册 ↔ 集群机器 ↔ 模型卡片；agent 通信验证 + 启动参数自动采集）──
+   agentStatusOf：由机器注册状态推导 agent 可达性；验证按钮模拟 console → agent 命令 → 本机 pipeline → 回执。 */
+const MODEL_DEPLOYMENTS = [
+  { modelId: 'qwen3-asr-1.7b-hf', serviceId: 'svc-a01-pipe', machineId: 'node-a01', collectedAt: '2026-11-29 10:12',
+    params: { 'stt.qwen3_asr_model_name': '0.6B-hf', 'stt.qwen3_asr_language': 'auto', 'vad': 'silero', 'min_silence_ms': 450 } },
+  { modelId: 'qwen3-tts-1.7b-customvoice', serviceId: 'svc-a01-pipe', machineId: 'node-a01', collectedAt: '2026-11-29 10:12',
+    params: { 'tts.qwen3_tts_model_name': 'Qwen3-TTS-1.7B-CustomVoice', 'tts.qwen3_tts_backend': 'torch', 'tts.qwen3_tts_speaker': 'Aiden' } },
+  { modelId: 'qwen3-asr-1.7b-hf', serviceId: 'svc-a02-pipe', machineId: 'node-a02', collectedAt: '2026-11-29 10:11',
+    params: { 'stt.qwen3_asr_model_name': '1.7B-hf', 'stt.qwen3_asr_language': 'zh', 'vad': 'silero', 'min_silence_ms': 700 } },
+  { modelId: 'qwen3-tts-1.7b-customvoice', serviceId: 'svc-b01-pipe', machineId: 'node-b01', collectedAt: '2026-11-29 10:09',
+    params: { 'tts.qwen3_tts_model_name': 'Qwen3-TTS-1.7B-CustomVoice', 'tts.qwen3_tts_backend': 'ggml', 'tts.qwen3_tts_speaker': 'sara' } },
+  { modelId: 'qwen3-asr-1.7b-hf', serviceId: 'svc-c01-pipe', machineId: 'node-c01', collectedAt: '2026-11-29 09:58',
+    params: { 'stt.qwen3_asr_model_name': '0.6B-hf', 'stt.qwen3_asr_language': 'auto' } },
+  { modelId: 'minicpm-homologous-qwen3-8b', serviceId: 'svc-b01-llm', machineId: 'node-b01', collectedAt: '2026-11-29 10:09',
+    params: { 'llm.model_name': 'Qwen3-8B', 'llm.torch_dtype': 'bfloat16' } },
+  { modelId: 'qwen3.5-4b-transformers', serviceId: 'svc-x02-llm', machineId: 'stage-x02', collectedAt: '2026-11-29 10:05',
+    params: { 'llm.model_name': 'Qwen3-4B-Q4', 'llm.torch_dtype': 'auto' } },
+  { modelId: 'sensevoice-small', serviceId: 'svc-a01-emb', machineId: 'node-a01', collectedAt: '2026-11-29 10:12',
+    params: { 'stt.sense_voice_model_name': 'small', 'stt.sense_voice_language': 'auto' } },
+];
+const agentStatusOf = (node) => {
+  const m = MACHINES.find((x) => x.id === node);
+  if (!m) return 'unregistered';
+  if (m.state === 'bad') return 'offline';
+  if (m.state === 'draining') return 'draining';
+  if (m.state === 'warn') return 'degraded';
+  return 'online';
+};
+const deployOfService = (id) => MODEL_DEPLOYMENTS.filter((d) => d.serviceId === id);
+const deployOfModel = (id) => MODEL_DEPLOYMENTS.filter((d) => d.modelId === id);
+const agentCheckKey = (kind, id, machine) => kind + ':' + id + ':' + machine;
+
 /* ── voice creation wizard + qwen3 parameter pick lists (en/zh in lockstep) ── */
 Object.assign(I18N.en, {
   'voice.new': 'Create voice', 'wl.src': 'Source', 'src.builtin': 'Built-in', 'src.clone': 'Clone', 'src.design': 'Design',
@@ -1684,7 +1989,7 @@ Object.assign(I18N.en, {
 });
 Object.assign(I18N.zh, {
   'voice.new': '新建音色', 'wl.src': '来源', 'src.builtin': '内置', 'src.clone': '克隆', 'src.design': '设计',
-  'voices.qwen3.note': '只有 backend = qwen3-tts 且 status = ready 的音色，才会出现在「机器实际部署与参数」页 qwen3_tts_speaker / ref_spk / ref_rvq / instruct 的实际值下拉中。',
+  'voices.qwen3.note': '只有 backend = qwen3-tts 且 status = ready 的音色，才会出现在「部署参数」页 qwen3_tts_speaker / ref_spk / ref_rvq / instruct 的实际值下拉中。',
   'voice.wizard.title': '音色制作',
   'voice.wizard.step.source': '来源', 'voice.wizard.step.audio': '素材', 'voice.wizard.step.preview': '试听与裁剪',
   'voice.wizard.step.precompute': '预计算', 'voice.wizard.step.name': '命名保存',
@@ -1721,7 +2026,7 @@ Object.assign(I18N.zh, {
   'voice.wizard.bad.trim': '裁剪区间须在 0–{max} ms 内，且至少保留 {min} 秒。',
   'voice.wizard.bad.pre': '预计算未完成 —— 还不能保存音色。',
   'voice.name.taken': '该名称已存在（409 voice_name_taken）。',
-  'voice.wizard.link': '保存后到「机器实际部署与参数」页，在 qwen3_tts_speaker 的下拉里选中它。',
+  'voice.wizard.link': '保存后到「部署参数」页，在 qwen3_tts_speaker 的下拉里选中它。',
   'deploy.pick.voice': '选项来自音色库。', 'deploy.voice.backend.default': '后端默认',
   'toast.voice.create': '{name} 已创建 —— 可在 qwen3_tts_* 下拉中选用。',
   'act.voice.create': '制作音色 {value}', 'act.voice.create.detail': '经音色制作向导生成；产物已落入 ref_cache_dir。',
@@ -2603,6 +2908,9 @@ const NAV = [
   { key: 'ops', items: [
     { page: 'machines', icon: 'server', label: 'nav.machines' },
     { page: 'deploy', icon: 'cpu', label: 'nav.deploy' },
+    { page: 'models', icon: 'cpu', label: 'nav.models' },
+    { page: 'services', icon: 'signal', label: 'nav.services' },
+    { page: 'pipeline', icon: 'wave', label: 'nav.pipeline' },
     { page: 'templates', icon: 'layers', label: 'nav.templates' },
     { page: 'voices', icon: 'wave', label: 'nav.voices' },
     { page: 'release', icon: 'check', label: 'nav.release' },
@@ -2610,7 +2918,7 @@ const NAV = [
   ]},
 ];
 
-const PAGES = { overview: 1, lb: 1, conversation: 1, history: 1, tools: 1, settings: 1, machines: 1, deploy: 1, templates: 1, voices: 1, release: 1, audit: 1 };
+const PAGES = { overview: 1, lb: 1, conversation: 1, history: 1, tools: 1, settings: 1, machines: 1, deploy: 1, models: 1, services: 1, pipeline: 1, templates: 1, voices: 1, release: 1, audit: 1 };
 const state = {
   page: 'overview', cluster: 'prod-cluster-cn-east', machine: 'node-a01', group: 'ALL', cat: 'all',
   calling: false, timer: 0, step: 0, instance: null, scene: '', draft: {}, opsOn: {}, diffOn: false,
@@ -2626,6 +2934,14 @@ const state = {
   settings: loadSettings(),
   /* 模板管理页 */
   tpl: { q: '', effect: 'runtime', type: 'all', status: 'all' },
+  /* 模型注册页（设计 §5.2）：kind 筛选 + 最近同步时间 */
+  models: { kind: 'all', syncedAt: '' },
+  /* 服务注册页 + agent 通信验证（R2） */
+  registry: { svcKind: 'all', checks: {}, lastCollect: '' },
+  /* Pipeline 编辑器（node 节点编辑）：所选 pipeline / 实例 / 节点、目录来源、校验与草稿状态 */
+  pipe: { legacy: false, node: 'node-a01', pipeline: 'prod', inst: 's2s-a1-1', sel: 'vad', src: 'instance', refreshedAt: '2026-11-29 10:12', via: '', diag: null, diagOpen: false, rev: 3, dirty: false, sw: null, assocOpen: false },
+  /* 部署参数页 Tab（pipeline|services|models|params）+ 服务节点过滤（node_id）+ 上下文（inst / pipeline）——与 hash 查询串同义 */
+  deployTab: 'pipeline', deployNode: '', deployInst: '', deployPipeline: '',
   /* 智能设置：agent 拉取 + AI 故障分析（mode=front|deploy） */
   smart: {
     front:  { fetched: false, fault: '', logs: [], result: null, busy: false },
@@ -2646,6 +2962,85 @@ const TEMPLATES = [
   { id: 'tpl-rs-npu-32g', name: 'NPU 32G CANN pipeline', type: 'npu', effect: 'restart', status: 'draft', created: '2026-10-20 16:33', updated: '2026-10-20 16:33', fields: 8, vram: 32, scene: 'slow', desc: 'CANN 8.0 backends: vad / sample_rate / qwen3_asr_model_name — restart' },
   { id: 'tpl-rs-amd-32g', name: 'AMD 32G ROCm pipeline', type: 'amd', effect: 'restart', status: 'review', created: '2026-10-22 10:12', updated: '2026-10-24 08:50', fields: 8, vram: 32, scene: 'mix', desc: 'ROCm 6.1: diarization / num_pipelines / model_name — restart' },
 ];
+
+/* ── 模型注册种子（设计文档 §5.2「初始化种子数据」：三类种子的前两类）──
+   与 pipeline GET /internal/model-cards 同源导出（scripts/export_console_seeds.py）：
+   模型卡片种子（MODEL_CARDS）+ handler 参数 schema 种子（MODEL_BACKENDS.paramSchema）。
+   console 首启表空时播种；POST /models/sync 刷新快照、保留管理字段（managed）。 */
+const MODEL_BACKENDS = [
+  { name: 'qwen3-asr', kind: 'stt', vramMb: 6144, capabilities: ['transcribe', 'stream'], syncedAt: '',
+    paramSchema: {
+      'stt.qwen3_asr_model_name': { type: 'string', def: '0.6B-hf', help: 'HF model id' },
+      'stt.qwen3_asr_language': { type: 'string', choices: ['auto', 'zh', 'en'], def: 'auto', help: 'transcription language' },
+      'stt.qwen3_asr_gen_max_new_tokens': { type: 'int', def: 256, help: 'max new tokens' },
+    } },
+  { name: 'sense-voice', kind: 'stt', vramMb: 4096, capabilities: ['transcribe', 'emotion'], syncedAt: '',
+    paramSchema: {
+      'stt.sense_voice_model_name': { type: 'string', def: 'small', help: 'model size' },
+      'stt.sense_voice_language': { type: 'string', choices: ['auto', 'zh', 'en', 'ja', 'ko'], def: 'auto', help: 'language' },
+    } },
+  { name: 'firered-asr2-aed', kind: 'stt', vramMb: 8192, capabilities: ['transcribe'], syncedAt: '',
+    paramSchema: {
+      'stt.firered_asr2_model_name': { type: 'string', def: 'FireRedASR2-AED', help: 'model id' },
+    } },
+  { name: 'whisper', kind: 'stt', vramMb: 8192, capabilities: ['transcribe'], syncedAt: '',
+    paramSchema: {
+      'stt.whisper_model_name': { type: 'string', def: 'medium', help: 'model size' },
+      'stt.whisper_language': { type: 'string', def: '', help: 'language hint' },
+    } },
+  { name: 'qwen3', kind: 'tts', vramMb: 8192, capabilities: ['speech', 'stream', 'voice-clone'], syncedAt: '',
+    paramSchema: {
+      'tts.qwen3_tts_model_name': { type: 'string', def: 'Qwen3-TTS-1.7B-CustomVoice', help: 'model id' },
+      'tts.qwen3_tts_backend': { type: 'string', choices: ['ggml', 'torch'], def: 'ggml', help: 'inference backend' },
+      'tts.qwen3_tts_speaker': { type: 'string', def: 'Aiden', help: 'preset speaker' },
+      'tts.qwen3_tts_max_new_tokens': { type: 'int', def: 1536, help: 'max new tokens' },
+    } },
+  { name: 'firered-tts3', kind: 'tts', vramMb: 8192, capabilities: ['speech', 'stream'], syncedAt: '',
+    paramSchema: {
+      'tts.firered_tts3_model_name': { type: 'string', def: 'FireRedTTS3-Base', help: 'model id' },
+    } },
+  { name: 'cosyvoice2', kind: 'tts', vramMb: 8192, capabilities: ['speech', 'stream', 'voice-clone'], syncedAt: '',
+    paramSchema: {
+      'tts.cosyvoice_model_name': { type: 'string', def: 'CosyVoice2-0.5B', help: 'model id' },
+    } },
+  { name: 'voxcpm', kind: 'tts', vramMb: 4096, capabilities: ['speech', 'stream'], syncedAt: '',
+    paramSchema: {
+      'tts.voxcpm_tts_model_name': { type: 'string', choices: ['voxcpm2-2b', 'voxcpm1.5-0.8b', 'voxcpm-0.5b'], def: 'voxcpm2-2b', help: 'model size' },
+    } },
+  { name: 'breeze', kind: 'tts', vramMb: 4096, capabilities: ['speech'], syncedAt: '',
+    paramSchema: {
+      'tts.breeze_tts_model_name': { type: 'string', def: 'Breeze-TTS-2', help: 'model id' },
+    } },
+  { name: 'transformers', kind: 'llm', vramMb: 16384, capabilities: ['chat', 'local-weights'], syncedAt: '',
+    paramSchema: {
+      'llm.model_name': { type: 'string', def: '', help: 'HF model id' },
+      'llm.torch_dtype': { type: 'string', choices: ['auto', 'bfloat16', 'float16'], def: 'auto', help: 'dtype' },
+    } },
+];
+const MODEL_CARDS = [
+  /* stt（5） */
+  { id: 'qwen3-asr-1.7b-hf', name: 'Qwen3 ASR 1.7B (HF)', kind: 'stt', version: '1.7b', provider: 'Qwen', repoId: 'Qwen/Qwen3-ASR-1.7B-hf', backend: 'qwen3-asr', weightFormat: 'safetensors', minVram: 6, license: 'Apache-2.0', status: 'available', defaultLoad: { qwen3_asr_model_name: '0.6B-hf' }, serviceTags: ['asr', 'realtime'], notes: '', managed: true },
+  { id: 'sensevoice-small', name: 'SenseVoice Small', kind: 'stt', version: 'small', provider: 'FunAudioLLM', repoId: 'FunAudioLLM/SenseVoiceSmall', backend: 'sense-voice', weightFormat: 'safetensors', minVram: 4, license: 'Apache-2.0', status: 'available', defaultLoad: {}, serviceTags: ['asr', 'emotion'], notes: '', managed: true },
+  { id: 'fireredasr2-aed', name: 'FireRedASR2 AED', kind: 'stt', version: '2', provider: 'FireRed', repoId: 'FireRedTeam/FireRedASR2-AED', backend: 'firered-asr2-aed', weightFormat: 'torch-archive', minVram: 8, license: 'Apache-2.0', status: 'available', defaultLoad: {}, serviceTags: ['asr'], notes: '', managed: true },
+  { id: 'sensevoice-large', name: 'SenseVoice Large', kind: 'stt', version: 'large', provider: 'FunAudioLLM', repoId: 'FunAudioLLM/SenseVoiceLarge', backend: 'sense-voice', weightFormat: 'safetensors', minVram: 12, license: 'Apache-2.0', status: 'available', defaultLoad: {}, serviceTags: ['asr', 'emotion'], notes: 'higher accuracy variant', managed: true },
+  { id: 'whisper-medium', name: 'Whisper Medium', kind: 'stt', version: 'medium', provider: 'OpenAI', repoId: 'openai/whisper-medium', backend: 'whisper', weightFormat: 'safetensors', minVram: 8, license: 'MIT', status: 'planned', defaultLoad: {}, serviceTags: ['asr'], notes: '', managed: true },
+  /* tts（7） */
+  { id: 'qwen3-tts-1.7b-customvoice', name: 'Qwen3 TTS 1.7B CustomVoice', kind: 'tts', version: '1.7b', provider: 'Qwen', repoId: 'Qwen/Qwen3-TTS-1.7B-CustomVoice', backend: 'qwen3', weightFormat: 'safetensors', minVram: 8, license: 'Apache-2.0', status: 'available', defaultLoad: { qwen3_tts_model_name: 'Qwen3-TTS-1.7B-CustomVoice' }, serviceTags: ['speech', 'realtime', 'preset-voices'], notes: '', managed: true },
+  { id: 'fireredtts3-base', name: 'FireRedTTS3 Base', kind: 'tts', version: '3-base', provider: 'FireRed', repoId: 'FireRedTeam/FireRedTTS3-Base', backend: 'firered-tts3', weightFormat: 'safetensors', minVram: 8, license: 'Apache-2.0', status: 'available', defaultLoad: {}, serviceTags: ['speech'], notes: '', managed: true },
+  { id: 'breeze-tts-2', name: 'Breeze TTS 2', kind: 'tts', version: '2', provider: 'MediaTek', repoId: 'breeze/breeze-tts-2', backend: 'breeze', weightFormat: 'safetensors', minVram: 4, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['speech'], notes: '', managed: true },
+  { id: 'cosyvoice2', name: 'CosyVoice 2', kind: 'tts', version: '0.5b', provider: 'FunAudioLLM', repoId: 'FunAudioLLM/CosyVoice2-0.5B', backend: 'cosyvoice2', weightFormat: 'safetensors', minVram: 8, license: 'Apache-2.0', status: 'available', defaultLoad: {}, serviceTags: ['speech', 'voice-clone'], notes: '', managed: true },
+  { id: 'voxcpm2-2b', name: 'VoxCPM 2 2B', kind: 'tts', version: '2-2b', provider: 'OpenBMB', repoId: 'openbmb/VoxCPM2-2B', backend: 'voxcpm', weightFormat: 'safetensors', minVram: 4, license: 'Apache-2.0', status: 'available', defaultLoad: { voxcpm_tts_model_name: 'voxcpm2-2b' }, serviceTags: ['speech'], notes: '', managed: true },
+  { id: 'voxcpm1.5-0.8b', name: 'VoxCPM 1.5 0.8B', kind: 'tts', version: '1.5-0.8b', provider: 'OpenBMB', repoId: 'openbmb/VoxCPM1.5-0.8B', backend: 'voxcpm', weightFormat: 'safetensors', minVram: 3, license: 'Apache-2.0', status: 'available', defaultLoad: { voxcpm_tts_model_name: 'voxcpm1.5-0.8b' }, serviceTags: ['speech'], notes: '', managed: true },
+  { id: 'voxcpm-0.5b', name: 'VoxCPM 0.5B', kind: 'tts', version: '0.5b', provider: 'OpenBMB', repoId: 'openbmb/VoxCPM-0.5B', backend: 'voxcpm', weightFormat: 'safetensors', minVram: 2, license: 'Apache-2.0', status: 'available', defaultLoad: { voxcpm_tts_model_name: 'voxcpm-0.5b' }, serviceTags: ['speech'], notes: '', managed: true },
+  /* llm（5） */
+  { id: 'qwen3.5-4b-transformers', name: 'Qwen3.5 4B (transformers)', kind: 'llm', version: '3.5-4b', provider: 'Qwen', repoId: 'Qwen/Qwen3.5-4B', backend: 'transformers', weightFormat: 'safetensors', minVram: 16, license: 'Apache-2.0', status: 'available', defaultLoad: {}, serviceTags: ['chat', 'local-weights'], notes: '', managed: true },
+  { id: 'minicpm-homologous-qwen3-8b', name: 'MiniCPM homologous Qwen3 8B', kind: 'llm', version: '8b', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-homologous-Qwen3-8B', backend: 'transformers', weightFormat: 'safetensors', minVram: 24, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat'], notes: '', managed: true },
+  { id: 'minicpm-2b', name: 'MiniCPM 2B', kind: 'llm', version: '2b', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-2B', backend: 'transformers', weightFormat: 'safetensors', minVram: 8, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat'], notes: '', managed: true },
+  { id: 'minicpm-4b', name: 'MiniCPM 4B', kind: 'llm', version: '4b', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-4B', backend: 'transformers', weightFormat: 'safetensors', minVram: 12, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat'], notes: '', managed: true },
+  { id: 'minicpm-o-2-6', name: 'MiniCPM-o 2.6', kind: 'llm', version: 'o-2.6', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-o-2.6', backend: 'transformers', weightFormat: 'safetensors', minVram: 24, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat', 'omni'], notes: '', managed: true },
+];
+const modelBackendByName = (name) => MODEL_BACKENDS.find((b) => b.name === name) || null;
+
 const templateTypeTag = (tp) => '<span class="tag ' + (tp === 'gpu' ? 'accent' : tp === 'npu' ? 'warn' : tp === 'amd' ? 'orange' : '') + '">' + esc(t('tpl.plat.' + tp)) + '</span>';
 const templateEffectTag = (ef) => '<span class="tag ' + (ef === 'runtime' ? 'ok' : 'warn') + '">' + esc(t('tplmgr.effect.' + ef)) + '</span>';
 const templateStatusTag = (st) => '<span class="tag ' + (st === 'published' ? 'ok' : st === 'draft' ? '' : st === 'review' ? 'warn' : 'bad') + '">' + esc(t('tplmgr.status.' + st)) + '</span>';
@@ -3018,21 +3413,31 @@ function machineSvcRow(m) {
   const rows = list.map((s) => {
     const v = svcVram(s);
     const share = used ? v / used * 100 : 0;
+    const dep = deployOfService(s.id)[0];
+    const ast = agentStatusOf(m.id);
+    const ck = state.registry.checks[agentCheckKey('service', s.id, m.id)];
     return '<tr><td class="mono">' + esc(s.id) + '</td>' +
       '<td>' + tag(t('wl.' + s.kind), 'wl-' + s.kind) + '</td>' +
       '<td class="mono">' + esc(s.engine) + '</td><td class="mono">' + esc(s.model) + '</td>' +
+      '<td class="mono">' + (dep ? '<a href="#/models">' + esc(dep.modelId) + '</a>' : '—') + '</td>' +
+      '<td>' + agentTag(ast) + (ck ? (ck.ok ? tag(t('agent.verified'), 'ok') : tag(t('agent.failed'), 'bad')) : '') + '</td>' +
       '<td class="mono">' + s.port + '</td><td>' + statusTag(s.state) + '</td>' +
       '<td style="min-width:110px"><span class="mono">' + fmtG(v) + '</span>' +
       (s.kind === 'pipeline' ? faintLine(esc(t('wl.vram.derived'))) : '') + tkBar(share, 101) + '</td>' +
       '<td class="mono">' + esc(bi(s.hp)) + '</td><td class="mono">' + esc(bi(s.reg)) + '</td>' +
       '<td>' + esc(bi(s.note)) + '</td>' +
-      '<td><button class="btn sm" data-svc-hp="' + esc(s.id) + '">' + esc(t('check')) + '</button></td></tr>';
+      '<td><button class="btn sm" data-svc-hp="' + esc(s.id) + '">' + esc(t('check')) + '</button>' +
+      (s.kind === 'pipeline' ? '<a class="btn sm" href="' + machinePipeHref(m.id) + '" data-goto-pipe="1">' + esc(t('ml.pipe.btn')) + '</a>' +
+        '<a class="btn sm" href="' + deployHrefFor(m.id, 'services', '', '', '') + '">' + esc(t('assoc.deploy.params')) + '</a>' : '') +
+      '<button class="btn sm" data-agent-verify="service" data-id="' + escq(s.id) + '" data-agent-machine="' + escq(m.id) + '">' +
+      esc(t('agent.verify')) + '</button></td></tr>';
   }).join('') ||
-    '<tr><td colspan="11" style="color:var(--faint)">' + esc(t('wl.svc.empty')) + '</td></tr>';
+    '<tr><td colspan="13" style="color:var(--faint)">' + esc(t('wl.svc.empty')) + '</td></tr>';
   return '<tr class="svcrow"><td colspan="12">' + title + sumline +
     '<div class="svclist"><div class="tscroll"><table class="tbl"><thead><tr>' +
     '<th>' + esc(t('wl.svc.col')) + '</th><th>' + esc(t('wl.egress.col.kind')) + '</th><th>' + esc(t('wl.engine')) +
-    '</th><th>' + esc(t('wl.model')) + '</th><th>' + esc(t('wl.port')) + '</th><th>' + esc(t('status')) + '</th><th>' +
+    '</th><th>' + esc(t('wl.model')) + '</th><th>' + esc(t('services.col.linkedModel')) + '</th>' +
+    '<th>' + esc(t('services.col.agent')) + '</th><th>' + esc(t('wl.port')) + '</th><th>' + esc(t('status')) + '</th><th>' +
     esc(t('wl.vram')) + '</th><th>' + esc(t('wl.hp')) + '</th><th>' + esc(t('wl.reg.info')) + '</th><th>' +
     esc(t('wl.note')) + '</th><th>' + esc(t('actions')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
     '<p class="note" style="margin:10px 0 0">' + esc(t('wl.svc.mock.note')) + ' ' +
@@ -3060,12 +3465,24 @@ function machineRows() {
       tkBar(cap ? used / cap * 100 : 0, 85);
     const toggle = '<button class="btn sm" data-msvc="' + esc(m.id) + '">' +
       esc(open ? t('wl.svc.hide') : t('wl.svc.toggle', { n: svcs.length })) + '</button>';
+    /* node 实例列：实例数 + 各实例直达「会话 pipeline」（Pipeline 编辑器，带 node/inst/pipeline 上下文）；
+       默认实例 = state=ok 且在途会话最少者（defaultInstance），由「会话 pipeline」按钮打开 */
+    const defInst = defaultInstance(m.id);
+    const instCell = n
+      ? '<span class="mono">' + n + '</span> <span class="muted" style="font-size:11px">' + esc(t('ml.inst.count', { n })) + '</span>' +
+        '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">' + instancesOf(m.id).map((i) =>
+          '<a class="mono" style="font-size:11.5px" href="' + machinePipeHref(m.id, i.id) + '" data-goto-pipe="1" title="' + escq(t('ml.inst.open', { inst: i.id, pipeline: instMeta(i.id).pipeline })) + '">' +
+          dotFor(i.state) + esc(i.id) + '</a>').join('') + '</div>'
+      : '<span style="color:var(--faint)">0</span>';
+    const pipeBtn = n
+      ? '<a class="btn sm primary" href="' + machinePipeHref(m.id) + '" data-goto-pipe="1" title="' + escq(t('ml.pipe.btn.tip', { inst: defInst, pipeline: instMeta(defInst).pipeline })) + '">' + esc(t('ml.pipe.btn')) + '</a>'
+      : '<button class="btn sm" disabled title="' + escq(t('ml.pipe.none')) + '">' + esc(t('ml.pipe.btn')) + '</button>';
     return '<tr class="clickable" data-goto-deploy="' + esc(m.id) + '"><td>' + dotFor(m.state) + esc(m.id) + '</td>' +
       '<td class="mono">' + esc(m.addr) + '</td><td>' + esc(t('role.' + m.role)) + '</td>' +
-      '<td>' + esc(m.gpu) + '</td><td>' + m.util + '%</td><td>' + n + '</td>' +
+      '<td>' + esc(m.gpu) + '</td><td>' + m.util + '%</td><td>' + instCell + '</td>' +
       '<td>' + wlCell + '</td><td>' + vramCell + '</td>' +
       '<td class="mono">' + esc(m.ver) + '</td>' +
-      '<td>' + statusTag(m.state) + '</td><td>' + reg + '</td><td>' + acts + toggle +
+      '<td>' + statusTag(m.state) + '</td><td>' + reg + '</td><td>' + pipeBtn + acts + toggle +
       '<button class="btn sm" data-medit="' + esc(m.id) + '">' + esc(t('edit')) + '</button>' +
       '<button class="btn sm" data-mdel="' + esc(m.id) + '">' + esc(t('delete')) + '</button></td></tr>' +
       (open ? machineSvcRow(m) : '');
@@ -3451,32 +3868,208 @@ function applySceneDraft() {
   toast(t('toast.scene.apply', { n: Object.keys(keep).length, machine: state.machine }));
 }
 
-function renderDeploy() {
-  const m = machineById(state.machine);
-  if (!m || m.cluster !== state.cluster) {
-    return head('nav.deploy', 'deploy.desc') + '<p class="note">' + esc(t('deploy.empty.cluster')) + '</p>';
+/* 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）
+   统一术语：
+     node 实例    = 机器上运行的一个 speech-to-speech 进程实例（INSTANCES，如 s2s-a1-1）；机器管理列表一行 = 一台机器，其下 1..n 个 node 实例
+     pipeline     = PipelineSpec 文档中的 pipelines.<name>（prod / canary）；profile 标识文档形态（prod = v2 / legacy = v1）
+     服务节点     = pipeline 文档中的一个节点：主干 block（vad/stt/llm/tts）或挂接 node（diarization/visemes/…）
+     部署参数     = 服务节点的启动参数（startup，重启生效；标注 hot 的可经 session.update 热更）
+     模型         = 模型注册表中的卡片，经 model_deployment 关联到「服务 × 机器」，启动参数由 agent 采集
+   读写边界：
+     只读          = 注册信息（地址/角色）、模型卡片、服务注册、agent 采集的实例实际值、运行态与 spec_hash
+     可编辑（草稿） = pipeline 文档（节点/挂接/backend/settings）、部署参数目标值
+     校验 + 发布    = pipeline 文档改动 → pipeline_validate（经 agent）→ 发布；含启动参数则触发重启，hot 字段走 sessions_update
+     下发          = 部署参数改动 → push → 按生效方式 config_restart / sessions_update
+   路由约定（hash 查询串即上下文，页面间不依赖隐式状态）：
+     #/pipeline?node=<机器>&pipeline=<name>&inst=<node 实例>&sel=<服务节点>
+     #/deploy?node=<机器>&tab=<pipeline|services|models|params>&node_id=<服务节点>&inst=<node 实例>&pipeline=<name> */
+const NODE_GROUP = { vad: 'vad', stt: 'stt', llm: 'llm', tts: 'tts', diarization: 'platform', visemes: 'tts', frame_extractor: 'platform' };
+/* 各 node 实例当前加载的 pipeline / profile（真实实现：agent 上报的 pipeline_engine_snapshot） */
+const PIPE_INSTANCE_META = {
+  's2s-a1-1': { pipeline: 'prod', profile: 'prod' }, 's2s-a1-2': { pipeline: 'prod', profile: 'prod' }, 's2s-a1-3': { pipeline: 'prod', profile: 'legacy' },
+  's2s-a2-1': { pipeline: 'prod', profile: 'prod' }, 's2s-a2-2': { pipeline: 'canary', profile: 'prod' }, 's2s-a2-3': { pipeline: 'prod', profile: 'prod' },
+  's2s-b1-1': { pipeline: 'canary', profile: 'prod' }, 's2s-c1-1': { pipeline: 'prod', profile: 'prod' }, 's2s-c1-2': { pipeline: 'prod', profile: 'prod' },
+  's2s-x1-1': { pipeline: 'prod', profile: 'prod' },
+};
+const instMeta = (instId) => PIPE_INSTANCE_META[instId] || { pipeline: 'prod', profile: 'prod' };
+const pipeBaseOf = (machineId) => { const x = machineById(machineId); return x ? 'http://' + x.addr : '—'; };
+const pipeServiceOf = (machineId) => SERVICES.find((s) => s.node === machineId && s.kind === 'pipeline') || null;
+/* 默认打开的 node 实例：同机器上 state=ok 且在途会话最少者（并列取 id 最小）；无 ok 实例取第一个；无实例返回 ''（编辑器 degraded 只读） */
+function defaultInstance(machineId) {
+  const list = instancesOf(machineId);
+  if (!list.length) return '';
+  const ok = list.filter((i) => i.state === 'ok');
+  return (ok.length ? ok : list).slice().sort((a, b) => (a.inUse - b.inUse) || (a.id < b.id ? -1 : 1))[0].id;
+}
+const assocQs = (o) => Object.keys(o).filter((k) => o[k] !== '' && o[k] !== undefined && o[k] !== null)
+  .map((k) => k + '=' + encodeURIComponent(o[k])).join('&');
+const pipeHrefFor = (node, pipeline, inst, sel) => '#/pipeline?' + assocQs({ node, pipeline, inst, sel, profile: state.pipe.legacy ? 'legacy' : '' });
+const deployHrefFor = (node, tab, nodeId, inst, pipeline) => '#/deploy?' + assocQs({ node, tab, node_id: nodeId || '', inst: inst || '', pipeline: pipeline || '' });
+const machinePipeHref = (machineId, instId) => {
+  const inst = instId || defaultInstance(machineId);
+  return pipeHrefFor(machineId, instMeta(inst).pipeline, inst, 'vad');
+};
+function pipeMachineId() {
+  const i = INSTANCES.find((x) => x.id === state.pipe.inst);
+  return i ? i.node : state.pipe.node;
+}
+/* 路由上下文 → 编辑器状态（显式参数优先；缺省按 node 实例上报的 pipeline/profile） */
+function pipeApplyContext(q) {
+  const st = state.pipe;
+  const prevNode = pipeMachineId();
+  if (q.node && machineById(q.node)) st.node = q.node;
+  if (q.inst !== undefined) {
+    st.inst = INSTANCES.some((i) => i.id === q.inst) ? q.inst : '';
+    const meta = instMeta(st.inst);
+    st.pipeline = q.pipeline || meta.pipeline;
+    st.legacy = (q.profile || meta.profile) === 'legacy';
+  } else {
+    /* 未显式给 inst：机器变了则当前实例不属于该机器 → 落到该机器的默认实例 */
+    if (q.node && st.node !== prevNode) st.inst = defaultInstance(st.node);
+    if (q.pipeline && PIPE_DOC.pipelines[q.pipeline]) st.pipeline = q.pipeline;
+    st.legacy = q.profile ? q.profile === 'legacy' : instMeta(st.inst).profile === 'legacy';
   }
+  st.sel = q.sel || 'vad';
+  st.assocOpen = false;
+}
+/* 关联事实（node 实例 → pipeline → 服务节点 → 模型 → 部署参数），供编辑器 inspector 与部署页共用 */
+function assocOf(machineId, pipelineName) {
+  const g = pipeProject(PIPE_DOC, PIPE_CATALOG, pipelineName);
+  const svc = pipeServiceOf(machineId);
+  const deps = MODEL_DEPLOYMENTS.filter((d) => d.machineId === machineId && (!svc || d.serviceId === svc.id));
+  const modelsOf = (id) => {
+    const tr = g.trunk.find((n) => n.role === id);
+    if (tr) {
+      const b = pipeBackends(tr.kind).find((x) => x.name === tr.backend) || {};
+      return deps.filter((d) => (b.models || []).indexOf(d.modelId) >= 0);
+    }
+    const at = g.attach.find((a) => a.id === id), mo = at && at.def.settings && at.def.settings.model;
+    return mo ? [{ modelId: mo, serviceId: svc ? svc.id : '', machineId, collectedAt: '', params: {}, unregistered: true }] : [];
+  };
+  const paramsOf = (id) => {
+    const tr = g.trunk.find((n) => n.role === id);
+    if (tr) {
+      const b = pipeBackends(tr.kind).find((x) => x.name === tr.backend) || {};
+      return pipeForm(b.paramSchema, tr.settings).map((f) => ({ key: f.rk, value: f.value, effect: f.effect, risk: f.risk }));
+    }
+    const at = g.attach.find((a) => a.id === id);
+    return at && at.spec ? pipeForm(at.spec.settingsSchema, at.def.settings || {}).map((f) => ({ key: f.rk, value: f.value, effect: f.effect, risk: f.risk })) : [];
+  };
+  return { node: machineId, pipeline: pipelineName, trunk: g.trunk, attach: g.attach, service: svc, deps, modelsOf, paramsOf,
+    nodeIds: g.trunk.map((n) => n.role).concat(g.attach.map((a) => a.id)) };
+}
+/* 读写边界图例（只读 / 可编辑 / 校验+发布 / 重启 / 热更） */
+function accessLegend() {
+  return '<p class="note">' + tag(t('acc.ro'), 'orange') + ' ' + esc(t('acc.ro.hint')) + ' &nbsp; ' + tag(t('acc.edit'), 'accent') + ' ' + esc(t('acc.edit.hint')) +
+    ' &nbsp; ' + tag(t('acc.publish'), 'warn') + ' ' + esc(t('acc.publish.hint')) + ' &nbsp; ' + pipeEffectTag('startup') + ' ' + esc(t('acc.restart.hint')) +
+    ' &nbsp; ' + pipeEffectTag('hot') + ' ' + esc(t('acc.hot.hint')) + '</p>';
+}
+/* 服务节点的部署参数表（编辑器「查看部署参数」与部署页共用）：草稿值在编辑器可编辑；实例实际值只读（agent 采集） */
+function assocParamRows(a, sel) {
+  const rows = a.paramsOf(sel);
+  if (!rows.length) return '<p class="note">' + esc(t('pipe.insp.noParams')) + '</p>';
+  return '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('deploy.col.param')) + '</th><th>' + esc(t('assoc.col.draft')) + '</th><th>' +
+    esc(t('deploy.col.actual')) + '</th><th>' + esc(t('col.effect.legend')) + '</th><th>' + esc(t('assoc.col.access')) + '</th></tr></thead><tbody>' +
+    rows.map((p) => {
+      const act = AGENT_PARAM_SEED[p.key];
+      return '<tr><td class="mono">' + esc(p.key) + '</td><td class="mono">' + esc(p.value === undefined ? '—' : String(p.value)) + '</td>' +
+        '<td class="mono acc-ro">' + esc(act === undefined ? '—' : String(act)) + '</td><td>' + pipeEffectTag(p.effect) + (p.risk ? ' ' + tag(t('pipe.risk'), 'bad') : '') + '</td>' +
+        '<td>' + tag(t(p.effect === 'hot' ? 'acc.hot' : 'acc.publish'), p.effect === 'hot' ? 'ok' : 'warn') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+const DEPLOY_TABS = ['pipeline', 'services', 'models', 'params'];
+function deployTabbar() {
+  return '<div class="tabbar" role="tablist">' + DEPLOY_TABS.map((k) =>
+    '<button class="tabbtn' + (state.deployTab === k ? ' active' : '') + '" role="tab" aria-selected="' + (state.deployTab === k) + '" data-deploy-tab="' + k + '">' +
+    esc(t('deploy.tab.' + k)) + '</button>').join('') + '</div>';
+}
+/* Tab 1 · Pipeline：node 实例（只读，来自注册信息 + agent 快照）+ 入口到编辑器 */
+function deployTabPipeline(m, a) {
+  const insts = instancesOf(m.id), base = pipeBaseOf(m.id);
+  const rows = insts.map((i) => {
+    const meta = instMeta(i.id);
+    return '<tr><td><a href="' + machinePipeHref(m.id, i.id) + '" data-goto-pipe="1"><b class="mono">' + esc(i.id) + '</b></a></td>' +
+      '<td>' + statusTag(i.state) + '</td><td class="mono">' + i.inUse + ' / ' + i.size + '</td>' +
+      '<td>' + esc(meta.pipeline) + '</td><td>' + tag(meta.profile, meta.profile === 'prod' ? 'ok' : 'warn') + '</td>' +
+      '<td class="mono acc-ro">' + esc(base) + '</td><td class="mono">' + esc(PIPE_CATALOG.engineVersion) + '</td>' +
+      '<td>' + tag(t('pipe.drift.' + pipeDrift()), 'ok') + '</td>' +
+      '<td><a class="btn sm" href="' + machinePipeHref(m.id, i.id) + '" data-goto-pipe="1">' + esc(t('assoc.open.editor')) + '</a> ' +
+      '<a class="btn sm" href="' + deployHrefFor(m.id, 'params', '', i.id, meta.pipeline) + '">' + esc(t('assoc.open.params')) + '</a></td></tr>';
+  }).join('') || '<tr><td colspan="9" style="color:var(--faint)">' + esc(t('assoc.none.inst')) + '</td></tr>';
+  return '<div class="card"><h3>' + esc(t('assoc.col.inst')) + '<span class="hint">' + esc(t('deploy.tab.pipeline.hint')) + '</span>' +
+    (insts.length ? '<a class="btn sm primary" href="' + machinePipeHref(m.id) + '" data-goto-pipe="1">' + esc(t('assoc.open.editor')) + '</a>' : '') + '</h3>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('assoc.col.inst')) + '</th><th>' + esc(t('status')) + '</th><th>' + esc(t('assoc.col.inuse')) + '</th>' +
+    '<th>' + esc(t('pipe.pipeline')) + '</th><th>' + esc(t('pipe.profile')) + '</th><th>' + esc(t('assoc.col.base')) + '</th><th>' + esc(t('pipe.engineVersion')) + '</th>' +
+    '<th>' + esc(t('assoc.col.drift')) + '</th><th>' + esc(t('actions')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="note">' + esc(t('deploy.tab.pipeline.note')) + '</p></div>' +
+    '<div class="card"><h3>' + esc(t('deploy.tab.pipeline.doc')) + '<span class="hint">' + esc(t('acc.ro')) + '</span></h3><dl class="kv">' +
+    '<dt>' + esc(t('pipe.pipeline')) + '</dt><dd>' + Object.keys(PIPE_DOC.pipelines).map((k) => tag(k, k === a.pipeline ? 'accent' : '')).join(' ') + '</dd>' +
+    '<dt>' + esc(t('assoc.trunk')) + '</dt><dd class="mono">' + esc(PIPE_CATALOG.trunkOrder.join(' → ')) + '</dd>' +
+    '<dt>' + esc(t('assoc.attach')) + '</dt><dd>' + a.attach.map((x) => tag(x.id + (x.enabled ? '' : ' · off'), x.enabled ? 'ok' : 'orange')).join(' ') + '</dd></dl>' +
+    '<p class="note">' + esc(t('deploy.tab.pipeline.doc.note')) + '</p></div>';
+}
+/* Tab 2 · 服务：pipeline 投影出的服务节点（主干 + 挂接），每行可回到编辑器对应节点 / 跳到参数 Tab */
+function deployTabServices(m, a, instId) {
+  const rows = a.trunk.map((n) => ({ id: n.role, trunk: true, impl: n.backend, attach: '—', enabled: true, failure: '—', models: a.modelsOf(n.role), pn: a.paramsOf(n.role).length }))
+    .concat(a.attach.map((x) => ({ id: x.id, trunk: false, impl: x.spec ? x.spec.impl : '?',
+      attach: (x.def.attach || {}).node + '.' + (x.def.attach || {}).point, enabled: x.enabled, failure: x.def.onFailure || '—', models: a.modelsOf(x.id), pn: a.paramsOf(x.id).length })));
+  return '<div class="card"><h3>' + esc(t('deploy.tab.services')) + '<span class="hint">' + esc(t('deploy.tab.services.hint')) + '</span></h3>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('assoc.col.node')) + '</th><th>' + esc(t('assoc.col.shape')) + '</th><th>' + esc(t('assoc.col.impl')) + '</th>' +
+    '<th>' + esc(t('pipe.insp.attach')) + '</th><th>' + esc(t('pipe.insp.enabled')) + '</th><th>' + esc(t('pipe.insp.failure')) + '</th><th>' + esc(t('models.col.id')) + '</th>' +
+    '<th>' + esc(t('services.col.params')) + '</th><th>' + esc(t('pipe.insp.runtime')) + '</th><th>' + esc(t('actions')) + '</th></tr></thead><tbody>' +
+    rows.map((r) => {
+      const rt = PIPE_RUNTIME.nodes[r.id] || { state: 'not_instantiated' };
+      return '<tr><td><a href="' + pipeHrefFor(m.id, a.pipeline, instId, r.id) + '" data-goto-pipe="1"><b class="mono">' + esc(r.id) + '</b></a></td>' +
+        '<td>' + tag(r.trunk ? t('assoc.node.trunk') : t('assoc.node.attach'), r.trunk ? 'accent' : '') + '</td><td class="mono">' + esc(r.impl) + '</td><td class="mono">' + esc(r.attach) + '</td>' +
+        '<td>' + (r.enabled ? tag(t('on'), 'ok') : tag(t('off'), 'orange')) + '</td><td class="mono">' + esc(r.failure) + '</td>' +
+        '<td>' + (r.models.length ? r.models.map((x) => '<a href="' + deployHrefFor(m.id, 'models', r.id, instId, a.pipeline) + '" class="mono">' + esc(x.modelId) + '</a>').join(', ') :
+          '<span class="acc-ro">' + esc(t('assoc.none.model')) + '</span>') + '</td><td class="mono">' + r.pn + '</td>' +
+        '<td>' + tag(t('pipe.state.' + rt.state), rt.state === 'ready' ? 'ok' : 'warn') + '</td>' +
+        '<td><a class="btn sm" href="' + pipeHrefFor(m.id, a.pipeline, instId, r.id) + '" data-goto-pipe="1">' + esc(t('assoc.open.editor')) + '</a> ' +
+        '<a class="btn sm" href="' + deployHrefFor(m.id, 'params', r.id, instId, a.pipeline) + '">' + esc(t('assoc.open.params')) + '</a></td></tr>';
+    }).join('') + '</tbody></table></div>' + accessLegend() + '</div>';
+}
+/* Tab 3 · 模型：机器 × 服务 × 模型卡片（agent 采集的启动参数只读） */
+function deployTabModels(m, a) {
+  const rows = a.deps.map((d) => {
+    const svc = SERVICES.find((s) => s.id === d.serviceId) || {};
+    const node = (Object.keys(d.params)[0] || '').split('.')[0];
+    const ck = state.registry.checks[agentCheckKey('model', d.modelId, m.id)];
+    return '<tr><td><a href="#/models" class="mono"><b>' + esc(d.modelId) + '</b></a></td><td class="mono">' + esc(d.serviceId) + '</td>' +
+      '<td>' + tag(t('wl.' + (svc.kind || 'pipeline')), 'wl-' + (svc.kind || 'pipeline')) + '</td><td class="mono">' + esc(d.collectedAt) + '</td>' +
+      '<td class="mono">' + Object.keys(d.params).map((k) => esc(k) + '=' + esc(String(d.params[k]))).join('<br>') + '</td>' +
+      '<td>' + (ck ? (ck.ok ? tag(t('agent.verified'), 'ok') : tag(t('agent.failed'), 'bad')) : tag(t('agent.unverified'), 'orange')) + '</td>' +
+      '<td>' + (node && a.nodeIds.indexOf(node) >= 0 ? '<a class="btn sm" href="' + pipeHrefFor(m.id, a.pipeline, '', node) + '" data-goto-pipe="1">' + esc(t('assoc.open.editor')) + '</a>' : '') +
+      '<button class="btn sm" data-agent-verify="model" data-id="' + escq(d.modelId) + '" data-agent-machine="' + escq(m.id) + '">' + esc(t('agent.verify')) + '</button></td></tr>';
+  }).join('');
+  return '<div class="card"><h3>' + esc(t('deploy.tab.models')) + '<span class="hint">' + esc(t('deploy.tab.models.hint', { machine: m.id })) + '</span>' +
+    '<span class="spacer"></span><button class="btn sm" data-agent-collect="1">' + esc(t('agent.collect')) + '</button></h3>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('models.col.id')) + '</th><th>' + esc(t('services.col.id')) + '</th><th>' + esc(t('services.col.kind')) + '</th>' +
+    '<th>' + esc(t('services.note')) + '</th><th>' + esc(t('services.col.params')) + '</th><th>' + esc(t('services.col.verify')) + '</th><th>' + esc(t('actions')) + '</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="7" style="color:var(--faint)">' + esc(t('models.detail.nodeploy')) + '</td></tr>') + '</tbody></table></div>' +
+    '<p class="note">' + esc(t('deploy.tab.models.note')) + '</p></div>';
+}
+/* Tab 4 · 参数：既有参数组（可按服务节点过滤）+ 智能设置 / 模板 / 场景 / 下发 */
+function deployTabParams(m, a) {
   const mDrift = driftForMachine(m.id);
-  const groups = CATALOG.filter((g) => state.group === 'ALL' || g.g === state.group);
+  const selGroup = state.deployNode ? (NODE_GROUP[state.deployNode] || '') : '';
+  const all = CATALOG.filter((g) => state.group === 'ALL' || g.g === state.group);
+  const groups = selGroup ? all.filter((g) => g.g === selGroup) : all;
   const gchips = [{ g: 'ALL', n: paramTotal() }].concat(CATALOG.map((g) => ({ g: g.g, n: groupTotal(g) })))
     .map((x) => '<button class="chip' + (state.group === x.g ? ' active' : '') + '" data-group="' + x.g + '">' +
       esc(x.g === 'ALL' ? t('all') : t('grp.' + x.g)) + ' (' + x.n + ')</button>').join('');
+  const scope = state.deployNode
+    ? '<div class="rowline" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><span class="tag accent">' + esc(t('assoc.scope.node', { node: state.deployNode, group: t('grp.' + selGroup) })) + '</span>' +
+      '<a class="btn sm" href="' + pipeHrefFor(m.id, a.pipeline, state.pipe.inst, state.deployNode) + '" data-goto-pipe="1">' + esc(t('assoc.open.editor')) + '</a>' +
+      '<button class="btn sm" data-deploy-node="">' + esc(t('assoc.scope.all')) + '</button>' +
+      '<span class="muted" style="font-size:12px">' + esc(t('assoc.scope.hint')) + '</span></div>'
+    : '';
   const stackRows = CATALOG.filter((g) => g.cur).map((g) =>
     '<tr><td>' + esc(t('grp.' + g.g)) + '</td><td class="mono">' + esc(g.cur) + '</td><td class="mono">' + groupTotal(g) + '</td></tr>').join('');
-  return head('nav.deploy', 'deploy.desc') +
-    machineBar('deploy') +
-    templateSelectBar() +
-    (mDrift ? '<p class="note">' + esc(t('deploy.drift.note', {
-      params: mDrift + ' ' + t('kpi.drift.params'), machine: m.id, source: t('config.source.console') })) + '</p>' : '') +
-    (m.state === 'bad' ? '<p class="note">' + esc(t('deploy.offline.note', { machine: m.id })) + '</p>' : '') +
-    '<div class="grid g4">' +
-    kpi(t('params.title'), String(paramTotal()), t('kpi.drift.params') + ': ' + mDrift, mDrift ? 'var(--warning)' : undefined) +
-    kpi(t('kpi.ops.params'), String(opsTotal()), t('deploy.ops.hint'), 'var(--danger)') +
-    kpi(t('kpi.hot.params'), String(hotTotal()), t('deploy.hot.hint'), 'var(--cyan)') +
-    kpi(t('kpi.scene'), sceneByKey(state.scene) ? t('scene.' + state.scene) : t('scene.none'), t('scene.title')) +
-    '</div>' +
-    smartPanel(m, 'deploy') +
-    templatePanel(m) +
+  return smartPanel(m, 'deploy') + templatePanel(m) + scenePanel(m) +
+    '<div class="card"><h3>' + esc(t('params.title')) + '<span class="hint">' + esc(t('deploy.col.actual')) + ' · ' + esc(m.id) + '</span></h3>' +
+    scope + '<div class="chips">' + gchips + '</div>' + accessLegend() + '</div>' +
     '<div class="grid g2">' +
     '<div class="card"><h3>' + esc(t('deploy.stack')) + '</h3><dl class="kv">' +
     '<dt>' + esc(t('machine')) + '</dt><dd class="mono">' + esc(m.id) + ' · ' + esc(m.addr) + '</dd>' +
@@ -3495,10 +4088,34 @@ function renderDeploy() {
     '<table class="tbl"><thead><tr><th>' + esc(t('params.by.group')) + '</th><th>' + esc(t('deploy.group.current')) + '</th><th>' +
     esc(t('deploy.col.count')) + '</th></tr></thead><tbody>' + stackRows + '</tbody></table>' +
     '<p class="note">' + esc(t('col.effect.legend')) + '</p></div></div>' +
-    scenePanel(m) +
-    '<div class="card"><h3>' + esc(t('params.title')) + '<span class="hint">' + esc(t('deploy.col.actual')) + ' · ' + esc(m.id) + '</span></h3>' +
-    '<div class="chips">' + gchips + '</div></div>' +
+    (mDrift ? '<p class="note">' + esc(t('deploy.drift.note', {
+      params: mDrift + ' ' + t('kpi.drift.params'), machine: m.id, source: t('config.source.console') })) + '</p>' : '') +
     groups.map((g) => groupCard(g, m)).join('');
+}
+
+function renderDeploy() {
+  const m = machineById(state.machine);
+  if (!m || m.cluster !== state.cluster) {
+    return head('nav.deploy', 'deploy.desc') + '<p class="note">' + esc(t('deploy.empty.cluster')) + '</p>';
+  }
+  const tab = DEPLOY_TABS.indexOf(state.deployTab) >= 0 ? state.deployTab : 'pipeline';
+  const sel = state.deployNode;
+  const instId = state.deployInst && instancesOf(m.id).some((i) => i.id === state.deployInst) ? state.deployInst : '';
+  const mDrift = driftForMachine(m.id);
+  const a = assocOf(m.id, state.deployPipeline || 'prod');
+  const body = tab === 'pipeline' ? deployTabPipeline(m, a) : tab === 'services' ? deployTabServices(m, a, instId)
+    : tab === 'models' ? deployTabModels(m, a) : deployTabParams(m, a);
+  /* 页首不放关联关系图 / 跳转链路条：关联信息只在各 Tab 的列与行内入口中呈现（跳转入口见 Pipeline / 服务 Tab 的「在编辑器打开」） */
+  return head('nav.deploy', 'deploy.desc') +
+    machineBar('deploy') +
+    (m.state === 'bad' ? '<p class="note">' + esc(t('deploy.offline.note', { machine: m.id })) + '</p>' : '') +
+    '<div class="grid g4">' +
+    kpi(t('params.title'), String(paramTotal()), t('kpi.drift.params') + ': ' + mDrift, mDrift ? 'var(--warning)' : undefined) +
+    kpi(t('kpi.ops.params'), String(opsTotal()), t('deploy.ops.hint'), 'var(--danger)') +
+    kpi(t('kpi.hot.params'), String(hotTotal()), t('deploy.hot.hint'), 'var(--cyan)') +
+    kpi(t('kpi.scene'), sceneByKey(state.scene) ? t('scene.' + state.scene) : t('scene.none'), t('scene.title')) +
+    '</div>' +
+    deployTabbar() + body;
 }
 function renderVoices() {
   const cls = { ready: 'ok', partial: 'warn', training: 'accent' };
@@ -3850,7 +4467,689 @@ function switchVTab(tab) {
     p.classList.toggle('on', p.id === 'pane-' + tab));
 }
 
-const RENDERERS = { overview: renderOverview, lb: renderLb, machines: renderMachines, deploy: renderDeploy, templates: renderTemplates, voices: renderVoices, release: renderRelease, audit: renderAudit, conversation: renderConversation, history: renderHistory, tools: renderTools, settings: renderSettings };
+/* ───────────────────────── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）────────
+   文档（PIPE_DOC）是单一事实源；画布 = pipeProject(document, catalog)——主干顺序与连线来自目录
+   trunkOrder/trunkWiring，挂接边来自 attach.point + dataIn。无前端硬编码拓扑，position 不入文档。
+   目录/运行态来自目标实例经 agent 拉取的快照（原型以 PIPE_CATALOG / PIPE_RUNTIME 模拟）。 */
+const PIPE_CATALOG = {
+  engineVersion: '0.9.4', supportedSchema: [1, 2], assemblesNodes: false,
+  trunkOrder: ['vad', 'stt', 'llm', 'tts'],
+  trunkWiring: [
+    { from: 'vad', to: 'stt', carries: 'audio' }, { from: 'stt', to: 'llm', carries: 'text' }, { from: 'llm', to: 'tts', carries: 'text' },
+  ],
+  nodeTypes: [
+    { type: 'speaker_diarization', impl: 'worker', anchors: [['vad', 'post']], portsIn: { audio_tap: 'audio' }, portsOut: { enriched: 'event' },
+      runtimeFailure: ['skip'], dataIn: 'anchor_tap', singleton: true, rules: { needsStt: true },
+      settingsSchema: { model: { type: 'string', default: null }, dtype: { type: 'string', choices: ['bfloat16', 'float16'], default: 'bfloat16' } } },
+    { type: 'lipsync', impl: 'handler_thread', anchors: [['tts', 'inline_post']], portsIn: { audio: 'audio' }, portsOut: { audio: 'audio' },
+      runtimeFailure: ['pass_through'], dataIn: 'anchor_tap', singleton: true, rules: {},
+      settingsSchema: { model: { type: 'string', default: null }, device: { type: 'string', choices: ['cpu', 'cuda'], default: 'cpu' } } },
+    { type: 'frame_extractor', impl: 'placeholder', anchors: [['vad', 'post']], portsIn: { video: 'video' }, portsOut: { frames: 'image_batch' },
+      runtimeFailure: [], dataIn: 'client_track', singleton: true, rules: {},
+      settingsSchema: { strategy: { type: 'string', choices: ['on_speech_start'], default: 'on_speech_start' }, max_fps: { type: 'int', default: 1 } } },
+    { type: 'vision_captioner', impl: 'placeholder', anchors: [['llm', 'pre']], portsIn: { frames: 'image_batch' }, portsOut: { text: 'text' },
+      runtimeFailure: [], dataIn: 'frame_extractor', singleton: true, rules: {},
+      settingsSchema: { model: { type: 'string', default: null } } },
+  ],
+  backends: [
+    { kind: 'vad', name: 'silero', vramMb: 512, capabilities: ['stream'], paramSchema: {
+      'vad.min_silence_ms': { type: 'int', default: 700, help: 'end-of-utterance silence (ms)' }, 'vad.thresh': { type: 'float', default: 0.5 } } },
+    { kind: 'vad', name: 'firered', vramMb: 512, capabilities: ['stream'], paramSchema: { 'vad.firered_thresh': { type: 'float', default: 0.5 } } },
+    { kind: 'stt', name: 'qwen3-asr', vramMb: 6144, capabilities: ['transcribe', 'stream'], models: ['qwen3-asr-1.7b-hf'], paramSchema: {
+      'stt.qwen3_asr_model_name': { type: 'string', default: '0.6B-hf' }, 'stt.qwen3_asr_language': { type: 'string', choices: ['auto', 'zh', 'en'], default: 'auto' } } },
+    { kind: 'stt', name: 'sense-voice', vramMb: 4096, capabilities: ['transcribe', 'emotion'], models: ['sensevoice-small'], paramSchema: {
+      'stt.sense_voice_language': { type: 'string', choices: ['auto', 'zh', 'en', 'ja', 'ko'], default: 'auto' } } },
+    { kind: 'llm', name: 'chat-completions', vramMb: 0, capabilities: ['chat', 'tools'], paramSchema: {
+      'llm.model_name': { type: 'string', default: 'qwen-plus' }, 'llm.temperature': { type: 'float', default: 0.7 } } },
+    { kind: 'llm', name: 'transformers', vramMb: 16384, capabilities: ['chat', 'vision'], models: ['qwen3.5-4b-transformers'], paramSchema: {
+      'llm.model_name': { type: 'string', default: 'Qwen/Qwen3.5-4B' }, 'llm.torch_dtype': { type: 'string', choices: ['auto', 'bfloat16'], default: 'auto' } } },
+    { kind: 'tts', name: 'voxcpm', vramMb: 4096, capabilities: ['speech', 'stream'], models: ['voxcpm2-2b'], paramSchema: {
+      'tts.voxcpm_tts_model_name': { type: 'string', choices: ['voxcpm2-2b', 'voxcpm1.5-0.8b'], default: 'voxcpm2-2b' }, 'tts.stream_batch_sentences': { type: 'int', default: 1 } } },
+    { kind: 'tts', name: 'qwen3', vramMb: 8192, capabilities: ['speech', 'stream', 'voice-clone'], models: ['qwen3-tts-1.7b-customvoice'], paramSchema: {
+      'tts.qwen3_tts_backend': { type: 'string', choices: ['ggml', 'torch'], default: 'ggml' }, 'tts.qwen3_tts_speaker': { type: 'string', default: 'Aiden' },
+      'tts.stream_batch_sentences': { type: 'int', default: 1 } } },
+  ],
+};
+/* 展示元数据（真实实现来自 parameter-catalog.yaml 展示段，引擎不读） */
+const PIPE_DISPLAY = { qwen3_asr_language: { effect: 'hot' }, temperature: { effect: 'both' }, qwen3_tts_speaker: { effect: 'hot' }, min_silence_ms: { effect: 'both', risk: true }, thresh: { effect: 'hot' } };
+/* pipeline 文档（单一事实源）：blocks + nodes + pipelines.<name>.stages */
+const PIPE_DOC = {
+  schemaVersion: 2,
+  blocks: {
+    vad: { kind: 'vad', backend: 'silero', settings: { min_silence_ms: 700, thresh: 0.5 } },
+    stt: { kind: 'stt', backend: 'qwen3-asr', settings: { qwen3_asr_model_name: '0.6B-hf', qwen3_asr_language: 'auto' } },
+    llm: { kind: 'llm', backend: 'chat-completions', settings: { model_name: 'qwen-plus', temperature: 0.7 } },
+    tts: { kind: 'tts', backend: 'voxcpm', settings: { voxcpm_tts_model_name: 'voxcpm2-2b', stream_batch_sentences: 1 } },
+  },
+  nodes: {
+    diarization: { type: 'speaker_diarization', enabled: true, attach: { node: 'vad', point: 'post' }, settings: { model: 'nemotron-diar-v1', dtype: 'bfloat16' }, onFailure: 'skip' },
+    visemes: { type: 'lipsync', enabled: true, attach: { node: 'tts', point: 'inline_post' }, settings: { model: 'wav2vec2-stv', device: 'cpu' }, onFailure: 'pass_through' },
+    frame_extractor: { type: 'frame_extractor', enabled: false, attach: { node: 'vad', point: 'post' }, settings: { strategy: 'on_speech_start', max_fps: 1 } },
+  },
+  pipelines: {
+    prod: { stages: { vad: 'vad', stt: 'stt', llm: 'llm', tts: 'tts' }, numPipelines: 2 },
+    canary: { stages: { vad: 'vad', stt: 'stt', llm: 'llm', tts: 'tts' }, numPipelines: 1 },
+  },
+};
+const PIPE_PUBLISHED = JSON.parse(JSON.stringify({ blocks: PIPE_DOC.blocks, nodes: PIPE_DOC.nodes }));   /* 已发布基线，供 diff */
+/* 目标实例运行态快照（agent 上报）：specHash 三方对账 + 节点状态 */
+const PIPE_RUNTIME = {
+  specHash: '9f2c41d7', publishedHash: '9f2c41d7', bootId: 'b-7f3a', expectedDivergence: null,
+  nodes: { vad: { state: 'ready', qIn: 0, qOut: 12, err: 0 }, stt: { state: 'ready', qIn: 12, qOut: 11, err: 0 },
+    llm: { state: 'ready', qIn: 11, qOut: 10, err: 0 }, tts: { state: 'ready', qIn: 10, qOut: 9, err: 0 },
+    diarization: { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 }, visemes: { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 },
+    frame_extractor: { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 } },
+};
+const pipeBackends = (kind) => PIPE_CATALOG.backends.filter((b) => b.kind === kind);
+const pipeType = (tp) => PIPE_CATALOG.nodeTypes.find((n) => n.type === tp) || null;
+const rawKey = (k) => k.split('.').slice(1).join('.');          /* <config_prefix>.<raw_field> → raw_field */
+const pipeClone = (o) => JSON.parse(JSON.stringify(o));
+const pipeOption = (v, label, cur) => '<option value="' + escq(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>';
+const pipeEffectTag = (eff) => tag(t('pipe.effect.' + eff), eff === 'hot' ? 'ok' : eff === 'both' ? 'accent' : 'warn');
+
+/* 文档 → 画布投影（纯函数）：主干取自 pipelines.<name>.stages × trunkOrder；边取自 trunkWiring */
+function pipeProject(doc, cat, name) {
+  const stages = (doc.pipelines[name] || {}).stages || {};
+  const trunk = cat.trunkOrder.filter((r) => stages[r]).map((role) => {
+    const b = doc.blocks[stages[role]] || {};
+    return { role, blockId: stages[role], kind: b.kind || role, backend: b.backend || null, settings: b.settings || {} };
+  });
+  const trunkEdges = cat.trunkWiring.filter((w) => stages[w.from] && stages[w.to]).map((w) => ({ from: w.from, to: w.to, carries: w.carries }));
+  const attach = Object.entries(doc.nodes || {}).map(([id, def]) => ({ id, def, spec: pipeType(def.type), enabled: def.enabled !== false }));
+  return { trunk, trunkEdges, attach };
+}
+function pipeAddable(anchor, doc) {
+  const used = new Set(Object.values(doc.nodes || {}).map((n) => n.type));
+  return PIPE_CATALOG.nodeTypes.map((spec) => {
+    const points = spec.anchors.filter((a) => a[0] === anchor).map((a) => a[1]);
+    let disabled = '';
+    if (spec.impl === 'placeholder') disabled = 'placeholder';
+    else if (!points.length) disabled = 'anchor';
+    else if (spec.singleton && used.has(spec.type)) disabled = 'singleton';
+    return { spec, points, disabled };
+  });
+}
+function pipeSuggestNodeId(type, doc) {
+  let id = type, n = 2;
+  while ((doc.nodes || {})[id]) id = type + '_' + n++;
+  return id;
+}
+function pipeForm(schema, settings) {
+  return Object.entries(schema || {}).map(([key, f]) => {
+    const rk = rawKey(key), meta = PIPE_DISPLAY[rk] || {};
+    return { rk, type: f.type, choices: f.choices || null, def: f.default, help: f.help || '', value: settings[rk], effect: meta.effect || 'startup', risk: !!meta.risk };
+  });
+}
+/* 后端切换计划：同名同类型保留；新 schema 无此键/类型不一致/choices 不符 → 将丢弃；新必填补默认值 */
+function pipePlanSwitch(kind, oldName, newName, settings) {
+  const oldS = (pipeBackends(kind).find((b) => b.name === oldName) || {}).paramSchema || {};
+  const newS = (pipeBackends(kind).find((b) => b.name === newName) || {}).paramSchema || {};
+  const retained = [], dropped = [], fill = [];
+  Object.keys(oldS).forEach((key) => {
+    const rk = rawKey(key), nf = newS[key], v = settings[rk];
+    if (!nf) { dropped.push({ rk, reason: 'unknown_field', value: v }); return; }
+    if (nf.type !== oldS[key].type) { dropped.push({ rk, reason: 'type_mismatch', value: v }); return; }
+    if (nf.choices && v !== undefined && !nf.choices.includes(String(v))) { dropped.push({ rk, reason: 'choice_mismatch', value: v }); return; }
+    retained.push({ rk, value: v });
+  });
+  Object.keys(newS).forEach((key) => {
+    const rk = rawKey(key), f = newS[key];
+    if (!oldS[key] && settings[rk] === undefined && f.default !== null && f.default !== undefined) fill.push({ rk, value: f.default });
+  });
+  return { kind, oldName, newName, retained, dropped, fill };
+}
+/* 本地结构校验（纯规则）；合法性判定以引擎为权威——原型模拟 agent 回执 */
+function pipeValidate(doc, cat, name) {
+  const out = [], g = pipeProject(doc, cat, name);
+  g.trunk.forEach((n) => {
+    const b = pipeBackends(n.kind).find((x) => x.name === n.backend);
+    Object.entries(b ? b.paramSchema : {}).forEach(([key, f]) => {
+      const rk = rawKey(key), v = n.settings[rk];
+      if (v === undefined) return;
+      const path = ['blocks', n.blockId, 'settings', rk];
+      if (f.choices && !f.choices.includes(String(v))) out.push({ level: 'error', code: 'PARAM_CHOICE', path, message: t('pipe.diag.choice', { v: v, c: f.choices.join(' | ') }) });
+      else if (f.type === 'int' && !/^\d+$/.test(String(v))) out.push({ level: 'error', code: 'PARAM_TYPE', path, message: t('pipe.diag.type', { v: v }) });
+      else if (f.type === 'float' && isNaN(Number(v))) out.push({ level: 'error', code: 'PARAM_TYPE', path, message: t('pipe.diag.type', { v: v }) });
+    });
+  });
+  g.attach.forEach((n) => {
+    if (!n.spec) { out.push({ level: 'error', code: 'NODE_UNKNOWN_TYPE', path: ['nodes', n.id, 'type'], message: t('pipe.diag.unknown') }); return; }
+    if (n.spec.impl === 'placeholder' && n.enabled) out.push({ level: 'error', code: 'NODE_PLACEHOLDER_ENABLED', path: ['nodes', n.id, 'enabled'], message: t('pipe.diag.placeholder') });
+    else if (n.enabled && !cat.assemblesNodes) out.push({ level: 'warning', code: 'NODE_NOT_ASSEMBLED', path: ['nodes', n.id, 'enabled'], message: t('pipe.diag.notAssembled') });
+    const ok = n.spec.anchors.some((a) => a[0] === (n.def.attach || {}).node && a[1] === (n.def.attach || {}).point);
+    if (!ok) out.push({ level: 'error', code: 'NODE_BAD_ANCHOR', path: ['nodes', n.id, 'attach'], message: t('pipe.diag.anchor') });
+  });
+  return out;
+}
+/* 结构级 diff：草稿 vs 已发布基线（节点增删 / backend / 参数 / enabled），标注需重启或可热更 */
+function pipeDiff(doc, cat, name) {
+  const items = [], stages = doc.pipelines[name].stages;
+  cat.trunkOrder.forEach((role) => {
+    const cur = doc.blocks[stages[role]] || {}, old = PIPE_PUBLISHED.blocks[stages[role]] || {};
+    if (cur.backend !== old.backend) items.push({ nodeId: role, change: 'backend', detail: old.backend + ' → ' + cur.backend, effect: 'startup' });
+    new Set([...Object.keys(cur.settings || {}), ...Object.keys(old.settings || {})]).forEach((k) => {
+      const a = (cur.settings || {})[k], b = (old.settings || {})[k];
+      if (JSON.stringify(a) !== JSON.stringify(b)) items.push({ nodeId: role, change: 'param', detail: k + ': ' + JSON.stringify(b) + ' → ' + JSON.stringify(a), effect: (PIPE_DISPLAY[k] || {}).effect === 'hot' ? 'hot' : 'startup' });
+    });
+  });
+  new Set([...Object.keys(doc.nodes || {}), ...Object.keys(PIPE_PUBLISHED.nodes || {})]).forEach((id) => {
+    const a = (doc.nodes || {})[id], b = PIPE_PUBLISHED.nodes[id];
+    if (!b) items.push({ nodeId: id, change: 'added', detail: a.type, effect: 'startup' });
+    else if (!a) items.push({ nodeId: id, change: 'removed', detail: b.type, effect: 'startup' });
+    else if (!!a.enabled !== !!b.enabled) items.push({ nodeId: id, change: 'enabled', detail: b.enabled + ' → ' + a.enabled, effect: 'startup' });
+    else if (JSON.stringify(a.settings) !== JSON.stringify(b.settings)) items.push({ nodeId: id, change: 'param', detail: 'settings', effect: 'startup' });
+  });
+  return items;
+}
+function pipeDrift() {
+  const r = PIPE_RUNTIME;
+  if (r.expectedDivergence) return 'diverge';
+  if (r.specHash !== r.publishedHash) return 'runtime';
+  return state.pipe.dirty ? 'draft' : 'ok';
+}
+function pipeTrunkSel() { return pipeProject(PIPE_DOC, PIPE_CATALOG, state.pipe.pipeline).trunk.find((n) => n.role === state.pipe.sel) || null; }
+function pipeAttachSel() { return pipeProject(PIPE_DOC, PIPE_CATALOG, state.pipe.pipeline).attach.find((a) => a.id === state.pipe.sel) || null; }
+function pipeSettings() {
+  const tr = pipeTrunkSel();
+  if (tr) return (PIPE_DOC.blocks[tr.blockId].settings = PIPE_DOC.blocks[tr.blockId].settings || {});
+  const at = pipeAttachSel();
+  return at ? (at.def.settings = at.def.settings || {}) : {};
+}
+function pipeTouch(what) {
+  state.pipe.rev += 1; state.pipe.dirty = true;
+  audit('pipeline', 'act.pipe.edit', what, 'ok');
+}
+function pipeFieldHtml(f) {
+  const cur = pipeTrunkSel() || pipeAttachSel();
+  const bad = (state.pipe.diag || []).some((d) => d.level === 'error' && d.path[d.path.length - 1] === f.rk &&
+    (cur && cur.blockId ? d.path[1] === cur.blockId : d.path[1] === state.pipe.sel));
+  const style = bad ? ' style="border-color:#e53935"' : '';
+  let input;
+  if (f.choices) input = '<select class="fin" data-pipe-field="' + escq(f.rk) + '"' + style + '>' +
+    (f.value !== undefined && !f.choices.includes(String(f.value)) ? '<option value="' + escq(f.value) + '" selected>' + escq(f.value) + '</option>' : '') +
+    f.choices.map((c) => pipeOption(c, c, String(f.value))).join('') + '</select>';
+  else input = '<input class="fin" type="text" data-pipe-field="' + escq(f.rk) + '" data-pipe-type="' + f.type + '" value="' +
+    escq(f.value === undefined ? '' : f.value) + '" placeholder="' + escq(f.def === null || f.def === undefined ? '' : String(f.def)) + '"' + style + '>';
+  return '<div class="sfield"><label class="mono">' + esc(f.rk) + ' ' + pipeEffectTag(f.effect) + (f.risk ? ' ' + tag(t('pipe.risk'), 'bad') : '') + '</label>' + input +
+    (f.help ? '<div class="muted" style="font-size:11px">' + esc(f.help) + '</div>' : '') + '</div>';
+}
+function pipeInspector() {
+  const st = state.pipe, cat = PIPE_CATALOG, tr = pipeTrunkSel(), at = pipeAttachSel();
+  if (!tr && !at) return '<div class="card"><p class="note">' + esc(t('pipe.insp.empty')) + '</p></div>';
+  const id = tr ? tr.role : at.id;
+  const diags = (st.diag || []).filter((d) => tr ? d.path[0] === 'blocks' && d.path[1] === tr.blockId : d.path[0] === 'nodes' && d.path[1] === id);
+  let h = '<div class="card"><h3>' + esc(id) + (tr ? ' ' + tag(t('pipe.insp.trunk'), 'accent') : '') + '</h3>';
+  if (tr) {
+    const cur = pipeBackends(tr.kind).find((b) => b.name === tr.backend) || {};
+    h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.backend')) + '</h4><select id="pipe-backend" class="fin" data-pipe-backend="1">' +
+      pipeBackends(tr.kind).map((b) => pipeOption(b.name, b.name + ' · ' + Math.round(b.vramMb / 1024) + ' G', tr.backend)).join('') + '</select>' +
+      '<div class="rowline" style="margin-top:8px;flex-wrap:wrap">' + (cur.capabilities || []).map((c) => tag(c)).join(' ') + '</div>' +
+      (cur.models ? '<div class="muted" style="margin-top:6px;font-size:12px">' + esc(t('pipe.insp.models')) + ': ' + cur.models.map((m) => '<a href="#/models">' + esc(m) + '</a>').join(', ') + '</div>' : '') + '</div>';
+    const form = pipeForm(cur.paramSchema, tr.settings);
+    h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.params')) + '</h4><div class="set-grid">' +
+      (form.length ? form.map(pipeFieldHtml).join('') : '<p class="note">' + esc(t('pipe.insp.noParams')) + '</p>') + '</div></div>';
+    const tpls = TEMPLATES.filter((x) => x.effect === 'runtime');
+    h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.templates')) + '</h4><div class="rowline" style="gap:8px;flex-wrap:wrap">' +
+      '<select id="pipe-template" class="fin" style="flex:1;min-width:150px">' + tpls.map((x) => pipeOption(x.id, x.name, tpls[0].id)).join('') + '</select>' +
+      '<button class="btn sm" data-pipe-template="1">' + esc(t('pipe.insp.apply')) + '</button>' +
+      '<button class="btn sm" data-pipe-save-tpl="1">' + esc(t('pipe.insp.saveTpl')) + '</button></div></div>';
+  } else {
+    const spec = at.spec, d = at.def, ph = spec && spec.impl === 'placeholder';
+    const sw = '<button type="button" role="switch" aria-checked="' + (at.enabled ? 'true' : 'false') + '" class="switch' + (at.enabled ? ' on' : '') + '"' +
+      (ph ? ' disabled title="' + escq(t('pipe.insp.placeholder')) + '"' : '') + ' data-pipe-toggle="1"></button>';
+    h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.identity')) + '</h4><dl class="kv">' +
+      '<dt>' + esc(t('pipe.insp.type')) + '</dt><dd class="mono">' + esc(d.type) + '</dd>' +
+      '<dt>' + esc(t('pipe.insp.impl')) + '</dt><dd>' + tag(spec ? spec.impl : '?', spec && spec.impl === 'placeholder' ? 'warn' : 'accent') + '</dd>' +
+      '<dt>' + esc(t('pipe.insp.enabled')) + '</dt><dd>' + sw + '</dd>' +
+      '<dt>' + esc(t('pipe.insp.dataIn')) + '</dt><dd class="mono">' + esc(spec ? spec.dataIn : '—') + '</dd></dl>' +
+      (ph ? '<p class="note">' + esc(t('pipe.insp.placeholder')) + '</p>' : '') +
+      (at.enabled && !ph && !cat.assemblesNodes ? '<p class="note pipe-warn">⚠ ' + esc(t('pipe.insp.notAssembled')) + '</p>' : '') + '</div>';
+    if (spec) {
+      h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.attach')) + '</h4><select class="fin" data-pipe-anchor="1">' +
+        spec.anchors.map((a) => pipeOption(a[0] + ':' + a[1], a[0] + ' · ' + a[1], (d.attach || {}).node + ':' + (d.attach || {}).point)).join('') + '</select></div>';
+      if (spec.runtimeFailure.length) h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.failure')) + '</h4><select class="fin" data-pipe-failure="1">' +
+        spec.runtimeFailure.map((p) => pipeOption(p, p, d.onFailure)).join('') + '</select></div>';
+      const form = pipeForm(spec.settingsSchema, d.settings || {});
+      h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.params')) + '</h4><div class="set-grid">' +
+        (form.length ? form.map(pipeFieldHtml).join('') : '<p class="note">' + esc(t('pipe.insp.noParams')) + '</p>') + '</div></div>';
+      h += '<button class="btn sm danger" data-pipe-remove="1">' + esc(t('pipe.insp.remove')) + '</button>';
+    }
+  }
+  /* 关联（R26）：服务节点 → backend/模型 → 部署参数。「查看部署参数」原地展开（草稿值 + agent 采集的实例实际值）；
+     「关联部署参数」带 node/pipeline/inst/node_id 上下文跳到部署页参数 Tab。机器由所选 node 实例推导 */
+  const mach = pipeMachineId(), a = assocOf(mach, st.pipeline), models = a.modelsOf(id), pn = a.paramsOf(id);
+  h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.assoc')) + '</h4><dl class="kv">' +
+    '<dt>' + esc(t('assoc.col.model')) + '</dt><dd>' + (models.length ? models.map((x) => (x.unregistered
+      ? tag(x.modelId, 'warn') + ' <span class="muted" style="font-size:11px">' + esc(t('assoc.model.unregistered')) + '</span>'
+      : '<a href="' + deployHrefFor(mach, 'models', id, st.inst, st.pipeline) + '">' + esc(x.modelId) + '</a>')).join(', ') :
+      '<span class="acc-ro">' + esc(t('assoc.none.model')) + '</span>') + '</dd>' +
+    '<dt>' + esc(t('assoc.col.params')) + '</dt><dd class="mono">' + esc(pn.map((p) => p.key).join(', ') || '—') + '</dd>' +
+    '<dt>' + esc(t('assoc.col.base')) + '</dt><dd>' + (st.inst ? '<span class="mono">' + esc(st.inst) + '</span> <span class="muted acc-ro" style="font-size:11px">' + esc(pipeBaseOf(mach)) + '</span>' :
+      '<span class="acc-ro">' + esc(t('pipe.instance.none')) + '</span>') + '</dd></dl>' +
+    '<div class="rowline" style="margin-top:8px;gap:8px;flex-wrap:wrap">' +
+    '<button class="btn sm" data-pipe-assoc="1" aria-expanded="' + (!!st.assocOpen) + '">' + esc(t(st.assocOpen ? 'pipe.assoc.hide' : 'pipe.assoc.view')) + '</button>' +
+    '<a class="btn sm primary" href="' + deployHrefFor(mach, 'params', id, st.inst, st.pipeline) + '">' + esc(t('pipe.assoc.link')) + '</a>' +
+    '<a class="btn sm" href="' + deployHrefFor(mach, 'services', id, st.inst, st.pipeline) + '">' + esc(t('deploy.tab.services')) + '</a></div>' +
+    (st.assocOpen ? '<div style="margin-top:10px">' + assocParamRows(a, id) + '<p class="note">' + esc(t('pipe.assoc.note')) + '</p></div>' : '') +
+    '</div>';
+  const rt = PIPE_RUNTIME.nodes[id] || { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 };
+  h += '<div class="pipe-sec" style="margin-top:14px"><h4>' + esc(t('pipe.insp.runtime')) + '</h4><div class="rowline" style="gap:10px;flex-wrap:wrap">' +
+    tag(t('pipe.state.' + rt.state), rt.state === 'ready' ? 'ok' : 'warn') +
+    '<span class="mono muted">q_in ' + rt.qIn + ' · q_out ' + rt.qOut + ' · err ' + rt.err + '</span>' +
+    (rt.state === 'not_instantiated' ? '<span class="note" style="margin:0">' + esc(t('pipe.insp.notInstantiated')) + '</span>' : '') + '</div></div>';
+  h += '<div class="pipe-sec"><h4>' + esc(t('pipe.insp.diag')) + '</h4>' + (diags.length ? '<ul style="margin:0;padding-left:16px">' +
+    diags.map((d) => '<li class="' + (d.level === 'error' ? 'pipe-err' : 'pipe-warn') + '">' + esc(d.code) + ' — ' + esc(d.message) + '</li>').join('') + '</ul>' :
+    '<p class="note">' + esc(t('pipe.insp.noDiag')) + '</p>') + '</div></div>';
+  return h;
+}
+function pipeSwitchModal(p) {
+  const tbl = (rows) => rows.length ? '<table class="tbl"><tbody>' + rows.map((x) => '<tr><td class="mono">' + esc(x.rk) + '</td><td class="mono">' +
+    esc(JSON.stringify(x.value)) + '</td><td>' + (x.reason ? tag(t('pipe.sw.reason.' + x.reason), 'warn') : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="note">—</p>';
+  return '<dl class="kv"><dt>' + esc(t('pipe.insp.backend')) + '</dt><dd><b class="mono">' + esc(p.oldName) + '</b> → <b class="mono">' + esc(p.newName) + '</b></dd></dl>' +
+    '<h4>' + esc(t('pipe.sw.retained')) + ' (' + p.retained.length + ')</h4>' + tbl(p.retained) +
+    '<h4 style="margin-top:12px">' + esc(t('pipe.sw.dropped')) + ' (' + p.dropped.length + ')</h4>' + tbl(p.dropped) +
+    '<h4 style="margin-top:12px">' + esc(t('pipe.sw.fill')) + ' (' + p.fill.length + ')</h4>' + tbl(p.fill) +
+    '<p class="note">' + esc(t('pipe.sw.note')) + '</p>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-pipe-sw-cancel="1">' + esc(t('pipe.sw.cancel')) + '</button>' +
+    '<button class="btn primary" data-pipe-sw-confirm="1">' + esc(t('pipe.sw.confirm')) + '</button></div>';
+}
+function pipePublishModal() {
+  const st = state.pipe, cat = PIPE_CATALOG, diag = pipeValidate(PIPE_DOC, cat, st.pipeline);
+  const errors = diag.filter((d) => d.level === 'error').length;
+  const items = pipeDiff(PIPE_DOC, cat, st.pipeline);
+  const enabledNodes = Object.values(PIPE_DOC.nodes || {}).filter((n) => n.enabled !== false).length;
+  const restart = items.some((i) => i.effect === 'startup');
+  const mark = (s) => '<span class="' + (s === 'ok' ? 'pipe-ok' : s === 'warn' ? 'pipe-warn' : 'pipe-err') + '">' + (s === 'ok' ? '✓' : s === 'warn' ? '⚠' : '✗') + '</span>';
+  const check = (s, label, detail) => '<tr><td>' + mark(s) + '</td><td>' + esc(label) + '</td><td class="muted">' + esc(detail) + '</td></tr>';
+  const can = errors === 0 && !st.legacy;
+  return '<h4>' + esc(t('pipe.pub.checks')) + '</h4><table class="tbl"><tbody>' +
+    check(errors ? 'bad' : 'ok', t('pipe.pub.validation'), t('pipe.pub.validationDetail', { e: errors, w: diag.length - errors })) +
+    check(cat.supportedSchema.indexOf(2) >= 0 ? 'ok' : 'bad', t('pipe.pub.schema'), t('pipe.pub.schemaDetail', { v: cat.supportedSchema.join(', ') })) +
+    check(enabledNodes && !cat.assemblesNodes ? 'warn' : 'ok', t('pipe.pub.assembles'), t('pipe.pub.assemblesDetail', { n: enabledNodes })) +
+    check('warn', t('pipe.pub.sessions'), t('pipe.pub.sessionsDetail', { n: (INSTANCES.find((i) => i.id === st.inst) || {}).inUse || 0 })) +
+    check(restart ? 'warn' : 'ok', t('pipe.pub.restart'), restart ? t('pipe.pub.restartDetail') : t('pipe.pub.hotDetail')) + '</tbody></table>' +
+    '<h4 style="margin-top:12px">' + esc(t('pipe.pub.diff')) + ' (' + items.length + ')</h4>' +
+    (items.length ? '<table class="tbl"><thead><tr><th>' + esc(t('models.col.id')) + '</th><th>' + esc(t('models.col.kind')) + '</th><th></th><th></th></tr></thead><tbody>' +
+      items.map((i) => '<tr><td class="mono">' + esc(i.nodeId) + '</td><td>' + esc(t('pipe.pub.change.' + i.change)) + '</td><td class="mono">' + esc(i.detail) +
+        '</td><td>' + pipeEffectTag(i.effect) + '</td></tr>').join('') + '</tbody></table>' : '<p class="note">' + esc(t('pipe.pub.noDiff')) + '</p>') +
+    '<p class="note">' + esc(t('pipe.pub.note')) + '</p>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('pipe.pub.cancel')) + '</button>' +
+    '<button class="btn primary" data-pipe-confirm-publish="1"' + (can ? '' : ' disabled') + '>' + esc(t('pipe.pub.confirm')) + '</button></div>';
+}
+function renderPipeline() {
+  const st = state.pipe, cat = PIPE_CATALOG;
+  const g = pipeProject(st.legacy ? Object.assign({}, PIPE_DOC, { nodes: {} }) : PIPE_DOC, cat, st.pipeline);
+  const inst = INSTANCES.find((i) => i.id === st.inst) || null;
+  const drift = pipeDrift();
+  const srcBadge = tag(t('pipe.src.' + st.src), st.src === 'instance' ? 'ok' : 'warn');
+  const driftBadge = tag(t('pipe.drift.' + drift), drift === 'ok' ? 'ok' : drift === 'diverge' ? 'accent' : 'warn');
+  const card = (a) => {
+    const d = a.def, bad = (st.diag || []).some((x) => x.level === 'error' && x.path[0] === 'nodes' && x.path[1] === a.id);
+    const warn = (st.diag || []).some((x) => x.level === 'warning' && x.path[0] === 'nodes' && x.path[1] === a.id);
+    return '<div class="pnode' + (st.sel === a.id ? ' sel' : '') + (a.enabled ? '' : ' off') + (a.spec && a.spec.impl === 'placeholder' ? ' ph' : '') +
+      '" data-pipe-sel="' + escq(a.id) + '" role="treeitem"' + (bad ? ' style="border-color:#e53935"' : '') + '><div class="nm">' + esc(a.id) + '</div><div class="sub">' +
+      esc(d.type) + ' · ' + esc(a.spec ? a.spec.impl : '?') + (warn ? ' <span class="pipe-warn">⚠</span>' : '') + '</div></div>';
+  };
+  const cols = g.trunk.map((n, i) => {
+    const attached = g.attach.filter((a) => (a.def.attach || {}).node === n.role);
+    const above = attached.filter((a) => a.def.attach.point === 'post'), below = attached.filter((a) => a.def.attach.point !== 'post');
+    const errs = (st.diag || []).filter((d) => d.level === 'error' && d.path[0] === 'blocks' && d.path[1] === n.blockId).length;
+    return '<div class="pipe-col"><div class="pipe-slot">' + above.map(card).join('') + '</div>' +
+      '<div class="pnode trunk' + (st.sel === n.role ? ' sel' : '') + '" data-pipe-sel="' + escq(n.role) + '" role="treeitem"' + (errs ? ' style="border-color:#e53935"' : '') + '>' +
+      '<div class="nm">' + esc(n.role.toUpperCase()) + '</div><div class="sub">' + esc(n.backend || '—') + (errs ? ' <span class="pipe-err">●</span>' : '') + '</div>' +
+      '<button class="btn sm pipe-add" data-pipe-add-anchor="' + escq(n.role) + '" title="➕">+</button></div>' +
+      '<div class="pipe-slot below">' + below.map(card).join('') + '</div></div>' +
+      (g.trunkEdges[i] ? '<div class="pipe-arrow"><b>─▶</b>' + esc(g.trunkEdges[i].carries) + '</div>' : '');
+  }).join('');
+  const diags = st.diag || [];
+  return head('nav.pipeline', 'pipe.desc') +
+    '<div class="card" style="margin-bottom:16px"><div class="rowline" style="flex-wrap:wrap;gap:10px">' +
+    '<label class="muted">' + esc(t('pipe.profile')) + '</label><select id="pipe-profile" class="fin" style="width:auto">' +
+      pipeOption('prod', t('pipe.profile.prod') + ' · v2', st.legacy ? '' : 'prod') + pipeOption('legacy', t('pipe.profile.legacy') + ' · v1', st.legacy ? 'legacy' : '') + '</select>' +
+    '<label class="muted">' + esc(t('pipe.pipeline')) + '</label><select id="pipe-pipeline" class="fin" style="width:auto">' +
+      Object.keys(PIPE_DOC.pipelines).map((k) => pipeOption(k, k + ' (' + PIPE_DOC.pipelines[k].numPipelines + ' unit)', st.pipeline)).join('') + '</select>' +
+    '<label class="muted">' + esc(t('pipe.instance')) + '</label><select id="pipe-instance" class="fin" style="width:auto">' +
+      pipeOption('', t('pipe.instance.none'), st.inst) + INSTANCES.map((i) => pipeOption(i.id, i.id + ' · ' + i.node, st.inst)).join('') + '</select>' +
+    '<button class="btn sm" data-pipe-refresh="1">' + esc(t('pipe.refresh')) + '</button>' + srcBadge +
+    '<span class="muted" style="font-size:12px">' + esc(t('pipe.refreshed')) + ' ' + esc(st.refreshedAt) + ' · ' + esc(t('pipe.engineVersion')) + ' ' + esc(cat.engineVersion) + '</span>' +
+    '<span class="spacer"></span>' + driftBadge +
+    '<span class="tag">' + esc(t('pipe.rev', { n: st.rev })) + (st.dirty ? ' · ' + esc(t('pipe.dirty')) : '') + '</span>' +
+    '<button class="btn sm" data-pipe-validate="1">' + esc(t('pipe.validate')) + '</button>' +
+    '<button class="btn sm primary" data-pipe-publish="1">' + esc(t('pipe.publish')) + '</button></div>' +
+    (st.legacy ? '<div class="rowline" style="margin-top:10px">' + tag('v1', 'warn') + '<span class="muted">' + esc(t('pipe.upgrade.banner')) + '</span>' +
+      '<button class="btn sm" data-pipe-upgrade="1">' + esc(t('pipe.upgrade.btn')) + '</button></div>' : '') + '</div>' +
+    /* 首个面板只保留工具行：下方不设关联关系图 / 上下文行 / 跳转链路条（经确认不需要）；关联信息见检视器「关联」分区与部署参数页各 Tab */
+    '<div class="pipe-wrap"><div class="card pipe-canvas"><div class="pipe-cols">' + cols + '</div>' +
+    '<p class="note" style="margin-top:14px">' + esc(t('pipe.legend')) + '</p></div>' +
+    '<div>' + pipeInspector() + '</div></div>' +
+    '<div class="card" style="margin-top:16px"><h3>' + esc(t('pipe.diag.title')) +
+    (st.via ? ' ' + tag(t('pipe.diag.via') + ': ' + esc(st.via), 'accent') : '') +
+    '<span class="spacer"></span><button class="btn sm" data-pipe-diag-toggle="1">' + esc(st.diagOpen ? t('pipe.diag.close') : t('pipe.diag.open')) + '</button></h3>' +
+    (st.diagOpen ? (diags.length ? (() => {
+      const sg = PIPE_DOC.pipelines[st.pipeline].stages;
+      const roleOf = (blockId) => Object.keys(sg).find((r) => sg[r] === blockId) || blockId;
+      return diags.map((d) => '<div class="diag-item" data-pipe-diag="' + escq(d.path[0] === 'blocks' ? roleOf(d.path[1]) : d.path[1]) + '">' +
+      '<span class="' + (d.level === 'error' ? 'pipe-err' : 'pipe-warn') + '">' + (d.level === 'error' ? '✗' : '⚠') + '</span> <b class="mono">' + esc(d.code) + '</b> ' +
+      '<span class="mono muted">' + esc(d.path.join('.')) + '</span> — ' + esc(d.message) + '</div>').join('');
+    })() : '<p class="note">' + esc(t('pipe.diag.none')) + '</p>') :
+      '<p class="note">' + esc(t('pipe.diag.closed')) + '</p>') + '</div>';
+}
+/* ── 交互 ── */
+function pipeOpenAdd(anchor) {
+  const list = pipeAddable(anchor, PIPE_DOC);
+  openModal(t('pipe.add.title', { a: anchor }), '<div class="set-grid">' + list.map((x) => '<div class="sfield"><b class="mono">' + esc(x.spec.type) + '</b> ' +
+    tag(x.spec.impl, 'accent') + '<div class="muted" style="font-size:12px">' + esc(x.points.join(', ') || '—') + '</div>' +
+    (x.disabled ? '<div class="muted" style="font-size:12px">' + esc(t('pipe.add.dis.' + x.disabled)) + '</div>' :
+      '<button class="btn sm" style="margin-top:6px" data-pipe-add-type="' + escq(x.spec.type) + '" data-anchor="' + escq(anchor) + '">' + esc(t('pipe.add.add')) + '</button>') +
+    '</div>').join('') + '</div>');
+}
+function pipeAddNode(type, anchor) {
+  const spec = pipeType(type), id = pipeSuggestNodeId(type, PIPE_DOC);
+  const settings = {};
+  Object.entries(spec.settingsSchema || {}).forEach(([k, f]) => { if (f.default !== null && f.default !== undefined) settings[k] = f.default; });
+  PIPE_DOC.nodes[id] = { type: type, enabled: true, attach: { node: anchor, point: spec.anchors.filter((a) => a[0] === anchor)[0][1] },
+    settings: settings, onFailure: spec.runtimeFailure[0] };
+  const dlg = $('#modal'); if (dlg.open) dlg.close();
+  state.pipe.sel = id; pipeTouch('node_added:' + id);
+  toast(t('pipe.toast.added', { id: id }));
+  renderPage();
+}
+function pipeToggle() {
+  const at = pipeAttachSel();
+  if (!at || (at.spec && at.spec.impl === 'placeholder')) return;
+  at.def.enabled = !at.def.enabled; pipeTouch('enabled:' + at.id); renderPage();
+}
+function pipeRemove() {
+  const at = pipeAttachSel();
+  if (!at) return;
+  delete PIPE_DOC.nodes[at.id]; state.pipe.sel = 'vad'; pipeTouch('node_removed:' + at.id);
+  toast(t('pipe.toast.removed', { id: at.id })); renderPage();
+}
+function pipeSetField(rk, val, type) {
+  let v = val;
+  if (type === 'int' && /^\d+$/.test(val)) v = parseInt(val, 10);
+  else if (type === 'float' && val !== '' && !isNaN(Number(val))) v = Number(val);
+  pipeSettings()[rk] = v; pipeTouch('param:' + state.pipe.sel + '.' + rk); renderPage();
+}
+function pipeOnBackend(newName) {
+  const tr = pipeTrunkSel();
+  if (!tr || newName === tr.backend) return;
+  const plan = pipePlanSwitch(tr.kind, tr.backend, newName, tr.settings);
+  state.pipe.sw = plan;
+  if (!plan.dropped.length && !plan.fill.length) { pipeApplySwitch(); return; }
+  openModal(t('pipe.sw.title'), pipeSwitchModal(plan));
+}
+function pipeApplySwitch() {
+  const p = state.pipe.sw, tr = pipeTrunkSel();
+  if (!p || !tr) return;
+  const blk = PIPE_DOC.blocks[tr.blockId], settings = {};
+  p.retained.forEach((x) => { settings[x.rk] = x.value; });
+  p.fill.forEach((x) => { settings[x.rk] = x.value; });
+  blk.backend = p.newName; blk.settings = settings; state.pipe.sw = null;
+  const dlg = $('#modal'); if (dlg.open) dlg.close();
+  pipeTouch('backend:' + tr.role);
+  toast(t('pipe.toast.sw', { n: p.newName, r: p.retained.length, d: p.dropped.length })); renderPage();
+}
+function pipeSetAttach(val) {
+  const at = pipeAttachSel(), parts = String(val).split(':');
+  if (!at) return;
+  at.def.attach = { node: parts[0], point: parts[1] }; pipeTouch('attach:' + at.id); renderPage();
+}
+function pipeSetFailure(val) {
+  const at = pipeAttachSel();
+  if (!at) return;
+  at.def.onFailure = val; pipeTouch('failure:' + at.id); renderPage();
+}
+function pipeApplyTemplate() {
+  const sel = document.getElementById('pipe-template'), tr = pipeTrunkSel();
+  const tp = TEMPLATES.find((x) => x.id === (sel ? sel.value : ''));
+  if (!tp || !tr) return;
+  const b = pipeBackends(tr.kind).find((x) => x.name === tr.backend) || {};
+  const keys = tp.desc.replace(/^§[\d.]+:\s*/, '').split('—')[0].split('/').map((s) => s.trim()).filter(Boolean);
+  const schema = pipeForm(b.paramSchema, tr.settings);
+  let n = 0;
+  schema.forEach((f) => { if (keys.indexOf(f.rk) >= 0) { tr.settings[f.rk] = f.def; n += 1; } });
+  pipeTouch('template:' + tp.id); toast(t('pipe.toast.template', { n: n, m: keys.length - n })); renderPage();
+}
+function pipeSaveTemplate() {
+  const tr = pipeTrunkSel();
+  if (!tr) return;
+  audit('pipeline', 'act.pipe.edit', 'save_template:' + tr.role, 'ok'); toast(t('pipe.toast.saveTpl'));
+}
+function pipeRefresh() {
+  state.pipe.src = 'instance'; state.pipe.refreshedAt = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  audit('pipeline', 'act.pipe.refresh', state.pipe.inst || 'none', 'ok'); toast(t('pipe.toast.refreshed')); renderPage();
+}
+function pipeDoValidate() {
+  const st = state.pipe, inst = INSTANCES.find((i) => i.id === st.inst);
+  st.diag = st.legacy ? [] : pipeValidate(PIPE_DOC, PIPE_CATALOG, st.pipeline);
+  st.via = inst && inst.state !== 'draining' ? 'agent' : 'runtime';
+  st.diagOpen = true;
+  audit('pipeline', 'act.pipe.validate', 'via:' + st.via, st.diag.some((d) => d.level === 'error') ? 'bad' : 'ok');
+  renderPage();
+}
+function pipeDoPublish() {
+  const st = state.pipe, items = pipeDiff(PIPE_DOC, PIPE_CATALOG, st.pipeline);
+  Object.assign(PIPE_PUBLISHED, pipeClone({ blocks: PIPE_DOC.blocks, nodes: PIPE_DOC.nodes }));
+  st.dirty = false; st.diag = null;
+  const dlg = $('#modal'); if (dlg.open) dlg.close();
+  audit('pipeline', 'act.pipe.publish', items.length + ' changes', 'ok'); toast(t('pipe.toast.published', { n: items.length })); renderPage();
+}
+function pipeOpenUpgrade() {
+  openModal(t('pipe.upgrade.title'), '<ul style="margin:0;padding-left:16px"><li class="mono">' + esc(t('pipe.upgrade.c1')) + '</li><li class="mono">' + esc(t('pipe.upgrade.c2')) +
+    '</li></ul><p class="note" style="margin-top:10px">' + esc(t('pipe.upgrade.note')) + '</p>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('pipe.sw.cancel')) + '</button>' +
+    '<button class="btn primary" data-pipe-confirm-upgrade="1">' + esc(t('pipe.upgrade.confirm')) + '</button></div>');
+}
+function pipeDoUpgrade() {
+  state.pipe.legacy = false; PIPE_DOC.schemaVersion = 2; state.pipe.dirty = true; state.pipe.rev += 1;
+  const dlg = $('#modal'); if (dlg.open) dlg.close();
+  audit('pipeline', 'act.pipe.upgrade', 'v1→v2', 'ok'); toast(t('pipe.toast.upgraded')); renderPage();
+}
+
+/* ───────────────────────── 服务注册页（R2：机器 ↔ 服务 ↔ 模型，agent 通信验证）──────── */
+const agentTag = (st) => tag(t('agent.' + st), st === 'online' ? 'ok' : (st === 'degraded' || st === 'draining') ? 'warn' : 'bad');
+
+function renderServices() {
+  const st = state.registry;
+  const kinds = ['all', 'pipeline', 'llm', 'embed', 'jepa', 'video'];
+  const chips = kinds.map((k) => {
+    const n = k === 'all' ? SERVICES.length : SERVICES.filter((s) => s.kind === k).length;
+    return '<button class="chip' + (st.svcKind === k ? ' active' : '') + '" data-svc-kind="' + k + '">' +
+      esc(k === 'all' ? t('all') : t('wl.' + k)) + ' (' + n + ')</button>';
+  }).join('');
+  const list = SERVICES.filter((s) => st.svcKind === 'all' || s.kind === st.svcKind);
+  const rows = list.map((s) => {
+    const dep = deployOfService(s.id)[0];
+    const ast = agentStatusOf(s.node);
+    const ck = st.checks[agentCheckKey('service', s.id, s.node)];
+    return '<tr><td class="mono">' + esc(s.id) + '</td>' +
+      '<td>' + tag(t('wl.' + s.kind), 'wl-' + s.kind) + '</td>' +
+      '<td><a href="#/machines" class="mono">' + esc(s.node) + '</a></td>' +
+      '<td>' + agentTag(ast) + '</td>' +
+      '<td class="mono">' + (dep ? '<a href="#/models">' + esc(dep.modelId) + '</a>' : '—') + '</td>' +
+      '<td class="mono">' + (dep ? Object.keys(dep.params).length + ' · ' + esc(dep.collectedAt) : '—') + '</td>' +
+      '<td>' + statusTag(s.state) + '</td>' +
+      '<td class="mono">' + esc(bi(s.reg)) + '</td>' +
+      '<td>' + (ck ? (ck.ok ? tag(t('agent.verified'), 'ok') : tag(t('agent.failed'), 'bad')) +
+        ' <span class="muted" style="font-size:11px">' + esc(ck.at) + '</span>' : tag(t('agent.unverified'))) + '</td>' +
+      '<td><button class="btn sm" data-agent-verify="service" data-id="' + escq(s.id) + '" data-agent-machine="' + escq(s.node) + '">' +
+      esc(t('agent.verify')) + '</button></td></tr>';
+  }).join('') || '<tr><td colspan="10" style="color:var(--faint)">' + esc(t('tplmgr.empty')) + '</td></tr>';
+  const verified = Object.keys(st.checks).filter((k) => st.checks[k].ok).length;
+  const onlineNodes = new Set(SERVICES.filter((s) => agentStatusOf(s.node) === 'online').map((s) => s.node)).size;
+  return head('nav.services', 'services.desc') +
+    '<div class="grid g4">' +
+    kpi(t('services.kpi.services'), String(SERVICES.length), t('services.kpi.nodes') + ': ' + new Set(SERVICES.map((s) => s.node)).size) +
+    kpi(t('services.kpi.linked'), String(MODEL_DEPLOYMENTS.length), t('models.col.deployed')) +
+    kpi(t('services.kpi.online'), String(onlineNodes), t('agent.online')) +
+    kpi(t('services.kpi.verified'), String(verified), t('agent.unverified')) +
+    '</div>' +
+    '<div class="card" style="margin-top:16px"><h3>' + esc(t('nav.services')) +
+    '<span class="hint">' + esc(t('services.hint')) + '</span><span class="spacer"></span>' +
+    '<button class="btn sm" data-agent-verify-all="1">' + esc(t('agent.verify.all')) + '</button>' +
+    '<button class="btn primary sm" data-agent-collect="1">' + esc(t('agent.collect')) + '</button></h3>' +
+    '<div class="chips">' + chips + '</div>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr>' +
+    ['services.col.id', 'services.col.kind', 'services.col.machine', 'services.col.agent', 'models.col.id',
+     'services.col.params', 'status', 'wl.reg.info', 'services.col.verify', 'actions']
+      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="note">' + esc(t('services.note')) + ' ' + esc(st.lastCollect || t('models.never')) + '</p></div>';
+}
+function verifyAgent(kind, id, machine, quiet) {
+  const st = state.registry;
+  const status = agentStatusOf(machine);
+  const ok = status === 'online' || status === 'degraded';
+  const at = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  st.checks[agentCheckKey(kind, id, machine)] = { ok, at, status };
+  if (!quiet) {
+    toast(t(ok ? 'toast.agent.ok' : 'toast.agent.fail', { machine: machine, id: id }));
+    audit('models', 'act.agent.verify', id + '@' + machine, ok ? 'ok' : 'bad');
+    renderPage();
+  }
+}
+function verifyAllAgents() {
+  SERVICES.forEach((s) => verifyAgent('service', s.id, s.node, true));
+  MODEL_DEPLOYMENTS.forEach((d) => verifyAgent('model', d.modelId, d.machineId, true));
+  toast(t('toast.agent.all'));
+  audit('models', 'act.agent.verify', 'all', 'ok');
+  renderPage();
+}
+function collectModelParams() {
+  const at = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  MODEL_DEPLOYMENTS.forEach((d) => { d.collectedAt = at; });
+  state.registry.lastCollect = at;
+  state.models.syncedAt = at;
+  toast(t('toast.agent.collected', { n: MODEL_DEPLOYMENTS.length }));
+  audit('models', 'act.agent.collect', String(MODEL_DEPLOYMENTS.length), 'ok');
+  renderPage();
+}
+
+/* ───────────────────────── 模型注册页（设计 §5.2 / §5.3-1）───────────────────────── */
+const modelKindTag = (k) => tag(k.toUpperCase(), k === 'stt' ? 'accent' : k === 'tts' ? 'ok' : 'warn');
+const modelStatusTag = (s) => tag(t('models.status.' + s), s === 'available' ? 'ok' : s === 'planned' ? 'warn' : 'bad');
+const modelManagedTag = (c) => tag(t(c.managed ? 'models.managed.on' : 'models.managed.off'), c.managed ? 'ok' : 'bad');
+
+function renderModels() {
+  const st = state.models;
+  const cards = MODEL_CARDS.filter((c) => st.kind === 'all' || c.kind === st.kind);
+  const chips = ['all', 'stt', 'llm', 'tts'].map((k) => {
+    const n = k === 'all' ? MODEL_CARDS.length : MODEL_CARDS.filter((c) => c.kind === k).length;
+    return '<button class="chip' + (st.kind === k ? ' active' : '') + '" data-model-kind="' + k + '">' +
+      esc(k === 'all' ? t('all') : k.toUpperCase()) + ' (' + n + ')</button>';
+  }).join('');
+  const rows = cards.map((c) =>
+    '<tr><td class="mono">' + esc(c.id) + '</td><td>' + esc(c.name) + '</td><td>' + modelKindTag(c.kind) +
+    '</td><td class="mono">' + esc(c.backend) + '</td><td class="mono">' + esc(c.weightFormat) + '</td>' +
+    '<td class="num mono">' + (c.minVram ? c.minVram + ' GB' : '—') + '</td>' +
+    '<td class="mono">' + esc(c.license || '—') + '</td><td>' + modelStatusTag(c.status) + '</td>' +
+    '<td>' + modelManagedTag(c) + '</td>' +
+    '<td>' + (deployOfModel(c.id).length ? deployOfModel(c.id).map((d) =>
+      '<a href="#/services" class="mono">' + esc(d.machineId) + '</a>').join(' ') : '—') + '</td>' +
+    '<td class="acts"><button class="btn sm" data-model-view="' + escq(c.id) + '">' + esc(t('detail')) + '</button>' +
+    '<button class="btn sm' + (c.managed ? ' danger' : '') + '" data-model-toggle="' + escq(c.id) + '">' +
+    esc(t(c.managed ? 'models.managed.disable' : 'models.managed.enable')) + '</button></td></tr>').join('') ||
+    '<tr><td colspan="11" style="color:var(--faint)">' + esc(t('tplmgr.empty')) + '</td></tr>';
+  return head('nav.models', 'models.desc') +
+    '<div class="grid g4">' +
+    kpi(t('models.kpi.cards'), String(MODEL_CARDS.length), t('models.kpi.available') + ': ' + MODEL_CARDS.filter((c) => c.status === 'available').length) +
+    kpi(t('models.kpi.backends'), String(MODEL_BACKENDS.length), t('models.kpi.schemas') + ': ' + MODEL_BACKENDS.filter((b) => Object.keys(b.paramSchema || {}).length).length) +
+    kpi(t('models.kpi.planned'), String(MODEL_CARDS.filter((c) => c.status === 'planned').length), t('models.status.planned')) +
+    kpi(t('models.synced'), esc(state.models.syncedAt || t('models.never')), t('models.sync.hint')) +
+    '</div>' +
+    '<div class="card" style="margin-top:16px"><h3>' + esc(t('nav.models')) +
+    '<span class="hint">' + esc(t('models.seed')) + '</span>' +
+    '<span class="spacer"></span>' +
+    '<button class="btn sm" data-agent-collect="1">' + esc(t('agent.collect')) + '</button>' +
+    '<button class="btn sm" data-models-sync="1">' + esc(t('models.sync')) + '</button></h3>' +
+    '<div class="chips">' + chips + '</div>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr>' +
+    ['models.col.id', 'models.col.name', 'models.col.kind', 'models.col.backend', 'models.col.weight',
+     'models.col.vram', 'models.col.license', 'models.col.status', 'models.col.managed', 'models.col.deployed', 'actions']
+      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="note">' + esc(t('models.note')) + '</p></div>';
+}
+
+function viewModel(id) {
+  const c = MODEL_CARDS.find((x) => x.id === id);
+  if (!c) return;
+  const b = modelBackendByName(c.backend);
+  const loadRows = Object.keys(c.defaultLoad || {}).map((k) =>
+    '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + esc(JSON.stringify(c.defaultLoad[k])) + '</td></tr>').join('') ||
+    '<tr><td colspan="2" style="color:var(--faint)">' + esc(t('models.detail.none')) + '</td></tr>';
+  const schema = (b && b.paramSchema) || {};
+  const schemaRows = Object.keys(schema).map((k) => {
+    const f = schema[k];
+    return '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + esc(f.type) + '</td>' +
+      '<td class="mono">' + esc(f.def === undefined ? '—' : JSON.stringify(f.def)) + '</td>' +
+      '<td class="mono">' + esc(f.choices ? f.choices.join(' | ') : '—') + '</td>' +
+      '<td style="color:var(--muted)">' + esc(f.help || '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" style="color:var(--faint)">' + esc(t('models.detail.none')) + '</td></tr>';
+  const caps = b ? (b.capabilities || []).map((x) => tag(x, 'accent')).join(' ') : '—';
+  const tags = (c.serviceTags || []).map((x) => tag(x)).join(' ');
+  const deps = deployOfModel(c.id);
+  const depHtml = deps.map((d) => {
+    const ast = agentStatusOf(d.machineId);
+    const ck = state.registry.checks[agentCheckKey('model', c.id, d.machineId)];
+    const prm = Object.keys(d.params).map((k) =>
+      '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + esc(String(d.params[k])) + '</td></tr>').join('');
+    return '<div style="margin-top:10px"><div class="rowline" style="gap:10px;flex-wrap:wrap">' +
+      '<a href="#/machines" class="mono">' + esc(d.machineId) + '</a>' +
+      '<span class="muted mono">' + esc(d.serviceId) + '</span>' + agentTag(ast) +
+      '<span class="muted" style="font-size:11px">' + esc(d.collectedAt) + '</span>' +
+      (ck ? (ck.ok ? tag(t('agent.verified'), 'ok') : tag(t('agent.failed'), 'bad')) : tag(t('agent.unverified'))) +
+      '<button class="btn sm" data-agent-verify="model" data-id="' + escq(c.id) + '" data-agent-machine="' + escq(d.machineId) + '">' +
+      esc(t('agent.verify')) + '</button></div>' +
+      '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' +
+      esc(t('tpl.live.col.value')) + '</th></tr></thead><tbody>' + prm + '</tbody></table></div></div>';
+  }).join('') || '<p class="note">' + esc(t('models.detail.nodeploy')) + '</p>';
+  const body = '<div class="rowline" style="gap:18px;flex-wrap:wrap;margin-bottom:12px">' +
+    '<span>' + esc(t('models.col.kind')) + ' ' + modelKindTag(c.kind) + '</span>' +
+    '<span>' + esc(t('models.col.status')) + ' ' + modelStatusTag(c.status) + '</span>' +
+    '<span>' + esc(t('models.col.managed')) + ' ' + modelManagedTag(c) + '</span>' +
+    '<span>' + esc(t('models.col.license')) + ' <b class="mono">' + esc(c.license || '—') + '</b></span>' +
+    '<span>' + esc(t('models.col.vram')) + ' <b>' + (c.minVram ? c.minVram + ' GB' : '—') + '</b></span></div>' +
+    '<dl class="kv"><dt>' + esc(t('models.col.repo')) + '</dt><dd class="mono">' + esc(c.repoId || '—') + '</dd>' +
+    '<dt>' + esc(t('models.col.provider')) + '</dt><dd>' + esc(c.provider || '—') + '</dd>' +
+    '<dt>' + esc(t('version')) + '</dt><dd class="mono">' + esc(c.version || '—') + '</dd>' +
+    '<dt>' + esc(t('models.col.backend')) + '</dt><dd class="mono">' + esc(c.backend) +
+    (b ? ' · ' + esc(t('models.detail.vram')) + ' ' + (Math.round(b.vramMb / 102.4) / 10) + ' GB' : '') + '</dd>' +
+    '<dt>' + esc(t('models.detail.caps')) + '</dt><dd>' + caps + '</dd>' +
+    '<dt>' + esc(t('models.detail.tags')) + '</dt><dd>' + (tags || '—') + '</dd>' +
+    (c.notes ? '<dt>' + esc(t('models.col.notes')) + '</dt><dd>' + esc(c.notes) + '</dd>' : '') + '</dl>' +
+    '<h3>' + esc(t('models.detail.load')) + '</h3>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' + esc(t('tpl.live.col.value')) +
+    '</th></tr></thead><tbody>' + loadRows + '</tbody></table></div>' +
+    '<h3 style="margin-top:14px">' + esc(t('models.detail.schema', { backend: c.backend })) + '</h3>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' + esc(t('models.schema.type')) +
+    '</th><th>' + esc(t('models.schema.def')) + '</th><th>' + esc(t('models.schema.choices')) + '</th><th>' + esc(t('models.schema.help')) +
+    '</th></tr></thead><tbody>' + schemaRows + '</tbody></table></div>' +
+    '<h3 style="margin-top:14px">' + esc(t('models.detail.deployments', { n: deps.length })) + '</h3>' + depHtml +
+    '<p class="note">' + esc(t('models.detail.readonly')) + '</p>' +
+    '<div class="rowline" style="margin-top:14px;justify-content:flex-end">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('confirm.cancel')) + '</button></div>';
+  openModal(t('models.detail.title', { id: c.id }), body);
+}
+
+function syncModels() {
+  const changed = 2, added = 0, removed = 0;   /* 原型：固定 diff 演示；真实系统取自 sync 响应 */
+  state.models.syncedAt = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  MODEL_BACKENDS.forEach((b) => { b.syncedAt = state.models.syncedAt; });
+  toast(t('toast.models.synced', { a: added, b: changed, c: removed }));
+  audit('models', 'act.models.sync', MODEL_CARDS.map((c) => c.id).join(','), 'ok');
+  renderPage();
+}
+
+function toggleModelManaged(id) {
+  const c = MODEL_CARDS.find((x) => x.id === id);
+  if (!c) return;
+  c.managed = !c.managed;
+  toast(t(c.managed ? 'toast.model.enabled' : 'toast.model.disabled', { id: c.id }));
+  audit('models', 'act.models.manage', c.id, 'ok');
+  renderPage();
+}
+
+const RENDERERS = { overview: renderOverview, lb: renderLb, machines: renderMachines, deploy: renderDeploy, models: renderModels, services: renderServices, pipeline: renderPipeline, templates: renderTemplates, voices: renderVoices, release: renderRelease, audit: renderAudit, conversation: renderConversation, history: renderHistory, tools: renderTools, settings: renderSettings };
 /* ───────────────────────── chrome ───────────────────────── */
 function groupOf(page) {
   for (const g of NAV) if (g.items.some((i) => i.page === page)) return g;
@@ -3895,12 +5194,38 @@ function renderPage() {
   }
   if (state.page === 'conversation') paintCall();
 }
+/* 路由：#/page?k=v… —— 查询串即跳转上下文（node / pipeline / inst / sel / tab / node_id），仅 pipeline、deploy 两页消费 */
+function parseHash() {
+  const h = (location.hash || '#/overview').slice(2), qi = h.indexOf('?');
+  const q = {};
+  if (qi >= 0) new URLSearchParams(h.slice(qi + 1)).forEach((v, k) => { q[k] = v; });
+  return { page: (qi >= 0 ? h.slice(0, qi) : h) || 'overview', q };
+}
 function applyRoute() {
-  const p = (location.hash || '#/overview').slice(2) || 'overview';
-  state.page = PAGES[p] ? p : 'overview';
+  const r = parseHash(), q = r.q;
+  state.page = PAGES[r.page] ? r.page : 'overview';
+  if (state.page === 'pipeline' && Object.keys(q).length) pipeApplyContext(q);
+  if (state.page === 'deploy') {
+    /* 无查询串（导航/拓扑进入）→ 回到 Pipeline Tab 全量视图；有查询串 → 按 node/tab/node_id/inst/pipeline 定位 */
+    const has = Object.keys(q).length > 0;
+    if (q.node && machineById(q.node)) state.machine = q.node;
+    state.deployPipeline = has && q.pipeline && PIPE_DOC.pipelines[q.pipeline] ? q.pipeline : '';
+    state.deployTab = has && DEPLOY_TABS.indexOf(q.tab) >= 0 ? q.tab : 'pipeline';
+    state.deployNode = has && aNodeExists(q.node_id) ? q.node_id : '';
+    state.deployInst = has && q.inst ? q.inst : '';
+  }
   renderChrome();
   renderPage();
   $('#content').scrollTop = 0;
+}
+/* 部署页的 node_id 必须是所选机器 pipeline 投影里真实存在的服务节点，否则忽略（防陈旧链接） */
+function aNodeExists(id) {
+  if (!id || !state.machine) return false;
+  return assocOf(state.machine, state.deployPipeline || 'prod').nodeIds.indexOf(id) >= 0;
+}
+/* 带 hash 的跳转：hash 未变时 hashchange 不触发，需显式重算路由 */
+function gotoHash(h) {
+  if (location.hash === h) applyRoute(); else location.hash = h;
 }
 
 /* ───────────────────────── 会话历史页 ───────────────────────── */
@@ -4417,6 +5742,7 @@ function renderSettings() {
     '<span class="tag ok">' + esc(t('tpl.source')) + '</span></div>' +
     smartPanel(m, 'front') +
     liveCard +
+    hotPushCard() +
     '<div class="card"><h3>' + esc(t('tpl.live.edit')) + '<span class="hint">' + esc(t('tpl.live.edit.hint')) + '</span></h3>' +
     '<div class="set-grid">' + hotFields.map((f) => renderSettingField(f, s[f.key])).join('') + '</div></div>' +
     cards +
@@ -4471,6 +5797,64 @@ async function resetSettings() {
   audit('setting', 'act.set.update', 'settings (reset)', 'ok');
   if (state.settings.lang !== lang) return setLang(state.settings.lang);
   renderPage();
+}
+
+/* ── 会话热更新分区（设计 R1-2 / §5.3-4：承接原会话热更页全部能力，直推 /sessions/update 不经落库）── */
+function hotPushCard() {
+  const sw = (key, on, lbl) => '<div class="sfield sw"><span class="f-lbl" id="ht-' + key + '-lbl">' + esc(t(lbl)) + '</span>' +
+    '<button type="button" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-labelledby="ht-' + key + '-lbl"' +
+    ' class="switch' + (on ? ' on' : '') + '" data-htoggle="' + key + '"></button></div>';
+  return '<div class="card"><h3>' + esc(t('hot.title')) +
+    '<span class="hint">' + esc(t('hot.hint')) + '</span>' +
+    '<span class="tag accent">' + esc(t('hot.tag')) + '</span></h3>' +
+    '<div class="set-grid">' +
+    '<div class="sfield"><label for="ht-scope">' + esc(t('hot.scope')) + '</label>' +
+    '<select id="ht-scope" class="fin"><option value="all">' + esc(t('hot.scope.all')) + '</option>' +
+    '<option value="pipeline">' + esc(t('hot.scope.pipeline')) + '</option>' +
+    '<option value="session">' + esc(t('hot.scope.session')) + '</option></select></div>' +
+    '<div class="sfield"><label for="ht-target">' + esc(t('hot.target')) + '</label>' +
+    '<input type="text" id="ht-target" class="fin" placeholder="' + escq(t('hot.target.ph')) + '"></div>' +
+    '<div class="sfield ta-wrap"><label for="ht-instructions">' + esc(t('hot.instructions')) + '</label>' +
+    '<textarea id="ht-instructions" class="fin" rows="3"></textarea></div>' +
+    sw('createResponse', true, 'hot.createResponse') +
+    sw('interruptResponse', true, 'hot.interruptResponse') +
+    '<div class="sfield"><label for="ht-language">' + esc(t('hot.language')) + '</label>' +
+    '<select id="ht-language" class="fin"><option value="">—</option><option value="zh">zh</option>' +
+    '<option value="en">en</option><option value="auto">auto</option></select></div>' +
+    '<div class="sfield ta-wrap"><label for="ht-extensions">' + esc(t('hot.extensions')) + '</label>' +
+    '<textarea id="ht-extensions" class="fin" rows="3" placeholder="' + escq(t('hot.extensions.ph')) + '"></textarea></div>' +
+    '</div>' +
+    '<div class="rowline" style="margin-top:12px"><span class="muted">' + esc(t('hot.push.hint')) + '</span><span class="spacer"></span>' +
+    '<button class="btn" type="button" data-hot-clear="1">' + esc(t('hot.clear')) + '</button>' +
+    '<button class="btn primary" type="button" data-hot-push="1">' + esc(t('hot.push')) + '</button></div>' +
+    '<p class="note">' + esc(t('hot.note')) + '</p></div>';
+}
+function pushHotUpdate() {
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const sw = (key) => { const el = document.querySelector('[data-htoggle="' + key + '"]'); return !!el && el.getAttribute('aria-checked') === 'true'; };
+  const setPath = (obj, path, v) => {
+    const parts = path.split('.'); let node = obj;
+    parts.forEach((p, i) => { if (i === parts.length - 1) node[p] = v; else node = (node[p] = node[p] || {}); });
+  };
+  const scope = val('ht-scope') || 'all';
+  const target = val('ht-target').trim();
+  const instructions = val('ht-instructions').trim();
+  const patch = {};
+  if (instructions) patch.instructions = instructions;
+  const language = val('ht-language');
+  if (language) setPath(patch, 'audio.input.transcription.language', language);
+  patch.createResponse = sw('createResponse');
+  patch.interruptResponse = sw('interruptResponse');
+  const extRaw = val('ht-extensions').trim();
+  if (extRaw) {
+    let ext = null;
+    try { ext = JSON.parse(extRaw); } catch (e) { ext = null; }
+    if (!ext || typeof ext !== 'object' || Array.isArray(ext)) return toast(t('hot.err.extensions'));
+    patch.extensions = ext;
+  }
+  if (target && scope !== 'all') patch.target = target;
+  toast(t('toast.hot.pushed', { n: Object.keys(patch).length, scope: scope }));
+  audit('session', 'act.hot.push', JSON.stringify(patch), 'ok');
 }
 
 /* ───────────────────────── toast ───────────────────────── */
@@ -5313,7 +6697,12 @@ document.addEventListener('click', (e) => {
   const pick = el.closest('[data-machine-pick]');
   if (pick) { state.machine = pick.dataset.machinePick; renderPage(); return; }
   const pickPage = el.closest('[data-machine-pick-page]');
-  if (pickPage) { state.machine = pickPage.dataset.machinePickPage; renderPage(); return; }
+  if (pickPage) {
+    state.machine = pickPage.dataset.machinePickPage;
+    /* 部署页换机器：服务节点过滤/实例上下文属于原机器，需清空并同步 hash */
+    if (pickPage.dataset.pageTarget === 'deploy') { return gotoHash(deployHrefFor(state.machine, state.deployTab, '', '', '')); }
+    return renderPage();
+  }
   const sFetch = el.closest('[data-smart-fetch]');
   if (sFetch) return smartFetch(sFetch.dataset.smartFetch);
   const sAnalyze = el.closest('[data-smart-analyze]');
@@ -5420,8 +6809,16 @@ document.addEventListener('click', (e) => {
   if (el.closest('[data-vwnext]')) return vcNext();
   if (el.closest('[data-vwback]')) return vcBack();
   if (el.closest('[data-vwsave]')) return vcSave();
+  /* 「会话 pipeline」/ 关联链路入口：带上下文直达 Pipeline 编辑器（链接 href 即路由，applyRoute 解析查询串） */
+  const gp = el.closest('[data-goto-pipe]');
+  if (gp) { gotoHash(gp.getAttribute('href')); return; }
   const dep = el.closest('[data-goto-deploy]');
-  if (dep && !el.closest('[data-act]')) { state.machine = dep.dataset.gotoDeploy; location.hash = '#/deploy'; return; }
+  if (dep && !el.closest('[data-act]')) { state.machine = dep.dataset.gotoDeploy; gotoHash('#/deploy'); return; }
+  /* 部署参数页：Tab / 服务节点过滤走 hash，保证刷新、后退与编辑器跳转一致 */
+  const dTab = el.closest('[data-deploy-tab]');
+  if (dTab) return gotoHash(deployHrefFor(state.machine, dTab.dataset.deployTab, state.deployTab === 'params' ? state.deployNode : '', state.deployInst, state.deployPipeline));
+  const dNode = el.closest('[data-deploy-node]');
+  if (dNode) return gotoHash(deployHrefFor(state.machine, 'params', dNode.dataset.deployNode, state.deployInst, state.deployPipeline));
   const tool = el.closest('[data-tool]');
   if (tool) {
     const t0 = TOOLS.find((x) => x.id === tool.dataset.tool);
@@ -5530,6 +6927,54 @@ document.addEventListener('click', (e) => {
     sToggle.classList.toggle('on', on);
     return;
   }
+  /* ── 模型注册页（设计 §5.2 / §5.3-1）── */
+  const mKind = el.closest('[data-model-kind]');
+  if (mKind) { state.models.kind = mKind.dataset.modelKind; renderPage(); return; }
+  if (el.closest('[data-models-sync]')) return syncModels();
+  const mView = el.closest('[data-model-view]');
+  if (mView) return viewModel(mView.dataset.modelView);
+  const mTgl = el.closest('[data-model-toggle]');
+  if (mTgl) return toggleModelManaged(mTgl.dataset.modelToggle);
+  /* ── 服务注册 / agent 通信验证（R2）── */
+  const svcKind = el.closest('[data-svc-kind]');
+  if (svcKind) { state.registry.svcKind = svcKind.dataset.svcKind; renderPage(); return; }
+  const agVerify = el.closest('[data-agent-verify]');
+  if (agVerify) return verifyAgent(agVerify.dataset.agentVerify, agVerify.dataset.id, agVerify.dataset.agentMachine);
+  if (el.closest('[data-agent-verify-all]')) return verifyAllAgents();
+  if (el.closest('[data-agent-collect]')) return collectModelParams();
+  /* ── Pipeline 编辑器（node 节点编辑）── */
+  const pAddA = el.closest('[data-pipe-add-anchor]');
+  if (pAddA) return pipeOpenAdd(pAddA.dataset.pipeAddAnchor);
+  const pAddT = el.closest('[data-pipe-add-type]');
+  if (pAddT) return pipeAddNode(pAddT.dataset.pipeAddType, pAddT.dataset.anchor);
+  const pSel = el.closest('[data-pipe-sel]');
+  if (pSel) { state.pipe.sel = pSel.dataset.pipeSel; state.pipe.assocOpen = false; renderPage(); return; }
+  if (el.closest('[data-pipe-assoc]')) { state.pipe.assocOpen = !state.pipe.assocOpen; renderPage(); return; }
+  if (el.closest('[data-pipe-toggle]')) return pipeToggle();
+  if (el.closest('[data-pipe-remove]')) return pipeRemove();
+  if (el.closest('[data-pipe-template]')) return pipeApplyTemplate();
+  if (el.closest('[data-pipe-save-tpl]')) return pipeSaveTemplate();
+  if (el.closest('[data-pipe-refresh]')) return pipeRefresh();
+  if (el.closest('[data-pipe-validate]')) return pipeDoValidate();
+  if (el.closest('[data-pipe-publish]')) return openModal(t('pipe.pub.title'), pipePublishModal());
+  if (el.closest('[data-pipe-confirm-publish]')) return pipeDoPublish();
+  if (el.closest('[data-pipe-upgrade]')) return pipeOpenUpgrade();
+  if (el.closest('[data-pipe-confirm-upgrade]')) return pipeDoUpgrade();
+  if (el.closest('[data-pipe-sw-confirm]')) return pipeApplySwitch();
+  if (el.closest('[data-pipe-sw-cancel]')) { const d = $('#modal'); if (d.open) d.close(); return renderPage(); }
+  const pDiag = el.closest('[data-pipe-diag]');
+  if (pDiag) { state.pipe.sel = pDiag.dataset.pipeDiag; renderPage(); return; }
+  if (el.closest('[data-pipe-diag-toggle]')) { state.pipe.diagOpen = !state.pipe.diagOpen; renderPage(); return; }
+  /* ── 设置页 · 会话热更新分区（设计 R1-2 / §5.3-4）── */
+  const hTgl = el.closest('[data-htoggle]');
+  if (hTgl) {
+    const on = hTgl.getAttribute('aria-checked') !== 'true';
+    hTgl.setAttribute('aria-checked', String(on));
+    hTgl.classList.toggle('on', on);
+    return;
+  }
+  if (el.closest('[data-hot-push]')) return pushHotUpdate();
+  if (el.closest('[data-hot-clear]')) return renderPage();
   const vtab = el.closest('[data-vtab]');
   if (vtab) return switchVTab(vtab.dataset.vtab);
   const clip = el.closest('[data-clip]');
@@ -5542,6 +6987,23 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  /* ── Pipeline 编辑器表单（node 节点编辑）── */
+  const pField = e.target.closest && e.target.closest('[data-pipe-field]');
+  if (pField) return pipeSetField(pField.dataset.pipeField, pField.value, pField.dataset.pipeType);
+  const pBackend = e.target.closest && e.target.closest('[data-pipe-backend]');
+  if (pBackend) return pipeOnBackend(pBackend.value);
+  const pAnchor = e.target.closest && e.target.closest('[data-pipe-anchor]');
+  if (pAnchor) return pipeSetAttach(pAnchor.value);
+  const pFailure = e.target.closest && e.target.closest('[data-pipe-failure]');
+  if (pFailure) return pipeSetFailure(pFailure.value);
+  if (e.target.id === 'pipe-profile') { state.pipe.legacy = e.target.value === 'legacy'; state.pipe.sel = 'vad'; renderPage(); return; }
+  if (e.target.id === 'pipe-pipeline') { state.pipe.pipeline = e.target.value; state.pipe.sel = 'vad'; renderPage(); return; }
+  /* 切换 node 实例：profile / 默认 pipeline 随该实例上报的快照（pipeline_engine_snapshot）同步；机器由实例推导 */
+  if (e.target.id === 'pipe-instance') {
+    const st = state.pipe, meta = instMeta(e.target.value);
+    st.inst = e.target.value; st.node = pipeMachineId(); st.legacy = meta.profile === 'legacy'; st.pipeline = meta.pipeline; st.sel = 'vad'; st.assocOpen = false;
+    renderPage(); return;
+  }
   const cb = e.target.closest && e.target.closest('.svc-on');
   if (cb) {
     const grp = document.getElementById(cb.getAttribute('data-svc-fields'));

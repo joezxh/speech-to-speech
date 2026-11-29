@@ -2,6 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **增量提示（2026-11-29）**：依据权威设计 §0.2 三轮修订（R15/R21/R23），console **不再直连引擎**：
+> `/catalog`、`/graph` 改读 agent 上报快照（新表 `pipeline_engine_snapshot`，迁移 0028），engine 校验改走 `pipeline_validate` 命令，
+> 新增 `POST /pipeline/inspect`、`GET /pipeline/display`，`_proxy_get` 退役；草稿接口增 `pipeline_names`。
+> 已归入总计划 `2026-11-29-master-agent-channel-registry-node-editor.md` 的 **Task 0.3 / Task B2**。已落地部分不重做。
+
 **Goal:** 补齐发布链对图的感知（spec 缺口 #11）：新增全文 v2 文档草稿 `pipeline_draft`（含 `revision` 并发防护，R3）、结构级 diff、`publish_document()` 发布入口、v1→v2 升级预览，以及进入画布时的双草稿合并协议（R4）。与 M2 的 `/internal/*` 端点对接：console `/catalog`、`/graph` 代理运行实例的引擎端点；`/validate` 进程内复用引擎校验 + M2 `introspection` 全量诊断。**不破坏**现有 ParamsView 补丁草稿（`param_draft`）与 `publish()` 链——M3 是**新增**一条全文文档路径，两条路径共用 `renderer_service.dump_yaml` 与版本/审计/回滚链。
 
 **Architecture:**

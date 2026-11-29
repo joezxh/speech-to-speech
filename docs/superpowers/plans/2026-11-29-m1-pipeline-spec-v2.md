@@ -2,6 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **增量提示（2026-11-29）**：依据权威设计 §0.2 三轮修订（R13/R14/R16），本里程碑的**未落地增量**已归入总计划
+> `2026-11-29-master-agent-channel-registry-node-editor.md` 的 **Task B1**：NodeSpec `ports_in/ports_out` 填充、
+> 诊断码补齐（`COMPOSITION_DIARIZATION_NEEDS_STT` 名称保持不变）、warning `NODE_NOT_ASSEMBLED`、`assembles_nodes` 能力位。已落地部分不重做。
+
 **Goal:** 落地 PipelineSpec v2 数据模型与校验契约——`schema_version: 2` 增量、`lift_v1_to_v2` 升级、`collect_diagnostics` 结构化诊断、backend `vram_mb` 预估、以及 v2 失败策略运行期强制（R2 `response_context_for` 钩子）。v1 profile 行为**完全不变**；v2 是 M0 之后首个有意行为变更。
 
 **Architecture:** 新增 `pipeline/spec/{document.py,lift_v1.py,diagnostics.py}` 与 `pipeline/node_registry.py`；`config.py` 接受 `schema_version` 1|2，v2 校验走 `collect_diagnostics`（`validate_config` 保留异常签名）；`BackendSpec` 加可选 `vram_mb`；`BaseHandler` 加 `response_context_for()` 钩子与 `enforce_failure_policy` / `failure_policy` 属性，异常分支按 v2 策略执行（v1 默认保持吞异常 + 计数）。console `validator_service` 结构校验对齐 `models`/`nodes`/v1|v2。

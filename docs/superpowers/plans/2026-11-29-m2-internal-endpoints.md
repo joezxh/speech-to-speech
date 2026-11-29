@@ -2,6 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **增量提示（2026-11-29）**：依据权威设计 §0.2 三轮修订（R12/R13），`/internal/catalog` 升级为目录 v2
+> （`trunk_order`/`trunk_wiring`/`assembles_nodes`/`param_schema`/`settings_schema`/`rules`）、`/internal/graph` 的 edges 增补 `carries`，
+> 以及新增 `GET /internal/model-cards`，已归入总计划 `2026-11-29-master-agent-channel-registry-node-editor.md` 的 **Task B1 / Task A1**。已落地部分不重做。
+
 **Goal:** 在引擎 FastAPI app 上新增三个内部端点 `POST /internal/validate`、`GET /internal/catalog`、`GET /internal/graph`，全部走 `S2S_INTERNAL_TOKEN` fail-closed 鉴权（未配置 token → 503）。`/validate` 返回**完整**结构化诊断列表（而非首个错误）；`/catalog` 导出节点目录与后端目录；`/graph` 导出运行中 pipeline 的声明图 + 节点运行态，带 `spec_hash` / `boot_id`。M2 是 M1 之后首个**不改用户可见行为**的纯观测/校验增量（只读端点 + 离线校验），v1 加载与异常路径一字节不变。
 
 **Architecture:** 新增纯模块 `pipeline/spec/introspection.py`，承载 `spec_hash()`、进程级 `BOOT_ID`、`validate_yaml()`、`build_catalog()`、`build_graph()`、`serialize_diagnostics()`——全部纯函数、可单测、不依赖 HTTP。`create_app()` 增加可选参数 `runtime_graph_provider: Callable[[], dict | None] | None = None`，在闭包内挂载三个路由，复用现有 `_internal_error` / `_bearer` 并抽出 `_require_internal_token(request)` 鉴权助手（三处共用，fail-closed 语义与 `/internal/sessions/update` 完全一致）。provider 在 `configured_runtime.build_configured_server`（同时持有 `config` 与 `pool`）注入；老路径 `s2s_pipeline` 不注入 → `/graph` 返回 503 `graph_unavailable`（console 走新路径，不受影响）。`/validate` 的完整诊断列表 = `collect_diagnostics`（纯，全量 node/composition/vram）+ 捕获 `validate_config` 首个结构性错误合并为一条 `CONFIGURATION_ERROR` 诊断（`_error` 是 fail-fast `NoReturn`，无法直接拿全量，故不重构核心校验——保证 v1 字节级不变）。

@@ -2349,6 +2349,110 @@ parameters:
   scope: server
   anchor: arguments_classes/realtime_server_arguments.py:port
 - stage: stt
+  backend: firered-asr2-aed
+  name: firered_asr2_aed_device
+  type: string
+  default: auto
+  choices:
+  - auto
+  - cuda
+  - cpu
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: expert
+  impact: pipeline
+  change_cost: restart
+  risk: auto 在无 GPU 环境下会落到 CPU，RTF 大幅上升
+  source_ref: arguments_classes/firered_asr2_aed_stt_arguments.py:14
+  what: pipeline
+  scope: stt
+  anchor: arguments_classes/firered_asr2_aed_stt_arguments.py:14
+- stage: stt
+  backend: firered-asr2-aed
+  name: firered_asr2_aed_language
+  type: string
+  default: zh
+  choices: []
+  required: false
+  source_priority:
+  - session
+  - yaml
+  - env
+  - default
+  effect: both
+  exposure: basic
+  impact: session
+  change_cost: seconds
+  risk: 模型本身无语种开关，此值只作转写标注；auto 产出不带语种标签
+  source_ref: arguments_classes/firered_asr2_aed_stt_arguments.py:25
+  what: session
+  scope: stt
+  anchor: arguments_classes/firered_asr2_aed_stt_arguments.py:25
+- stage: stt
+  backend: firered-asr2-aed
+  name: firered_asr2_aed_max_utterance_s
+  type: float
+  default: 30.0
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 过小截断长句转写；官方 AED 上限 60s
+  source_ref: arguments_classes/firered_asr2_aed_stt_arguments.py:33
+  what: pipeline
+  scope: stt
+  anchor: arguments_classes/firered_asr2_aed_stt_arguments.py:33
+- stage: stt
+  backend: firered-asr2-aed
+  name: firered_asr2_aed_model_name
+  type: string
+  default: FireRedTeam/FireRedASR2-AED
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: expert
+  impact: pipeline
+  change_cost: minutes
+  risk: 官方无 pip 包；本地路径写错启动失败（模型权重缺失报错）
+  source_ref: arguments_classes/firered_asr2_aed_stt_arguments.py:6
+  what: pipeline
+  scope: stt
+  anchor: arguments_classes/firered_asr2_aed_stt_arguments.py:6
+- stage: stt
+  backend: firered-asr2-aed
+  name: firered_asr2_aed_use_half
+  type: boolean
+  default: true
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: expert
+  impact: pipeline
+  change_cost: restart
+  risk: 半精度省显存；若精度退化可关（官方样例 fp32）
+  source_ref: arguments_classes/firered_asr2_aed_stt_arguments.py:18
+  what: pipeline
+  scope: stt
+  anchor: arguments_classes/firered_asr2_aed_stt_arguments.py:18
+- stage: stt
   backend: openai_compatible
   name: openai_stt_api_key
   type: string
@@ -2684,6 +2788,230 @@ parameters:
   what: pipeline
   scope: stt
   anchor: arguments_classes/qwen3_asr_stt_arguments.py:23
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_device
+  type: string
+  default: auto
+  choices:
+  - auto
+  - cuda
+  - cpu
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: expert
+  impact: pipeline
+  change_cost: restart
+  risk: 官方代码写死 cuda 推理；CPU 实际不可用
+  source_ref: arguments_classes/firered_tts3_arguments.py:14
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:14
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_inference_cfg
+  type: float
+  default: 2.0
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 过低韵律平淡，过高音质不稳；官方默认 2.0
+  source_ref: arguments_classes/firered_tts3_arguments.py:59
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:59
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_language
+  type: string
+  default: zh
+  choices: []
+  required: false
+  source_priority:
+  - session
+  - yaml
+  - env
+  - default
+  effect: both
+  exposure: basic
+  impact: session
+  change_cost: seconds
+  risk: 语种 tag 直接传给模型；language_detect=true 时忽略
+  source_ref: arguments_classes/firered_tts3_arguments.py:36
+  what: session
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:36
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_language_detect
+  type: boolean
+  default: false
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 自动判语种依赖 fasttext，部分平台（Windows/Py3.14）无 wheel 不可用
+  source_ref: arguments_classes/firered_tts3_arguments.py:42
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:42
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_model_name
+  type: string
+  default: FireRedTeam/FireRedTTS3
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: expert
+  impact: pipeline
+  change_cost: minutes
+  risk: 官方无 pip 包，代码须在 PYTHONPATH；本地路径写错启动失败
+  source_ref: arguments_classes/firered_tts3_arguments.py:6
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:6
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_n_timesteps
+  type: integer
+  default: 10
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 步数越多音质越好但耗时线性上升；官方默认 10
+  source_ref: arguments_classes/firered_tts3_arguments.py:54
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:54
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_ref_audio
+  type: string
+  default: null
+  choices: []
+  required: true
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: ops
+  impact: pipeline
+  change_cost: restart
+  risk: 零样本克隆必需；路径不存在启动失败；相对路径按 YAML 目录解析
+  source_ref: arguments_classes/firered_tts3_arguments.py:22
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:22
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_ref_text
+  type: string
+  default: null
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 缺失只告警，但克隆相似度明显下降
+  source_ref: arguments_classes/firered_tts3_arguments.py:29
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:29
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_seed
+  type: integer
+  default: 1234
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 固定种子保证同文本结果可复现；改动即换音色细节
+  source_ref: arguments_classes/firered_tts3_arguments.py:64
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:64
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_text_normalize
+  type: boolean
+  default: true
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: advanced
+  impact: pipeline
+  change_cost: restart
+  risk: 关闭后数字/符号按原样读音，中文文本读音易错
+  source_ref: arguments_classes/firered_tts3_arguments.py:48
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:48
+- stage: tts
+  backend: firered-tts3
+  name: firered_tts3_use_half
+  type: boolean
+  default: true
+  choices: []
+  required: false
+  source_priority:
+  - yaml
+  - env
+  - default
+  effect: startup
+  exposure: expert
+  impact: pipeline
+  change_cost: restart
+  risk: Base 权重 fp32 共 11.4 GB，关半精度进不了消费级显卡
+  source_ref: arguments_classes/firered_tts3_arguments.py:18
+  what: pipeline
+  scope: tts
+  anchor: arguments_classes/firered_tts3_arguments.py:18
 - stage: tts
   backend: kokoro
   name: kokoro_blocksize

@@ -1,4 +1,4 @@
-import subprocess
+﻿import subprocess
 import sys
 from dataclasses import FrozenInstanceError, dataclass
 
@@ -160,10 +160,12 @@ def test_builtin_catalog_status_counts_and_license_gate():
     from speech_to_speech.models.builtin import builtin_model_cards
 
     cards = builtin_model_cards()
-    assert len(cards) == 15
-    assert len({c.id for c in cards}) == 15
+    assert len(cards) == 17
+    assert len({c.id for c in cards}) == 17
     assert sorted(c.id for c in cards if c.status == "available") == [
         "cosyvoice2",
+        "fireredasr2-aed",
+        "fireredtts3-base",
         "qwen3-asr-1.7b-hf",
         "qwen3-tts-1.7b-customvoice",
         "qwen3.5-4b-transformers",
@@ -183,6 +185,11 @@ def test_builtin_catalog_status_counts_and_license_gate():
     assert "商业授权" in breeze.notes
     assert breeze.min_vram_gb == 7.7
 
+    aed = next(c for c in cards if c.id == "fireredasr2-aed")
+    assert aed.min_vram_gb == 2.2  # 2026-11-29 实测峰值 2250 MiB
+    tts3 = next(c for c in cards if c.id == "fireredtts3-base")
+    assert tts3.min_vram_gb == 5.8  # 2026-11-29 实测稳态 5863 MiB（bf16 权重）
+
     qwen_llm = next(c for c in cards if c.id == "minicpm-homologous-qwen3-8b")
     assert qwen_llm.min_vram_gb == 16.0
 
@@ -199,16 +206,18 @@ def test_builtin_cards_bind_without_error():
                 "qwen3-asr": FakeSpec("stt"),
                 "whisper": FakeSpec("stt"),
                 "sense-voice": FakeSpec("stt"),
+                "firered-asr2-aed": FakeSpec("stt"),
             },
             "llm": {"transformers": FakeSpec("llm")},
             "tts": {
                 "qwen3": FakeSpec("tts"),
                 "cosyvoice2": FakeSpec("tts"),
                 "voxcpm": FakeSpec("tts", FakeVoxCPMArgs),
+                "firered-tts3": FakeSpec("tts"),
             },
         }
     )
-    assert len(reg.list()) == 15
+    assert len(reg.list()) == 17
 
 
 def test_backend_spec_has_default_models_field():
@@ -217,14 +226,14 @@ def test_backend_spec_has_default_models_field():
     for registry in (STT_BACKENDS, LLM_BACKENDS, TTS_BACKENDS):
         for spec in registry.values():
             assert spec.models == (), spec.name
-    assert len(STT_BACKENDS) + len(LLM_BACKENDS) + len(TTS_BACKENDS) == 36
+    assert len(STT_BACKENDS) + len(LLM_BACKENDS) + len(TTS_BACKENDS) == 39
 
 
 def test_importing_backend_registry_populates_global_catalog():
     from speech_to_speech import model_registry as mr
     from speech_to_speech.backend_registry import STT_BACKENDS  # noqa: F401
 
-    assert len(mr.list_models()) == 15
+    assert len(mr.list_models()) == 17
     assert mr.get_model("breeze-tts-2").status == "planned"
 
 
@@ -238,12 +247,14 @@ def _inline_registries(spec):
             "qwen3-asr": FakeSpec("stt"),
             "whisper": FakeSpec("stt"),
             "sense-voice": FakeSpec("stt"),
+            "firered-asr2-aed": FakeSpec("stt"),
         },
         "llm": {"transformers": FakeSpec("llm")},
         "tts": {
             "qwen3": spec,
             "cosyvoice2": FakeSpec("tts"),
             "voxcpm": FakeSpec("tts", FakeVoxCPMArgs),
+            "firered-tts3": FakeSpec("tts"),
         },
     }
 
@@ -257,7 +268,7 @@ def test_bind_model_cards_registers_inline_cards(monkeypatch):
     mr.bind_model_cards(_inline_registries(tts_spec))
     assert "inline-tts" in {c.id for c in reg.list()}
     assert reg.get("inline-tts") is inline
-    assert len(reg.list()) == 16
+    assert len(reg.list()) == 18
 
 
 def test_bind_model_cards_rejects_inline_duplicate_of_builtin(monkeypatch):

@@ -54,6 +54,48 @@ emotion / voiceprint 首期不进节点目录（待核实挂接关系后再评�
 | R9 | 引擎重启后 seq 归零，`Last-Event-ID` 重放语义歧义 | `hello` 帧带 `boot_id`，重放仅同 boot 内有效（§6.2） |
 | R10 | 存量 block 键可能不匹配 node_id 正则，lift 卡死 | lift 校验键名，不合规给改名预览（§3.3） |
 
+### 0.2 三轮修订（R11–R23，2026-11-29）：基于 node 节点的编辑与 Agent 链路
+
+> 修订全文（差距证据、接口与数据结构、逐文件改动清单、验收场景）见
+> `2026-11-29-pipeline-editor-node-based-revision-design.md`。
+> 本节只追加修订记录，除 R16 为经确认的原条款改名外，正文原条款一律不改写；
+> 与正文冲突处以修订条款为准。
+
+三轮评审把编辑器明确定位为**基于 PipelineSpec v2 `nodes` 结构的节点级 pipeline 定制工具**，
+并对照 `PipelineView.vue` 原型与 `features/pipeline/*` 实现核实了 12 处落差（下表 G 列）：
+
+| # | 问题 | 修订 | 对应正文 |
+|---|---|---|---|
+| R11 | （G1）原型 `attach` 写作 `{node, anchor}`，引擎为 `{node, point}` | 前端统一为 `point` | §3.1 |
+| R12 | （G2）主干顺序与连线在前端硬编码（`TRUNK_ORDER`/`TRUNK_CARRIES`） | 目录下发 `trunk_order`/`trunk_wiring`，边恒由目录与文档推导，前端零硬编码 | §3.2、§5.1 |
+| R13 | （G3）NodeSpec 的 `ports_in/ports_out` 被固定置空，目录无参数 schema | 引擎填充端口并导出 `param_schema`/`settings_schema`（目录 v2） | §4.1、§4.2 |
+| R14 | （G4）引擎尚未把 `nodes:` 装配进运行时，编辑器无提示 | 目录下发 `assembles_nodes` 能力位；已启用但未装配的节点出 warning `NODE_NOT_ASSEMBLED` | §3.2、§5.4 |
+| R15 | （G5）目录/运行图/engine 校验由 console 直连引擎 | **全部经 agent**：采集走 agent 上报快照，校验走 `pipeline_validate` 命令；console 直连退役 | §2、§8.2 |
+| R16 | （G10）§3.4 诊断码 `NODE_NEEDS_STT` 与引擎已实现名不一致 | **保留已实现名 `COMPOSITION_DIARIZATION_NEEDS_STT`**（本表外另改 §3.4 两处）；其余未实现码由引擎补齐 | §3.4 |
+| R17 | （G6）漂移检测以 `boot_id` 变化为代理 | 落实 `spec_hash` 三方对账与 `expected_divergence` | §6.2、§9.2 |
+| R18 | （G7）切换 backend 只改字段、旧 settings 残留 | 切换前给出保留/将丢弃/补默认值清单并确认 | §5.3 |
+| R19 | （G8）添加节点为全局下拉，默认锚点硬编码 | 从锚点 ➕ 添加并按目录过滤；节点 id 确定性生成 | §5.1、§3.1 |
+| R20 | （G9）检视器为通用 key/value 编辑器，未接入注册信息 | 面板 v2：schema 驱动表单，接入已注册模型、参数模板、展示元数据 | §5.3 |
+| R21 | （G11）（G12）升级预览未接入界面；多 pipeline 时编辑到错误的 block | v1 profile 进入即提示升级；画布增加 pipeline 名称选择器 | §3.3、§9.4、§3.1 |
+| R22 | SSE 指标流原为由 console 直连订阅引擎 | **SSE 亦必须经 agent 批量转发**；帧协议、重连、重放、`gap` 语义不变 | §6.2、§8.2 |
+| R23 | 运行态信息来源未明确到目标实例 | 目录、运行图、引擎版本按实例经 agent 拉取并落快照（`pipeline_engine_snapshot`） | §4.1、§8.1 |
+
+### 0.3 四轮修订（R24–R27，2026-11-29）：关联链路「机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数」
+
+> 与 §0.2 同一规则：只追加修订记录，正文原条款不改写；新增条款集中写在 **§5.6**，与正文冲突处以本节为准。
+> 落地清单与验收见 `2026-11-29-pipeline-editor-node-based-revision-design.md` §4.4、§6.6、§7（S11–S14）。
+
+四轮评审把编辑器放回它在运维链路中的位置：**编辑器不是孤立页面**，它是
+「机器管理列表 → Pipeline 编辑器 → 部署参数页 → 服务/模型/参数」这条链路的中间环节。
+此前三个页面各自持有一份上下文（机器、实例、pipeline、节点），互相之间只能靠用户记住再重选。
+
+| # | 问题 | 修订 | 对应正文 |
+|---|---|---|---|
+| R24 | 机器管理列表的实例列只有一个数字，无法直达某台机器/某个实例的 pipeline；编辑器的上下文（机器 / 实例 / pipeline / profile）靠页面内选择器隐式持有，跨页跳转即丢失 | 实例列改为 **node 实例链接**，行级增加 **「会话 pipeline」** 按钮；跳转以路由查询串显式携带上下文 `node` / `pipeline` / `inst` / `sel` / `profile`；**默认实例规则**见 §5.6.2 | §5.1 |
+| R25 | 检视器只能编辑服务节点的 settings，看不到它关联的模型与部署参数，要改参数得自己去部署页重新定位 | NodeInspector 新增 **「关联」分区**（模型 / 部署参数键 / `base_url`）：「查看部署参数」原地展开，「关联部署参数」带上下文跳到部署页参数 Tab 并按服务节点过滤 | §5.3 |
+| R26 | 部署参数页是一张单页长表单（部署栈 + 模板 + 场景 + 全部参数组），服务 / 模型 / 参数三类信息混排，与 pipeline 文档没有对应关系 | 部署页改为 **Tab 形态：Pipeline / 服务 / 模型 / 参数**；页首**不放**关联关系图 / 跳转链路条（经确认不需要），关联信息只在各 Tab 的列与行内入口中呈现；「服务」Tab 的每一行就是 pipeline 文档投影出的一个服务节点 | §7.3 |
+| R27 | 「节点 / 实例 / node / pipeline / 参数」在多份文档里各有所指；只读、可编辑、需校验发布、需重启、可热更的边界没有显式标注 | **全仓统一术语**（§5.6.0）与 **五档读写边界**（§5.6.5）；所有关联视图共用同一份关联事实 `assocOf(machine, pipeline)`（§5.6.1），不得各自拼装 | §5.3、§5.5 |
+
 ---
 
 ## 1. 现状梳理
@@ -349,7 +391,7 @@ Diagnostic { level: error|warning, code: str, path: tuple[str|int,...], message:
 | `NODE_BAD_FAILURE_POLICY` | `on_failure` 不在该 impl 的允许集合 | error |
 | `NODE_CONTEXT_UNAVAILABLE` | 节点声明的 context 引擎未提供 | error |
 | `NODE_DUP_TYPE_SINGLETON` | 单例类型出现多次 | error |
-| `NODE_NEEDS_STT` | `speaker_diarization` 启用但 `stt: none` | error |
+| `COMPOSITION_DIARIZATION_NEEDS_STT` | `speaker_diarization` 启用但 `stt: none` | error |
 | `NODE_SR_MISMATCH` | 节点采样率与 VAD 不一致 | error |
 | `OPTIONS_KEY_MOVED` | v2 的 `options` 含已迁移键 | error |
 | `BACKEND_VISION_REQUIRED` | `frame_extractor` 启用但 LLM 不支持图像输入且无 `vision_captioner` | error |
@@ -363,7 +405,7 @@ Diagnostic { level: error|warning, code: str, path: tuple[str|int,...], message:
   console 的 `_parse_error` 正则解析继续可用，并优先使用结构化结果。
 - console 的结构校验（`validator_service._check_structure`）同步接受 `models`、`nodes` 与
   `schema_version` 1|2，消除已有漂移。
-- `NODE_NEEDS_STT`、`NODE_BAD_ANCHOR` 的规则随目录下发，画布据此直接禁用不兼容选项。
+- `COMPOSITION_DIARIZATION_NEEDS_STT`、`NODE_BAD_ANCHOR` 的规则随目录下发，画布据此直接禁用不兼容选项。
 
 ### 3.5 存储、版本与 diff
 
@@ -504,6 +546,11 @@ spec 文件与画布布局零迁移——这是"协议预留"的实际含义。
 左侧画布（拓扑 / 时序两 tab）+ 右侧检视器（节点参数 / 边只读 / pipeline 全局）+
 底部诊断抽屉（校验错误列表可点击定位、发布检查清单）。
 
+> **修订指针（R24–R27，详见 §0.3 与 §5.6）**：顶栏（工具行）与画布之间**不新增任何区块**——不设上下文行、「默认实例」徽标、
+> 机器管理 / 部署参数快捷按钮、跳转链路条与关联关系图（均经确认不需要）；上下文由顶栏既有的实例、pipeline、profile 选择器表达；
+> 检视器增加**「关联」分区**；页面可由路由查询串直接定位到某机器 / 实例 / pipeline / 服务节点。
+> 路由、默认实例规则与读写边界以 §5.6 为准，本节其余条款不变。
+
 拓扑 tab（编辑态）**只允许挂到锚点，不允许自由摆放**：
 
 - 主干四节点按目录顺序固定水平排列（vad → stt → llm → tts），不可拖动。
@@ -569,6 +616,126 @@ turn_7  rev1 ───●speech_started(reopen) ──●speech_stopped ──�
 画布交互不做单测，靠 M4 浏览器验收清单。
 
 全部界面文案走 zh-CN / en-US 双语；节点、检视器、诊断抽屉支持键盘操作。
+
+### 5.6 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（R24–R27）
+
+本节是四轮修订新增的条款正文（§0.3），描述三个页面如何围绕**同一份关联事实**协作。
+通信拓扑不变：console 与引擎零直连，采集走 agent 上报快照，下放走命令队列（§0.2 R15、R22）。
+
+#### 5.6.0 术语（全仓统一）
+
+| 术语 | 标识 | 含义 | 事实来源 |
+|---|---|---|---|
+| **机器** | machine，`node_id`（如 `node-a01`） | 集群注册的一台主机；机器管理列表的一行 | `param_machine`（注册地址、角色、状态） |
+| **node 实例** | instance，`instance_id`（如 `s2s-a1-1`） | 机器上运行的**一个** speech-to-speech 进程实例；一台机器 1..n 个 | `param_instance`（`machine_id` 外键）、`/v1/pool` 的 `in_use` |
+| **pipeline** | `pipeline_name`（`prod`、`canary`） | PipelineSpec 文档中的 `pipelines.<name>`；**profile** 标识文档形态（`prod` = v2、`legacy` = v1） | `pipeline_draft.document`、`pipeline_engine_snapshot`（实例当前加载的 profile） |
+| **服务节点** | `<role>`（主干）或 `<node_id>`（挂接） | pipeline 文档中的**一个节点**：主干 block（`vad`/`stt`/`llm`/`tts`）或挂接 node（`diarization`/`visemes`/…） | 文档投影 `project(document, catalog, pipeline_name)`（§5.1、R12） |
+| **部署参数** | `<config_prefix>.<raw_field>` | 服务节点的**启动参数**：默认重启生效（startup）；标注 `hot` 的字段可经 `session.update` 热更 | `parameter-catalog.yaml`（定义）+ `model_deployment.startup_params`（agent 采集的实际值） |
+| **模型** | `model_card_id` | 模型注册表中的一张卡片，经 `model_deployment` 关联到「服务 × 机器」 | `model_card`、`model_deployment` |
+
+用词约束：**「节点」单独出现时只指服务节点**；**「实例」只指 node 实例**；机器一律称「机器」，
+不再使用「节点主机」「计算节点实例」等混称（`docs/scene/console-scene.md` 的菜单名「计算节点」是入口名称，保留）。
+一个服务节点可关联 0..n 个模型、0..n 个部署参数；一个模型可被同一 pipeline 的多个服务节点引用（如 ASR 与 SER 共用一张 STT 卡）。
+
+#### 5.6.1 关联事实：`assocOf(machine_id, pipeline_name)`（单一来源）
+
+```ts
+assocOf(machineId, pipelineName) → {
+  node, pipeline,
+  trunk, attach, nodeIds,            // = project(document, catalog, pipelineName)
+  service,                           // service_registry：machine_id 对应且 kind = pipeline 的服务
+  deployments,                       // model_deployment：machine_id 对应且 service_id = service
+  modelsOf(nodeId),                  // 主干 → backend.models ∩ deployments；挂接 → settings.model
+  paramsOf(nodeId),                  // 主干 → backend.param_schema × block.settings
+                                     // 挂接 → node_type.settings_schema × node.settings，含 effect / risk
+}
+```
+
+- **唯一拼装点**：后端 `services/association_service.py` 提供该纯函数（输入为四张表的已读快照，无内部 I/O），
+  前端 `features/association/association.viewmodel.ts` 保持同构以便离线单测；
+  编辑器检视器「关联」分区、部署页四个 Tab 中的关联列**全部只读这一份结果**，任何视图不得自行 join。
+- **不新增端点**：数据复用 `GET /api/v1/pipeline/{profile}/draft`、`GET /api/v1/models`、
+  `GET /api/v1/services?machine_id=`、`model_deployment` 读取（注册管理方案 §6）与机器实例列表接口；
+  各 Tab 的关联列只是这些接口结果的投影。
+- **关联关系图、跳转链路条、上下文行、「默认实例」徽标、快捷按钮两个页面都不设**（经确认不需要）：编辑器顶部只保留既有工具行
+  （profile / pipeline / 实例选择器、刷新、校验、发布），其下直接是画布与检视器；页面之间的跳转由侧栏导航、
+  部署页 Pipeline / 服务 Tab 行内「在编辑器打开」与检视器「关联」分区承担。
+- 挂接节点的 `settings.model` 若不在 `model_card` 中，如实标注「未在模型注册表登记」，**不自动补卡、不阻断发布**。
+
+#### 5.6.2 路由与上下文（显式、可刷新、可后退）
+
+| 页面 | 路由 | 查询参数 | 语义 |
+|---|---|---|---|
+| 机器管理 | `/console/machines` | — | 每行「实例数」列列出该机器全部 node 实例链接；行级「会话 pipeline」按钮 |
+| Pipeline 编辑器 | `/console/pipeline` | `node` 机器 id；`pipeline` 名称；`inst` node 实例 id（空串 = 无实例）；`sel` 服务节点；`profile`（可选） | 进入即定位；缺省值按 **默认规则** 推导（见下） |
+| 部署参数页 | `/console/deploy` | `node` 机器 id；`tab` = `pipeline`/`services`/`models`/`params`；`node_id` 服务节点过滤；`inst`、`pipeline`（上下文回传） | 无查询串进入 = Pipeline Tab 全量视图 |
+
+规则：
+
+1. **默认 node 实例**：`inst` 缺省时取该机器上 `state = ok` 且在途会话（`in_use`）最少的实例，并列取 `instance_id` 字典序最小者；
+   无 `ok` 实例则取第一个并显示状态徽标；机器无实例时 `inst` 为空，编辑器进入 **degraded 只读**（画布可看，编辑 / 发布禁用）。
+   选「ok 且最闲」是为了让随后可能的「发布 → 重启」落在影响最小的实例上。
+2. **profile / pipeline 跟随实例**：未显式给出 `pipeline` / `profile` 时，取该实例 `pipeline_engine_snapshot` 上报的值；
+   profile 为 `legacy`（v1）时进入即提示升级（R21）。
+3. **`base_url` 只读**：来自机器注册信息，仅供对照显示。console 不以它发起任何请求，寻址始终经 agent（R2 零直连）。
+4. **上下文只走查询串**：页面不从全局 store 猜测「上一次选的实例」；Tab 切换与「按服务节点过滤」同样回写查询串，
+   刷新、后退、分享链接三者结果一致。
+5. **陈旧链接容错**：`node_id` 不在当前 pipeline 投影中、`inst` 不属于 `node` 时忽略该参数并回到默认，不报错。
+
+#### 5.6.3 三段跳转
+
+```
+机器管理列表 ──「会话 pipeline」/ 实例链接──▶ Pipeline 编辑器 ──检视器「关联」──▶ 部署参数页
+                                                                   │                              │
+                                      服务 Tab 行「在编辑器打开」 ◀──┘                              │
+                                      Pipeline / 模型 Tab 行「在编辑器打开」 ──────────────────────┘
+（两个页面均无跳转链路条；回机器管理一律走侧栏导航）
+```
+
+| 跳转 | 触发 | 携带上下文 | 落点 |
+|---|---|---|---|
+| 机器 → 编辑器 | 行级「会话 pipeline」 | `node`、`inst` = 默认实例、`pipeline` = 该实例上报值、`sel` = `vad` | 画布选中首主干节点；顶栏实例 / pipeline / profile 选择器即上下文 |
+| 机器 → 编辑器 | 实例列中某个实例链接 | 同上，`inst` = 被点实例 | 同上；实例 profile 为 v1 时进入即提示升级 |
+| 机器 → 部署页 | 行点击（既有）；服务展开行「部署参数」 | `node`；后者 `tab = services` | Pipeline Tab / 服务 Tab |
+| 编辑器 → 部署页 | 检视器「查看部署参数」 | 不跳转：原地展开参数表（草稿值可编辑，实例实际值只读） | — |
+| 编辑器 → 部署页 | 检视器「关联部署参数」 | `node`、`tab = params`、`node_id = sel`、`inst`、`pipeline` | 参数 Tab 按**该服务节点**过滤参数组 |
+| 编辑器 → 部署页 | 检视器「服务」 | `tab = services` | 服务 Tab |
+| 部署页 → 编辑器 | Pipeline / 服务 Tab 行「在编辑器打开」；模型 Tab 行「在编辑器打开」 | `node`、`inst`、`pipeline`、`sel` | 画布选中对应服务节点 |
+| 部署页 → 机器管理 | 侧栏导航「机器管理」 | — | 机器列表 |
+| 编辑器 → 机器管理 | 侧栏导航「机器管理」 | — | 机器列表 |
+
+**服务节点 → 参数组映射**（参数 Tab 过滤依据）：`vad → vad`、`stt → stt`、`llm → llm`、`tts → tts`；
+挂接节点按其 `data_in` 锚点归属（`visemes` → `tts`），跨组的（`diarization`、`frame_extractor`）归入平台公共组。
+映射表由 `parameter-catalog.yaml` 的 `nodes:` 展示段下发，前端不硬编码。
+
+#### 5.6.4 部署参数页 Tab 结构
+
+页面自上而下：机器切换 chips → 漂移 / 离线提示 → KPI 四卡 → **Tab 条** → Tab 内容。
+**页首不设关联卡**（关联关系图 / 跳转链路条经确认不需要）：关联关系通过 Tab 内的列与行内入口表达——
+Pipeline Tab 列出 node 实例并可直达编辑器，服务 Tab 每行是一个服务节点，模型 Tab 按机器列出模型部署，参数 Tab 可按服务节点过滤。
+
+| Tab | 内容 | 读写 | 数据 |
+|---|---|---|---|
+| **Pipeline** | 该机器全部 node 实例表（实例 / 状态 / 在途 ÷ 容量 / pipeline / profile / `base_url` / 引擎版本 / 漂移 / 操作）+ pipeline 文档概览（pipeline 列表 / 主干顺序 / 挂接节点） | 只读；操作列「在编辑器打开」「部署参数」 | `param_instance`、`pipeline_engine_snapshot`、文档投影 |
+| **服务** | 服务节点表（服务节点 / 形态 主干·挂接 / backend 或 impl / 挂接锚点 / 启用 / 失败策略 / 关联模型 / 部署参数数 / 运行态 / 操作） | 只读；结构修改只在编辑器进行 | `assocOf` + agent 运行态快照 |
+| **模型** | 机器 × 服务 × 模型卡片表（模型 / 服务 / 类型 / 采集时间 / 启动参数 / 验证状态 / 操作） | 模型卡片与采集值只读；「Agent 验证」「从 Agent 采集」可操作；换模型 = 编辑器切 backend 或注册表改部署 | `model_deployment` |
+| **参数** | 智能设置 + 运维模板 + 场景顾问 + 部署栈卡（推送 / 回滚）+ 参数目录分组表 | **可编辑**（draft patch）；下发后按生效方式 `config_restart` / `sessions_update` | 既有 `/api/v1/catalog`、draft、push |
+
+「参数」Tab 带 `node_id` 时只显示该服务节点对应的参数组，并提供「全部服务节点」回到全量；
+**机器只决定取值来源（agent 采集的实际值），服务节点决定显示哪些参数组**——两者正交，不可混为一谈。
+
+#### 5.6.5 读写边界（五档，全站同一图例）
+
+| 档 | 徽标 | 覆盖对象 | 生效动作 |
+|---|---|---|---|
+| 只读 | `只读` | 注册信息（地址 / 角色）、模型卡片、服务注册、agent 采集的实例实际值、运行态与 `spec_hash`、`base_url` | 无 |
+| 可编辑（草稿） | `可编辑` | pipeline 文档（节点 / 挂接 / backend / settings）、部署参数目标值 | 保存草稿（`draft_revision` CAS） |
+| 校验 + 发布 | `校验 + 发布` | pipeline 文档改动 | `pipeline_validate`（经 agent）→ 发布；structural 模式禁发布 |
+| 需重启 | `启动生效` | 服务节点的启动参数 | 发布链重启目标实例（在途会话中断，发布前清单预告） |
+| 可热更 | `会话热更` | `effect = hot` / `both` 的字段 | `sessions_update` 命令，不重启 |
+
+同一参数在**编辑器**里是文档草稿（走校验 + 发布），在**部署页参数 Tab**里是部署草稿（走推送）：
+两条写路径最终都落到同一份生效配置，但**入口不同、生效链不同，界面必须各自标明**，不得让用户以为在部署页改完就已发布。
 
 ---
 

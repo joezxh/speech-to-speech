@@ -1470,3 +1470,81 @@ def test_vad_backend_stays_out_of_inactive_option_compatibility_parser():
     # VAD arguments are always active; they must not be treated as an inactive backend.
     for registry in (STT_BACKENDS, LLM_BACKENDS, TTS_BACKENDS):
         assert VADHandlerArguments not in {spec.config_type for spec in registry.values()}
+
+
+def test_firered_asr2_aed_backend_is_registered():
+    spec = STT_BACKENDS["firered-asr2-aed"]
+
+    assert spec.kind == "stt"
+    assert spec.config_prefix == "firered_asr2_aed"
+    # 官方没有 pip 包（git clone + pip install --no-deps），extra 留空；
+    # 安装提示由 handler 的 ImportError 给出。
+    assert spec.required_extra is None
+    # 2026-11-29 实测峰值（fp16，RTX 5070 Ti 12GB Laptop）。
+    assert spec.vram_mb == 2250
+
+
+def test_firered_asr2_aed_cli_config_is_normalized_for_the_handler():
+    args = parse_arguments(
+        [
+            "--stt",
+            "firered-asr2-aed",
+            "--firered_asr2_aed_device",
+            "cpu",
+            "--firered_asr2_aed_max_utterance_s",
+            "20",
+        ]
+    )
+
+    assert args.stt_backend.name == "firered-asr2-aed"
+    assert args.stt_backend.config == {
+        "model_name": "FireRedTeam/FireRedASR2-AED",
+        "device": "cpu",
+        "use_half": True,
+        "language": "zh",
+        "max_utterance_s": 20.0,
+        "gen_kwargs": {},
+    }
+
+
+def test_firered_tts3_backend_is_registered():
+    spec = TTS_BACKENDS["firered-tts3"]
+
+    assert spec.kind == "tts"
+    assert spec.config_prefix == "firered_tts3"
+    # 官方没有 pip 包（git clone + PYTHONPATH），extra 留空；
+    # 安装提示由 handler 的 ImportError 给出。
+    assert spec.required_extra is None
+    # 2026-11-29 实测稳态（bf16 权重，RTX 5070 Ti 12GB Laptop）。
+    assert spec.vram_mb == 5863
+
+
+def test_firered_tts3_cli_config_is_normalized_for_the_handler():
+    args = parse_arguments(
+        [
+            "--tts",
+            "firered-tts3",
+            "--firered_tts3_ref_audio",
+            "voices/a.wav",
+            "--firered_tts3_ref_text",
+            "这是参考音频的逐字转写。",
+        ]
+    )
+
+    assert args.tts_backend.name == "firered-tts3"
+    assert args.tts_backend.config == {
+        "model_name": "FireRedTeam/FireRedTTS3",
+        "device": "auto",
+        "use_half": True,
+        "ref_audio": "voices/a.wav",
+        "ref_text": "这是参考音频的逐字转写。",
+        "language": "zh",
+        "language_detect": False,
+        "text_normalize": True,
+        # 官方 generate_tts 没有 temperature/top_k，用扩散/流匹配推理参数。
+        "n_timesteps": 10,
+        "inference_cfg": 2.0,
+        "seed": 1234,
+        "gen_kwargs": {},
+    }
+

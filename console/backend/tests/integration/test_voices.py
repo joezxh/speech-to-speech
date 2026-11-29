@@ -208,6 +208,14 @@ def test_ggml_backend_skips_precompute_and_keeps_ref_audio(client, monkeypatch, 
     assert calls == []
 
 
+def test_firered_tts3_clone_voice_is_ready_without_precompute(client, monkeypatch):
+    response, calls = _upload(client, monkeypatch, backend="firered-tts3")
+
+    assert response.status_code == 201
+    assert response.json()["data"]["status"] == "ready"
+    assert calls == []
+
+
 def test_operator_may_not_delete(client, monkeypatch):
     response, _ = _upload(client, monkeypatch)
     voice_id = response.json()["data"]["id"]

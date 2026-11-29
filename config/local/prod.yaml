@@ -21,10 +21,13 @@ schema_version: 1
 blocks:
   vad:
     kind: vad
-    # No --vad flag was ever passed, so this is the CLI default; stating it keeps
-    # the file self-describing.
-    backend: silero
+    # 2026-11-29 用户拍板：切段从 silero 切到 firered（FireRedStreamVad）。
+    # 权重 cache/FireRedVAD/Stream-VAD（ModelScope xukaituo/FireRedVAD），CPU 推理
+    # （vad_firered_use_gpu 默认 false）。下方 min_silence_ms/thresh 等共享参数
+    # 对两个后端同样生效；若 firered 实测切段手感与 silero 不一致，优先调 thresh。
+    backend: firered
     settings:
+      vad_firered_model_dir: {env: S2S_VAD_FIRERED_MODEL_DIR}
       # 尾部静音从 300 回到 500ms：300ms 在中文自然停顿处会把一句话切成多段，
       # 短段随后被 min_speech_ms 丢弃，正是「语音丢失」的直接来源。
       # 500ms 与 docker-compose.local.yml 的实测调优值一致。
@@ -33,8 +36,8 @@ blocks:
       thresh: 0.6
       # 默认 384ms 过大，"嗯/好/短句"会被整段丢弃；250ms 与 local compose 一致。
       min_speech_ms: 250
-      # 高置信语音 128ms 即可开轮（VAD README 推荐），保住短促但清晰的回答。
-      min_confident_speech_ms: 128
+      # 注意：切到 firered 后 min_confident_speech_ms 不可用——它依赖 silero 的
+      # 语音概率输出，vad_handler.py:102 对非 silero 后端直接抛错。原值 128。
       # 默认 0 不拼接碎片；800ms 把被停顿切开的短段拼回一句，消除丢字/断点。
       short_segment_merge_ms: 800
       # 句子收尾后的输出宽限：0 会在用户停顿后立刻送 TTS，接着说就变新一轮；

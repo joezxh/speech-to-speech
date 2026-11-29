@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
+> **增量提示（2026-11-29）**：依据 `specs/2026-11-29-pipeline-editor-node-based-revision-design.md`（差距 G1–G12，权威设计 §0.2 R11–R21），
+> 编辑器须升级为**基于 node 节点的 pipeline 定制**：`attach` 改 `point`、删除前端硬编码主干（`TRUNK_ORDER`/`TRUNK_CARRIES`）、
+> 检视器改为 schema 驱动并接入已注册模型/参数模板、后端切换保留/丢弃确认、锚点 ➕ 添加、`spec_hash` 漂移对账、升级预览接入。
+> 已归入总计划 `2026-11-29-master-agent-channel-registry-node-editor.md` 的 **Task B3–B5**。已落地部分不重做。
+> **增量提示（2026-11-29，四轮修订 R24–R27）**：检视器「关联」分区、路由查询串上下文（顶部工具行与画布之间不新增任何区块）、
+> 部署参数页 Tab 化与机器管理「会话 pipeline」入口，归入同一总计划的 **Task B7**（条款正文：权威设计 §0.3 / §5.6）。
+
 **Goal:** 交付 spec §5 / §14 定义的 Pipeline 编辑器前端：`PipelineView`（`/console/pipeline`）含顶栏 + 左侧拓扑编辑画布（Vue Flow）+ 右侧节点检视器 + 底部诊断抽屉与发布检查清单，串联 M3 后端 `/api/v1/pipeline/*` 端点完成「加载草稿 → 编辑 → 校验 → diff → 发布」全链路。画布是 v2 文档的投影，`position` 不回写；视图层（纯函数）用 vitest 覆盖，画布交互靠浏览器验收清单（spec §5.5）。
 
 **Authority:** 主 spec `docs/superpowers/specs/2026-11-28-pipeline-editor-console-design.md` §5（编辑器画布）、§7.3（前端模块划分）、§8.1（console API，已由 M3 后端实现）、§9.1（编辑→校验→发布流）、§13（技术选型：Vue Flow）、§14（M4 验收）。前端既有约定以仓库代码为准：`api` client（baseURL `/api/v1`，自动解包 `{code,message,data}`，401 刷新+跳登录）、路由 `meta` 派生侧栏（`buildNavGroups`）、i18n 按模块文件、viewmodel 纯函数 + `.spec.ts`。

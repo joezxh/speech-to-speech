@@ -34,9 +34,10 @@ def test_real_catalog_exposes_four_new_fields():
         assert key in payload
 
 
-def test_exposure_ops_count_is_still_52():
+def test_exposure_ops_count_is_still_53():
     catalog = _real_catalog()
-    assert len([e for e in catalog.entries if e.exposure == "ops"]) == 52
+    # firered_tts3_ref_audio（2026-11-29）是第 53 个 ops 级参数。
+    assert len([e for e in catalog.entries if e.exposure == "ops"]) == 53
 
 
 def test_scenarios_reference_existing_keys_and_valid_choices():

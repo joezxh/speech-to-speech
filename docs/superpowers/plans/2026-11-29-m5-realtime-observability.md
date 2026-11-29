@@ -1,5 +1,10 @@
 # M5：实时观测与全双工可视化
 
+> **增量提示（2026-11-29，已确认决策）**：SSE 指标流**必须经 agent 中继**（权威设计 §0.2 R22）。console 不再直连订阅
+> `/internal/metrics/stream`（`pipeline_metrics_service` 的 httpx feed 移除），改为 agent `metrics_relay` 攒批转发 +
+> `POST /api/v1/agent/pipeline/events`，console 以 `ingest_batch` 接入既有 hub；帧协议、重连、重放、`gap` 语义不变。
+> 已归入总计划 `2026-11-29-master-agent-channel-registry-node-editor.md` 的 **Task 0.4**。
+
 ## 背景 / 目标
 
 依据 spec `docs/superpowers/specs/2026-11-28-pipeline-editor-console-design.md`

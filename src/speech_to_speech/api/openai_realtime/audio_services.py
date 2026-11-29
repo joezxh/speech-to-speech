@@ -23,7 +23,8 @@ TTS_PATH = "/v1/audio/speech"
 
 ASR_DESCRIPTION = """
 **语音转写（ASR）**。把一段音频转成文本，复用 pipeline 内已加载的 STT 模型
-（当前配置为 SenseVoiceSmall，非自回归，RTF≈0.06；也兼容 Qwen3-ASR）。
+（当前配置为 SenseVoiceSmall，非自回归，RTF≈0.06；也兼容 Qwen3-ASR 与 FireRedASR2-AED，
+后者为整段非流式模型，长句转写延迟更高）。
 
 * 请求体为 `multipart/form-data`，音频放 `file` 字段；支持 WAV/MP3/FLAC 等 soundfile 可解的格式。
 * 服务端会重采样到 16 kHz 单声道后送入模型。
@@ -41,7 +42,7 @@ curl -X POST http://localhost:8765/v1/audio/transcriptions \\
 
 TTS_DESCRIPTION = """
 **文本转语音（TTS）**。把文本合成为 WAV 音频，复用 pipeline 内已加载的 TTS 模型
-（Qwen3-TTS，torch/cuda，流式 chunk=4）。
+（默认 Qwen3-TTS，torch/cuda，流式 chunk=4；也可配置 FireRedTTS3 等后端，其合成方式与延迟不同）。
 
 * 支持两种请求体：`application/json`（推荐）或 `multipart/form-data`。
 * 走预设音色路径（CustomVoice）时 `voice` 取音色名（如 `Aiden`）；
@@ -69,14 +70,19 @@ def _route_exists(app: FastAPI, path: str) -> bool:
     return any(getattr(route, "path", None) == path for route in app.routes)
 
 
-_STT_HANDLER_NAMES = ("Qwen3ASRSTTHandler", "SenseVoiceSTTHandler")
+_STT_HANDLER_NAMES = ("Qwen3ASRSTTHandler", "SenseVoiceSTTHandler", "FireRedASR2Handler")
+
+
+def _is_stt_handler(handler: Any) -> bool:
+    name = type(handler).__name__
+    return name in _STT_HANDLER_NAMES or name.endswith("STTHandler")
 
 
 def find_stt_handler(pool: Iterable[Any]):
     """Return the first available STT handler (module-level, monkeypatchable)."""
     for unit in pool:
         for handler in getattr(unit, "handlers", None) or []:
-            if type(handler).__name__ in _STT_HANDLER_NAMES:
+            if _is_stt_handler(handler):
                 return handler
     return None
 
@@ -91,15 +97,14 @@ def mount_audio_services(app: FastAPI, pool: Iterable[Any]) -> None:
         tts = None
         for unit in pool:
             for handler in getattr(unit, "handlers", None) or []:
-                name = type(handler).__name__
-                if stt is None and name == "Qwen3ASRSTTHandler":
+                if stt is None and _is_stt_handler(handler):
                     stt = handler
                 # TTS 后端可插拔（qwen3-tts / voxcpm / supertonic / pocket / …），
                 # 类名统一以 TTSHandler 结尾；STT handler 类名以 STTHandler 结尾，
                 # 不会误匹配。这里原先硬编码 "Qwen3TTSHandler"，换成 voxcpm 后端后
                 # 独立 TTS 端点（POST /v1/audio/speech）恒返回 503
                 # {"detail":"TTS handler unavailable"}。
-                if tts is None and name.endswith("TTSHandler"):
+                if tts is None and type(handler).__name__.endswith("TTSHandler"):
                     tts = handler
         return stt, tts
 

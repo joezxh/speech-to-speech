@@ -41,6 +41,25 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             ),
         ),
         ModelCard(
+            id="fireredasr2-aed",
+            name="FireRedASR2-AED",
+            kind="stt",
+            version="aed",
+            provider="FireRedTeam (Xiaohongshu)",
+            weight_format="torch-archive",
+            backend_name="firered-asr2-aed",
+            repo_id="FireRedTeam/FireRedASR2-AED",
+            license="Apache-2.0",
+            min_vram_gb=2.2,
+            status="available",
+            notes=(
+                "注意力编解码识别模型，1152M 参数（fp16 权重 ~2.2 GB）；整段非流式，不出情感标签，"
+                "无语种开关，输出不带标点（标点由 FireRedPunc 提供，后续阶段接入）。"
+                "2026-11-29 实测峰值 2250 MiB（RTX 5070 Ti 12GB Laptop，fp16）；"
+                "实时解码 RTF≈0.35-0.5（beam 1），长句转写明显慢于 SenseVoice，适合短轮对话。"
+            ),
+        ),
+        ModelCard(
             id="sensevoice-large",
             name="SenseVoiceLarge",
             kind="stt",
@@ -71,6 +90,26 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             min_vram_gb=3.4,
             status="available",
             notes="许可未核实，license=None。",
+        ),
+        ModelCard(
+            id="fireredtts3-base",
+            name="FireRedTTS3-Base",
+            kind="tts",
+            version="base",
+            provider="FireRedTeam (Xiaohongshu)",
+            weight_format="safetensors",
+            backend_name="firered-tts3",
+            repo_id="FireRedTeam/FireRedTTS3",
+            min_vram_gb=5.8,
+            status="available",
+            notes=(
+                "约 3.1B 参数（主体 2.12B + REDAE 编解码器 0.94B），权重 fp32 存储 12.26 GB；"
+                "官方只 autocast 不转权重，12GB 卡必须由适配层转 bf16（实测稳态 5863 MiB）。"
+                "代码写死 cuda + flash_attention_2（无 Windows wheel，适配层降级 sdpa）。"
+                "零样本克隆，需参考音频；官方 README 附“克隆仅限学术研究”声明。"
+                "2026-11-29 实测 RTF≈11（RTX 5070 Ti 12GB Laptop，2.72s 音频约 29s），"
+                "音质合格（ASR 回灌逐字命中）但不满足实时对话。"
+            ),
         ),
         ModelCard(
             id="qwen3.5-4b-transformers",

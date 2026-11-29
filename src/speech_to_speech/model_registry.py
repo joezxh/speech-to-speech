@@ -11,7 +11,7 @@ from typing import Any, Literal, get_type_hints
 
 ModelKind = Literal["stt", "llm", "tts"]
 ModelStatus = Literal["available", "planned", "deprecated"]
-WeightFormat = Literal["safetensors", "gguf", "mlx", "remote"]
+WeightFormat = Literal["safetensors", "gguf", "mlx", "remote", "torch-archive"]
 
 
 class ModelRegistryError(ValueError):
