@@ -178,3 +178,113 @@ def build_catalog() -> dict[str, Any]:
         "backends": backends,
         "constraints": constraints,
     }
+
+
+# Fixed backbone order (spec §3.1): every assembled pipeline chains these four
+# trunk stages. Trunk handler ``node_id`` equals the role/kind
+# (s2s_pipeline._build_handlers sets ``handler.node_id = role``), so the
+# declared-graph node id and the runtime handler id use the same key.
+_TRUNK_ORDER = ("vad", "stt", "llm", "tts")
+
+
+def _node_runtime_state(handler: Any) -> dict[str, Any]:
+    """Extract JSON-safe runtime state from a handler (or None if not instantiated).
+
+    All accessors are getattr-guarded so ``/graph`` degrades gracefully on handlers
+    built before M0/M1 attributes existed.
+    """
+    if handler is None:
+        return {"status": "not_instantiated"}
+    return {
+        "status": "instantiated",
+        "degraded": bool(getattr(handler, "degraded", False)),
+        "errors": int(getattr(handler, "node_error_count", 0)),
+        "drops": int(getattr(handler, "drop_stale_count", 0)),
+    }
+
+
+def _runtime_index(pool: list[Any] | None) -> dict[str, Any]:
+    """Map node_id -> first matching handler across all pool units."""
+    index: dict[str, Any] = {}
+    for unit in pool or []:
+        for handler in getattr(unit, "handlers", []) or []:
+            nid = getattr(handler, "node_id", None)
+            if nid and nid not in index:
+                index[nid] = handler
+    return index
+
+
+def build_graph(document: Mapping[str, Any], pool: list[Any] | None = None) -> dict[str, Any]:
+    """Assemble the /internal/graph snapshot (spec §8.2).
+
+    Merges the *declared* graph (trunk backbone + attach nodes from the v2/v1
+    document) with *runtime* state harvested from the live handler pool. Nodes
+    whose id has no matching runtime handler report ``status == "not_instantiated"``
+    (e.g. a disabled attach node, or a name that does not match the handler's
+    ``node_id``) — the console surfaces this as a publish-time warning in M4.
+    """
+    runtime = _runtime_index(pool)
+    blocks = document.get("blocks", {}) or {}
+    pipelines = document.get("pipelines", {}) or {}
+    attach_nodes = document.get("nodes", {}) or {}
+
+    nodes: list[dict[str, Any]] = []
+    edges: list[dict[str, str]] = []
+    emitted_trunk: set[str] = set()
+
+    for pipeline in pipelines.values():
+        if not isinstance(pipeline, Mapping):
+            continue
+        stages = pipeline.get("stages", {}) or {}
+        prev: str | None = None
+        for kind in _TRUNK_ORDER:
+            block_id = stages.get(kind)
+            block = blocks.get(block_id, {}) if isinstance(block_id, str) and isinstance(blocks, Mapping) else {}
+            backend = block.get("backend") if isinstance(block, Mapping) else None
+            nid = kind
+            if prev is not None:
+                edges.append({"from": prev, "to": nid})
+            if nid not in emitted_trunk:
+                emitted_trunk.add(nid)
+                nodes.append(
+                    {
+                        "id": nid,
+                        "type": kind,
+                        "impl": backend,
+                        "backend": backend,
+                        "enabled": True,
+                        "state": _node_runtime_state(runtime.get(nid)),
+                    }
+                )
+            prev = nid
+
+    for nid, node_def in attach_nodes.items():
+        if not isinstance(node_def, Mapping):
+            continue
+        ntype = node_def.get("type")
+        spec = NODE_REGISTRY.get(ntype) if isinstance(ntype, str) else None
+        nodes.append(
+            {
+                "id": nid,
+                "type": ntype,
+                "impl": getattr(spec, "impl", None) if spec is not None else None,
+                "backend": None,
+                "enabled": bool(node_def.get("enabled", True)),
+                "state": _node_runtime_state(runtime.get(nid)),
+            }
+        )
+        attach = node_def.get("attach")
+        if isinstance(attach, Mapping):
+            target = attach.get("node")
+            if isinstance(target, str):
+                # attach node injects into the backbone at ``target``.
+                edges.append({"from": nid, "to": target})
+
+    return {
+        "spec_hash": spec_hash(document),
+        "boot_id": BOOT_ID,
+        "schema_version": document.get("schema_version", 1),
+        "nodes": nodes,
+        "edges": edges,
+        "expected_divergence": False,
+    }
