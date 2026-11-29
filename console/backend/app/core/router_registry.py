@@ -24,6 +24,7 @@ def register_api_routers(app: FastAPI) -> None:
         live_transcripts,
         logs,
         machines,
+        models,
         pipeline,
         profiles,
         realtime,
@@ -31,6 +32,7 @@ def register_api_routers(app: FastAPI) -> None:
         runtime,
         sessions,
         sessions_records,
+        services,
         settings,
         smart_settings,
         status,
@@ -71,6 +73,9 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(status.router)
     # 参数模板（原型「模板管理」）：查询 operator 可看，写仅管理员。
     app.include_router(templates.router)
+    # 模型/服务注册（Phase A）：模型元数据只读 + 受管字段写；服务 CRUD 仅管理员。
+    app.include_router(models.router)
+    app.include_router(services.router)
     # 会话工具（原型「工具」页）：启停只要求登录，边界由 service 校验。
     app.include_router(tools.router)
     # 智能设置（原型 smartPanel）：拉取走机器读权限，分析独立权限码。

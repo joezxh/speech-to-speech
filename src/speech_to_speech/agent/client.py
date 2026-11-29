@@ -141,6 +141,26 @@ class AgentClient:
         response.raise_for_status()
         return response.json()["data"]
 
+    def report_model_cards(self, token: str, body: dict) -> dict:
+        response = httpx.post(
+            f"{self.base_url}/api/v1/agent/model-cards",
+            json=body,
+            headers=self._headers(token),
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return response.json()["data"]
+
+    def report_model_deployments(self, token: str, body: dict) -> dict:
+        response = httpx.post(
+            f"{self.base_url}/api/v1/agent/model-deployments",
+            json=body,
+            headers=self._headers(token),
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        return response.json()["data"]
+
     def post_pipeline_events(self, token: str, batch: dict) -> dict:
         """SSE 指标批次中继（Task 0.4 消费）。"""
         response = httpx.post(

@@ -19,6 +19,8 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
+from speech_to_speech.agent import collectors
+
 SECRET_KEY = re.compile(r"key|token|secret|password|credential", re.I)
 LOG_SECRET = re.compile(
     r"(?i)\b(api[_-]?key|access[_-]?key|secret|token|password)(\s*[:=]\s*)\S+"
@@ -380,6 +382,37 @@ def pipeline_digest(catalog: dict, graph: dict) -> str:
         "catalog_digest": _digest(catalog),
     }
     return hashlib.sha256(_canonical(material).encode("utf-8")).hexdigest()[:16]
+
+
+def collect_model_cards(client: Any) -> dict:
+    """从 /internal/model-cards 拉取 registry 快照，agent 不重新推导卡片。"""
+    return client.get_model_cards()
+
+
+def collect_model_deployments(settings: Any) -> dict:
+    """部署真源是本机生效配置里的 workloads，不是静态种子。"""
+    workloads = collectors.collect_workloads(settings)
+    deployments = []
+    for item in workloads:
+        service_id = (
+            item.get("public_addr") or item.get("listen")
+            or f"{item.get('kind') or 'service'}:{item.get('engine') or ''}:{item.get('port') or ''}"
+        )
+        deployments.append(
+            {
+                "service_id": str(service_id),
+                "machine_id": str(item.get("machine_id") or ""),
+                "kind": str(item.get("kind") or "pipeline"),
+                "engine": str(item.get("engine") or ""),
+                "port": item.get("port"),
+                "endpoint": str(item.get("public_addr") or item.get("health_path") or ""),
+                "reg_info": dict(item),
+                "model_card_id": str(item.get("model") or ""),
+                "startup_params": dict(item.get("params") or {}),
+                "agent_state": "online",
+            }
+        )
+    return {"deployments": deployments, "generatedAt": datetime.now(UTC).isoformat()}
 
 
 def collect_pipeline_digest(settings: Any = None, *, client: Any = None) -> str:

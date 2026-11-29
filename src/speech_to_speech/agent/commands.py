@@ -210,6 +210,37 @@ def _pipeline_validate(command: dict, settings, client, token: str) -> tuple[boo
     return ok, result, "" if ok else "engine validation failed"
 
 
+def _refresh_model_cards(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    engine = engine_client.EngineClient.from_settings(settings)
+    snapshot = pipeline_inspect.collect_model_cards(engine)
+    client.report_model_cards(token, snapshot)
+    return True, {"cards": len(snapshot.get("cards") or []), "backends": len(snapshot.get("backends") or [])}, ""
+
+
+def _refresh_model_deployments(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    snapshot = pipeline_inspect.collect_model_deployments(settings)
+    client.report_model_deployments(token, snapshot)
+    return True, {"deployments": len(snapshot.get("deployments") or [])}, ""
+
+
+def _verify_service(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    service_id = str((command.get("payload") or {}).get("service_id") or "")
+    if not service_id:
+        return False, {"stage": "verification"}, "service_id is required"
+    ok, result, error = _health_check(settings, service_id)
+    return ok, {**result, "service_id": service_id}, error
+
+
+def _verify_model(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    model_id = str((command.get("payload") or {}).get("model_id") or "")
+    if not model_id:
+        return False, {"stage": "verification"}, "model_id is required"
+    engine = engine_client.EngineClient.from_settings(settings)
+    cards = pipeline_inspect.collect_model_cards(engine).get("cards") or []
+    found = next((card for card in cards if str(card.get("id")) == model_id), None)
+    return found is not None, {"model": found}, "" if found else "model not found"
+
+
 def execute(
     command: dict,
     settings,
@@ -268,6 +299,14 @@ def execute(
         return _pipeline_inspect(command, settings, client, token)
     if kind == "pipeline_validate":
         return _pipeline_validate(command, settings, client, token)
+    if kind == "refresh_model_cards":
+        return _refresh_model_cards(command, settings, client, token)
+    if kind == "refresh_model_deployments":
+        return _refresh_model_deployments(command, settings, client, token)
+    if kind == "verify_service":
+        return _verify_service(command, settings, client, token)
+    if kind == "verify_model":
+        return _verify_model(command, settings, client, token)
     return False, {"reason": "unsupported_kind"}, f"unsupported command kind: {kind}"
 
 

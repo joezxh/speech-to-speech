@@ -26,6 +26,7 @@ from app.schemas.agent import (
     HeartbeatIn,
 )
 from app.schemas.common import iso_utc, ok
+from app.schemas.model import AgentModelCardsIn, AgentModelDeploymentsIn
 from app.services import (
     agent_config_service,
     agent_latency_service,
@@ -34,6 +35,7 @@ from app.services import (
     instance_monitor,
     log_service,
     machine_command_service,
+    model_registry_sync_service,
     pipeline_agent_sync_service,
 )
 
@@ -124,6 +126,36 @@ def report_pipeline(
         },
     )
     return ok(result)
+
+
+@router.post("/model-cards")
+def report_model_cards(
+    payload: AgentModelCardsIn,
+    db: DbSession,
+    authorization: str = Header(default=""),
+):
+    """机器端上报模型卡片/后端快照；machine token 决定来源。"""
+    machine_id = _machine_id(db, authorization)
+    return ok(
+        model_registry_sync_service.handle_agent_cards(
+            db, machine_id, payload.model_dump()
+        )
+    )
+
+
+@router.post("/model-deployments")
+def report_model_deployments(
+    payload: AgentModelDeploymentsIn,
+    db: DbSession,
+    authorization: str = Header(default=""),
+):
+    """机器端上报服务/部署快照与校验结果。"""
+    machine_id = _machine_id(db, authorization)
+    return ok(
+        model_registry_sync_service.handle_agent_deployments(
+            db, machine_id, payload.model_dump()
+        )
+    )
 
 
 @router.get("/commands")

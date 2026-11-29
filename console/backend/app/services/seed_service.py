@@ -98,7 +98,10 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                 alerts.append(f"duplicate_card:{model_id}")
                 continue
             seen_ids.add(model_id)
-            backend_name = str(raw.get("backendName") or "")
+            raw_backend = str(raw.get("backendName") or "")
+            backend_name = raw_backend
+            if raw_backend and "." not in raw_backend:
+                backend_name = f"{raw.get('kind') or ''}.{raw_backend}"
             unknown = sorted(set(raw.get("defaultLoadParams") or {}) - schemas.get(backend_name, set()))
             if unknown:
                 alerts.append(f"unknown_load_param:{model_id}:{','.join(unknown)}")

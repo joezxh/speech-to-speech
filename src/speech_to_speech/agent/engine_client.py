@@ -53,6 +53,9 @@ class EngineClient:
     def get_graph(self) -> dict[str, Any]:
         return self._get_json("/internal/graph")
 
+    def get_model_cards(self) -> dict[str, Any]:
+        return self._get_json("/internal/model-cards")
+
     def get_engine_info(self) -> dict[str, Any]:
         """运行态信息：能力矩阵 + 实例池；只读，不修改引擎状态。"""
         return {
