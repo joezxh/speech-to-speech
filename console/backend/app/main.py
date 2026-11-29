@@ -173,6 +173,11 @@ async def lifespan(app: FastAPI):
             sweeper.cancel()
             with suppress(asyncio.CancelledError):
                 await sweeper
+        # M5: cancel any open engine metric feeds (lazy import avoids cycles).
+        with suppress(Exception):
+            from app.services import pipeline_metrics_service
+
+            await pipeline_metrics_service.get_hub().shutdown()
 
 
 def create_app() -> FastAPI:
