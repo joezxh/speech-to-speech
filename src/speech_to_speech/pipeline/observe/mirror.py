@@ -61,6 +61,17 @@ class MetricBus:
         with self._lock:
             return self._seq
 
+    def allocate_seq(self) -> int:
+        """Reserve the next monotonic seq without fanning out a frame.
+
+        Used for frames sent to a single connecting client (``graph``, ``gap``)
+        that must still occupy a unique seq so the client's Last-Event-ID cursor
+        stays collision-free with concurrently produced ``turn``/``stats``.
+        """
+        with self._lock:
+            self._seq += 1
+            return self._seq
+
     @property
     def dropped(self) -> dict[str, int]:
         with self._lock:

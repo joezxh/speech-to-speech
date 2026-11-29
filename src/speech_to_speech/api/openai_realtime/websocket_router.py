@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Callable, Literal, TypeVar
 
 import numpy as np
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from openai.types.realtime import (
     ConversationItemCreateEvent,
     ConversationItemDeleteEvent,
@@ -639,12 +639,31 @@ def create_app(
     agent: Any | None = None,
     runtime_graph_provider: Callable[[], dict[str, Any] | None] | None = None,
 ) -> FastAPI:
+    # M5: process-wide metric bus + 1 Hz sampler (spec §6.1 / §6.2). The bus is
+    # fed by the sampler and by the data-path turn hooks (Task C);
+    # GET /internal/metrics/stream drains it. boot_id reuses
+    # introspection.BOOT_ID so /graph and the stream agree on process identity.
+    # Created per create_app call (not module-level) so tests that build apps
+    # get an independent bus.
+    from speech_to_speech import __version__ as _engine_version
+    from speech_to_speech.pipeline.observe import (
+        MetricBus,
+        Sampler,
+        collect_pool_stats,
+    )
+    from speech_to_speech.pipeline.observe.sse import metrics_event_stream
+
+    _metric_bus = MetricBus(boot_id=introspection.BOOT_ID)
+    _metric_sampler = Sampler(_metric_bus, lambda: collect_pool_stats(pool))
+
     @asynccontextmanager
     async def pipeline_lifespan(app: FastAPI) -> AsyncIterator[None]:
         # One send loop per pipeline unit; notifications wake it to forward
         # queued output to the transport currently attached via unit.session.
+        _metric_sampler.start()
         send_tasks = [asyncio.create_task(_send_loop_for(unit)) for unit in pool]
         yield
+        _metric_sampler.stop()
         for task in send_tasks:
             task.cancel()
         for task in send_tasks:
@@ -1099,6 +1118,41 @@ def create_app(
         if snapshot is None:
             return _internal_error(503, "graph_unavailable", "runtime graph is unavailable")
         return JSONResponse(snapshot)
+
+    @app.get("/internal/metrics/stream", include_in_schema=False)
+    async def internal_metrics_stream(request: Request) -> Response:
+        """SSE metrics stream: hello / graph / stats / turn / gap / ping (spec §6.2).
+
+        Thin wrapper around the pure ``metrics_event_stream`` generator so the
+        protocol is unit-testable without HTTP. Auth is fail-closed
+        (``S2S_INTERNAL_TOKEN``), identical to the sibling /internal/* routes.
+        """
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        last_event_id = request.headers.get("last-event-id")
+        try:
+            last_seq = int(last_event_id) if last_event_id else 0
+        except ValueError:
+            last_seq = 0
+        instance_id = os.environ.get("S2S_INSTANCE_ID") or None
+        stream = metrics_event_stream(
+            _metric_bus,
+            runtime_graph_provider,
+            last_seq,
+            engine_version=_engine_version,
+            instance_id=instance_id,
+            boot_id=introspection.BOOT_ID,
+        )
+        return StreamingResponse(
+            stream,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
 
     def _live_units(scope: Any, target: Any) -> tuple[list[PipelineUnit], JSONResponse | None]:
         """Which units a fanout reaches (spec §5.3's three scopes).
