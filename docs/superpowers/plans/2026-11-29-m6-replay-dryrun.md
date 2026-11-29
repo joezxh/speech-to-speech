@@ -63,3 +63,30 @@ M5 已交付的可观测链路在 `pipeline_turn_event` 表落所有 turn 帧，
 | engine Task C | `.venv\Scripts\python -m pytest tests/test_pipeline_dry_run.py` | green |
 | 前端 | `npm test` (vitest run) | 无回归（M5 已 457 通过）|
 | 前端 eslint | `npx eslint <files> --max-warnings 0` | 0 error / 0 warning |
+
+## Acceptance Record — committed 2026-11-29
+
+Commit chain on eat/console-settings-align:
+
+| # | Commit | Task | Files | Tests |
+|---|--------|------|-------|-------|
+| 1 | cd3a3288 | plan doc | (this file) | — |
+| 2 | a0bcef4c | Task A: archive query API | turn_event_repository.py + 路由 + 单测/集成 | 后端 archive route tests green |
+| 3 | 520ceea9 | Task B: replay-step route | repository 扩展 + 路由 + 集成 | replay_step tests green |
+| 4 | cd788a23 | Task C: dry_run scaffold | dry_run/__init__.py + __main__.py + test_pipeline_dry_run.py | 7/7 passed |
+| 5 | 27c99d1a | Task D: frontend replay tab | api/pipeline.ts + usePipelineReplay.ts + PipelineView.vue + i18n | vitest 41/41 pipeline-scoped |
+
+Deviations vs §范围冻结:
+
+1. **Task C scope 调整**：原计划说"scaffold only"，实际完整实现了 DryRunDriver（emit_pipeline_event 投影 → MetricBus.drain → 帧列表），端到端能跑 python -m 且产出 8 frames / (turns=2, frames_per_turn=3)。Mock event 类名必须精确匹配 _PIPELINE_EVENT_KIND 的 class-name keys（SpeechStartedEvent 等），下划线前缀版本会全部投影成 None 帧——中途踩坑已修复，现已作为 test case ("所有 kind 都能被投影") 固化。
+2. **Task B hub 扩展简化**：原计划说"同时扩展 hub replay_frames()"，实际 replay-step 路由直接用 repository get_by_seq / 
+ext_seq_in_turn，没有走 hub。Hub 的 replay_buffer 只管"活着的连接重放"，archive 查询走 repository 更直接；若未来 hub 需要统一"replay driver 模式"（非 SSE），再补。
+3. **Task D 省略 cursor 分页 UI**：archive API 后端已实现 cursor（ncode_cursor / decode_cursor），但前端 usePipelineReplay 只做单次拉 2000 帧——够大多数调试；游标循环拉取作为未来迭代，若 dev 反馈 >2000 帧 turn 常见再补。
+
+v1 behavior regression check:
+- engine observe 42/42 green（dry_run 不依赖 observe 层，不改 mirror.py / hooks.py）。
+- console backend 5 个 pre-existing 失败仍是原两项（alembic head + prod.yaml seed），与 M5/M6 无关。
+- 前端 timeline tab 默认 	imelineMode='realtime'，无 UI 变化到未升级用户。
+
+M7 预留：
+ode_registry.py L97–110 的 rame_extractor / ision_captioner / image_batch stream 仍是 impl="placeholder" 状态；需先补 PipelineEvent 视频事件词汇（VideoFrameEvent / VisionCaptionResultEvent），再接 spec → handler graph。本次 session 结束，M7 留给下一轮，M6 五任务全部交付。
