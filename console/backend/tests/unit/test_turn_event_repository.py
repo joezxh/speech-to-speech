@@ -172,3 +172,24 @@ def test_row_to_frame_dict_matches_sse_shape(session):
     # Presence of every field the frontend's TurnSwimlane.vue reads
     for key in ("type", "seq", "kind", "conn_id", "turn_id", "rev", "node_id", "reason", "detail"):
         assert key in d
+
+
+def test_get_by_seq(session):
+    base = datetime(2026, 1, 1, 12, 0, 0)
+    _make_row(session, seq=10, turn_id="t1", ingested_at=base)
+    _make_row(session, seq=20, turn_id="t1", ingested_at=base + timedelta(seconds=1))
+    repo = TurnEventRepository(session)
+    assert repo.get_by_seq("inst-1", "t1", 20) is not None
+    assert repo.get_by_seq("inst-1", "t1", 999) is None
+
+
+def test_next_seq_in_turn(session):
+    base = datetime(2026, 1, 1, 12, 0, 0)
+    for s in [10, 20, 30]:
+        _make_row(session, seq=s, turn_id="t1", ingested_at=base + timedelta(seconds=s))
+    repo = TurnEventRepository(session)
+    assert repo.next_seq_in_turn("inst-1", "t1", 0) == 10
+    assert repo.next_seq_in_turn("inst-1", "t1", 10) == 20
+    assert repo.next_seq_in_turn("inst-1", "t1", 25) == 30
+    assert repo.next_seq_in_turn("inst-1", "t1", 30) is None  # exhausted
+    assert repo.next_seq_in_turn("inst-1", "unknown", 0) is None

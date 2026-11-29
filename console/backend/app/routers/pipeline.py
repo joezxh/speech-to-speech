@@ -141,7 +141,7 @@ def pipeline_events_archive(
     )
 
     if not instance_id.strip():
-        raise ApiError.bad_request("instance_id is required")
+        raise ApiError(code="bad_request", message="instance_id is required", status=400)
 
     repo = TurnEventRepository(db)
     rows, next_cursor, total = repo.list_frames(
@@ -161,6 +161,54 @@ def pipeline_events_archive(
             "limit": limit,
         }
     )
+
+
+@router.post("/pipeline/events/replay-step")
+def replay_step(
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+    payload: dict | None = None,
+):
+    """Single-step playback of an archived turn (M6 §6.4).
+
+    ``payload``:
+        instance_id (str, required)
+        turn_id     (str, required)
+        last_seq    (int, optional; 0 = "give me the first frame")
+        seq_target  (int, optional; explicit jump to this seq; overrides
+                     last_seq step)
+
+    Returns ``{frame: dict|null, remaining: int, latest_seq: int}``.
+    ``frame`` is ``None`` when the turn has no more frames.
+    """
+    from app.repositories.turn_event_repository import (
+        TurnEventRepository,
+        row_to_frame_dict,
+    )
+
+    payload = payload or {}
+    instance_id = str(payload.get("instance_id") or "").strip()
+    turn_id = str(payload.get("turn_id") or "").strip()
+    if not instance_id or not turn_id:
+        raise ApiError(code="bad_request", message="instance_id and turn_id are required", status=400)
+
+    repo = TurnEventRepository(db)
+    target = payload.get("seq_target")
+    if isinstance(target, int):
+        row = repo.get_by_seq(instance_id, turn_id, target)
+        frame = row_to_frame_dict(row) if row else None
+    else:
+        last_seq = int(payload.get("last_seq") or 0)
+        next_seq = repo.next_seq_in_turn(instance_id, turn_id, last_seq)
+        frame = None
+        if next_seq is not None:
+            row = repo.get_by_seq(instance_id, turn_id, next_seq)
+            frame = row_to_frame_dict(row) if row else None
+
+    latest_in_turn = repo.list_turn_range(instance_id, turn_id, limit=10_000)
+    latest_seq = max((r.seq for r in latest_in_turn), default=0)
+    remaining = sum(1 for r in latest_in_turn if frame is None or r.seq > frame["seq"])
+    return ok({"frame": frame, "remaining": remaining, "latest_seq": latest_seq})
 
 
 @router.post("/pipeline/draft/merge-param")

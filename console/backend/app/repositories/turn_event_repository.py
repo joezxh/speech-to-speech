@@ -120,6 +120,40 @@ class TurnEventRepository:
         ).scalar_one()
         return int(row or 0)
 
+    def get_by_seq(
+        self,
+        instance_id: str,
+        turn_id: str,
+        seq: int,
+    ) -> PipelineTurnEvent | None:
+        """Single frame lookup for step playback (M6 §6.4)."""
+        return self.session.scalar(
+            select(PipelineTurnEvent).where(
+                PipelineTurnEvent.instance_id == instance_id,
+                PipelineTurnEvent.turn_id == turn_id,
+                PipelineTurnEvent.seq == seq,
+            )
+        )
+
+    def next_seq_in_turn(
+        self,
+        instance_id: str,
+        turn_id: str,
+        last_seq: int,
+    ) -> int | None:
+        """Return the smallest seq in this turn strictly greater than last_seq."""
+        stmt = (
+            select(PipelineTurnEvent.seq)
+            .where(
+                PipelineTurnEvent.instance_id == instance_id,
+                PipelineTurnEvent.turn_id == turn_id,
+                PipelineTurnEvent.seq > last_seq,
+            )
+            .order_by(PipelineTurnEvent.seq.asc())
+            .limit(1)
+        )
+        return self.session.execute(stmt).scalar_one_or_none()
+
 
 def encode_cursor(cursor: tuple[datetime, int] | None) -> str | None:
     """Encode a (ingested_at, id) cursor pair as a string."""
