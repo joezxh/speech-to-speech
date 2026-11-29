@@ -169,3 +169,42 @@
 2. **`build_graph` 的 `edges` 方向**：M2 先产出 `{from, to}` 列表，方向按 "数据流出 → 流入"；M4 画布消费时若需反向再对齐，契约测试钉住当前形状。
 3. **`ResolvedConfig` → 原始文档**：Task C Step 1 核实取数路径；若 `ResolvedConfig` 不保留 raw data，最低风险是从 config 源路径重新 `load_config`（与启动时同一份），或在 resolve 时保留快照——实现时选不改变现有 resolve 行为的方案。
 4. **`constraints[]` 形状**：spec 未细化，M2 定义 `[{kind, value}]` 稳定列表；console 侧（M3）消费时按此形状。
+
+---
+
+## 验收记录
+
+> Run: 2026-11-29（M2 合入前，`feat/console-settings-align` HEAD `e8d56b9e`）。
+
+### 1. 任务完成清单
+
+| Task | 内容 | Commit | 测试结果 |
+|---|---|---|---|
+| A | introspection 纯核心（BOOT_ID / spec_hash / validate_yaml / build_catalog / serialize_diagnostics） | `5255d5ca` | `tests/test_introspection.py` 9 passed ✅ |
+| B | `build_graph` 合并声明图与运行态 handler 状态 | `5e62e2be` | `tests/test_introspection.py` +4（共 13）✅ |
+| C | 挂载 `/internal/validate|catalog|graph` + 透传 `runtime_graph_provider` + `ResolvedConfig.data` | `e8d56b9e` | `tests/test_internal_endpoints.py` 11 passed；`test_internal_session_update.py` / `test_config.py` 回归全绿 ✅ |
+| D | 全量回归 + 验收记录 | （本提交） | 见下 |
+
+### 2. 全量回归对比（M2 vs M1 基线）
+
+`.venv\Scripts\python.exe -m pytest tests/ -q --tb=no`
+
+| 指标 | M1 基线（M2 前） | M2 HEAD（`e8d56b9e`） | Δ |
+|---|---|---|---|
+| failed | 444 | 442 | −2 |
+| passed | 4298 | 4324 | +26 |
+| skipped | 15 | 15 | 0 |
+
+结论：**无新增失败**。M2 触及的文件全部绿：`tests/test_config.py`、`tests/test_introspection.py`、`tests/test_internal_endpoints.py`、`tests/openai_realtime/test_internal_session_update.py` 均不在失败列表（38 个失败文件中无一命中）。`tests/openai_realtime/test_websocket_router.py` 的 2 个失败位于 `TestSendLoop`（tool-call 重复拒绝 / 侧信道 backlog），与本次 auth 重构和新路由无关，属基线既有。其余失败为已知环境性失败（sensevoice / zerogpu / LLM 后端 / API key 等），与 M1 一致。
+
+### 3. eval 门槛判定
+
+M2 仅新增：纯 `introspection` 模块、3 个只读 `/internal/*` 端点（离线校验 / 目录 / 运行图快照）、`ResolvedConfig` 的加法字段、参数透传。**不触及**音频（VAD/STT/TTS）、LLM 调用、prompt、tool-handling、对话历史热路径。按 AGENTS.md，`tool_conversations` 与 Big Bench Audio **不强制**。全量回归（含 `tests/evals/test_tool_conversations.py`）未出现因 M2 导致的新失败，判定通过。
+
+### 4. 偏差与未决项（实现敲定）
+
+1. **`ResolvedConfig.data`**：按偏差项 3 的方案，给 `ResolvedConfig` 追加加法字段 `data: dict`（`default_factory=dict`，`repr=False`），在 `resolve_config` 唯一构造点传入 `data=document.data`。现有 4 参数位置构造不受影响，`test_config.py` 全绿确认 v1 零变更。
+2. **graph 节点 id 对齐**：trunk handler 的 `node_id` 由 `s2s_pipeline.py` 设为角色名（vad/stt/llm/tts），`build_graph` 用 `_TRUNK_ORDER` 以此 key 匹配运行态；attach 节点按字符串 id 相等匹配。若 v2 文档把 attach 节点命名得与其运行态 `node_id` 不一致，会报 `not_instantiated`——M2 可接受，作为 M4 警告项上报。
+3. **`/graph` provider 陈旧性**：`configured_runtime` 注入的 `lambda: build_graph(config.data, pool)` 在 reload 后会短暂陈旧（`config.data` 是启动时快照，reload 换文档后需等 provider 重建）。M2 不解决，推迟到 M5（运行态可观测性）统一处理 spec_hash 三方对账；在此显式标注。
+4. **`_require_internal_token` 复用**：从 `internal_sessions/update` 的内联检查抽成共享 helper，4 个 `/internal/*` 路由共用；行为由 `tests/openai_realtime/test_internal_session_update.py` 钉住，全绿确认无回归。
+
