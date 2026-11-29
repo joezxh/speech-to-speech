@@ -209,6 +209,82 @@ def _diag(level: str, code: str, message: str, path: str | None = None) -> dict[
     return entry
 
 
+def get_catalog() -> dict[str, Any]:
+    """Node-type/backend catalog for the editor.
+
+    Proxies the running engine's `/internal/catalog` when reachable (its view
+    of installed backends is authoritative); otherwise builds the same catalog
+    in-process from M2 `introspection.build_catalog`. Never 500s — an
+    unavailable engine degrades to the in-process build, and only if that also
+    fails does it surface `engine_unavailable`.
+    """
+    if _engine_reachable():
+        return _proxy_get("/internal/catalog")
+    return _build_catalog_in_process()
+
+
+def get_graph() -> dict[str, Any]:
+    """The live runtime graph from a running instance (spec §8.2).
+
+    Graph state is inherently live, so there is no in-process fallback: no
+    reachable instance means `graph_unavailable` (503).
+    """
+    if not _engine_reachable():
+        raise ApiError("graph_unavailable", "no running pipeline instance to query", 503)
+    return _proxy_get("/internal/graph")
+
+
+def _build_catalog_in_process() -> dict[str, Any]:
+    validator_service._ensure_runtime_importable()
+    try:
+        from speech_to_speech.pipeline.spec.introspection import build_catalog
+    except Exception as exc:  # noqa: BLE001
+        raise ApiError("engine_unavailable", f"catalog not available: {exc}", 503) from exc
+    try:
+        return build_catalog()
+    except ApiError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise ApiError("engine_unavailable", f"catalog build failed: {exc}", 503) from exc
+
+
+def _proxy_get(path: str) -> dict[str, Any]:
+    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    if not token:
+        raise ApiError(
+            "internal_token_missing",
+            "S2S_INTERNAL_TOKEN is not configured for the console",
+            502,
+        )
+    from app.config import console  # noqa: PLC0415
+
+    url = f"{console.pipeline_base_url.rstrip('/')}{path}"
+    try:
+        response = httpx.get(
+            url,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=_VALIDATE_TIMEOUT_S,
+        )
+    except httpx.HTTPError as exc:
+        raise ApiError(
+            "pipeline_unavailable",
+            f"the pipeline is not reachable: {type(exc).__name__}",
+            502,
+        ) from exc
+
+    if response.status_code in (401, 503):
+        raise ApiError(
+            "pipeline_token_missing",
+            "the pipeline rejected the internal token; check S2S_INTERNAL_TOKEN",
+            502,
+        )
+    if response.status_code == 404:
+        raise ApiError("not_implemented", f"this pipeline has no {path} yet", 501)
+    if response.status_code >= 400:
+        raise ApiError("pipeline_unavailable", f"pipeline returned {response.status_code} for {path}", 502)
+    return _json(response)
+
+
 def _json(response: httpx.Response) -> dict[str, Any]:
     try:
         body = response.json()
