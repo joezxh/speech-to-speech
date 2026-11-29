@@ -95,11 +95,12 @@ function save(): void {
         </small>
       </a-form-item>
 
-      <a-form-item label="Voice">
-        <a-select v-model:value="draft.voice">
-          <a-select-option v-for="name in props.voices" :key="name" :value="name">{{ name }}</a-select-option>
-        </a-select>
-      </a-form-item>
+      <a-alert
+        message="Voice and instructions moved to Settings"
+        description="音色与人设已迁到「设置」页；这里只保留本机音频偏好。"
+        type="info"
+        show-icon
+      />
 
       <a-form-item label="Microphone">
         <a-select v-model:value="draft.audioInputId">
@@ -145,10 +146,6 @@ function save(): void {
           Mutes the mic below the handle so room noise isn't sent. Slide fully left to turn it off; the arc around the
           mic shows your live input while in a call.
         </small>
-      </a-form-item>
-
-      <a-form-item label="Instructions">
-        <a-textarea v-model:value="draft.instructions" :rows="5" placeholder="You are a friendly voice assistant..." />
       </a-form-item>
 
       <a-form-item>

@@ -52,6 +52,10 @@ describe('shell routing', () => {
     expect(redirectTo('/console/instances')).toEqual({ name: 'machines' })
     expect(redirectTo('/console/instances/trends')).toEqual({ name: 'traffic' })
     expect(redirectTo('/console/versions')).toEqual({ name: 'release' })
-    expect(redirectTo('/console/sessions')).toEqual({ name: 'session-update' })
+    const sessionRedirect = redirectTo('/console/sessions') as (to: { query: Record<string, string> }) => unknown
+    expect(sessionRedirect({ query: { machine: 'node-a01' } })).toEqual({
+      name: 'settings',
+      query: { machine: 'node-a01' }
+    })
   })
 })

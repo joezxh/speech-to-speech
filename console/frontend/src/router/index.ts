@@ -72,8 +72,8 @@ export const routes: RouteRecordRaw[] = [
           // 旧的 profile 参数树保留为子页（草稿/发布仍可用）。
           { path: 'deploy/profile', name: 'deploy-profile', component: () => import('@/views/ParamsView.vue'),
             meta: { navGroup: 'ops', navIcon: 'sliders', navOrder: 21, hidden: true } },
-          { path: 'session-update', name: 'session-update', component: () => import('@/views/SessionsView.vue'),
-            meta: { navGroup: 'ops', navKey: 'nav.sessionUpdate', navIcon: 'sliders', navOrder: 30 } },
+          // 会话热更已并入设置页；旧路径保留为重定向，查询参数（machine）不丢。
+          { path: 'session-update', redirect: (to) => ({ name: 'settings', query: to.query }) },
           { path: 'voices', name: 'voices', component: () => import('@/views/VoicesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.voices', navIcon: 'wave', navOrder: 40 } },
           { path: 'release', name: 'release', component: () => import('@/views/VersionsView.vue'),
@@ -87,7 +87,7 @@ export const routes: RouteRecordRaw[] = [
           { path: 'instances', redirect: { name: 'machines' } },
           { path: 'instances/trends', redirect: { name: 'traffic' } },
           { path: 'versions', redirect: { name: 'release' } },
-          { path: 'sessions', redirect: { name: 'session-update' } }
+          { path: 'sessions', redirect: (to) => ({ name: 'settings', query: to.query }) }
         ]
       }
     ]

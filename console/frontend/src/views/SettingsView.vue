@@ -158,6 +158,29 @@ async function applyHot(): Promise<void> {
   }
 }
 
+/** 直推分区：只组装 hot 字段，不写库；与落库分区互不污染。 */
+async function pushHot(): Promise<void> {
+  if (overTextareaLimit(fields.value, draft.value)) {
+    toast.push(t('set.err.prompt'), 'bad')
+    return
+  }
+  const { patch, rejected, overridden } = buildSessionPatch(hotFields.value, draft.value)
+  const count = countLeaves(patch)
+  if (!count) {
+    toast.push(t('settings.hotRejected', { names: rejected.join('、') || '-' }), 'warn')
+    return
+  }
+  try {
+    await updateSessions({ scope: 'all', session: patch })
+    toast.push(t('tpl.toast.hot', { n: count }))
+  } catch (caught) {
+    toast.push(t('set.toast.pushFailed', { message: messageOf(caught) }), 'bad')
+  }
+  if (overridden.length) {
+    toast.push(t('set.toast.overridden', { names: overridden.join('、') }), 'warn')
+  }
+}
+
 async function confirmReset(confirmed: boolean): Promise<void> {
   resetOpen.value = false
   if (!confirmed) return
@@ -297,6 +320,7 @@ async function saveAsTemplate(): Promise<void> {
         {{ t('tpl.saveAs.label') }}
       </button>
       <button class="btn" @click="resetOpen = true">{{ t('set.reset.label') }}</button>
+      <button class="btn" data-act="push-hot" @click="pushHot">仅推送到会话</button>
       <button class="btn primary" @click="applyHot">{{ t('tpl.save.label') }}</button>
     </div>
 

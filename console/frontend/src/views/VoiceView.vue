@@ -25,6 +25,7 @@ import SessionLogPanel from '@/components/voice/SessionLogPanel.vue'
 import StageTranscript from '@/components/voice/StageTranscript.vue'
 import type { LiveCard } from '@/components/voice/SessionCards.vue'
 import { saveSessionRecordKeepalive, uploadSessionClip } from '@/api/sessionRecords'
+import { settingsApi } from '@/api/settings'
 import { useShellStore } from '@/stores/shell'
 import { callContextOf, decidePostSave, toSavePayload, usableEntriesOf, useSessionRecordsStore } from '@/stores/sessionRecords'
 import { useVoiceStore } from '@/stores/voice'
@@ -261,6 +262,18 @@ async function connect(): Promise<void> {
     store.setState('idle')
     return
   }
+  // 新会话初值来自落库的 /settings/front；接口失败才回落空值（本地偏好不再参与）。
+  let front: Awaited<ReturnType<typeof settingsApi.getFront>> | null = null
+  try {
+    front = await settingsApi.getFront()
+  } catch {
+    front = null
+  }
+  const frontValue = (key: string): string =>
+    String(front?.values[key] ?? front?.defaults[key] ?? '')
+  const initialVoice = frontValue('qwen3_tts_speaker') || frontValue('voice')
+  const initialInstructions = frontValue('instructions')
+
   client = new S2sClient({
     transport: store.config.rtc && store.settings.transport === 'webrtc' ? 'webrtc' : 'websocket',
     // 没有 LB 的部署不再请求 `/api/session`（那个接口在直连模式下是 404），
@@ -269,8 +282,8 @@ async function connect(): Promise<void> {
     directUrl: store.config.s2sUrl,
     sessionUrl: '/api/session',
     callsUrl: '/api/calls',
-    voice: store.settings.voice,
-    instructions: store.settings.instructions,
+    voice: initialVoice,
+    instructions: initialInstructions,
     tools: tools.value,
     iceServers: store.config.iceServers,
     startupGreeting: store.config.startupGreeting,
@@ -606,11 +619,6 @@ function stopCamera(): void {
   if (video) video.srcObject = null
 }
 
-async function applySession(instructions: string): Promise<void> {
-  if (!client) return
-  client.updateSession({ instructions })
-}
-
 async function refreshDevices(): Promise<void> {
   if (!navigator.mediaDevices?.enumerateDevices) return
   const devices = await navigator.mediaDevices.enumerateDevices()
@@ -628,7 +636,6 @@ async function onSettingsSave(next: VoiceSettings): Promise<void> {
   client?.setTools(tools.value)
   client?.setNoiseGate({ enabled: next.noiseGateDb > GATE_OFF_DB, thresholdDb: next.noiseGateDb })
   await client?.setAudioOutputDevice(next.audioOutputId)
-  await applySession(next.instructions)
   if (next.tools.camera) await startCamera()
   else stopCamera()
 }

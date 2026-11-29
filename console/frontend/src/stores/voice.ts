@@ -25,8 +25,9 @@ import type { SentAudio } from '@/features/voice/audio/sent-audio'
 export const SETTINGS_KEY = 's2s.voice.settings'
 
 export const DEFAULT_SETTINGS: VoiceSettings = {
-  voice: 'Aiden',
-  instructions: 'You are a friendly voice assistant.',
+  // 音色与人设的持久真源已迁到 /settings/front；本地只保留空占位以兼容旧类型。
+  voice: '',
+  instructions: '',
   noiseGateDb: -50,
   playbackBufferMs: 0,
   localVad: true,
@@ -63,7 +64,8 @@ function storage(): Storage | null {
 /** 逐字段合并：旧版本存下的部分记录也能用，未知字段直接忽略。 */
 export function mergeSettings(saved: Partial<VoiceSettings> | null): VoiceSettings {
   const tools = { ...DEFAULT_SETTINGS.tools, ...(saved?.tools ?? {}) }
-  return { ...DEFAULT_SETTINGS, ...(saved ?? {}), tools }
+  // 旧 localStorage 里的 voice/instructions 不再回灌（真源在 /settings/front）。
+  return { ...DEFAULT_SETTINGS, ...(saved ?? {}), voice: '', instructions: '', tools }
 }
 
 const EMPTY_CONFIG: VoiceConfig = {
