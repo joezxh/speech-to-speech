@@ -8,6 +8,7 @@ import CanvasTopology from '@/components/pipeline/CanvasTopology.vue'
 import NodeInspector from '@/components/pipeline/NodeInspector.vue'
 import DiagnosticsDrawer from '@/components/pipeline/DiagnosticsDrawer.vue'
 import PublishChecklist from '@/components/pipeline/PublishChecklist.vue'
+import TurnSwimlane from '@/components/pipeline/TurnSwimlane.vue'
 import { pipelineApi } from '@/features/pipeline/api/pipeline'
 import { getDraft, discardDraft } from '@/api/profiles'
 import {
@@ -33,6 +34,7 @@ const route = useRoute()
 const { t } = useI18n()
 
 const profile = computed(() => (route.query.profile as string) || 'prod')
+const instanceId = computed(() => (route.query.instance_id as string) || '')
 
 const catalog = ref<CatalogResponse | null>(null)
 const document = ref<PipelineDocument>({})
@@ -303,7 +305,7 @@ async function discardCanvasDraft() {
         </div>
       </a-tab-pane>
       <a-tab-pane key="timeline" :tab="t('pipeline.tabs.timeline')">
-        <div class="pipeline-view__placeholder">{{ t('pipeline.timelinePlaceholder') }}</div>
+        <TurnSwimlane :instance-id="instanceId || undefined" />
       </a-tab-pane>
     </a-tabs>
 

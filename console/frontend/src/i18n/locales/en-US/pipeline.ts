@@ -75,5 +75,54 @@ export default {
     publish: 'Publish failed',
     merge: 'Merge failed',
     discard: 'Discard failed'
+  },
+  swimlane: {
+    title: 'Turn Swimlane',
+    frames: 'frames',
+    connected: 'Connected',
+    disconnected: 'Disconnected',
+    waiting: 'Waiting for engine frames…',
+    noFrames: 'No replay frames',
+    missing: '{{n}} frames lost (gap between engine and console)',
+    reopen: 'Reopen (speculative fork)',
+    notSampled: 'Not sampled',
+    totalLanes: '{{n}} lanes',
+    totalFrames: '{{n}} frames',
+    reopens: '{{n}} reopen forks',
+    phase: {
+      listening: 'LISTENING',
+      softEnded: 'SOFT_ENDED',
+      answering: 'ANSWERING',
+      closed: 'CLOSED',
+      failed: 'FAILED'
+    },
+    kind: {
+      speechStarted: 'Speech started',
+      speechStopped: 'Speech stopped',
+      partialTranscription: 'Partial transcription',
+      sttFinal: 'STT final',
+      sttFailed: 'STT failed',
+      audioInputCompleted: 'Audio input completed',
+      responseDone: 'Response done',
+      toolCallReady: 'Tool call ready',
+      responseFailed: 'Response failed',
+      bargeIn: 'Barge-in',
+      cancel: 'Cancel',
+      llmFirstToken: 'LLM first token',
+      ttsFirstAudio: 'TTS first audio',
+      vadDecision: 'VAD decision',
+      dropStale: 'Drop stale',
+      nodeError: 'Node error'
+    },
+    aria: {
+      region: 'Pipeline turn swimlane region',
+      connected: 'SSE stream connected',
+      disconnected: 'SSE stream disconnected',
+      missing: '{{n}} frames missing',
+      lanes: 'Turn lane list',
+      lane: 'Lane turn {{id}} rev {{rev}}',
+      frame: '{{kind}} · seq {{seq}} · node {{node}}',
+      barge: 'Barge-in marker'
+    }
   }
 }

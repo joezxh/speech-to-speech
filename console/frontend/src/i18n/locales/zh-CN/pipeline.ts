@@ -75,5 +75,54 @@ export default {
     publish: '发布失败',
     merge: '合并失败',
     discard: '丢弃失败'
+  },
+  swimlane: {
+    title: '泳道时序',
+    frames: '帧',
+    connected: '已连接',
+    disconnected: '已断开',
+    waiting: '等待引擎推送帧…',
+    noFrames: '无回放帧',
+    missing: '丢帧 {{n}} 条（引擎与 console 之间出现时序空隙）',
+    reopen: '再次开启（speculative reopen）',
+    notSampled: '未采集',
+    totalLanes: '{{n}} 条泳道',
+    totalFrames: '{{n}} 帧',
+    reopens: '{{n}} 次再次开启',
+    phase: {
+      listening: '监听中',
+      softEnded: '软结束',
+      answering: '应答中',
+      closed: '已关闭',
+      failed: '失败'
+    },
+    kind: {
+      speechStarted: '语音起始',
+      speechStopped: '语音结束',
+      partialTranscription: '部分转写',
+      sttFinal: 'STT 终稿',
+      sttFailed: 'STT 失败',
+      audioInputCompleted: '音频输入完成',
+      responseDone: '响应完成',
+      toolCallReady: '工具调用就绪',
+      responseFailed: '响应失败',
+      bargeIn: '打断',
+      cancel: '取消',
+      llmFirstToken: 'LLM 首 token',
+      ttsFirstAudio: 'TTS 首音',
+      vadDecision: 'VAD 判定',
+      dropStale: '丢弃过期',
+      nodeError: '节点错误'
+    },
+    aria: {
+      region: '管线泳道时序区域',
+      connected: 'SSE 流已连接',
+      disconnected: 'SSE 流已断开',
+      missing: '检测到 {{n}} 帧丢失',
+      lanes: '泳道列表',
+      lane: '泳道 turn {{id}} rev {{rev}}',
+      frame: '{{kind}} · seq {{seq}} · node {{node}}',
+      barge: '打断标记'
+    }
   }
 }
