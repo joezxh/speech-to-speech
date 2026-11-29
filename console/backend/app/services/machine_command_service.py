@@ -20,13 +20,31 @@ from app.repositories.machine_command_repository import MachineCommandRepository
 from app.repositories.machine_repository import MachineRepository
 
 KINDS = frozenset(
-    {"drain", "resume", "reboot", "config_restart", "recover", "health_check", "model_reload"}
+    {
+        "drain",
+        "resume",
+        "reboot",
+        "config_restart",
+        "recover",
+        "health_check",
+        "model_reload",
+        "pipeline_inspect",
+        "pipeline_validate",
+        "refresh_model_cards",
+        "refresh_model_deployments",
+        "verify_service",
+        "verify_model",
+        "sessions_update",
+    }
 )
 DEFAULT_TTL_S = 120
 # model_reload 需重建模型（可数十秒），独立长 TTL（D5）。
 MODEL_RELOAD_TTL_S = 600
+# 引擎校验要拉目录/图并跑完整校验，短 TTL 防止命令队列长期滞留。
+PIPELINE_VALIDATE_TTL_S = 30
 TTL_BY_KIND = {kind: DEFAULT_TTL_S for kind in KINDS}
 TTL_BY_KIND["model_reload"] = MODEL_RELOAD_TTL_S
+TTL_BY_KIND["pipeline_validate"] = PIPELINE_VALIDATE_TTL_S
 DEFAULT_LIMIT = 20
 
 RELOAD_MODULES = ("asr", "llm", "tts")

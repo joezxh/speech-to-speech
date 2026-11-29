@@ -146,3 +146,23 @@ def test_model_reload_rejects_unit_scope_without_unit_index(db_session, machines
             actor="alice",
             payload={"modules": ["asr"], "scope": "unit"},
         )
+
+
+@pytest.mark.parametrize(
+    "kind,expected_ttl",
+    [
+        ("pipeline_inspect", 120),
+        ("pipeline_validate", 30),
+        ("refresh_model_cards", 120),
+        ("refresh_model_deployments", 120),
+        ("verify_service", 120),
+        ("verify_model", 120),
+        ("sessions_update", 120),
+    ],
+)
+def test_agent_channel_kinds_are_issuable_with_expected_ttl(db_session, machines, kind, expected_ttl):
+    row = svc.issue(db_session, "m-01", kind, actor="alice")
+
+    assert row["kind"] == kind
+    assert row["status"] == "pending"
+    assert (row["expires_at"] - utcnow()).total_seconds() >= expected_ttl - 5

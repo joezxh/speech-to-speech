@@ -29,6 +29,7 @@ from app.services import (
     agent_config_service,
     agent_latency_service,
     agent_registry_service,
+    command_waiter,
     instance_monitor,
     log_service,
     machine_command_service,
@@ -140,6 +141,15 @@ def report_command(
             ok=payload.ok,
             result=payload.result,
             error=payload.error,
+        )
+        command_waiter.command_waiter.resolve(
+            command_id,
+            {
+                "ok": payload.ok,
+                "result": payload.result,
+                "error": payload.error,
+                "status": command["status"],
+            },
         )
     except KeyError:
         raise ApiError("not_found", f"command {command_id} does not exist", 404) from None
