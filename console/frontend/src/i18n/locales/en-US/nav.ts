@@ -8,6 +8,7 @@ export default {
   machines: 'Machines',
   deploy: 'Deployments & Params',
   templates: 'Template Management',
+  pipeline: 'Pipeline Editor',
   sessionUpdate: 'Session Hot Update',
   voices: 'Voice Library',
   release: 'Releases & Versions',

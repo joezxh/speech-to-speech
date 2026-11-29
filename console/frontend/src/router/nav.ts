@@ -8,7 +8,7 @@ export type VoiceOverlay = 'history' | 'tools' | 'settings'
 /** 侧栏图标：对应 index.html 里 `<symbol>` 去 `i-` 前缀。 */
 export type NavIcon =
   | 'sliders' | 'wave' | 'history' | 'server' | 'check' | 'target' | 'wrench' | 'gear'
-  | 'layers' | 'signal' | 'cpu'
+  | 'layers' | 'signal' | 'cpu' | 'pipeline'
 
 export interface NavMeta {
   navGroup: 'lb' | 'front' | 'ops'

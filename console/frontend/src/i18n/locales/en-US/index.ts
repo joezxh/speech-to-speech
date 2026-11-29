@@ -10,6 +10,7 @@ import logs from './logs'
 import machines from './machines'
 import nav from './nav'
 import overview from './overview'
+import pipeline from './pipeline'
 import release from './release'
 import sessionUpdate from './sessionUpdate'
 import sessions from './sessions'
@@ -25,4 +26,4 @@ import voice from './voice'
 import voices from './voices'
 import voiceStage from './voiceStage'
 
-export default { nav, shell, common, errors, alerts, auth, machines, deploy, audit, release, sessionUpdate, voices, voice, logs, latency, overview, traffic, callbacks, templates, tpl, tools, smart, settings, set, sessions, voiceStage }
+export default { nav, shell, common, errors, alerts, auth, machines, deploy, audit, release, sessionUpdate, voices, voice, logs, latency, overview, traffic, callbacks, templates, tpl, tools, smart, settings, set, sessions, voiceStage, pipeline }
