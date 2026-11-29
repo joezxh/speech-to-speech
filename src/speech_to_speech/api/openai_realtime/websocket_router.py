@@ -655,6 +655,11 @@ def create_app(
 
     _metric_bus = MetricBus(boot_id=introspection.BOOT_ID)
     _metric_sampler = Sampler(_metric_bus, lambda: collect_pool_stats(pool))
+    # Expose the bus to the data path: additive §6.3 turn-frame hooks emit here
+    # when a bus is registered and are no-ops everywhere else (flag mode/tests).
+    from speech_to_speech.pipeline.observe.hooks import register_metric_bus
+
+    register_metric_bus(_metric_bus, _metric_sampler.clock)
 
     @asynccontextmanager
     async def pipeline_lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -1685,6 +1690,18 @@ def create_app(
                     if isinstance(text_msg, SpeechStartedEvent) and session_id:
                         if was_in_response or was_response_pending:
                             if interrupt_enabled:
+                                # M5 §6.3: mark the swimlane scissors where
+                                # user speech cuts an in-progress response.
+                                from speech_to_speech.pipeline.observe.hooks import emit_turn_frame
+
+                                _barge_st = unit.service._state(session_id)
+                                emit_turn_frame(
+                                    {
+                                        "kind": "barge_in",
+                                        "conn_id": session_id,
+                                        "response_key": _barge_st.current_response_key,
+                                    }
+                                )
                                 unit.cancel_scope.cancel()
                                 unit.service.close_pending_responses(session_id)
                                 _flush_queue(unit.text_prompt_queue, preserve=_keep_pipeline_control)

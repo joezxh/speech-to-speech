@@ -90,6 +90,7 @@ from speech_to_speech.pipeline.events import (
     TranscriptionCompletedEvent,
     TranscriptionFailedEvent,
 )
+from speech_to_speech.pipeline.observe.hooks import emit_pipeline_event, emit_turn_frame
 from speech_to_speech.pipeline.messages import GenerateResponseRequest
 from speech_to_speech.pipeline.queue_types import TextPromptItem
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker, TurnGateAction, TurnPhase
@@ -710,6 +711,10 @@ class RealtimeService:
         self.response.truncate_unplayed_audio(conn_id, unplayed_ms)
 
     def handle_response_cancel(self, conn_id: str) -> list[ServerEvent]:
+        st = self._state(conn_id)
+        emit_turn_frame(
+            {"kind": "cancel", "conn_id": conn_id, "response_key": st.current_response_key}
+        )
         return self.response.handle_response_cancel(conn_id)
 
     def finish_response(
@@ -776,6 +781,9 @@ class RealtimeService:
 
     def dispatch_pipeline_event(self, conn_id: str, event: PipelineEvent) -> list[ServerEvent]:
         """Route an internal pipeline event to the appropriate handler."""
+        # M5 §6.3: project pipeline events onto the metric bus for the realtime
+        # swimlane. No-op when no bus is registered (flag mode / unit tests).
+        emit_pipeline_event(conn_id, event)
         # Provider-reported usage is billable accounting, not client-visible
         # assistant output. Cancellation must not make it stale.
         if isinstance(event, TokenUsageEvent):
