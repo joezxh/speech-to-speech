@@ -1082,6 +1082,16 @@ def create_app(
                     failed.append({"session_id": session_id, "error": str(code)})
         return JSONResponse({"updated": updated, "failed": failed})
 
+    @app.get("/internal/model-cards", include_in_schema=False)
+    async def internal_model_cards(request: Request) -> JSONResponse:
+        """Registry snapshot for the local agent; console never calls this directly."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        from speech_to_speech.pipeline.spec.model_cards import build_model_cards
+
+        return JSONResponse(build_model_cards())
+
     @app.post("/internal/validate", include_in_schema=False)
     async def internal_validate(request: Request) -> JSONResponse:
         """Offline config validation returning the full diagnostic list (spec §8.2)."""
