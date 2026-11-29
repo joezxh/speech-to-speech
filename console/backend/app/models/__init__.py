@@ -8,6 +8,7 @@ from .lb import ParamLbAffinity, ParamLbRouteLog, ParamLbRule
 from .machine import ParamMachine, ParamMachineWorkload
 from .machine_command import ParamMachineCommand
 from .machine_config import ParamAgentConfigVersion, ParamMachineConfig, ParamMachineDraft
+from .model_registry import ParamModelBackend, ParamModelCard, ParamModelReport
 from .param_allocator_lease import ParamAllocatorLease
 from .param_audit import ParamAudit
 from .param_cluster import ParamCluster
@@ -22,6 +23,7 @@ from .param_version import ParamVersion
 from .pipeline_draft import PipelineDraft
 from .pipeline_turn_event import PipelineTurnEvent
 from .release import ParamRelease
+from .service_registry import ParamModelDeployment, ParamServiceRegistry
 from .session_record import ParamSessionClip, ParamSessionMessage, ParamSessionRecord
 from .template import ParamTemplate
 from .tool import CalendarEvent, ConsoleTool
@@ -53,11 +55,16 @@ __all__ = [
     "ParamMachineConfig",
     "ParamMachineDraft",
     "ParamMachineWorkload",
+    "ParamModelBackend",
+    "ParamModelCard",
+    "ParamModelDeployment",
+    "ParamModelReport",
     "ParamProxyMetric",
     "ParamRelease",
     "ParamSessionClip",
     "ParamSessionMessage",
     "ParamSessionRecord",
+    "ParamServiceRegistry",
     "ParamTemplate",
     "ParamTokenMetric",
     "ParamUser",

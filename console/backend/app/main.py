@@ -26,6 +26,7 @@ from app.services import (
     metering_service,
     publish_flow_service,
     route_log_writer,
+    seed_service,
     turn_latency_indexer,
 )
 
@@ -119,6 +120,15 @@ async def lifespan(app: FastAPI):
         except Exception as exc:  # noqa: BLE001 - a bad seed file must not stop the API
             session.rollback()
             logger.error("instances seed skipped: {}", exc)
+
+        # Model registry seeds: registry snapshot + config templates, first boot only.
+        try:
+            seeded = seed_service.apply_seeds(session, seed_service.DEFAULT_SEED_DIR)
+            if any(seeded[key] for key in ("cards", "backends", "templates")):
+                logger.info("model registry seeded: {}", seeded)
+        except Exception as exc:  # noqa: BLE001 - a bad seed file must not stop the API
+            session.rollback()
+            logger.error("model registry seed skipped: {}", exc)
     finally:
         session.close()
 

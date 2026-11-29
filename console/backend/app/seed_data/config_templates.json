@@ -1,0 +1,111 @@
+{
+  "seedVersion": "2026-11-29",
+  "templates": [
+    {
+      "description": "前台设置 7 字段默认模板；启动时仅播种，不覆盖用户模板",
+      "effect": "runtime",
+      "fields": [
+        {
+          "hot": true,
+          "key": "thresh",
+          "patch": "audio.input.turn_detection.threshold",
+          "source": "builtin_seed",
+          "value": 0.6
+        },
+        {
+          "hot": true,
+          "key": "min_silence_ms",
+          "patch": "audio.input.turn_detection.silence_duration_ms",
+          "source": "builtin_seed",
+          "value": 450
+        },
+        {
+          "hot": true,
+          "key": "qwen3_asr_language",
+          "patch": "audio.input.transcription.language",
+          "source": "builtin_seed",
+          "value": "auto"
+        },
+        {
+          "hot": true,
+          "key": "init_chat_prompt",
+          "patch": "instructions",
+          "source": "builtin_seed",
+          "value": ""
+        },
+        {
+          "hot": true,
+          "key": "instructions",
+          "patch": "instructions",
+          "source": "builtin_seed",
+          "value": ""
+        },
+        {
+          "hot": false,
+          "key": "qwen3_tts_speaker",
+          "patch": "audio.output.voice",
+          "source": "builtin_seed",
+          "value": ""
+        },
+        {
+          "hot": false,
+          "key": "voice",
+          "patch": "audio.output.voice",
+          "source": "builtin_seed",
+          "value": ""
+        }
+      ],
+      "minVramGb": null,
+      "name": "默认运行模板",
+      "platform": "gpu",
+      "scene": "",
+      "status": "draft"
+    },
+    {
+      "description": "仅需重启生效的白名单字段模板；启动时仅播种，不覆盖用户模板",
+      "effect": "restart",
+      "fields": [
+        {
+          "hot": true,
+          "key": "thresh",
+          "patch": "audio.input.turn_detection.threshold",
+          "source": "builtin_seed",
+          "value": 0.6
+        },
+        {
+          "hot": true,
+          "key": "min_silence_ms",
+          "patch": "audio.input.turn_detection.silence_duration_ms",
+          "source": "builtin_seed",
+          "value": 450
+        },
+        {
+          "hot": true,
+          "key": "qwen3_asr_language",
+          "patch": "audio.input.transcription.language",
+          "source": "builtin_seed",
+          "value": "auto"
+        },
+        {
+          "hot": true,
+          "key": "init_chat_prompt",
+          "patch": "instructions",
+          "source": "builtin_seed",
+          "value": ""
+        },
+        {
+          "hot": true,
+          "key": "instructions",
+          "patch": "instructions",
+          "source": "builtin_seed",
+          "value": ""
+        }
+      ],
+      "minVramGb": null,
+      "name": "默认启动模板",
+      "platform": "gpu",
+      "scene": "",
+      "status": "draft"
+    }
+  ]
+}

@@ -270,6 +270,18 @@ COMMENT ON TABLE "ai_console_tool" IS '会话工具注册表：内置与自定�
 
 COMMENT ON TABLE "ai_console_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
 
+COMMENT ON TABLE "pipeline_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析';
+
+COMMENT ON TABLE "model_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成';
+
+COMMENT ON TABLE "model_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源';
+
+COMMENT ON TABLE "model_report" IS '各机器 agent 的最近一次模型上报，用于心跳摘要比对与漂移告警';
+
+COMMENT ON TABLE "service_registry" IS '注册服务与所属机器、关联模型卡片的快照';
+
+COMMENT ON TABLE "model_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
+
 COMMENT ON COLUMN "param_user"."id" IS '主键标识';
 
 COMMENT ON COLUMN "param_user"."username" IS '登录用户名，全局唯一';
@@ -1091,6 +1103,152 @@ COMMENT ON COLUMN "ai_console_calendar_event"."end_at" IS '结束时间，采用
 COMMENT ON COLUMN "ai_console_calendar_event"."description" IS '事件说明';
 
 COMMENT ON COLUMN "ai_console_calendar_event"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "pipeline_turn_event"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipeline_turn_event"."instance_id" IS '实例标识';
+
+COMMENT ON COLUMN "pipeline_turn_event"."conn_id" IS '连接标识';
+
+COMMENT ON COLUMN "pipeline_turn_event"."unit" IS '机器单元编号，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."seq" IS '连接内事件序号';
+
+COMMENT ON COLUMN "pipeline_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."turn_id" IS '对话轮次标识，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."rev" IS '事件修订号，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."node_id" IS '事件所属节点标识，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."response_key" IS '响应标识，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."kind" IS '事件类型';
+
+COMMENT ON COLUMN "pipeline_turn_event"."reason" IS '事件原因，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."detail" IS '事件明细 JSON，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."ingested_at" IS '入库时间（UTC）';
+
+COMMENT ON COLUMN "model_backend"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_backend"."backend_name" IS '后端唯一标识，按类型与名称限定';
+
+COMMENT ON COLUMN "model_backend"."kind" IS '后端类型：stt、llm、tts 或 vad';
+
+COMMENT ON COLUMN "model_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀';
+
+COMMENT ON COLUMN "model_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空';
+
+COMMENT ON COLUMN "model_backend"."capabilities" IS '后端能力标签，由引擎声明';
+
+COMMENT ON COLUMN "model_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖';
+
+COMMENT ON COLUMN "model_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名';
+
+COMMENT ON COLUMN "model_backend"."source" IS '数据来源：首次播种或 agent 同步';
+
+COMMENT ON COLUMN "model_backend"."synced_at" IS '最近同步时间（UTC），种子行为空';
+
+COMMENT ON COLUMN "model_card"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表';
+
+COMMENT ON COLUMN "model_card"."name" IS '模型展示名';
+
+COMMENT ON COLUMN "model_card"."kind" IS '模型类型：stt、llm 或 tts';
+
+COMMENT ON COLUMN "model_card"."version" IS '模型版本标识';
+
+COMMENT ON COLUMN "model_card"."provider" IS '模型提供方';
+
+COMMENT ON COLUMN "model_card"."repo_id" IS '模型仓库标识，可为空';
+
+COMMENT ON COLUMN "model_card"."backend_name" IS '软关联的后端唯一标识';
+
+COMMENT ON COLUMN "model_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等';
+
+COMMENT ON COLUMN "model_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验';
+
+COMMENT ON COLUMN "model_card"."min_vram_gb" IS '最低显存要求（GB），可为空';
+
+COMMENT ON COLUMN "model_card"."license" IS '许可证标识，未核实为空';
+
+COMMENT ON COLUMN "model_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated';
+
+COMMENT ON COLUMN "model_card"."notes" IS 'pipeline 侧说明';
+
+COMMENT ON COLUMN "model_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖';
+
+COMMENT ON COLUMN "model_card"."managed_notes" IS '控制台管理备注，同步不覆盖';
+
+COMMENT ON COLUMN "model_card"."service_tags" IS '由模型类型与后端能力派生的服务标签';
+
+COMMENT ON COLUMN "model_card"."source" IS '数据来源：首次播种或 agent 同步';
+
+COMMENT ON COLUMN "model_card"."synced_at" IS '最近同步时间（UTC），种子行为空';
+
+COMMENT ON COLUMN "model_card"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "model_card"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "model_report"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_report"."machine_id" IS '上报机器标识，每台一条';
+
+COMMENT ON COLUMN "model_report"."pipeline_version" IS '本机 pipeline 版本';
+
+COMMENT ON COLUMN "model_report"."generated_at" IS 'pipeline 导出快照的时间字符串';
+
+COMMENT ON COLUMN "model_report"."payload_digest" IS '快照内容摘要，用于心跳比对';
+
+COMMENT ON COLUMN "model_report"."reported_at" IS '最近上报时间（UTC）';
+
+COMMENT ON COLUMN "model_report"."state" IS '上报状态：ok、stale 或 error';
+
+COMMENT ON COLUMN "service_registry"."id" IS '主键标识';
+
+COMMENT ON COLUMN "service_registry"."service_id" IS '服务唯一标识';
+
+COMMENT ON COLUMN "service_registry"."machine_id" IS '所属机器标识，软关联机器档案';
+
+COMMENT ON COLUMN "service_registry"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video';
+
+COMMENT ON COLUMN "service_registry"."engine" IS '服务引擎标识';
+
+COMMENT ON COLUMN "service_registry"."port" IS '服务监听端口，可为空';
+
+COMMENT ON COLUMN "service_registry"."endpoint" IS '服务端点描述';
+
+COMMENT ON COLUMN "service_registry"."state" IS '注册状态';
+
+COMMENT ON COLUMN "service_registry"."reg_info" IS '服务注册原始信息，由 agent 采集';
+
+COMMENT ON COLUMN "service_registry"."model_card_id" IS '关联模型卡片标识，可为空';
+
+COMMENT ON COLUMN "service_registry"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "service_registry"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "model_deployment"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_deployment"."machine_id" IS '部署机器标识';
+
+COMMENT ON COLUMN "model_deployment"."model_card_id" IS '关联模型卡片标识';
+
+COMMENT ON COLUMN "model_deployment"."service_id" IS '关联服务标识';
+
+COMMENT ON COLUMN "model_deployment"."startup_params" IS 'agent 采集的生效启动参数';
+
+COMMENT ON COLUMN "model_deployment"."collected_at" IS '采集时间（UTC）';
+
+COMMENT ON COLUMN "model_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered';
+
+COMMENT ON COLUMN "model_deployment"."verified_at" IS '最近通信验证时间（UTC）';
 
 UPDATE alembic_version SET version_num='0007_comments' WHERE alembic_version.version_num = '0006_clusters';
 
@@ -1486,6 +1644,18 @@ COMMENT ON TABLE "ai_console_tool" IS '会话工具注册表：内置与自定�
 
 COMMENT ON TABLE "ai_console_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
 
+COMMENT ON TABLE "pipeline_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析';
+
+COMMENT ON TABLE "model_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成';
+
+COMMENT ON TABLE "model_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源';
+
+COMMENT ON TABLE "model_report" IS '各机器 agent 的最近一次模型上报，用于心跳摘要比对与漂移告警';
+
+COMMENT ON TABLE "service_registry" IS '注册服务与所属机器、关联模型卡片的快照';
+
+COMMENT ON TABLE "model_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
+
 COMMENT ON COLUMN "param_user"."id" IS '主键标识';
 
 COMMENT ON COLUMN "param_user"."username" IS '登录用户名，全局唯一';
@@ -2308,6 +2478,152 @@ COMMENT ON COLUMN "ai_console_calendar_event"."description" IS '事件说明';
 
 COMMENT ON COLUMN "ai_console_calendar_event"."created_at" IS '创建时间（UTC）';
 
+COMMENT ON COLUMN "pipeline_turn_event"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipeline_turn_event"."instance_id" IS '实例标识';
+
+COMMENT ON COLUMN "pipeline_turn_event"."conn_id" IS '连接标识';
+
+COMMENT ON COLUMN "pipeline_turn_event"."unit" IS '机器单元编号，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."seq" IS '连接内事件序号';
+
+COMMENT ON COLUMN "pipeline_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."turn_id" IS '对话轮次标识，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."rev" IS '事件修订号，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."node_id" IS '事件所属节点标识，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."response_key" IS '响应标识，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."kind" IS '事件类型';
+
+COMMENT ON COLUMN "pipeline_turn_event"."reason" IS '事件原因，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."detail" IS '事件明细 JSON，可为空';
+
+COMMENT ON COLUMN "pipeline_turn_event"."ingested_at" IS '入库时间（UTC）';
+
+COMMENT ON COLUMN "model_backend"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_backend"."backend_name" IS '后端唯一标识，按类型与名称限定';
+
+COMMENT ON COLUMN "model_backend"."kind" IS '后端类型：stt、llm、tts 或 vad';
+
+COMMENT ON COLUMN "model_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀';
+
+COMMENT ON COLUMN "model_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空';
+
+COMMENT ON COLUMN "model_backend"."capabilities" IS '后端能力标签，由引擎声明';
+
+COMMENT ON COLUMN "model_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖';
+
+COMMENT ON COLUMN "model_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名';
+
+COMMENT ON COLUMN "model_backend"."source" IS '数据来源：首次播种或 agent 同步';
+
+COMMENT ON COLUMN "model_backend"."synced_at" IS '最近同步时间（UTC），种子行为空';
+
+COMMENT ON COLUMN "model_card"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表';
+
+COMMENT ON COLUMN "model_card"."name" IS '模型展示名';
+
+COMMENT ON COLUMN "model_card"."kind" IS '模型类型：stt、llm 或 tts';
+
+COMMENT ON COLUMN "model_card"."version" IS '模型版本标识';
+
+COMMENT ON COLUMN "model_card"."provider" IS '模型提供方';
+
+COMMENT ON COLUMN "model_card"."repo_id" IS '模型仓库标识，可为空';
+
+COMMENT ON COLUMN "model_card"."backend_name" IS '软关联的后端唯一标识';
+
+COMMENT ON COLUMN "model_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等';
+
+COMMENT ON COLUMN "model_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验';
+
+COMMENT ON COLUMN "model_card"."min_vram_gb" IS '最低显存要求（GB），可为空';
+
+COMMENT ON COLUMN "model_card"."license" IS '许可证标识，未核实为空';
+
+COMMENT ON COLUMN "model_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated';
+
+COMMENT ON COLUMN "model_card"."notes" IS 'pipeline 侧说明';
+
+COMMENT ON COLUMN "model_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖';
+
+COMMENT ON COLUMN "model_card"."managed_notes" IS '控制台管理备注，同步不覆盖';
+
+COMMENT ON COLUMN "model_card"."service_tags" IS '由模型类型与后端能力派生的服务标签';
+
+COMMENT ON COLUMN "model_card"."source" IS '数据来源：首次播种或 agent 同步';
+
+COMMENT ON COLUMN "model_card"."synced_at" IS '最近同步时间（UTC），种子行为空';
+
+COMMENT ON COLUMN "model_card"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "model_card"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "model_report"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_report"."machine_id" IS '上报机器标识，每台一条';
+
+COMMENT ON COLUMN "model_report"."pipeline_version" IS '本机 pipeline 版本';
+
+COMMENT ON COLUMN "model_report"."generated_at" IS 'pipeline 导出快照的时间字符串';
+
+COMMENT ON COLUMN "model_report"."payload_digest" IS '快照内容摘要，用于心跳比对';
+
+COMMENT ON COLUMN "model_report"."reported_at" IS '最近上报时间（UTC）';
+
+COMMENT ON COLUMN "model_report"."state" IS '上报状态：ok、stale 或 error';
+
+COMMENT ON COLUMN "service_registry"."id" IS '主键标识';
+
+COMMENT ON COLUMN "service_registry"."service_id" IS '服务唯一标识';
+
+COMMENT ON COLUMN "service_registry"."machine_id" IS '所属机器标识，软关联机器档案';
+
+COMMENT ON COLUMN "service_registry"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video';
+
+COMMENT ON COLUMN "service_registry"."engine" IS '服务引擎标识';
+
+COMMENT ON COLUMN "service_registry"."port" IS '服务监听端口，可为空';
+
+COMMENT ON COLUMN "service_registry"."endpoint" IS '服务端点描述';
+
+COMMENT ON COLUMN "service_registry"."state" IS '注册状态';
+
+COMMENT ON COLUMN "service_registry"."reg_info" IS '服务注册原始信息，由 agent 采集';
+
+COMMENT ON COLUMN "service_registry"."model_card_id" IS '关联模型卡片标识，可为空';
+
+COMMENT ON COLUMN "service_registry"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "service_registry"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "model_deployment"."id" IS '主键标识';
+
+COMMENT ON COLUMN "model_deployment"."machine_id" IS '部署机器标识';
+
+COMMENT ON COLUMN "model_deployment"."model_card_id" IS '关联模型卡片标识';
+
+COMMENT ON COLUMN "model_deployment"."service_id" IS '关联服务标识';
+
+COMMENT ON COLUMN "model_deployment"."startup_params" IS 'agent 采集的生效启动参数';
+
+COMMENT ON COLUMN "model_deployment"."collected_at" IS '采集时间（UTC）';
+
+COMMENT ON COLUMN "model_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered';
+
+COMMENT ON COLUMN "model_deployment"."verified_at" IS '最近通信验证时间（UTC）';
+
 UPDATE alembic_version SET version_num='0014_comments_backfill' WHERE alembic_version.version_num = '0013_machine_deploy_details';
 
 -- Running upgrade 0014_comments_backfill -> 0015_callback_subsystem
@@ -2618,13 +2934,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T12:42:14.122268+00:00', '2026-11-29T12:42:14.122268+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-29T12:42:14.122268+00:00', '2026-11-29T12:42:14.122268+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-29T12:42:14.122268+00:00', '2026-11-29T12:42:14.122268+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T07:04:18.263464+00:00', '2026-11-29T07:04:18.263464+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T12:42:14.122268+00:00', '2026-11-29T12:42:14.122268+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -2681,21 +2997,112 @@ CREATE TABLE pipeline_turn_event (
     PRIMARY KEY (id)
 );
 
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
+
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
 
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
 CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
-CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
-
-CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
-
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
-
-CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
-
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
+
+-- Running upgrade 0025_pipeline_turn_event -> 0026_model_registry
+
+CREATE TABLE model_backend (
+    id SERIAL NOT NULL,
+    backend_name VARCHAR(128) NOT NULL,
+    kind VARCHAR(16) DEFAULT '' NOT NULL,
+    config_prefix VARCHAR(64) DEFAULT '' NOT NULL,
+    vram_mb INTEGER,
+    capabilities JSON NOT NULL,
+    required_extra VARCHAR(64),
+    param_schema JSON NOT NULL,
+    source VARCHAR(32) DEFAULT 'builtin_seed' NOT NULL,
+    synced_at TIMESTAMP WITH TIME ZONE,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_model_backend_name UNIQUE (backend_name)
+);
+
+CREATE TABLE model_card (
+    id SERIAL NOT NULL,
+    model_id VARCHAR(128) NOT NULL,
+    name VARCHAR(128) DEFAULT '' NOT NULL,
+    kind VARCHAR(16) DEFAULT '' NOT NULL,
+    version VARCHAR(64) DEFAULT '' NOT NULL,
+    provider VARCHAR(128) DEFAULT '' NOT NULL,
+    repo_id VARCHAR(255),
+    backend_name VARCHAR(128) DEFAULT '' NOT NULL,
+    weight_format VARCHAR(32) DEFAULT '' NOT NULL,
+    default_load_params JSON NOT NULL,
+    min_vram_gb FLOAT,
+    license VARCHAR(64),
+    status VARCHAR(16) DEFAULT 'available' NOT NULL,
+    notes VARCHAR(2048) DEFAULT '' NOT NULL,
+    managed_status VARCHAR(16) DEFAULT 'enabled' NOT NULL,
+    managed_notes VARCHAR(512) DEFAULT '' NOT NULL,
+    service_tags JSON NOT NULL,
+    source VARCHAR(32) DEFAULT 'builtin_seed' NOT NULL,
+    synced_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_model_card_id UNIQUE (model_id)
+);
+
+CREATE TABLE model_report (
+    id SERIAL NOT NULL,
+    machine_id VARCHAR(64) NOT NULL,
+    pipeline_version VARCHAR(64) DEFAULT '' NOT NULL,
+    generated_at VARCHAR(40) DEFAULT '' NOT NULL,
+    payload_digest VARCHAR(64) DEFAULT '' NOT NULL,
+    reported_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    state VARCHAR(16) DEFAULT 'ok' NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_model_report_machine UNIQUE (machine_id)
+);
+
+UPDATE alembic_version SET version_num='0026_model_registry' WHERE alembic_version.version_num = '0025_pipeline_turn_event';
+
+-- Running upgrade 0026_model_registry -> 0027_service_registry
+
+CREATE TABLE service_registry (
+    id SERIAL NOT NULL,
+    service_id VARCHAR(128) NOT NULL,
+    machine_id VARCHAR(64) DEFAULT '' NOT NULL,
+    kind VARCHAR(32) DEFAULT 'pipeline' NOT NULL,
+    engine VARCHAR(64) DEFAULT '' NOT NULL,
+    port INTEGER,
+    endpoint VARCHAR(255) DEFAULT '' NOT NULL,
+    state VARCHAR(16) DEFAULT 'registered' NOT NULL,
+    reg_info JSON NOT NULL,
+    model_card_id VARCHAR(128),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_service_registry_id UNIQUE (service_id)
+);
+
+CREATE TABLE model_deployment (
+    id SERIAL NOT NULL,
+    machine_id VARCHAR(64) NOT NULL,
+    model_card_id VARCHAR(128) NOT NULL,
+    service_id VARCHAR(128) NOT NULL,
+    startup_params JSON NOT NULL,
+    collected_at TIMESTAMP WITH TIME ZONE,
+    agent_state VARCHAR(16) DEFAULT 'unregistered' NOT NULL,
+    verified_at TIMESTAMP WITH TIME ZONE,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_model_deployment_triple UNIQUE (machine_id, model_card_id, service_id)
+);
+
+UPDATE alembic_version SET version_num='0027_service_registry' WHERE alembic_version.version_num = '0026_model_registry';
 
 COMMIT;
 

@@ -1,0 +1,2025 @@
+{
+  "llm.chat-completions": {
+    "responses_api.chat_size": {
+      "default": 30,
+      "help": "Number of interactions assistant-user to keep for the chat.",
+      "type": "integer"
+    },
+    "responses_api.compact_history": {
+      "default": true,
+      "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.",
+      "type": "boolean"
+    },
+    "responses_api.enable_lang_prompt": {
+      "default": false,
+      "help": "When True, add a language instruction to the system prompt for the current turn (e.g. 'Please reply to my message in French.'). Default is False.",
+      "type": "boolean"
+    },
+    "responses_api.init_chat_prompt": {
+      "default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.",
+      "help": "The initial chat prompt to establish context for the language model.",
+      "type": "string"
+    },
+    "responses_api.init_chat_role": {
+      "default": "system",
+      "help": "Initial role for setting up the chat context. Default is 'system'.",
+      "type": "string"
+    },
+    "responses_api.llm_current_date": {
+      "default": false,
+      "help": "Prepend today's date to the system prompt ('Today is Weekday, Month D, YYYY.'). Helps time-sensitive answers.",
+      "type": "boolean"
+    },
+    "responses_api.llm_timezone": {
+      "default": null,
+      "help": "IANA timezone for --llm_current_date (default: server local time).",
+      "type": "string"
+    },
+    "responses_api.model_name": {
+      "default": "gpt-5.6-terra",
+      "help": "The model to use with the OpenAI-compatible API. Default is 'gpt-5.6-terra', which is not audio-capable; --stt none requires an explicitly selected audio-input model.",
+      "type": "string"
+    },
+    "responses_api.responses_api_api_key": {
+      "default": null,
+      "help": "API key used to authenticate access to the OpenAI-compatible API. Default is None.",
+      "type": "string"
+    },
+    "responses_api.responses_api_audio_content_type": {
+      "choices": [
+        "input_audio",
+        "audio_url"
+      ],
+      "default": "input_audio",
+      "help": "Chat Completions content representation for audio: 'input_audio' embeds WAV base64 directly; 'audio_url' sends a base64 data URL. Default is 'input_audio'.",
+      "type": "string"
+    },
+    "responses_api.responses_api_audio_history_turns": {
+      "default": 1,
+      "help": "Number of recent completed audio user turns retained in history. Older audio is replaced with a role-preserving placeholder. Set to 0 to replace every completed audio turn. Default is 1.",
+      "type": "integer"
+    },
+    "responses_api.responses_api_audio_max_tokens": {
+      "default": 256,
+      "help": "Maximum chat completion tokens for audio-input LLM requests. Default is 256.",
+      "type": "integer"
+    },
+    "responses_api.responses_api_audio_temperature": {
+      "default": 0.0,
+      "help": "Chat completion temperature for audio-input LLM requests. Default is 0.0.",
+      "type": "number"
+    },
+    "responses_api.responses_api_base_url": {
+      "default": null,
+      "help": "Base URL for the OpenAI-compatible API endpoint. Default is None (uses OpenAI).",
+      "type": "string"
+    },
+    "responses_api.responses_api_disable_thinking": {
+      "default": true,
+      "help": "Disable provider-side thinking/reasoning when supported by the OpenAI-compatible backend. For Together Qwen3.5 models this sends chat_template_kwargs.enable_thinking=false.",
+      "type": "boolean"
+    },
+    "responses_api.responses_api_provider_unavailable_message": {
+      "default": null,
+      "help": "Spoken message used when the upstream LLM endpoint is unavailable (HTTP 5xx, connection failure) instead of the generic provider-failure fallback. The upstream status code and response body are always logged regardless of this setting. Default is None (use the generic fallback).",
+      "type": "string"
+    },
+    "responses_api.responses_api_reasoning_effort": {
+      "default": null,
+      "help": "Provider-specific reasoning level sent as extra_body={'reasoning_effort': <value>} on the Chat Completions request. Use to disable reasoning on providers where chat_template_kwargs.enable_thinking is ignored (e.g. 'none' / 'low'). When unset, falls back to the disable_thinking behaviour (chat_template_kwargs.enable_thinking=false). Default is None.",
+      "type": "string"
+    },
+    "responses_api.responses_api_request_timeout_s": {
+      "default": 20.0,
+      "help": "Timeout in seconds for each request to the OpenAI-compatible API, including warmup and history compaction. It bounds every wait for data: the first response bytes and each gap between streamed chunks; the connect timeout stays capped at 10s. The OpenAI SDK retries a timed-out turn request twice, so a provider that never responds takes about 3x this value before the fallback reply. Raise it for slow upstreams such as agent servers that run tools before replying. Default is 20.0.",
+      "type": "number"
+    },
+    "responses_api.responses_api_stream": {
+      "default": true,
+      "help": "The stream parameter typically indicates whether data should be transmitted in a continuous flow rather than in a single, complete response, often used for handling large or real-time data.Default is True",
+      "type": "boolean"
+    },
+    "responses_api.stream_batch_sentences": {
+      "default": 3,
+      "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.",
+      "type": "integer"
+    },
+    "responses_api.user_role": {
+      "default": "user",
+      "help": "Role assigned to the user in the chat context. Default is 'user'.",
+      "type": "string"
+    }
+  },
+  "llm.mlx-lm": {
+    "llm.chat_size": {
+      "default": 30,
+      "help": "Number of interactions assistant-user to keep for the chat.",
+      "type": "integer"
+    },
+    "llm.compact_history": {
+      "default": true,
+      "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.",
+      "type": "boolean"
+    },
+    "llm.enable_lang_prompt": {
+      "default": false,
+      "help": "When True, add a language instruction to the system prompt for the current turn (e.g. 'Please reply to my message in French.'). Default is False.",
+      "type": "boolean"
+    },
+    "llm.init_chat_prompt": {
+      "default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.",
+      "help": "The initial chat prompt to establish context for the language model.",
+      "type": "string"
+    },
+    "llm.init_chat_role": {
+      "default": "system",
+      "help": "Initial role for setting up the chat context. Default is 'system'.",
+      "type": "string"
+    },
+    "llm.llm_current_date": {
+      "default": false,
+      "help": "Prepend today's date to the system prompt ('Today is Weekday, Month D, YYYY.'). Helps time-sensitive answers.",
+      "type": "boolean"
+    },
+    "llm.llm_device": {
+      "default": "mps",
+      "help": "Device for the MLX backend on Apple Silicon. Default is 'mps'.",
+      "type": "string"
+    },
+    "llm.llm_gen_do_sample": {
+      "default": false,
+      "help": "Whether to use sampling; set this to False for deterministic outputs. Default is False.",
+      "type": "boolean"
+    },
+    "llm.llm_gen_max_new_tokens": {
+      "default": 1024,
+      "help": "Maximum number of new tokens to generate in a single completion. Default is 1024.",
+      "type": "integer"
+    },
+    "llm.llm_gen_min_new_tokens": {
+      "default": 0,
+      "help": "Minimum number of new tokens to generate in a single completion. Default is 0.",
+      "type": "integer"
+    },
+    "llm.llm_gen_temperature": {
+      "default": 0.0,
+      "help": "Controls the randomness of the output. Set to 0.0 for deterministic (repeatable) outputs. Default is 0.0.",
+      "type": "number"
+    },
+    "llm.llm_is_vlm": {
+      "default": false,
+      "help": "Set to True when using a Vision Language Model (VLM) that accepts image inputs. Loads AutoProcessor + AutoModelForImageTextToText instead of the default text-only model. Default is False.",
+      "type": "boolean"
+    },
+    "llm.llm_load_in_4bit": {
+      "default": false,
+      "help": "Load the LLM with bitsandbytes 4-bit (NF4) quantization (transformers backend only). Overrides --llm_load_in_8bit. Cuts VRAM of a 4B model to ~2.1GB at a small quality cost.",
+      "type": "boolean"
+    },
+    "llm.llm_load_in_8bit": {
+      "default": false,
+      "help": "Load the LLM with bitsandbytes 8-bit quantization (transformers backend only). Cuts VRAM of a 4B model from ~8GB (fp16) to ~4GB with near-lossless quality.",
+      "type": "boolean"
+    },
+    "llm.llm_timezone": {
+      "default": null,
+      "help": "IANA timezone for --llm_current_date (default: server local time).",
+      "type": "string"
+    },
+    "llm.llm_torch_dtype": {
+      "default": "float16",
+      "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).",
+      "type": "string"
+    },
+    "llm.model_name": {
+      "default": "mlx-community/Qwen3.5-4B-4bit",
+      "help": "The MLX language model to use. Defaults to 4-bit Qwen3.5-4B.",
+      "type": "string"
+    },
+    "llm.stream_batch_sentences": {
+      "default": 3,
+      "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.",
+      "type": "integer"
+    },
+    "llm.user_role": {
+      "default": "user",
+      "help": "Role assigned to the user in the chat context. Default is 'user'.",
+      "type": "string"
+    }
+  },
+  "llm.responses-api": {
+    "responses_api.chat_size": {
+      "default": 30,
+      "help": "Number of interactions assistant-user to keep for the chat.",
+      "type": "integer"
+    },
+    "responses_api.compact_history": {
+      "default": true,
+      "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.",
+      "type": "boolean"
+    },
+    "responses_api.enable_lang_prompt": {
+      "default": false,
+      "help": "When True, add a language instruction to the system prompt for the current turn (e.g. 'Please reply to my message in French.'). Default is False.",
+      "type": "boolean"
+    },
+    "responses_api.init_chat_prompt": {
+      "default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.",
+      "help": "The initial chat prompt to establish context for the language model.",
+      "type": "string"
+    },
+    "responses_api.init_chat_role": {
+      "default": "system",
+      "help": "Initial role for setting up the chat context. Default is 'system'.",
+      "type": "string"
+    },
+    "responses_api.llm_current_date": {
+      "default": false,
+      "help": "Prepend today's date to the system prompt ('Today is Weekday, Month D, YYYY.'). Helps time-sensitive answers.",
+      "type": "boolean"
+    },
+    "responses_api.llm_timezone": {
+      "default": null,
+      "help": "IANA timezone for --llm_current_date (default: server local time).",
+      "type": "string"
+    },
+    "responses_api.model_name": {
+      "default": "gpt-5.6-terra",
+      "help": "The model to use with the OpenAI-compatible API. Default is 'gpt-5.6-terra', which is not audio-capable; --stt none requires an explicitly selected audio-input model.",
+      "type": "string"
+    },
+    "responses_api.responses_api_api_key": {
+      "default": null,
+      "help": "API key used to authenticate access to the OpenAI-compatible API. Default is None.",
+      "type": "string"
+    },
+    "responses_api.responses_api_audio_content_type": {
+      "choices": [
+        "input_audio",
+        "audio_url"
+      ],
+      "default": "input_audio",
+      "help": "Chat Completions content representation for audio: 'input_audio' embeds WAV base64 directly; 'audio_url' sends a base64 data URL. Default is 'input_audio'.",
+      "type": "string"
+    },
+    "responses_api.responses_api_audio_history_turns": {
+      "default": 1,
+      "help": "Number of recent completed audio user turns retained in history. Older audio is replaced with a role-preserving placeholder. Set to 0 to replace every completed audio turn. Default is 1.",
+      "type": "integer"
+    },
+    "responses_api.responses_api_audio_max_tokens": {
+      "default": 256,
+      "help": "Maximum chat completion tokens for audio-input LLM requests. Default is 256.",
+      "type": "integer"
+    },
+    "responses_api.responses_api_audio_temperature": {
+      "default": 0.0,
+      "help": "Chat completion temperature for audio-input LLM requests. Default is 0.0.",
+      "type": "number"
+    },
+    "responses_api.responses_api_base_url": {
+      "default": null,
+      "help": "Base URL for the OpenAI-compatible API endpoint. Default is None (uses OpenAI).",
+      "type": "string"
+    },
+    "responses_api.responses_api_disable_thinking": {
+      "default": true,
+      "help": "Disable provider-side thinking/reasoning when supported by the OpenAI-compatible backend. For Together Qwen3.5 models this sends chat_template_kwargs.enable_thinking=false.",
+      "type": "boolean"
+    },
+    "responses_api.responses_api_provider_unavailable_message": {
+      "default": null,
+      "help": "Spoken message used when the upstream LLM endpoint is unavailable (HTTP 5xx, connection failure) instead of the generic provider-failure fallback. The upstream status code and response body are always logged regardless of this setting. Default is None (use the generic fallback).",
+      "type": "string"
+    },
+    "responses_api.responses_api_reasoning_effort": {
+      "default": "none",
+      "help": "Reasoning effort for the OpenAI-compatible API. The Responses backend sends reasoning={'effort': <value>}; Chat Completions sends reasoning_effort. Default is 'none', preserving the previous gpt-5.4-mini reasoning behavior. Pass an empty value to omit it for models without reasoning support, such as gpt-4.1.",
+      "type": "string"
+    },
+    "responses_api.responses_api_request_timeout_s": {
+      "default": 20.0,
+      "help": "Timeout in seconds for each request to the OpenAI-compatible API, including warmup and history compaction. It bounds every wait for data: the first response bytes and each gap between streamed chunks; the connect timeout stays capped at 10s. The OpenAI SDK retries a timed-out turn request twice, so a provider that never responds takes about 3x this value before the fallback reply. Raise it for slow upstreams such as agent servers that run tools before replying. Default is 20.0.",
+      "type": "number"
+    },
+    "responses_api.responses_api_stream": {
+      "default": true,
+      "help": "The stream parameter typically indicates whether data should be transmitted in a continuous flow rather than in a single, complete response, often used for handling large or real-time data.Default is True",
+      "type": "boolean"
+    },
+    "responses_api.stream_batch_sentences": {
+      "default": 3,
+      "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.",
+      "type": "integer"
+    },
+    "responses_api.user_role": {
+      "default": "user",
+      "help": "Role assigned to the user in the chat context. Default is 'user'.",
+      "type": "string"
+    }
+  },
+  "llm.transformers": {
+    "llm.chat_size": {
+      "default": 30,
+      "help": "Number of interactions assistant-user to keep for the chat.",
+      "type": "integer"
+    },
+    "llm.compact_history": {
+      "default": true,
+      "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.",
+      "type": "boolean"
+    },
+    "llm.enable_lang_prompt": {
+      "default": false,
+      "help": "When True, add a language instruction to the system prompt for the current turn (e.g. 'Please reply to my message in French.'). Default is False.",
+      "type": "boolean"
+    },
+    "llm.init_chat_prompt": {
+      "default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.",
+      "help": "The initial chat prompt to establish context for the language model.",
+      "type": "string"
+    },
+    "llm.init_chat_role": {
+      "default": "system",
+      "help": "Initial role for setting up the chat context. Default is 'system'.",
+      "type": "string"
+    },
+    "llm.llm_current_date": {
+      "default": false,
+      "help": "Prepend today's date to the system prompt ('Today is Weekday, Month D, YYYY.'). Helps time-sensitive answers.",
+      "type": "boolean"
+    },
+    "llm.llm_device": {
+      "default": "auto",
+      "help": "The device type on which the model will run. 'auto' selects an available GPU or CPU.",
+      "type": "string"
+    },
+    "llm.llm_gen_do_sample": {
+      "default": false,
+      "help": "Whether to use sampling; set this to False for deterministic outputs. Default is False.",
+      "type": "boolean"
+    },
+    "llm.llm_gen_max_new_tokens": {
+      "default": 1024,
+      "help": "Maximum number of new tokens to generate in a single completion. Default is 1024.",
+      "type": "integer"
+    },
+    "llm.llm_gen_min_new_tokens": {
+      "default": 0,
+      "help": "Minimum number of new tokens to generate in a single completion. Default is 0.",
+      "type": "integer"
+    },
+    "llm.llm_gen_temperature": {
+      "default": 0.0,
+      "help": "Controls the randomness of the output. Set to 0.0 for deterministic (repeatable) outputs. Default is 0.0.",
+      "type": "number"
+    },
+    "llm.llm_is_vlm": {
+      "default": false,
+      "help": "Set to True when using a Vision Language Model (VLM) that accepts image inputs. Loads AutoProcessor + AutoModelForImageTextToText instead of the default text-only model. Default is False.",
+      "type": "boolean"
+    },
+    "llm.llm_load_in_4bit": {
+      "default": false,
+      "help": "Load the LLM with bitsandbytes 4-bit (NF4) quantization (transformers backend only). Overrides --llm_load_in_8bit. Cuts VRAM of a 4B model to ~2.1GB at a small quality cost.",
+      "type": "boolean"
+    },
+    "llm.llm_load_in_8bit": {
+      "default": false,
+      "help": "Load the LLM with bitsandbytes 8-bit quantization (transformers backend only). Cuts VRAM of a 4B model from ~8GB (fp16) to ~4GB with near-lossless quality.",
+      "type": "boolean"
+    },
+    "llm.llm_timezone": {
+      "default": null,
+      "help": "IANA timezone for --llm_current_date (default: server local time).",
+      "type": "string"
+    },
+    "llm.llm_torch_dtype": {
+      "default": "float16",
+      "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).",
+      "type": "string"
+    },
+    "llm.model_name": {
+      "default": "Qwen/Qwen3.5-4B",
+      "help": "The pretrained language model to use.",
+      "type": "string"
+    },
+    "llm.stream_batch_sentences": {
+      "default": 3,
+      "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.",
+      "type": "integer"
+    },
+    "llm.user_role": {
+      "default": "user",
+      "help": "Role assigned to the user in the chat context. Default is 'user'.",
+      "type": "string"
+    }
+  },
+  "llm.zerogpu": {
+    "zerogpu_llm.chat_size": {
+      "default": 30,
+      "help": "Number of interactions assistant-user to keep for the chat.",
+      "type": "integer"
+    },
+    "zerogpu_llm.compact_history": {
+      "default": false,
+      "help": "Background compaction is not supported by the experimental ZeroGPU backend.",
+      "type": "boolean"
+    },
+    "zerogpu_llm.enable_lang_prompt": {
+      "default": false,
+      "help": "When True, add a language instruction to the system prompt for the current turn (e.g. 'Please reply to my message in French.'). Default is False.",
+      "type": "boolean"
+    },
+    "zerogpu_llm.init_chat_prompt": {
+      "default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.",
+      "help": "The initial chat prompt to establish context for the language model.",
+      "type": "string"
+    },
+    "zerogpu_llm.init_chat_role": {
+      "default": "system",
+      "help": "Initial role for setting up the chat context. Default is 'system'.",
+      "type": "string"
+    },
+    "zerogpu_llm.llm_current_date": {
+      "default": false,
+      "help": "Prepend today's date to the system prompt ('Today is Weekday, Month D, YYYY.'). Helps time-sensitive answers.",
+      "type": "boolean"
+    },
+    "zerogpu_llm.llm_timezone": {
+      "default": null,
+      "help": "IANA timezone for --llm_current_date (default: server local time).",
+      "type": "string"
+    },
+    "zerogpu_llm.model_name": {
+      "default": "Qwen/Qwen3.5-4B",
+      "help": "The pretrained language model to use.",
+      "type": "string"
+    },
+    "zerogpu_llm.stream_batch_sentences": {
+      "default": 1,
+      "help": "Sentences per streamed batch.",
+      "type": "integer"
+    },
+    "zerogpu_llm.user_role": {
+      "default": "user",
+      "help": "Role assigned to the user in the chat context. Default is 'user'.",
+      "type": "string"
+    },
+    "zerogpu_llm.zerogpu_llm_gen_do_sample": {
+      "default": false,
+      "help": "Sample generated tokens.",
+      "type": "boolean"
+    },
+    "zerogpu_llm.zerogpu_llm_gen_max_new_tokens": {
+      "default": 128,
+      "help": "Maximum generated tokens per response.",
+      "type": "integer"
+    }
+  },
+  "stt.faster-whisper": {
+    "faster_whisper_stt.faster_whisper_stt_compute_type": {
+      "default": "auto",
+      "help": "The data type to use for computation.\n            One of ('default', 'auto', 'int8', 'int8_float32', 'int8_float16', 'int8_bfloat16', 'int16', 'float16', 'float32', 'bfloat16')\n            Default is 'auto'.\n            Refer to 'https://opennmt.net/CTranslate2/quantization.html#quantize-on-model-loading'",
+      "type": "string"
+    },
+    "faster_whisper_stt.faster_whisper_stt_device": {
+      "default": "auto",
+      "help": "The device type on which the model will run.\n            One of ('cpu', 'cuda', 'auto').\n            Default is 'auto'.",
+      "type": "string"
+    },
+    "faster_whisper_stt.faster_whisper_stt_gen_beam_size": {
+      "default": 1,
+      "help": "The number of beams for beam search. Default is 1, implying greedy decoding.",
+      "type": "integer"
+    },
+    "faster_whisper_stt.faster_whisper_stt_gen_language": {
+      "default": "en",
+      "help": "The language of the speech to transcribe. Default is 'en' for English.\n            Use 'auto' to detect the language of each turn and forward it to the LLM and TTS.\n            Auto-detection requires a multilingual checkpoint: an English-only model such as the\n            default 'tiny.en' always resolves to English, whatever is requested.",
+      "type": "string"
+    },
+    "faster_whisper_stt.faster_whisper_stt_gen_max_new_tokens": {
+      "default": 128,
+      "help": "The maximum number of new tokens to generate. Default is 128.",
+      "type": "integer"
+    },
+    "faster_whisper_stt.faster_whisper_stt_gen_return_timestamps": {
+      "default": false,
+      "help": "Whether to return timestamps with transcriptions. Default is False.",
+      "type": "boolean"
+    },
+    "faster_whisper_stt.faster_whisper_stt_gen_task": {
+      "default": "transcribe",
+      "help": "The task to perform, typically 'transcribe' for transcription. Default is 'transcribe'.",
+      "type": "string"
+    },
+    "faster_whisper_stt.faster_whisper_stt_model_name": {
+      "default": "tiny.en",
+      "help": "The pretrained Faster Whisper model to use.\n            One of ('tiny', 'tiny.en', 'base', 'base.en', 'small', 'small.en', 'distil-small.en', 'medium', 'medium.en', 'distil-medium.en', 'large-v1', 'large-v2', 'large-v3', 'large', 'distil-large-v2', 'distil-large-v3').\n            Default is 'small'.",
+      "type": "string"
+    }
+  },
+  "stt.firered-asr2-aed": {
+    "firered_asr2_aed.firered_asr2_aed_device": {
+      "default": "auto",
+      "help": "The device type on which the model will run. Default is 'auto'.",
+      "type": "string"
+    },
+    "firered_asr2_aed.firered_asr2_aed_language": {
+      "default": "zh",
+      "help": "Label reported with transcriptions. The model itself has no language switch (Mandarin/dialects/English/code-switching are native); 'auto' reports None. Default is 'zh'.",
+      "type": "string"
+    },
+    "firered_asr2_aed.firered_asr2_aed_max_utterance_s": {
+      "default": 30.0,
+      "help": "Truncate a VAD segment to this many seconds before inference (the official AED limit is 60s). Default is 30.0.",
+      "type": "number"
+    },
+    "firered_asr2_aed.firered_asr2_aed_model_name": {
+      "default": "FireRedTeam/FireRedASR2-AED",
+      "help": "Local directory of the FireRedASR2-AED weights (model.pth.tar + cmvn.ark). There is no pip package: install the source checkout per the handler's ImportError hint. Default is the Hugging Face repo ID 'FireRedTeam/FireRedASR2-AED'.",
+      "type": "string"
+    },
+    "firered_asr2_aed.firered_asr2_aed_use_half": {
+      "default": true,
+      "help": "Run the AED encoder/decoder in fp16. The official sample uses fp32; if half precision degrades accuracy, set this to False. Default is True.",
+      "type": "boolean"
+    }
+  },
+  "stt.mlx-audio-whisper": {
+    "mlx_audio_whisper.language": {
+      "default": "en",
+      "help": "The conversation language, or 'auto' to detect it per utterance. Default is 'en'.",
+      "type": "string"
+    },
+    "mlx_audio_whisper.mlx_audio_whisper_gen_kwargs": {
+      "default": {},
+      "help": "Additional generation kwargs to pass to the model. Default is an empty dict.",
+      "type": "object"
+    },
+    "mlx_audio_whisper.mlx_audio_whisper_model_name": {
+      "default": "mlx-community/whisper-large-v3-turbo",
+      "help": "The pretrained MLX Audio Whisper model to use. Default is 'mlx-community/whisper-large-v3-turbo'.",
+      "type": "string"
+    }
+  },
+  "stt.nemotron-streaming": {
+    "nemotron_streaming.nemotron_streaming_device": {
+      "default": "auto",
+      "help": "The device to run on. Options: 'auto' (CUDA, then NPU, then CPU), 'cuda', 'npu', 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "nemotron_streaming.nemotron_streaming_language": {
+      "default": "en",
+      "help": "Fallback language code when the checkpoint does not emit a language tag. The English-only checkpoint always reports this value. Nemotron 3.5 reports the detected tag per utterance. The Persian checkpoint always uses the fa-IR prompt and reports fa. Default is 'en'.",
+      "type": "string"
+    },
+    "nemotron_streaming.nemotron_streaming_model_name": {
+      "default": "nvidia/nemotron-speech-streaming-en-0.6b",
+      "help": "The NeMo Nemotron streaming ASR checkpoint. Default is 'nvidia/nemotron-speech-streaming-en-0.6b'. Use 'nvidia/nemotron-3.5-asr-streaming-0.6b' for multilingual detection per utterance or 'mehdi-hf/nemotron-asr-streaming-farsi' for Persian.",
+      "type": "string"
+    }
+  },
+  "stt.none": {},
+  "stt.openai": {
+    "openai_stt.openai_stt_api_key": {
+      "default": null,
+      "help": "Optional bearer token. For https://api.openai.com/v1 only, OPENAI_API_KEY is used when this flag is unset.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_base_url": {
+      "default": "http://localhost:8000/v1",
+      "help": "Base URL of the OpenAI-compatible server, including /v1.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_context_terms": {
+      "default": [],
+      "help": "Optional vocabulary spellings for the nemotron profile, listed once in the prompt.",
+      "type": "any"
+    },
+    "openai_stt.openai_stt_drop_filler_only": {
+      "default": false,
+      "help": "For the nemotron profile, treat a transcript that is only a short interjection (Uh-huh, Uh-oh, Oh) or sound label (Cough, Laughter) as empty. Also drops those when really said.",
+      "type": "boolean"
+    },
+    "openai_stt.openai_stt_instruction": {
+      "default": "",
+      "help": "Optional transcription instruction for the nemotron profile, replacing the default plain-transcription one. Recognition context, terms and the language hint are still appended.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_language": {
+      "default": null,
+      "help": "Optional ISO language hint sent with each transcription request.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_max_output_tokens": {
+      "default": 384,
+      "help": "Output token budget for the nemotron profile. Truncated transcripts fail the request.",
+      "type": "integer"
+    },
+    "openai_stt.openai_stt_max_window_s": {
+      "default": null,
+      "help": "Maximum audio duration per HTTP upload (seconds, at least 1). Unset preserves whole-turn uploads.",
+      "type": "number"
+    },
+    "openai_stt.openai_stt_model": {
+      "default": "nvidia/parakeet-tdt-0.6b-v3",
+      "help": "Optional model identifier sent to POST /audio/transcriptions. May be omitted when the server selects a model from the language.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_profile": {
+      "default": "transcription",
+      "help": "transcription uses the Audio API; nemotron uses native vLLM audio chat with annotations.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_recognition_context": {
+      "default": "",
+      "help": "Optional recognition context for the nemotron profile; not assistant instructions.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_response_format": {
+      "default": "json",
+      "help": "Transcription response format. The adapter supports json and text.",
+      "type": "string"
+    },
+    "openai_stt.openai_stt_timeout": {
+      "default": 60.0,
+      "help": "HTTP request timeout in seconds.",
+      "type": "number"
+    }
+  },
+  "stt.openai-realtime": {
+    "openai_realtime_stt.openai_realtime_stt_api_key": {
+      "default": null,
+      "help": "Optional bearer token. OPENAI_API_KEY is used for the official endpoint when unset.",
+      "type": "string"
+    },
+    "openai_realtime_stt.openai_realtime_stt_audio_sample_rate": {
+      "default": 24000,
+      "help": "PCM sample rate; hosted OpenAI Realtime requires 24000.",
+      "type": "integer"
+    },
+    "openai_realtime_stt.openai_realtime_stt_base_url": {
+      "default": "wss://api.openai.com/v1",
+      "help": "Base URL for the OpenAI Realtime API, including /v1.",
+      "type": "string"
+    },
+    "openai_realtime_stt.openai_realtime_stt_connect_timeout": {
+      "default": 10.0,
+      "help": "WebSocket connection and session-setup timeout in seconds.",
+      "type": "number"
+    },
+    "openai_realtime_stt.openai_realtime_stt_final_timeout": {
+      "default": 60.0,
+      "help": "Maximum wait for the committed final transcript in seconds.",
+      "type": "number"
+    },
+    "openai_realtime_stt.openai_realtime_stt_language": {
+      "default": null,
+      "help": "Optional language hint for the transcription session.",
+      "type": "string"
+    },
+    "openai_realtime_stt.openai_realtime_stt_model": {
+      "default": "gpt-live-transcribe",
+      "help": "Realtime transcription model identifier.",
+      "type": "string"
+    }
+  },
+  "stt.orukeet": {
+    "orukeet.orukeet_checkpoint_filename": {
+      "default": "orukeet-v0.1.0.nemo",
+      "help": "The NeMo checkpoint filename in the repository. Default is 'orukeet-v0.1.0.nemo'.",
+      "type": "string"
+    },
+    "orukeet.orukeet_checkpoint_revision": {
+      "default": "555136b50265a132d4cea0d35560c26fc4f657ab",
+      "help": "The Hugging Face revision that contains the NeMo checkpoint. Default is '555136b50265a132d4cea0d35560c26fc4f657ab'.",
+      "type": "string"
+    },
+    "orukeet.orukeet_device": {
+      "default": "auto",
+      "help": "The device to run on. Options: 'auto' (CUDA, then NPU, then CPU), 'cuda', 'npu', 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "orukeet.orukeet_language": {
+      "default": "auto",
+      "help": "Fallback language code when text language detection does not return a code. Default is 'auto' (reports 'en' until the first detection).",
+      "type": "string"
+    },
+    "orukeet.orukeet_model_name": {
+      "default": "oruk/orukeet",
+      "help": "The Orukeet NeMo ASR repository. Default is 'oruk/orukeet'.",
+      "type": "string"
+    }
+  },
+  "stt.paraformer": {
+    "paraformer_stt.paraformer_stt_device": {
+      "default": "cuda",
+      "help": "The device type on which the model will run: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cuda'.",
+      "type": "string"
+    },
+    "paraformer_stt.paraformer_stt_model_name": {
+      "default": "paraformer-zh",
+      "help": "The pretrained model to use. Default is 'paraformer-zh'. Can be choose from https://github.com/modelscope/FunASR",
+      "type": "string"
+    }
+  },
+  "stt.parakeet-tdt": {
+    "parakeet_tdt.parakeet_tdt_device": {
+      "default": "auto",
+      "help": "Device to run the model on. 'auto' will use MPS on macOS, otherwise CUDA, then NPU, then CPU. Options: 'auto', 'cuda', 'npu', 'mps', 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "parakeet_tdt.parakeet_tdt_language": {
+      "default": null,
+      "help": "Accepted for compatibility with existing commands. Parakeet decoders always select the language automatically; this value does not constrain transcription or replace detected language metadata. Use 'auto' or leave unset for automatic language detection.",
+      "type": "string"
+    },
+    "parakeet_tdt.parakeet_tdt_model_name": {
+      "default": null,
+      "help": "The Parakeet TDT model to use. Defaults to 'mlx-community/parakeet-tdt-0.6b-v3' for MPS or 'nvidia/parakeet-tdt-0.6b-v3' for CUDA/CPU.",
+      "type": "string"
+    }
+  },
+  "stt.parakeet-unified": {
+    "parakeet_unified.parakeet_unified_device": {
+      "default": "auto",
+      "help": "The device to run on. Options: 'auto' (CUDA, then NPU, then CPU), 'cuda', 'npu', 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "parakeet_unified.parakeet_unified_language": {
+      "default": "en",
+      "help": "The language code reported with each final transcription. Default is 'en'.",
+      "type": "string"
+    },
+    "parakeet_unified.parakeet_unified_model_name": {
+      "default": "nvidia/parakeet-unified-en-0.6b",
+      "help": "The NeMo Parakeet Unified ASR checkpoint. Default is 'nvidia/parakeet-unified-en-0.6b'.",
+      "type": "string"
+    }
+  },
+  "stt.qwen3-asr": {
+    "qwen3_asr.qwen3_asr_device": {
+      "default": "auto",
+      "help": "The device to run on. Options: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "qwen3_asr.qwen3_asr_gen_max_new_tokens": {
+      "default": 256,
+      "help": "The maximum number of tokens to generate per turn. Default is 256.",
+      "type": "integer"
+    },
+    "qwen3_asr.qwen3_asr_gen_num_beams": {
+      "default": 1,
+      "help": "Number of beams for beam search decoding (>1 enables it). Higher values can disambiguate homophones and improve accuracy, but increase latency roughly linearly. Default is 1 (no beam search).",
+      "type": "integer"
+    },
+    "qwen3_asr.qwen3_asr_language": {
+      "default": "auto",
+      "help": "The language of the speech as an ISO code ('en', 'fr', 'zh', ...) or a name ('English'). 'auto' lets the model identify the language of each final turn and forwards it to the LLM and TTS. Default is 'auto'.",
+      "type": "string"
+    },
+    "qwen3_asr.qwen3_asr_model_name": {
+      "default": "Qwen/Qwen3-ASR-0.6B-hf",
+      "help": "The Qwen3-ASR checkpoint to load through Transformers. 'Qwen/Qwen3-ASR-1.7B-hf' is more accurate and needs about 4 GB of VRAM. Default is 'Qwen/Qwen3-ASR-0.6B-hf'.",
+      "type": "string"
+    },
+    "qwen3_asr.qwen3_asr_prompt": {
+      "default": null,
+      "help": "Optional context or hotwords that bias the transcription, for example 'Vocabulary: Quilter, apostle.'. Default is None.",
+      "type": "string"
+    },
+    "qwen3_asr.qwen3_asr_revision": {
+      "default": null,
+      "help": "Hub branch, tag, or commit for both the Qwen3-ASR processor and weights. Defaults to main.",
+      "type": "string"
+    },
+    "qwen3_asr.qwen3_asr_torch_dtype": {
+      "default": "auto",
+      "help": "The model dtype. 'auto' picks bfloat16 on CUDA, float16 on MPS and float32 on CPU. Also accepts 'float32', 'float16' or 'bfloat16'. Default is 'auto'.",
+      "type": "string"
+    }
+  },
+  "stt.sense-voice": {
+    "sense_voice_stt.sense_voice_stt_device": {
+      "default": "cuda",
+      "help": "The device type on which the model will run. Default is 'cuda'.",
+      "type": "string"
+    },
+    "sense_voice_stt.sense_voice_stt_language": {
+      "default": "auto",
+      "help": "Decoding language: auto, zh, en, yue, ja, or ko. Default is 'auto'.",
+      "type": "string"
+    },
+    "sense_voice_stt.sense_voice_stt_model_name": {
+      "default": "FunAudioLLM/SenseVoiceSmall",
+      "help": "The Hugging Face model ID or local path for SenseVoice. Default is 'FunAudioLLM/SenseVoiceSmall'. See https://huggingface.co/FunAudioLLM/SenseVoiceSmall",
+      "type": "string"
+    }
+  },
+  "stt.vllm-realtime": {
+    "vllm_realtime_stt.vllm_realtime_stt_api_key": {
+      "default": null,
+      "help": "Optional bearer token for the vLLM endpoint.",
+      "type": "string"
+    },
+    "vllm_realtime_stt.vllm_realtime_stt_audio_sample_rate": {
+      "default": 16000,
+      "help": "PCM sample rate; current vLLM Realtime requires 16000.",
+      "type": "integer"
+    },
+    "vllm_realtime_stt.vllm_realtime_stt_base_url": {
+      "default": "ws://localhost:8000/v1",
+      "help": "Base URL for vLLM's Realtime API, including /v1.",
+      "type": "string"
+    },
+    "vllm_realtime_stt.vllm_realtime_stt_connect_timeout": {
+      "default": 10.0,
+      "help": "WebSocket connection and session-setup timeout in seconds.",
+      "type": "number"
+    },
+    "vllm_realtime_stt.vllm_realtime_stt_final_timeout": {
+      "default": 60.0,
+      "help": "Maximum wait for transcription.done after the final commit in seconds.",
+      "type": "number"
+    },
+    "vllm_realtime_stt.vllm_realtime_stt_model": {
+      "default": "Qwen/Qwen3-ASR-1.7B",
+      "help": "Realtime-capable model identifier; must match a model served by the vLLM endpoint.",
+      "type": "string"
+    }
+  },
+  "stt.whisper": {
+    "stt.language": {
+      "default": "en",
+      "help": "The language for the conversation.\n            Choose between 'en' (english), 'fr' (french), 'es' (spanish),\n            'zh' (chinese), 'ko' (korean), 'ja' (japanese), 'hi' (hindi) or 'None'.\n            If using 'auto', the language is automatically detected and can\n            change during the conversation. Default is 'en'.",
+      "type": "string"
+    },
+    "stt.stt_compile_mode": {
+      "default": null,
+      "help": "Compile mode for torch compile. Either 'default', 'reduce-overhead' and 'max-autotune'. Default is None (no compilation)",
+      "type": "string"
+    },
+    "stt.stt_device": {
+      "default": "cuda",
+      "help": "The device type on which the model will run: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cuda'.",
+      "type": "string"
+    },
+    "stt.stt_gen_max_new_tokens": {
+      "default": 128,
+      "help": "The maximum number of new tokens to generate. Default is 128.",
+      "type": "integer"
+    },
+    "stt.stt_gen_num_beams": {
+      "default": 1,
+      "help": "The number of beams for beam search. Default is 1, implying greedy decoding.",
+      "type": "integer"
+    },
+    "stt.stt_gen_return_timestamps": {
+      "default": false,
+      "help": "Whether to return timestamps with transcriptions. Default is False.",
+      "type": "boolean"
+    },
+    "stt.stt_gen_task": {
+      "default": "transcribe",
+      "help": "The task to perform, typically 'transcribe' for transcription. Default is 'transcribe'.",
+      "type": "string"
+    },
+    "stt.stt_model_name": {
+      "default": "distil-whisper/distil-large-v3",
+      "help": "The pretrained Whisper model to use. Default is 'distil-whisper/distil-large-v3'.",
+      "type": "string"
+    },
+    "stt.stt_torch_dtype": {
+      "default": "float16",
+      "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).",
+      "type": "string"
+    }
+  },
+  "stt.whisper-mlx": {
+    "stt.language": {
+      "default": "en",
+      "help": "The language for the conversation.\n            Choose between 'en' (english), 'fr' (french), 'es' (spanish),\n            'zh' (chinese), 'ko' (korean), 'ja' (japanese), 'hi' (hindi) or 'None'.\n            If using 'auto', the language is automatically detected and can\n            change during the conversation. Default is 'en'.",
+      "type": "string"
+    },
+    "stt.stt_compile_mode": {
+      "default": null,
+      "help": "Compile mode for torch compile. Either 'default', 'reduce-overhead' and 'max-autotune'. Default is None (no compilation)",
+      "type": "string"
+    },
+    "stt.stt_device": {
+      "default": "cuda",
+      "help": "The device type on which the model will run: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cuda'.",
+      "type": "string"
+    },
+    "stt.stt_gen_max_new_tokens": {
+      "default": 128,
+      "help": "The maximum number of new tokens to generate. Default is 128.",
+      "type": "integer"
+    },
+    "stt.stt_gen_num_beams": {
+      "default": 1,
+      "help": "The number of beams for beam search. Default is 1, implying greedy decoding.",
+      "type": "integer"
+    },
+    "stt.stt_gen_return_timestamps": {
+      "default": false,
+      "help": "Whether to return timestamps with transcriptions. Default is False.",
+      "type": "boolean"
+    },
+    "stt.stt_gen_task": {
+      "default": "transcribe",
+      "help": "The task to perform, typically 'transcribe' for transcription. Default is 'transcribe'.",
+      "type": "string"
+    },
+    "stt.stt_model_name": {
+      "default": "distil-whisper/distil-large-v3",
+      "help": "The pretrained Whisper model to use. Default is 'distil-whisper/distil-large-v3'.",
+      "type": "string"
+    },
+    "stt.stt_torch_dtype": {
+      "default": "float16",
+      "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).",
+      "type": "string"
+    }
+  },
+  "stt.zerogpu": {
+    "zerogpu_stt.zerogpu_stt_model_name": {
+      "default": "nvidia/parakeet-tdt-0.6b-v3",
+      "help": "Parakeet model loaded by the ZeroGPU application.",
+      "type": "string"
+    }
+  },
+  "tts.chatTTS": {
+    "chat_tts.chat_tts_chunk_size": {
+      "default": 512,
+      "help": "Sets the size of the audio data chunk processed per cycle, balancing playback latency and CPU load.. Default is 512。.",
+      "type": "integer"
+    },
+    "chat_tts.chat_tts_device": {
+      "default": "auto",
+      "help": "The device to be used for speech synthesis: 'auto' (ChatTTS picks CUDA/NPU, else CPU), 'cuda', 'npu', 'mps', or 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "chat_tts.chat_tts_stream": {
+      "default": true,
+      "help": "The tts mode is stream Default is 'stream'.",
+      "type": "boolean"
+    }
+  },
+  "tts.cosyvoice2": {
+    "cosyvoice_tts.cosyvoice_tts_chunk_size": {
+      "default": 512,
+      "help": "PCM chunk size (samples) yielded to the pipeline. Default 512 (16 kHz).",
+      "type": "integer"
+    },
+    "cosyvoice_tts.cosyvoice_tts_device": {
+      "default": "cuda",
+      "help": "Device for CosyVoice. Default is 'cuda'.",
+      "type": "string"
+    },
+    "cosyvoice_tts.cosyvoice_tts_fp16": {
+      "default": true,
+      "help": "Use fp16 inference for CosyVoice. Default True.",
+      "type": "boolean"
+    },
+    "cosyvoice_tts.cosyvoice_tts_instruct": {
+      "default": "",
+      "help": "Free-text instruct prompt for dialect/emotion control, e.g. '用四川话说这句话' or '用悲伤的语气说'. Empty = neutral preset voice.",
+      "type": "string"
+    },
+    "cosyvoice_tts.cosyvoice_tts_load_jit": {
+      "default": false,
+      "help": "Load CosyVoice JIT graph. Default False.",
+      "type": "boolean"
+    },
+    "cosyvoice_tts.cosyvoice_tts_load_trt": {
+      "default": false,
+      "help": "Load CosyVoice TensorRT engine. Default False.",
+      "type": "boolean"
+    },
+    "cosyvoice_tts.cosyvoice_tts_model_name": {
+      "default": "iic/CosyVoice2-0.5B",
+      "help": "CosyVoice2 model id (ModelScope, e.g. 'iic/CosyVoice2-0.5B') or a local model directory.",
+      "type": "string"
+    },
+    "cosyvoice_tts.cosyvoice_tts_speaker": {
+      "default": "中文女",
+      "help": "Preset CosyVoice2 speaker. One of: 中文女, 中文男, 英文女, 英文男, 日语男.",
+      "type": "string"
+    },
+    "cosyvoice_tts.cosyvoice_tts_stream": {
+      "default": false,
+      "help": "Stream CosyVoice output. Default False (non-streaming).",
+      "type": "boolean"
+    }
+  },
+  "tts.drama3": {
+    "drama3.drama3_api_key": {
+      "default": null,
+      "help": "Optional bearer token. Defaults to DRAMA3_API_KEY.",
+      "type": "string"
+    },
+    "drama3.drama3_base_url": {
+      "default": "http://localhost:8000/v1",
+      "help": "SGLang Omni server URL, including /v1, serving Fish Audio Drama-3.",
+      "type": "string"
+    },
+    "drama3.drama3_blocksize": {
+      "default": 512,
+      "help": "Pipeline output chunk size in 16 kHz samples.",
+      "type": "integer"
+    },
+    "drama3.drama3_gen_temperature": {
+      "default": 1.0,
+      "help": "Drama-3 sampling temperature.",
+      "type": "number"
+    },
+    "drama3.drama3_gen_top_k": {
+      "default": 4097,
+      "help": "Sampling candidate count. The default retains every semantic code, matching the official Space.",
+      "type": "integer"
+    },
+    "drama3.drama3_gen_top_p": {
+      "default": 0.9,
+      "help": "Drama-3 nucleus sampling probability.",
+      "type": "number"
+    },
+    "drama3.drama3_model": {
+      "default": "fishaudio/drama-3",
+      "help": "Drama-3 model identifier served by SGLang Omni.",
+      "type": "string"
+    },
+    "drama3.drama3_ref_audio": {
+      "default": null,
+      "help": "Local reference audio file for voice cloning. Requires --drama3_ref_text.",
+      "type": "string"
+    },
+    "drama3.drama3_ref_text": {
+      "default": null,
+      "help": "Transcript of --drama3_ref_audio.",
+      "type": "string"
+    },
+    "drama3.drama3_timeout": {
+      "default": 300.0,
+      "help": "Total timeout in seconds for each speech request, including startup warmup.",
+      "type": "number"
+    }
+  },
+  "tts.facebookMMS": {
+    "facebookMMS.facebook_mms_device": {
+      "default": "cuda",
+      "help": "The device to use for the TTS model: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cuda'.",
+      "type": "string"
+    },
+    "facebookMMS.facebook_mms_model_name": {
+      "default": null,
+      "help": "Optional model override. By default, select the Facebook MMS model from --tts_language.",
+      "type": "string"
+    },
+    "facebookMMS.facebook_mms_torch_dtype": {
+      "default": "float32",
+      "help": "The torch data type to use for the TTS model. Default is 'float32'.",
+      "type": "string"
+    },
+    "facebookMMS.tts_language": {
+      "default": "en",
+      "help": "The language code for the TTS model. Default is 'en' for English.",
+      "type": "string"
+    }
+  },
+  "tts.firered-tts3": {
+    "firered_tts3.firered_tts3_device": {
+      "default": "auto",
+      "help": "The device type on which the model will run. Default is 'auto'.",
+      "type": "string"
+    },
+    "firered_tts3.firered_tts3_inference_cfg": {
+      "default": 2.0,
+      "help": "Classifier-free guidance scale for generate_tts. Official default 2.0.",
+      "type": "number"
+    },
+    "firered_tts3.firered_tts3_language": {
+      "default": "zh",
+      "help": "Language tag passed to the model. Default is 'zh'.",
+      "type": "string"
+    },
+    "firered_tts3.firered_tts3_language_detect": {
+      "default": false,
+      "help": "Let the model detect the language per utterance instead of forcing firered_tts3_language (fasttext is unavailable on some platforms). Default is False.",
+      "type": "boolean"
+    },
+    "firered_tts3.firered_tts3_model_name": {
+      "default": "FireRedTeam/FireRedTTS3",
+      "help": "Local directory of the FireRedTTS3-Base weights. There is no pip package: put the official checkout on PYTHONPATH per the handler's ImportError hint. Default is the Hugging Face repo ID 'FireRedTeam/FireRedTTS3'.",
+      "type": "string"
+    },
+    "firered_tts3.firered_tts3_n_timesteps": {
+      "default": 10,
+      "help": "Diffusion/flow-matching sampling steps for generate_tts. Official default 10.",
+      "type": "integer"
+    },
+    "firered_tts3.firered_tts3_ref_audio": {
+      "default": null,
+      "help": "Path to the reference voice for zero-shot cloning. Required for synthesis.",
+      "type": "string"
+    },
+    "firered_tts3.firered_tts3_ref_text": {
+      "default": null,
+      "help": "Verbatim transcript of the reference audio. Recommended for cloning quality.",
+      "type": "string"
+    },
+    "firered_tts3.firered_tts3_seed": {
+      "default": 1234,
+      "help": "Random seed for deterministic synthesis. Official default 1234.",
+      "type": "integer"
+    },
+    "firered_tts3.firered_tts3_text_normalize": {
+      "default": true,
+      "help": "Run the official text frontend (clean + text normalization) before synthesis. Default is True.",
+      "type": "boolean"
+    },
+    "firered_tts3.firered_tts3_use_half": {
+      "default": true,
+      "help": "Autocast generation to bf16. Base weights are stored fp32 (11.4 GB); half precision is required to fit consumer GPUs. Default is True.",
+      "type": "boolean"
+    }
+  },
+  "tts.irodori": {
+    "irodori.irodori_blocksize": {
+      "default": 512,
+      "help": "Audio output block size in 16 kHz samples. Default is 512.",
+      "type": "integer"
+    },
+    "irodori.irodori_caption": {
+      "default": null,
+      "help": "Japanese description of the voice and speaking style, for checkpoints with caption conditioning. When neither this nor --irodori_ref_audio is set, a calm young female voice is used.",
+      "type": "string"
+    },
+    "irodori.irodori_device": {
+      "default": "auto",
+      "help": "Device for the model and its codec: 'auto', 'cuda', 'xpu', 'mps', or 'cpu'.",
+      "type": "string"
+    },
+    "irodori.irodori_model_name": {
+      "default": "Aratako/Irodori-TTS-v4.1-Small-MF",
+      "help": "Irodori-TTS Hugging Face repository, or a local model.safetensors path. Default is 'Aratako/Irodori-TTS-v4.1-Small-MF', the four-step MeanFlow checkpoint.",
+      "type": "string"
+    },
+    "irodori.irodori_num_steps": {
+      "default": null,
+      "help": "Sampling steps. Default is the checkpoint's own: 4 for MeanFlow, 40 for Rectified Flow.",
+      "type": "integer"
+    },
+    "irodori.irodori_ref_audio": {
+      "default": null,
+      "help": "Reference audio path for zero-shot voice cloning. Can be combined with --irodori_caption.",
+      "type": "string"
+    }
+  },
+  "tts.kitten": {
+    "kitten.kitten_device": {
+      "default": "cpu",
+      "help": "KittenTTS runs on CPU.",
+      "type": "string"
+    },
+    "kitten.kitten_model_name": {
+      "default": "KittenML/kitten-tts-mini-0.8",
+      "help": "The KittenTTS ONNX model repository or local repository directory to use. Default is 'KittenML/kitten-tts-mini-0.8'.",
+      "type": "string"
+    },
+    "kitten.kitten_voice": {
+      "default": "Bruno",
+      "help": "The voice to use for synthesis. Default is 'Bruno'.",
+      "type": "string"
+    }
+  },
+  "tts.kokoro": {
+    "kokoro.kokoro_blocksize": {
+      "default": 512,
+      "help": "The audio chunk size in samples for streaming output. Default is 512.",
+      "type": "integer"
+    },
+    "kokoro.kokoro_device": {
+      "default": "auto",
+      "help": "The device to run Kokoro TTS on. Options: 'auto', 'cuda', 'npu', 'mps', 'cpu'. Default is 'auto' (MPS on Mac, otherwise CUDA, then NPU, then CPU).",
+      "type": "string"
+    },
+    "kokoro.kokoro_lang_code": {
+      "default": "b",
+      "help": "Language code: 'a' for American English, 'b' for British English, 'j' for Japanese, etc. Default is 'b'.",
+      "type": "string"
+    },
+    "kokoro.kokoro_model_name": {
+      "default": null,
+      "help": "The Kokoro TTS model to use. Auto-selects based on device: 'mlx-community/Kokoro-82M-bf16' for MPS, 'hexgrad/Kokoro-82M' for CUDA/CPU.",
+      "type": "string"
+    },
+    "kokoro.kokoro_speed": {
+      "default": 1.0,
+      "help": "Speech speed multiplier. Values > 1.0 speed up, < 1.0 slow down. Default is 1.0.",
+      "type": "number"
+    },
+    "kokoro.kokoro_voice": {
+      "default": "bm_fable",
+      "help": "The voice to use for synthesis. See VOICES.md in the Kokoro repo for options. Default is 'bm_fable' (British male).",
+      "type": "string"
+    }
+  },
+  "tts.minimax": {
+    "minimax_tts.minimax_tts_api_key": {
+      "default": null,
+      "help": "MiniMax API key for TTS. Defaults to the MINIMAX_API_KEY environment variable.",
+      "type": "string"
+    },
+    "minimax_tts.minimax_tts_base_url": {
+      "default": "https://api.minimax.io",
+      "help": "Base URL for the MiniMax API. Use 'https://api.minimaxi.com' for the mainland China endpoint. Default is 'https://api.minimax.io'.",
+      "type": "string"
+    },
+    "minimax_tts.minimax_tts_blocksize": {
+      "default": 512,
+      "help": "Pipeline audio chunk size in samples. Default is 512.",
+      "type": "integer"
+    },
+    "minimax_tts.minimax_tts_model": {
+      "default": "speech-2.8-hd",
+      "help": "MiniMax TTS model to use. Options: 'speech-2.8-hd' (default), 'speech-2.8-turbo' (faster). Default is 'speech-2.8-hd'.",
+      "type": "string"
+    },
+    "minimax_tts.minimax_tts_pitch": {
+      "default": 0,
+      "help": "Pitch adjustment for MiniMax TTS. Range: [-12, 12]. Default is 0.",
+      "type": "integer"
+    },
+    "minimax_tts.minimax_tts_speed": {
+      "default": 1.0,
+      "help": "Speech speed for MiniMax TTS. Range: [0.5, 2.0]. Default is 1.0.",
+      "type": "number"
+    },
+    "minimax_tts.minimax_tts_timeout": {
+      "default": 30.0,
+      "help": "Total timeout in seconds for one MiniMax synthesis request. Must be > 0.",
+      "type": "number"
+    },
+    "minimax_tts.minimax_tts_voice": {
+      "default": "English_Graceful_Lady",
+      "help": "MiniMax system or custom voice ID. Default is 'English_Graceful_Lady'.",
+      "type": "string"
+    },
+    "minimax_tts.minimax_tts_vol": {
+      "default": 1.0,
+      "help": "Volume for MiniMax TTS. Range: (0, 10]. Default is 1.0.",
+      "type": "number"
+    }
+  },
+  "tts.omnivoice": {
+    "omnivoice.omnivoice_blocksize": {
+      "default": 512,
+      "help": "Audio output block size in 16 kHz samples. Default is 512.",
+      "type": "integer"
+    },
+    "omnivoice.omnivoice_device": {
+      "default": "auto",
+      "help": "Device passed to OmniVoice: 'auto', 'cuda', 'cuda:0', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_dtype": {
+      "choices": [
+        "float16",
+        "bfloat16",
+        "float32"
+      ],
+      "default": "float16",
+      "help": "Torch dtype for OmniVoice inference: 'float16', 'bfloat16', or 'float32'. Default is 'float16'.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_instruct": {
+      "default": null,
+      "help": "Voice-design instruction. Leave unset for auto voice or voice cloning.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_language": {
+      "default": null,
+      "help": "Optional target language name or code. When unset, the per-utterance pipeline language is used.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_model_name": {
+      "default": "k2-fsa/OmniVoice",
+      "help": "OmniVoice Hugging Face model ID or local path. Default is 'k2-fsa/OmniVoice'.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_num_steps": {
+      "default": 32,
+      "help": "Number of OmniVoice diffusion decoding steps. Default is 32.",
+      "type": "integer"
+    },
+    "omnivoice.omnivoice_ref_audio": {
+      "default": null,
+      "help": "Reference audio path for voice cloning. Requires --omnivoice_ref_text.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_ref_text": {
+      "default": null,
+      "help": "Transcript of --omnivoice_ref_audio for voice cloning.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_ref_voices_dir": {
+      "default": null,
+      "help": "Directory of per-language references named <language>.wav with a matching <language>.txt transcript (e.g. fr.wav + fr.txt). Each utterance clones the reference for its language (exact code, then base language) and falls back to the default voice.",
+      "type": "string"
+    },
+    "omnivoice.omnivoice_speed": {
+      "default": 1.0,
+      "help": "Speaking-speed factor (>1 faster, <1 slower). Default is 1.0.",
+      "type": "number"
+    },
+    "omnivoice.omnivoice_voice_clone_prompt": {
+      "default": null,
+      "help": "Saved OmniVoice VoiceClonePrompt path. Replaces --omnivoice_ref_audio and --omnivoice_ref_text.",
+      "type": "string"
+    }
+  },
+  "tts.openai": {
+    "openai_tts.openai_tts_api_key": {
+      "default": null,
+      "help": "Optional bearer token. If unset, OPENAI_API_KEY is used when available.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_base_url": {
+      "default": "http://localhost:8091/v1",
+      "help": "Base URL of the OpenAI-compatible server, including /v1.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_blocksize": {
+      "default": 512,
+      "help": "Pipeline output chunk size in 16 kHz samples.",
+      "type": "integer"
+    },
+    "openai_tts.openai_tts_instructions": {
+      "default": null,
+      "help": "Optional voice style instructions for compatible servers.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_language": {
+      "default": null,
+      "help": "Optional fixed language value forwarded unchanged with every speech request.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_model": {
+      "default": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "help": "Model identifier sent to POST /audio/speech.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_response_format": {
+      "default": "pcm",
+      "help": "Audio response format. The adapter currently supports pcm and wav.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_sample_rate": {
+      "default": 24000,
+      "help": "Sample rate of raw PCM returned by the server. Qwen3-TTS uses 24000.",
+      "type": "integer"
+    },
+    "openai_tts.openai_tts_speed": {
+      "default": 1.0,
+      "help": "Speech speed for compatible non-streaming endpoints.",
+      "type": "number"
+    },
+    "openai_tts.openai_tts_stream": {
+      "default": false,
+      "help": "Opt in to the vLLM-Omni stream=true extension.",
+      "type": "boolean"
+    },
+    "openai_tts.openai_tts_task_type": {
+      "default": null,
+      "help": "Optional vLLM-Omni task type such as CustomVoice, VoiceDesign, or Base.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_timeout": {
+      "default": 300.0,
+      "help": "HTTP request timeout in seconds.",
+      "type": "number"
+    },
+    "openai_tts.openai_tts_voice": {
+      "default": "aiden",
+      "help": "Voice name sent with speech requests.",
+      "type": "string"
+    },
+    "openai_tts.openai_tts_voice_override": {
+      "default": null,
+      "help": "If set, always send this voice to the TTS server and ignore voices requested by realtime clients. Use when the server's voice names differ from the client's (e.g. a non-Qwen TTS engine).",
+      "type": "string"
+    }
+  },
+  "tts.phonon": {
+    "phonon_tts.phonon_tts_blocksize": {
+      "default": 512,
+      "help": "Number of 16 kHz PCM16 samples in each output block. Default 512.",
+      "type": "integer"
+    },
+    "phonon_tts.phonon_tts_language": {
+      "default": "en",
+      "help": "Fixed text normalization language: en, fr, de, es, pt, or none. This does not select a model.",
+      "type": "string"
+    },
+    "phonon_tts.phonon_tts_max_trailing_silence_ms": {
+      "default": null,
+      "help": "Opt-in target for each Phonon utterance's quiet tail in milliseconds (minimum 40); at most one second is removed per utterance. Keeps speech and internal pauses; omit to preserve native audio. Try 120 for sentence-streamed speech.",
+      "type": "integer"
+    },
+    "phonon_tts.phonon_tts_model_name": {
+      "default": "gradium/phonon-31m-en",
+      "help": "Phonon checkpoint directory, config.json path, or Hugging Face repo ID. Defaults to gradium/phonon-31m-en (public, Apache-2.0).",
+      "type": "string"
+    },
+    "phonon_tts.phonon_tts_num_threads": {
+      "default": 4,
+      "help": "Positive CPU thread count for Phonon's process-wide native pool, set before model load. Default 4.",
+      "type": "integer"
+    },
+    "phonon_tts.phonon_tts_quant": {
+      "default": "q8",
+      "help": "Phonon weight format. Default q8 loads model.q8.gguf; the checkpoint must supply the selected format.",
+      "type": "string"
+    },
+    "phonon_tts.phonon_tts_revision": {
+      "default": null,
+      "help": "Hugging Face checkpoint revision (branch, tag, or commit).",
+      "type": "string"
+    },
+    "phonon_tts.phonon_tts_voice": {
+      "default": null,
+      "help": "Voice name from the checkpoint. Omit to use the checkpoint's default voice.",
+      "type": "string"
+    }
+  },
+  "tts.pocket": {
+    "pocket_tts.pocket_tts_blocksize": {
+      "default": 512,
+      "help": "Size of audio blocks to yield for streaming in Pocket TTS. Default is 512.",
+      "type": "integer"
+    },
+    "pocket_tts.pocket_tts_device": {
+      "default": "cpu",
+      "help": "The device type on which the Pocket TTS model will run. Options: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cpu'.",
+      "type": "string"
+    },
+    "pocket_tts.pocket_tts_eos_threshold": {
+      "default": null,
+      "help": "End-of-speech threshold. Defaults to -2 for Farsi v2 and the Pocket TTS default for other models.",
+      "type": "number"
+    },
+    "pocket_tts.pocket_tts_language": {
+      "default": "english",
+      "help": "PocketTTS language/model configuration to load.",
+      "type": "string"
+    },
+    "pocket_tts.pocket_tts_max_tokens": {
+      "default": 50,
+      "help": "Maximum number of tokens to generate per sentence in Pocket TTS. Default is 50.",
+      "type": "integer"
+    },
+    "pocket_tts.pocket_tts_model_name": {
+      "default": null,
+      "help": "Optional Farsi model selection. Use 'mehdi-hf/pocket-tts-farsi-v2' for Persian with automatic phoneme conversion. Overrides pocket_tts_language.",
+      "type": "string"
+    },
+    "pocket_tts.pocket_tts_sample_rate": {
+      "default": 16000,
+      "help": "Output sample rate in Hz for Pocket TTS. Pocket TTS uses 24kHz internally but will be resampled to this rate to match the audio output. Default is 16000 to match the pipeline's audio streamer.",
+      "type": "integer"
+    },
+    "pocket_tts.pocket_tts_temperature": {
+      "default": null,
+      "help": "Sampling temperature. Uses the model config default when unset, 0.3 for Farsi v2.",
+      "type": "number"
+    },
+    "pocket_tts.pocket_tts_voice": {
+      "default": "jean",
+      "help": "Voice to use for Pocket TTS. Can be a preset name ('alba', 'marius', 'javert', 'jean', 'fantine', 'cosette', 'eponine', 'azelma'), a local audio file path, or a HuggingFace path like 'hf://kyutai/tts-voices/...'. Default is 'jean'.",
+      "type": "string"
+    }
+  },
+  "tts.qwen3": {
+    "qwen3_tts.qwen3_tts_attn_implementation": {
+      "default": "eager",
+      "help": "Attention implementation. Options: 'eager', 'flash_attention_2', 'sdpa'. Use 'eager' on Jetson. Default is 'eager'.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_backend": {
+      "choices": [
+        "ggml",
+        "torch"
+      ],
+      "default": "ggml",
+      "help": "faster-qwen3-tts backend on non-macOS platforms. Options: 'ggml' or 'torch'. Default is 'ggml'. On Apple Silicon, mlx-audio is selected automatically and this option is ignored.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_blocksize": {
+      "default": 512,
+      "help": "Audio chunk size in samples for streaming output. Default is 512.",
+      "type": "integer"
+    },
+    "qwen3_tts.qwen3_tts_device": {
+      "default": "cuda",
+      "help": "Device for the Qwen3-TTS torch backend: 'cuda' or 'auto'. Default is 'cuda'. The GGML backend picks its own device, and on Apple Silicon the mlx-audio backend is selected automatically.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_dtype": {
+      "default": "auto",
+      "help": "Data type for inference. Options: 'auto', 'float16', 'bfloat16', 'float32'. Default is 'auto'.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_ggml_quantization": {
+      "default": "BF16",
+      "help": "GGUF quantization for the faster-qwen3-tts GGML backend. Supported values: 'BF16', 'Q8_0', 'Q4_K_M', 'F32'. Default is 'BF16'.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_gguf_codec_path": {
+      "default": null,
+      "help": "Optional local qwentts.cpp codec GGUF path. Must be provided together with qwen3_tts_gguf_talker_path and requires the GGML backend.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_gguf_talker_path": {
+      "default": null,
+      "help": "Optional local qwentts.cpp talker GGUF path. Must be provided together with qwen3_tts_gguf_codec_path and requires the GGML backend.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_instruct": {
+      "default": null,
+      "help": "Instruction text for VoiceDesign models (optional, required for voice design).",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_language": {
+      "default": "auto",
+      "help": "Target language for synthesis. Default is 'auto'.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_max_new_tokens": {
+      "default": 1536,
+      "help": "Upper cap for Qwen3-TTS codec tokens. The handler estimates a per-utterance budget from the text and clamps it to this ceiling (~12 tokens per second of audio). Raise this above 1536 if you want to allow longer utterances.",
+      "type": "integer"
+    },
+    "qwen3_tts.qwen3_tts_mlx_quantization": {
+      "default": "6bit",
+      "help": "Optional MLX quantization override on Apple Silicon. Supported values: 'bf16', '4bit', '6bit', '8bit'. Default is '6bit'.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_model_name": {
+      "default": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "help": "The Qwen3-TTS model to use (HuggingFace Hub ID or local path). Default is 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice'. On Apple Silicon, Qwen/* model IDs are auto-mapped to the corresponding mlx-community/* model when possible, defaulting to the 6bit MLX variant unless the model name already pins a specific suffix.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_non_streaming_mode": {
+      "default": true,
+      "help": "Optional override for Qwen3-TTS text prefill behavior. Default is true, which pre-fills the full target text before decode on faster-qwen3-tts. Currently ignored on Apple Silicon because mlx-audio does not expose this yet.",
+      "type": "boolean"
+    },
+    "qwen3_tts.qwen3_tts_parity_mode": {
+      "default": false,
+      "help": "Disable CUDA-graph streaming path and use parity mode for stability. Default is False.",
+      "type": "boolean"
+    },
+    "qwen3_tts.qwen3_tts_ref_audio": {
+      "default": null,
+      "help": "Optional path to reference audio file for voice cloning. Leave unset when using a CustomVoice model.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_ref_cache_dir": {
+      "default": null,
+      "help": "Optional directory for automatically cached GGML voice references (.spk/.rvq). The faster-qwen3-tts default cache is used when unset.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_ref_rvq": {
+      "default": null,
+      "help": "Optional precomputed qwentts.cpp .rvq acoustic codes for GGML ICL voice cloning. Requires qwen3_tts_ref_spk and qwen3_tts_ref_text.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_ref_spk": {
+      "default": null,
+      "help": "Optional precomputed qwentts.cpp .spk speaker embedding for GGML voice cloning. Mutually exclusive with qwen3_tts_ref_audio.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_ref_text": {
+      "default": "I'm confused why some people have super short timelines, yet at the same time are bullish on scaling up reinforcement learning atop LLMs. If we're actually close to a human-like learner, then this whole approach of training on verifiable outcomes.",
+      "help": "Transcription of the reference audio for voice cloning.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_speaker": {
+      "default": "Aiden",
+      "help": "Speaker name for CustomVoice models. Default is 'Aiden'. If not provided, the first supported speaker is used when available.",
+      "type": "string"
+    },
+    "qwen3_tts.qwen3_tts_streaming_chunk_size": {
+      "default": null,
+      "help": "Codec steps per streaming chunk. If unset, the handler uses a backend-specific default: 8 on faster-qwen3-tts and 4 on mlx-audio.",
+      "type": "integer"
+    },
+    "qwen3_tts.qwen3_tts_xvec_only": {
+      "default": false,
+      "help": "Use x-vector only voice cloning mode (recommended for cleaner starts and language switching). Default is False.",
+      "type": "boolean"
+    }
+  },
+  "tts.supertonic": {
+    "supertonic_tts.supertonic_tts_blocksize": {
+      "default": 512,
+      "help": "Audio chunk size in samples for streaming output. Default is 512.",
+      "type": "integer"
+    },
+    "supertonic_tts.supertonic_tts_lang": {
+      "default": "na",
+      "help": "Language code for Supertonic TTS (default: 'na' for auto/language-agnostic).",
+      "type": "string"
+    },
+    "supertonic_tts.supertonic_tts_speed": {
+      "default": 1.0,
+      "help": "Speed modifier for Supertonic TTS (0.7 to 2.0). Default is 1.0.",
+      "type": "number"
+    },
+    "supertonic_tts.supertonic_tts_voice": {
+      "default": "M1",
+      "help": "Voice style for Supertonic TTS (M1-M5 or F1-F5). Default is M1.",
+      "type": "string"
+    }
+  },
+  "tts.voxcpm": {
+    "voxcpm_tts.voxcpm_tts_cfg_value": {
+      "default": 2.0,
+      "help": "Classifier-free guidance scale for VoxCPM. Official range is 1.0-3.0. Default is 2.0.",
+      "type": "number"
+    },
+    "voxcpm_tts.voxcpm_tts_denoise": {
+      "default": false,
+      "help": "Enable VoxCPM sampling-time denoising. Default is false.",
+      "type": "boolean"
+    },
+    "voxcpm_tts.voxcpm_tts_device": {
+      "default": "auto",
+      "help": "Device for VoxCPM inference: 'auto', 'cuda', 'mps' or 'cpu'. Default is 'auto'.",
+      "type": "string"
+    },
+    "voxcpm_tts.voxcpm_tts_dtype": {
+      "default": "auto",
+      "help": "Data type for VoxCPM inference. Options: 'auto', 'float16', 'bfloat16', 'float32'. Default is 'auto'.",
+      "type": "string"
+    },
+    "voxcpm_tts.voxcpm_tts_inference_timesteps": {
+      "default": 10,
+      "help": "Diffusion sampling steps for VoxCPM. Range is 1-100. Default is 10.",
+      "type": "integer"
+    },
+    "voxcpm_tts.voxcpm_tts_load_denoiser": {
+      "default": false,
+      "help": "Load the VoxCPM denoiser at startup (extra VRAM). Default is false.",
+      "type": "boolean"
+    },
+    "voxcpm_tts.voxcpm_tts_model_name": {
+      "default": "openbmb/VoxCPM2",
+      "help": "VoxCPM checkpoint to use (HuggingFace Hub ID or local path). Options: 'openbmb/VoxCPM2' (2B, 48 kHz), 'openbmb/VoxCPM1.5' (~0.8B, 44.1 kHz), 'openbmb/VoxCPM-0.5B' (~0.5B, 16 kHz). Default is 'openbmb/VoxCPM2'.",
+      "type": "string"
+    },
+    "voxcpm_tts.voxcpm_tts_normalize": {
+      "default": true,
+      "help": "Apply VoxCPM text normalization before synthesis. Default is true.",
+      "type": "boolean"
+    },
+    "voxcpm_tts.voxcpm_tts_prompt_text": {
+      "default": null,
+      "help": "Transcript of the reference audio. Requires voxcpm_tts_ref_audio.",
+      "type": "string"
+    },
+    "voxcpm_tts.voxcpm_tts_ref_audio": {
+      "default": null,
+      "help": "Optional reference audio path for VoxCPM voice cloning / voice design.",
+      "type": "string"
+    },
+    "voxcpm_tts.voxcpm_tts_seed": {
+      "default": null,
+      "help": "Optional random seed for reproducible VoxCPM sampling. Default is unset.",
+      "type": "integer"
+    },
+    "voxcpm_tts.voxcpm_tts_streaming": {
+      "default": true,
+      "help": "Stream VoxCPM audio chunks while synthesizing. Default is true.",
+      "type": "boolean"
+    }
+  },
+  "tts.zerogpu": {
+    "zerogpu_tts.zerogpu_tts_backend": {
+      "default": null,
+      "help": "Native TTS backend selected by the initialized ZeroGPU runtime (qwen3 or kokoro).",
+      "type": "string"
+    },
+    "zerogpu_tts.zerogpu_tts_language": {
+      "default": null,
+      "help": "Speech language; defaults to the selected backend's language.",
+      "type": "string"
+    },
+    "zerogpu_tts.zerogpu_tts_model_name": {
+      "default": null,
+      "help": "Must match the model initialized in the worker; defaults to its model.",
+      "type": "string"
+    },
+    "zerogpu_tts.zerogpu_tts_voice": {
+      "default": null,
+      "help": "Voice ID understood by the selected TTS backend.",
+      "type": "string"
+    }
+  },
+  "vad.firered": {
+    "firered.audio_enhancement": {
+      "default": false,
+      "help": "improves sound quality by applying techniques like noise reduction and equalization. Default is False.",
+      "type": "boolean"
+    },
+    "firered.barge_in_min_confident_speech_ms": {
+      "default": 0,
+      "help": "min_confident_speech_ms to use while the assistant is speaking (including buffered playback). Requires min_confident_speech_ms > 0. 0 keeps min_confident_speech_ms. Default is 0.",
+      "type": "integer"
+    },
+    "firered.barge_in_ms": {
+      "default": 0,
+      "help": "min_speech_ms to use while the assistant is speaking (including buffered playback) to interrupt it. When min_confident_speech_ms is set, this replaces the ordinary-speech term; use barge_in_min_confident_speech_ms to raise the confident-speech term during playback. 0 keeps min_speech_ms. Default is 0.",
+      "type": "integer"
+    },
+    "firered.confident_thresh": {
+      "default": 0.9,
+      "help": "Speech probability at or above which a chunk counts as confident speech. Only used when min_confident_speech_ms is set. Silero only.",
+      "type": "number"
+    },
+    "firered.enable_realtime_transcription": {
+      "default": false,
+      "help": "Enable progressive audio release for live transcription during speech. Default is False.",
+      "type": "boolean"
+    },
+    "firered.idle_after_s": {
+      "default": 0.0,
+      "help": "When greater than 0, new turns that start more than this many seconds after the last accepted speech or finished assistant response use idle_min_speech_ms and idle_min_confident_speech_ms instead. Requires min_confident_speech_ms.",
+      "type": "number"
+    },
+    "firered.idle_min_confident_speech_ms": {
+      "default": 0,
+      "help": "min_confident_speech_ms to use for a new turn after idle_after_s. 0 keeps min_confident_speech_ms.",
+      "type": "integer"
+    },
+    "firered.idle_min_speech_ms": {
+      "default": 0,
+      "help": "min_speech_ms to use for a new turn after idle_after_s. 0 keeps min_speech_ms.",
+      "type": "integer"
+    },
+    "firered.max_speech_ms": {
+      "default": null,
+      "help": "Maximum length of continuous speech before forcing a split. Default is infinite, allowing for uninterrupted speech segments.",
+      "type": "number"
+    },
+    "firered.min_confident_speech_ms": {
+      "default": 0,
+      "help": "When greater than 0, a new turn opens on a score instead of on min_speech_ms alone: confident speech divided by this value, plus the remaining active speech divided by min_speech_ms, must reach 1. Lets a short, clearly spoken reply open a turn while min_speech_ms is raised against low-confidence noise. Default 0 keeps the plain rule.",
+      "type": "integer"
+    },
+    "firered.min_silence_ms": {
+      "default": 64,
+      "help": "Minimum length of silence intervals to be used for segmenting speech. Measured in milliseconds. Default is 64 ms.",
+      "type": "integer"
+    },
+    "firered.min_speech_continuation_ms": {
+      "default": 192,
+      "help": "Hysteresis threshold (ms of active speech) for accepting speech that continues a reopenable turn (soft-ended, uncommitted, within the reopen window). Set to 0 to disable the split and use min_speech_ms. Clamped to [100, min_speech_ms]. New turns require min_speech_ms, and barge-ins use barge_in_ms when set. Default and recommended: 192 with min_speech_ms 384.",
+      "type": "integer"
+    },
+    "firered.min_speech_ms": {
+      "default": 384,
+      "help": "Minimum length of speech segments to be considered valid speech. Measured in milliseconds. Default is 384 ms.",
+      "type": "integer"
+    },
+    "firered.realtime_processing_pause": {
+      "default": 0.5,
+      "help": "Interval (in seconds) for releasing progressive audio chunks during speech. Default is 0.5s.",
+      "type": "number"
+    },
+    "firered.sample_rate": {
+      "default": 16000,
+      "help": "The sample rate of the audio in Hertz. Default is 16000 Hz, which is a common setting for voice audio.",
+      "type": "integer"
+    },
+    "firered.short_segment_merge_ms": {
+      "default": 0,
+      "help": "When greater than 0, adjacent VAD segments below min_speech_ms are held and stitched for this many milliseconds before being discarded. Fragments shorter than 100 ms of active speech are never held. Useful with very low min_silence_ms values.",
+      "type": "integer"
+    },
+    "firered.smart_turn": {
+      "default": true,
+      "help": "Use Smart Turn v3.2 after Silero finalizes a Realtime turn to choose how long assistant output remains speculative. Enabled by default; pass --no_smart_turn to disable it.",
+      "type": "boolean"
+    },
+    "firered.smart_turn_cpu_count": {
+      "default": 1,
+      "help": "Number of CPU threads ONNX Runtime may use for each Smart Turn inference. Default is 1.",
+      "type": "integer"
+    },
+    "firered.smart_turn_incomplete_delay_ms": {
+      "default": 600,
+      "help": "Extra delay (ms) before processing final speech input when Smart Turn reports incomplete. It starts with the output grace and is capped by --smart_turn_max_wait_ms. Default is 600 ms.",
+      "type": "integer"
+    },
+    "firered.smart_turn_max_wait_ms": {
+      "default": 2000,
+      "help": "Output grace (ms) from turn finalization when Smart Turn reports incomplete. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 2000 ms.",
+      "type": "integer"
+    },
+    "firered.smart_turn_model_path": {
+      "default": null,
+      "help": "Optional path to a Smart Turn v3.x CPU ONNX model. When omitted, the latest supported v3.2 CPU model is downloaded from pipecat-ai/smart-turn-v3.",
+      "type": "string"
+    },
+    "firered.smart_turn_threshold": {
+      "default": 0.5,
+      "help": "Smart Turn completion probability threshold. Higher values wait more readily on ambiguous pauses. Default is 0.5.",
+      "type": "number"
+    },
+    "firered.speculative_reopen_ms": {
+      "default": 800,
+      "help": "Output grace (ms) from turn finalization when Smart Turn reports complete, is disabled, or fails. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 800 ms.",
+      "type": "integer"
+    },
+    "firered.speech_pad_ms": {
+      "default": 500,
+      "help": "Amount of audio retained before VAD triggers and prepended to detected speech segments. Once speech is detected, audio continues to be kept until VAD declares the segment done. Measured in milliseconds. Default is 500 ms.",
+      "type": "integer"
+    },
+    "firered.thresh": {
+      "default": 0.6,
+      "help": "The threshold value for voice activity detection (VAD). Values typically range from 0 to 1, with higher values requiring higher confidence in speech detection.",
+      "type": "number"
+    },
+    "firered.unanswered_reopen_ms": {
+      "default": 7000,
+      "help": "Streamed-audio time limit (ms) for reopening an uncommitted, soft-ended turn when speech resumes. The effective limit is at least --speculative_reopen_ms and, with Smart Turn enabled, at least --smart_turn_max_wait_ms. It can extend beyond the output grace. Default is 7000 ms.",
+      "type": "integer"
+    },
+    "firered.vad": {
+      "default": "silero",
+      "help": "Voice activity detector. Default is silero. firered requires the optional fireredvad extra and --vad_firered_model_dir pointing at Stream-VAD weights.",
+      "type": "string"
+    },
+    "firered.vad_firered_model_dir": {
+      "default": null,
+      "help": "Directory of FireRed Stream-VAD weights (contains cmvn.ark). Required when --vad firered.",
+      "type": "string"
+    },
+    "firered.vad_firered_use_gpu": {
+      "default": false,
+      "help": "Run FireRedVAD on GPU. Default is False.",
+      "type": "boolean"
+    }
+  },
+  "vad.silero": {
+    "silero.audio_enhancement": {
+      "default": false,
+      "help": "improves sound quality by applying techniques like noise reduction and equalization. Default is False.",
+      "type": "boolean"
+    },
+    "silero.barge_in_min_confident_speech_ms": {
+      "default": 0,
+      "help": "min_confident_speech_ms to use while the assistant is speaking (including buffered playback). Requires min_confident_speech_ms > 0. 0 keeps min_confident_speech_ms. Default is 0.",
+      "type": "integer"
+    },
+    "silero.barge_in_ms": {
+      "default": 0,
+      "help": "min_speech_ms to use while the assistant is speaking (including buffered playback) to interrupt it. When min_confident_speech_ms is set, this replaces the ordinary-speech term; use barge_in_min_confident_speech_ms to raise the confident-speech term during playback. 0 keeps min_speech_ms. Default is 0.",
+      "type": "integer"
+    },
+    "silero.confident_thresh": {
+      "default": 0.9,
+      "help": "Speech probability at or above which a chunk counts as confident speech. Only used when min_confident_speech_ms is set. Silero only.",
+      "type": "number"
+    },
+    "silero.enable_realtime_transcription": {
+      "default": false,
+      "help": "Enable progressive audio release for live transcription during speech. Default is False.",
+      "type": "boolean"
+    },
+    "silero.idle_after_s": {
+      "default": 0.0,
+      "help": "When greater than 0, new turns that start more than this many seconds after the last accepted speech or finished assistant response use idle_min_speech_ms and idle_min_confident_speech_ms instead. Requires min_confident_speech_ms.",
+      "type": "number"
+    },
+    "silero.idle_min_confident_speech_ms": {
+      "default": 0,
+      "help": "min_confident_speech_ms to use for a new turn after idle_after_s. 0 keeps min_confident_speech_ms.",
+      "type": "integer"
+    },
+    "silero.idle_min_speech_ms": {
+      "default": 0,
+      "help": "min_speech_ms to use for a new turn after idle_after_s. 0 keeps min_speech_ms.",
+      "type": "integer"
+    },
+    "silero.max_speech_ms": {
+      "default": null,
+      "help": "Maximum length of continuous speech before forcing a split. Default is infinite, allowing for uninterrupted speech segments.",
+      "type": "number"
+    },
+    "silero.min_confident_speech_ms": {
+      "default": 0,
+      "help": "When greater than 0, a new turn opens on a score instead of on min_speech_ms alone: confident speech divided by this value, plus the remaining active speech divided by min_speech_ms, must reach 1. Lets a short, clearly spoken reply open a turn while min_speech_ms is raised against low-confidence noise. Default 0 keeps the plain rule.",
+      "type": "integer"
+    },
+    "silero.min_silence_ms": {
+      "default": 64,
+      "help": "Minimum length of silence intervals to be used for segmenting speech. Measured in milliseconds. Default is 64 ms.",
+      "type": "integer"
+    },
+    "silero.min_speech_continuation_ms": {
+      "default": 192,
+      "help": "Hysteresis threshold (ms of active speech) for accepting speech that continues a reopenable turn (soft-ended, uncommitted, within the reopen window). Set to 0 to disable the split and use min_speech_ms. Clamped to [100, min_speech_ms]. New turns require min_speech_ms, and barge-ins use barge_in_ms when set. Default and recommended: 192 with min_speech_ms 384.",
+      "type": "integer"
+    },
+    "silero.min_speech_ms": {
+      "default": 384,
+      "help": "Minimum length of speech segments to be considered valid speech. Measured in milliseconds. Default is 384 ms.",
+      "type": "integer"
+    },
+    "silero.realtime_processing_pause": {
+      "default": 0.5,
+      "help": "Interval (in seconds) for releasing progressive audio chunks during speech. Default is 0.5s.",
+      "type": "number"
+    },
+    "silero.sample_rate": {
+      "default": 16000,
+      "help": "The sample rate of the audio in Hertz. Default is 16000 Hz, which is a common setting for voice audio.",
+      "type": "integer"
+    },
+    "silero.short_segment_merge_ms": {
+      "default": 0,
+      "help": "When greater than 0, adjacent VAD segments below min_speech_ms are held and stitched for this many milliseconds before being discarded. Fragments shorter than 100 ms of active speech are never held. Useful with very low min_silence_ms values.",
+      "type": "integer"
+    },
+    "silero.smart_turn": {
+      "default": true,
+      "help": "Use Smart Turn v3.2 after Silero finalizes a Realtime turn to choose how long assistant output remains speculative. Enabled by default; pass --no_smart_turn to disable it.",
+      "type": "boolean"
+    },
+    "silero.smart_turn_cpu_count": {
+      "default": 1,
+      "help": "Number of CPU threads ONNX Runtime may use for each Smart Turn inference. Default is 1.",
+      "type": "integer"
+    },
+    "silero.smart_turn_incomplete_delay_ms": {
+      "default": 600,
+      "help": "Extra delay (ms) before processing final speech input when Smart Turn reports incomplete. It starts with the output grace and is capped by --smart_turn_max_wait_ms. Default is 600 ms.",
+      "type": "integer"
+    },
+    "silero.smart_turn_max_wait_ms": {
+      "default": 2000,
+      "help": "Output grace (ms) from turn finalization when Smart Turn reports incomplete. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 2000 ms.",
+      "type": "integer"
+    },
+    "silero.smart_turn_model_path": {
+      "default": null,
+      "help": "Optional path to a Smart Turn v3.x CPU ONNX model. When omitted, the latest supported v3.2 CPU model is downloaded from pipecat-ai/smart-turn-v3.",
+      "type": "string"
+    },
+    "silero.smart_turn_threshold": {
+      "default": 0.5,
+      "help": "Smart Turn completion probability threshold. Higher values wait more readily on ambiguous pauses. Default is 0.5.",
+      "type": "number"
+    },
+    "silero.speculative_reopen_ms": {
+      "default": 800,
+      "help": "Output grace (ms) from turn finalization when Smart Turn reports complete, is disabled, or fails. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 800 ms.",
+      "type": "integer"
+    },
+    "silero.speech_pad_ms": {
+      "default": 500,
+      "help": "Amount of audio retained before VAD triggers and prepended to detected speech segments. Once speech is detected, audio continues to be kept until VAD declares the segment done. Measured in milliseconds. Default is 500 ms.",
+      "type": "integer"
+    },
+    "silero.thresh": {
+      "default": 0.6,
+      "help": "The threshold value for voice activity detection (VAD). Values typically range from 0 to 1, with higher values requiring higher confidence in speech detection.",
+      "type": "number"
+    },
+    "silero.unanswered_reopen_ms": {
+      "default": 7000,
+      "help": "Streamed-audio time limit (ms) for reopening an uncommitted, soft-ended turn when speech resumes. The effective limit is at least --speculative_reopen_ms and, with Smart Turn enabled, at least --smart_turn_max_wait_ms. It can extend beyond the output grace. Default is 7000 ms.",
+      "type": "integer"
+    },
+    "silero.vad": {
+      "default": "silero",
+      "help": "Voice activity detector. Default is silero. firered requires the optional fireredvad extra and --vad_firered_model_dir pointing at Stream-VAD weights.",
+      "type": "string"
+    },
+    "silero.vad_firered_model_dir": {
+      "default": null,
+      "help": "Directory of FireRed Stream-VAD weights (contains cmvn.ark). Required when --vad firered.",
+      "type": "string"
+    },
+    "silero.vad_firered_use_gpu": {
+      "default": false,
+      "help": "Run FireRedVAD on GPU. Default is False.",
+      "type": "boolean"
+    }
+  }
+}
