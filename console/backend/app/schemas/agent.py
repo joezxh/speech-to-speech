@@ -73,6 +73,18 @@ class HeartbeatIn(BaseModel):
     runtime: dict = Field(default_factory=dict)
     # token 窗口增量（§5.2 草案的 tokens{}）：本任务暂存内存，Task 14 接表。
     tokens: dict = Field(default_factory=dict)
+    # pipeline 目录/运行图摘要；采集失败为空串，触发一次全量拉取。
+    pipeline_digest: str = Field(default="", max_length=64)
+
+
+class AgentPipelineReportIn(BaseModel):
+    """agent 上报本机引擎快照：kind 决定写入哪一列。"""
+
+    kind: str = Field(min_length=1, max_length=32)
+    pipeline_digest: str = Field(default="", max_length=64)
+    pipeline_version: str = Field(default="", max_length=64)
+    generated_at: str = Field(default="", max_length=40)
+    payload: dict = Field(default_factory=dict)
 
 
 class AgentConfigReportIn(BaseModel):

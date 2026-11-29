@@ -10,6 +10,7 @@ from .machine_command import ParamMachineCommand
 from .machine_config import ParamAgentConfigVersion, ParamMachineConfig, ParamMachineDraft
 from .model_registry import ParamModelBackend, ParamModelCard, ParamModelReport
 from .param_allocator_lease import ParamAllocatorLease
+from .pipeline_engine_snapshot import ParamPipelineEngineSnapshot
 from .param_audit import ParamAudit
 from .param_cluster import ParamCluster
 from .param_config import ParamConfig
@@ -59,6 +60,7 @@ __all__ = [
     "ParamModelCard",
     "ParamModelDeployment",
     "ParamModelReport",
+    "ParamPipelineEngineSnapshot",
     "ParamProxyMetric",
     "ParamRelease",
     "ParamSessionClip",

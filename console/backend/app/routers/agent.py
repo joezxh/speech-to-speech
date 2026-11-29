@@ -20,6 +20,7 @@ from app.schemas.agent import (
     AgentConfigReportIn,
     AgentDrainIn,
     AgentLogsIn,
+    AgentPipelineReportIn,
     AgentRegisterIn,
     AgentTurnLatencyIn,
     HeartbeatIn,
@@ -33,6 +34,7 @@ from app.services import (
     instance_monitor,
     log_service,
     machine_command_service,
+    pipeline_agent_sync_service,
 )
 
 router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
@@ -100,6 +102,28 @@ def ack_config(
     """A4：落地结果；ok=false 的版本不留下发快照。"""
     machine_id = _machine_id(db, authorization)
     return ok(agent_config_service.ack(db, machine_id, payload.config_version, payload.ok, payload.error))
+
+
+@router.post("/pipeline/report")
+def report_pipeline(
+    payload: AgentPipelineReportIn,
+    db: DbSession,
+    authorization: str = Header(default=""),
+):
+    """机器端上报引擎快照：machine token 决定写入哪台机器的快照行。"""
+    machine_id = _machine_id(db, authorization)
+    result = pipeline_agent_sync_service.handle_report(
+        db,
+        machine_id,
+        payload.kind,
+        payload.pipeline_digest,
+        {
+            **payload.payload,
+            "generatedAt": payload.generated_at or payload.payload.get("generatedAt", ""),
+            "pipelineVersion": payload.pipeline_version or payload.payload.get("pipelineVersion", ""),
+        },
+    )
+    return ok(result)
 
 
 @router.get("/commands")

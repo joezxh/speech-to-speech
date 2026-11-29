@@ -57,6 +57,7 @@ TABLE_COMMENTS: dict[str, str] = {
     "model_report": "各机器 agent 的最近一次模型上报，用于心跳摘要比对与漂移告警",
     "service_registry": "注册服务与所属机器、关联模型卡片的快照",
     "model_deployment": "机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数",
+    "pipeline_engine_snapshot": "每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照",
 }
 
 #: 列级注释。键必须与 Base.metadata 中对应表的列名一一对应。
@@ -626,6 +627,17 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "collected_at": "采集时间（UTC）",
         "agent_state": "agent 状态：online、degraded、draining、offline 或 unregistered",
         "verified_at": "最近通信验证时间（UTC）",
+    },
+    "pipeline_engine_snapshot": {
+        "id": "主键标识",
+        "machine_id": "上报机器标识，每台一条",
+        "pipeline_version": "pipeline 版本",
+        "generated_at": "引擎导出快照的时间字符串",
+        "digest": "快照内容摘要，用于心跳比对",
+        "catalog": "模型与后端目录快照",
+        "graph": "节点图与校验结果快照",
+        "engine_info": "能力矩阵与实例池快照",
+        "updated_at": "最近更新时间（UTC）",
     },
 }
 

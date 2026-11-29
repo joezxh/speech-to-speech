@@ -19,6 +19,7 @@ NEW_TABLES = {
     "model_report",
     "service_registry",
     "model_deployment",
+    "pipeline_engine_snapshot",
 }
 
 

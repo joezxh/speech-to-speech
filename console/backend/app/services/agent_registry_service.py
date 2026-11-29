@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import secrets
 
+from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -215,6 +216,15 @@ def heartbeat(db: Session, token_machine_id: str, body: HeartbeatIn) -> dict:
             append_backend_deltas(
                 db, token_machine_id, backends, window_s=int(body.tokens.get("window_s") or 0)
             )
+
+    # 引擎摘要漂移时下发一次全量采集；失败只记日志，不影响心跳主链路。
+    try:
+        from app.services import pipeline_agent_sync_service  # noqa: PLC0415 - 避免循环导入
+
+        pipeline_agent_sync_service.on_heartbeat(db, token_machine_id, body.pipeline_digest)
+    except Exception as exc:  # noqa: BLE001 - 摘要比对失败不能让心跳失败
+        logger.warning("pipeline digest check failed for {}: {}", token_machine_id, exc)
+        db.rollback()
 
     return {
         "accepted": True,
