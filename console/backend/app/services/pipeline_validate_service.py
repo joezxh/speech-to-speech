@@ -234,6 +234,47 @@ def get_graph() -> dict[str, Any]:
     return _proxy_get("/internal/graph")
 
 
+def get_graph_for_instance(instance_id: str, session) -> dict[str, Any]:
+    """Per-instance runtime graph proxy that returns structured offline (M5 §6.4).
+
+    Unlike :func:`get_graph` (single configured engine, raises on failure), this
+    resolves the instance's ``base_url`` and never raises: callers get
+    ``{"offline": bool, "graph": dict|None, "reason": str|None}`` so the runtime
+    panel renders an "instance offline" state instead of an error banner.
+    """
+    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    base_url: str | None = None
+    if instance_id:
+        try:
+            from app.repositories.instance_repository import InstanceRepository
+
+            row = InstanceRepository(session).get_by_instance_id(instance_id)
+            if row and row.base_url:
+                base_url = row.base_url
+        except Exception:  # noqa: BLE001 — lookup failure falls back to the default engine
+            base_url = None
+    if not base_url:
+        from app.config import console  # noqa: PLC0415
+
+        base_url = console.pipeline_base_url or None
+    if not base_url:
+        return {"offline": True, "graph": None, "reason": "not_configured"}
+    if not token:
+        return {"offline": True, "graph": None, "reason": "token_missing"}
+    url = f"{base_url.rstrip('/')}/internal/graph"
+    try:
+        response = httpx.get(
+            url,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=_VALIDATE_TIMEOUT_S,
+        )
+    except httpx.HTTPError:
+        return {"offline": True, "graph": None, "reason": "unreachable"}
+    if response.status_code >= 400:
+        return {"offline": True, "graph": None, "reason": f"http_{response.status_code}"}
+    return {"offline": False, "graph": _json(response), "reason": None}
+
+
 def _build_catalog_in_process() -> dict[str, Any]:
     validator_service._ensure_runtime_importable()
     try:

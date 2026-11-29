@@ -11,7 +11,11 @@ validate/diff/preview; only an admin may publish or discard.
 """
 from __future__ import annotations
 
+import asyncio
+import json
+
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
 
 from app.core.errors import ApiError
 from app.core.exposure import validate_profile_name
@@ -42,10 +46,73 @@ def _request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "")
 
 
+def _sse_payload(frame: dict) -> str:
+    """Serialize one hub frame as an SSE event block for the browser."""
+    event = str(frame.get("type") or "message")
+    lines = [f"event: {event}"]
+    seq = frame.get("seq")
+    if isinstance(seq, int):
+        lines.append(f"id: {seq}")
+    lines.append("data: " + json.dumps(frame, ensure_ascii=False, default=str))
+    return "\n".join(lines) + "\n\n"
+
+
 @router.get("/pipeline/catalog")
 def get_catalog(user: CurrentUser = Depends(require_user)):
     """Node-type / backend catalog. Engine proxy when reachable, else in-process."""
     return ok(pipeline_validate_service.get_catalog())
+
+
+@router.get("/pipeline/events")
+async def pipeline_events(
+    instance_id: str,
+    profile: str | None = None,
+    user: CurrentUser = Depends(require_user),
+):
+    """SSE fan-out of an engine instance's realtime metric stream (M5 §6.4).
+
+    Mirror of live_transcripts: keep-alive comment every 15s, no proxy buffering.
+    The hub resolves the instance's engine URL lazily and fans parsed frames
+    (hello/graph/turn/stats/gap/ping) to this connection's queue.
+    """
+    from app.services import pipeline_metrics_service
+
+    hub = pipeline_metrics_service.get_hub()
+    queue, sid = await hub.subscribe(instance_id)
+
+    async def event_gen():
+        try:
+            while True:
+                try:
+                    frame = await asyncio.wait_for(queue.get(), timeout=15.0)
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+                    continue
+                yield _sse_payload(frame)
+        except asyncio.CancelledError:
+            pass
+        finally:
+            await hub.unsubscribe(instance_id, sid)
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
+
+
+@router.get("/pipeline/graph")
+def get_instance_graph(
+    instance_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """Per-instance runtime graph proxy; returns structured offline (never 5xx)."""
+    return ok(pipeline_validate_service.get_graph_for_instance(instance_id, db))
 
 
 @router.post("/pipeline/draft/merge-param")
