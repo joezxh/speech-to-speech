@@ -281,10 +281,37 @@ def _get_row(db: Session, machine_id: str) -> BasMachine:
     return row
 
 
-def list_bas_machines(db: Session, cluster: str | None = None) -> list[BasMachineOut]:
-    rows = BasMachineRepository(db).list(cluster)
+def list_bas_machines(
+    db: Session,
+    cluster: str | None = None,
+    page: int = 1,
+    page_size: int = 0,
+) -> tuple[list[BasMachineOut], int]:
+    """列出机器（page_size=0 表示全量以兼容既有调用）。
+
+    口径：先全量按 machine_id 排序，再 clamp page/page_size，最后 Python 切片。
+    不引入 ORM limit/offset——保持既有 ordering 语义。
+    返回 (切片列表, 全量总数)。
+    """
+    # clamp
+    page = 1 if page < 1 else page
+    if page_size < 0:
+        page_size = 0
+    elif page_size > 100:
+        page_size = 100
+
+    repo = BasMachineRepository(db)
+    all_rows = repo.list(cluster)
+    total = len(all_rows)
+
+    if page_size == 0:
+        rows = all_rows
+    else:
+        start = (page - 1) * page_size
+        rows = all_rows[start:start + page_size]
+
     context = _detail_context(db, rows)
-    return [_machine_out(db, row, context) for row in rows]
+    return [_machine_out(db, row, context) for row in rows], total
 
 
 def get_bas_machine(db: Session, machine_id: str) -> BasMachineDetail:

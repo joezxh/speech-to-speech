@@ -52,9 +52,19 @@ def list_bas_machines(
     db: DbSession,
     user: CurrentUser = Depends(require_permission("console:machine:query")),
     cluster: str | None = None,
+    page: int = 1,
+    page_size: int = 0,
 ):
-    machines = bas_machine_service.list_bas_machines(db, cluster)
-    return ok({"machines": [m.model_dump() for m in machines], "total": len(machines)})
+    machines, total = bas_machine_service.list_bas_machines(db, cluster, page, page_size)
+    # 路由层只在响应里重复 clamp（与 service 同逻辑，保证返回一致）
+    p = 1 if page < 1 else page
+    ps = 0 if page_size < 0 else min(page_size, 100)
+    return ok({
+        "machines": [m.model_dump() for m in machines],
+        "total": total,
+        "page": p,
+        "page_size": ps,
+    })
 
 
 @router.get("/{machine_id}")
