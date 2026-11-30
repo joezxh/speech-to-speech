@@ -53,4 +53,32 @@ describe('services view', () => {
     const root = mount()
     expect(root.querySelector('tbody td')?.getAttribute('colspan')).toBe('10')
   })
+
+  it('shows a numeric sublabel on each KPI card', () => {
+    stubs.services.rows = [{
+      serviceId: 'svc-1', machineId: 'node-a01', kind: 'pipeline', port: 8765,
+      engine: '', endpoint: '', state: 'registered', regInfo: {}, modelCardId: null
+    }]
+    stubs.machine.machines = [{ machineId: 'node-a01', state: 'ok' }]
+    const root = mount()
+    const subs = [...root.querySelectorAll('.kpi .sub')].map((el) => el.textContent ?? '')
+    expect(subs.length).toBe(4)
+    for (const sub of subs) expect(sub).toMatch(/\d/)
+    stubs.services.rows = []
+    stubs.machine.machines = []
+  })
+
+  it('shows the raw kind when it is not one of the six prototype kinds', () => {
+    stubs.services.rows = [{
+      serviceId: 'svc-x', machineId: 'node-a01', kind: 'stt.sense-voice', port: 8765,
+      engine: 'sensevoice', endpoint: '', state: 'registered',
+      regInfo: { raw: 'x'.repeat(200) }, modelCardId: null
+    }]
+    const root = mount()
+    const body = root.querySelector('tbody')?.textContent ?? ''
+    expect(body).toContain('stt.sense-voice')
+    expect(body).not.toContain('services.kind.')
+    expect(root.querySelector('tbody .reg-cell')).toBeTruthy()
+    stubs.services.rows = []
+  })
 })

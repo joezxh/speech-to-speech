@@ -100,6 +100,18 @@ table.tbl {
   font-family: var(--s2s-font-mono);
   font-size: 12px;
 }
+.reg-cell {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tbl.stbl {
+  min-width: 1340px;
+}
+.stbl td {
+  white-space: nowrap;
+}
 .dot {
   display: inline-block;
   width: 8px;
@@ -224,6 +236,17 @@ table.tbl {
 .btn.sm {
   padding: 3px 9px;
   font-size: 12px;
+}
+.btn.danger {
+  color: var(--s2s-color-danger);
+  border-color: color-mix(in srgb, var(--s2s-color-danger) 40%, transparent);
+}
+.tbl .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+td.acts {
+  white-space: nowrap;
 }
 .btn:disabled {
   opacity: 0.45;

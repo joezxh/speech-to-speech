@@ -25,6 +25,7 @@ const machinesStore = useMachineStore()
 const store = useServicesStore()
 
 const kinds = ['all', 'pipeline', 'llm', 'embed', 'jepa', 'video']
+const knownKinds = new Set(kinds.slice(1))
 const selectedKind = ref('all')
 const editorOpen = ref(false)
 const editorMode = ref<'create' | 'edit'>('create')
@@ -36,9 +37,9 @@ const editorService = computed(() => store.current)
 
 const kpiCards = computed(() => [
   { label: t('services.kpi.services'), value: String(kpi.value.services), sub: `${t('services.kpi.nodes')}: ${kpi.value.nodes}` },
-  { label: t('services.kpi.linked'), value: String(kpi.value.linked), sub: t('services.kpi.deployed') },
-  { label: t('services.kpi.online'), value: String(kpi.value.online), sub: t('agent.online') },
-  { label: t('services.kpi.verified'), value: String(kpi.value.verified), sub: t('services.kpi.unverified') }
+  { label: t('services.kpi.linked'), value: String(kpi.value.linked), sub: `${t('services.kpi.deployed')}: ${kpi.value.deployed}` },
+  { label: t('services.kpi.online'), value: String(kpi.value.online), sub: `${kpi.value.online} ${t('services.agent.online')}` },
+  { label: t('services.kpi.verified'), value: String(kpi.value.verified), sub: `${kpi.value.verified} ${t('services.kpi.unverified')}` }
 ])
 
 onMounted(() => {
@@ -51,7 +52,7 @@ function countOf(kind: string): number {
 }
 
 function kindLabel(kind: string): string {
-  return t(`services.kind.${kind}`)
+  return knownKinds.has(kind) ? t(`services.kind.${kind}`) : kind
 }
 
 function machineOf(service: ServiceRow) {
@@ -158,7 +159,7 @@ function onSaved(): void {
       </div>
 
       <div class="tscroll">
-        <table class="tbl">
+        <table class="tbl stbl">
           <thead>
             <tr>
               <th>{{ t('services.col.id') }}</th>
@@ -189,7 +190,7 @@ function onSaved(): void {
                   : '—' }}
               </td>
               <td><span class="tag" :class="serviceStatusTag(service.state)">{{ t(`services.status.${service.state}`) }}</span></td>
-              <td class="mono">{{ regText(service) }}</td>
+              <td class="mono reg-cell" :title="regText(service)">{{ regText(service) }}</td>
               <td>
                 <span v-if="checkOf(service)" class="tag" :class="checkOf(service)?.ok ? 'ok' : 'bad'">
                   {{ t(checkOf(service)?.ok ? 'services.agent.verified' : 'services.agent.failed') }}
