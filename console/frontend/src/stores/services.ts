@@ -116,7 +116,10 @@ export const useServicesStore = defineStore('services', () => {
     return deployments.value.length
   }
 
-  async function save(form: ServiceFormState, mode: 'create' | 'edit'): Promise<boolean> {
+  async function save(
+    form: ServiceFormState & { regInfo?: Record<string, unknown> },
+    mode: 'create' | 'edit'
+  ): Promise<boolean> {
     try {
       const probeKey = probeKeyFor(form.kind, Number(form.portText))
       const endpoint = form.machineId ? `http://${form.machineId}:${form.portText}` : ''
@@ -124,7 +127,7 @@ export const useServicesStore = defineStore('services', () => {
         serviceId: form.serviceId, machineId: form.machineId, kind: form.kind,
         engine: form.engine, port: Number(form.portText), endpoint,
         state: form.enabled ? 'registered' : 'draining',
-        regInfo: { vramGb: form.vram, probeKey },
+        regInfo: form.regInfo ?? { vramGb: form.vram, probeKey },
         modelCardId: form.model || null
       }
       if (mode === 'create') await api.createService(body)
