@@ -8,9 +8,17 @@ from app.core.permissions import require_permission
 from app.deps import DbSession
 from app.schemas.common import ok
 from app.schemas.mdl_service import MdlServiceCreate, MdlServiceUpdate
-from app.services import mdl_service_registry_service
+from app.services import mdl_deployment_service, mdl_service_registry_service
 
 router = APIRouter(prefix="/api/v1", tags=["services"])
+
+
+@router.get("/services/deployments")
+def list_service_deployments(
+    db: DbSession,
+    _user=Depends(require_permission("console:service:query")),
+):
+    return ok(mdl_deployment_service.overview(db))
 
 
 @router.get("/services")
