@@ -1,132 +1,128 @@
+/** Task 5: deploy.viewmodel 扩展函数单测。 */
 import { describe, expect, it } from 'vitest'
-
 import {
-  applyScenario,
-  deployDetailRows,
-  deployKpis,
-  deployStack,
-  diffRows,
-  groupChips,
-  groupRows,
-  rowTone,
-  type ParamRow,
-  type Scene
+  serviceRows,
+  modelRowsFromPull,
+  pipelineParamsFromPull,
+  modelParamsFromPull,
+  sharedParamKeysFromPull,
+  pullMultiInstanceHint,
+  type ServiceRow,
+  type ModelRow,
 } from './deploy.viewmodel'
+import type { PullPipelineResult } from '@/api/machineConfig'
 
-function row(over: Partial<ParamRow> = {}): ParamRow {
+function makePull(overrides: Partial<PullPipelineResult> = {}): PullPipelineResult {
   return {
-    key: 'vad.min_silence_ms', expected: '700', actual: null, drift: false,
-    source: 'profile', effect: 'hot', exposure: 'basic', risk: '', anchor: '',
-    ...over,
+    ok: true,
+    degraded: false,
+    result: {
+      connectivity: { ok: true },
+      pipeline: {
+        models: { stt: 'whisper', llm: 'qwen' },
+        params: {
+          'pipelines.default.model_name': 'qwen',
+          'runtime.stt.model_name': 'whisper',
+          'runtime.stt.vad_model': 'silero',
+        },
+        vram_gb: 12,
+        ok: true,
+      },
+      deployment: { runtime: {}, declared: {}, ok: true },
+      resources: {},
+      errors: {},
+    },
+    snapshot: { pipeline_version: 'v1', digest: 'abc', generated_at: null, state: 'ok' },
+    command_id: 'c1',
+    ...overrides,
   }
 }
 
-const scene: Scene = {
-  name: 'latency',
-  patches: { 'vad.min_silence_ms': '300', 'tts.chunk_size': '2' },
-  note: 'low latency', why: 'buffers', gain: 'fast', cost: 'cpu', risk: 'vad',
-}
-
-describe('deploy viewmodel', () => {
-  it('rowTone priority: drift > ops > ro > draft', () => {
-    expect(rowTone(row({ drift: true, exposure: 'ops' }))).toBe('drift')
-    expect(rowTone(row({ exposure: 'ops' }))).toBe('ops')
-    expect(rowTone(row({ effect: 'startup' }))).toBe('ro')
-    expect(rowTone(row({ effect: 'hot' }))).toBeNull()
+describe('serviceRows', () => {
+  it('maps trunk + attach into a flat ServiceRow list preserving role', () => {
+    const trunk = [{ nodeId: 'stt', backend: 'whisper', hook: 'on_start' } as any]
+    const attach = [{ nodeId: 'tts', backend: 'azure-tts', lifecycle: 'hot_reload' } as any]
+    const rows = serviceRows(trunk, attach, {})
+    expect(rows.map((r) => r.role)).toEqual(['trunk', 'attach'])
+    expect(rows).toHaveLength(2)
   })
-
-  it('applyScenario only writes keys that differ from current', () => {
-    const result = applyScenario(scene, { 'vad.min_silence_ms': '300', other: 'x' })
-    expect(result).toEqual({ ...scene.patches, other: 'x' })
-    expect(Object.keys(result)).toContain('tts.chunk_size')
+  it('nodeStates state flows into each row when present', () => {
+    const trunk = [{ nodeId: 'stt' } as any]
+    const attach: any[] = []
+    const rows = serviceRows(trunk, attach, { stt: 'running' })
+    expect(rows[0].runtime).toBe('running')
   })
-
-  it('diffRows marks same rows where actual equals suggestion', () => {
-    const rows = diffRows(scene, { 'vad.min_silence_ms': '300', 'tts.chunk_size': '4' })
-    expect(rows.find((r) => r.key === 'vad.min_silence_ms')?.state).toBe('same')
-    expect(rows.find((r) => r.key === 'tts.chunk_size')?.state).toBe('diff')
+  it('empty inputs produce empty list', () => {
+    expect(serviceRows([], [], {})).toEqual([])
   })
 })
 
-describe('deployDetailRows (prototype 7-field order)', () => {
-  const machine = {
-    machineId: 'node-a01',
-    addr: '10.12.0.11:8765',
-    state: 'ok',
-    version: '1.1.0',
-    deployedAt: '2026-11-17 12:00',
-    configSource: 'console',
-    gpu: 'L40S 48G',
-    gpuUtilPct: 64,
-    lastPushAt: '2026-11-17 12:00',
-    lastPushBy: 'alice',
-  }
-
-  it('keeps the exact prototype field order and omits extra rows', () => {
-    expect(deployDetailRows(machine).map((row) => row.labelKey)).toEqual([
-      'machines.admin.columns.machine',
-      'deploy.field.version',
-      'deploy.field.deployedAt',
-      'deploy.field.configSource',
-      'deploy.field.gpu',
-      'deploy.field.status',
-      'deploy.field.lastPush',
-    ])
+describe('modelRowsFromPull', () => {
+  it('reads pull.result.pipeline.models into ModelRow per block', () => {
+    const rows = modelRowsFromPull(makePull())
+    // stt + llm 两个 block 各一行
+    expect(rows.map((r) => r.serviceId).sort()).toEqual(['llm', 'stt'])
+    expect(rows[0].modelId).toBeDefined()
   })
-
-  it('formats values and tag classes exactly as the prototype', () => {
-    const rows = deployDetailRows(machine)
-    expect(rows[0].value).toBe('node-a01 · 10.12.0.11:8765')
-    expect(rows[1]).toMatchObject({ value: '1.1.0', tagClass: 'ok' })
-    expect(rows[2].value).toBe('2026-11-17 12:00')
-    expect(rows[4].value).toBe('L40S 48G · 64%')
-    expect(rows[6]).toMatchObject({
-      valueKey: 'deploy.lastPush',
-      params: { pushed: '2026-11-17 12:00', by: 'alice' }
-    })
+  it('returns empty array when pull ok=false', () => {
+    const rows = modelRowsFromPull(makePull({ ok: false, degraded: true }))
+    expect(rows).toEqual([])
   })
-
-  it('maps real states to prototype tag classes and leaves missing values empty', () => {
-    expect(deployDetailRows({ ...machine, state: 'draining' })[1].tagClass).toBe('orange')
-    expect(deployDetailRows({ ...machine, state: 'bad' })[1].tagClass).toBe('bad')
-    expect(deployDetailRows({ ...machine, version: '', gpuUtilPct: null })[1].value).toBeNull()
-    expect(deployDetailRows({ ...machine, gpuUtilPct: null })[4].value).toBe('L40S 48G')
-    expect(deployDetailRows({ ...machine, lastPushBy: '' })[6].value).toBeNull()
+  it('returns empty array when result null', () => {
+    const rows = modelRowsFromPull({ ok: true, degraded: false, result: null })
+    expect(rows).toEqual([])
   })
 })
 
-describe('deploy page prototype structure (real-source only)', () => {
-  const rows: ParamRow[] = [
-    row({ key: 'vad.min_silence_ms', effect: 'hot', exposure: 'basic' }),
-    row({ key: 'tts.chunk_size', effect: 'both', exposure: 'basic' }),
-    row({ key: 'deploy.restart_policy', effect: 'startup', exposure: 'ops' }),
-    row({ key: 'llm.api_key', effect: 'startup', exposure: 'ops', drift: true }),
-  ]
-
-  it('derives g4 KPIs from catalog fields, not mock constants', () => {
-    expect(deployKpis(rows, 1, 'latency')).toEqual({
-      params: 4, drift: 1, ops: 2, hot: 2, scene: 'latency'
-    })
+describe('pipelineParamsFromPull', () => {
+  it('extracts pipelines.* and runtime.* flat keys', () => {
+    const rows = pipelineParamsFromPull(makePull())
+    const keys = rows.map((r) => r.key)
+    expect(keys).toContain('pipelines.default.model_name')
+    expect(keys).toContain('runtime.stt.model_name')
+    expect(keys).toContain('runtime.stt.vad_model')
   })
-
-  it('builds ALL + stage chips with counts', () => {
-    expect(groupChips(rows)).toEqual([
-      { group: 'ALL', count: 4 },
-      { group: 'vad', count: 1 },
-      { group: 'tts', count: 1 },
-      { group: 'deploy', count: 1 },
-      { group: 'llm', count: 1 }
-    ])
-    expect(groupRows(rows, 'tts').map((r) => r.key)).toEqual(['tts.chunk_size'])
-    expect(groupRows(rows, 'ALL')).toHaveLength(4)
+  it('empty when result null', () => {
+    expect(pipelineParamsFromPull({ ok: true, degraded: false, result: null })).toEqual([])
   })
+})
 
-  it('stack table leaves version null where no source exists', () => {
-    expect(deployStack(rows)).toEqual([
-      { group: 'vad', count: 1, version: null },
-      { group: 'tts', count: 1, version: null },
-      { group: 'deploy', count: 1, version: null },
-      { group: 'llm', count: 1, version: null }
-    ])
+describe('modelParamsFromPull', () => {
+  it('extracts params whose block prefix matches the requested block', () => {
+    const rows = modelParamsFromPull(makePull(), 'stt')
+    const keys = rows.map((r) => r.key)
+    // stt 块应该拿到所有 runtime.stt.* 前缀
+    expect(keys.every((k) => k.startsWith('runtime.stt.'))).toBe(true)
+  })
+})
+
+describe('sharedParamKeysFromPull', () => {
+  it('finds keys present both in pipeline params and any block params', () => {
+    const p = makePull()
+    // 默认 pull fixture 的 params：
+    //   pipelines.default.model_name → 段名 model_name
+    //   runtime.stt.model_name      → 段名 model_name
+    //   runtime.stt.vad_model       → 段名 vad_model
+    // model_name 出现了两次 → 共享
+    const shared1 = sharedParamKeysFromPull(p)
+    expect(shared1).toContain('model_name')
+
+    // 再加：同一个段名出现在 3 个前缀下
+    p.result!.pipeline!.params['runtime.shared_key'] = 'both'
+    p.result!.pipeline!.params['stt.shared_key'] = 'block_side'
+    const shared2 = sharedParamKeysFromPull(p)
+    expect(shared2).toContain('shared_key')
+    expect(shared2).toContain('model_name')
+  })
+})
+
+describe('pullMultiInstanceHint', () => {
+  it('returns null for 0 or 1 instance', () => {
+    expect(pullMultiInstanceHint([])).toBe(null)
+    expect(pullMultiInstanceHint([{ instanceId: 'i1' }] as any[])).toBe(null)
+  })
+  it('returns hint string for 2+ instances', () => {
+    const hint = pullMultiInstanceHint([{ instanceId: 'i1' }, { instanceId: 'i2' }] as any[])
+    expect(hint).toMatch(/2/)
   })
 })

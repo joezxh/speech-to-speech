@@ -162,3 +162,130 @@ export function diffRows(scene: Scene, actual: Record<string, string>): DiffRow[
     state: (actual[key] ?? '') === suggested ? 'same' : 'diff',
   }))
 }
+
+// ===== Task 5: 四 Tab 数据映射（pipeline 文档 → 服务节点，agent 回执 → 模型/参数） =====
+
+export interface ServiceRow {
+  nodeId: string
+  role: 'trunk' | 'attach'
+  backend?: string
+  hook?: string
+  lifecycle?: string
+  paramCount?: number
+  modelName?: string
+  runtime?: string
+}
+
+export interface ModelRow {
+  serviceId: string
+  modelId: string
+  modelType?: string
+  modelParams?: string
+  collectedAt?: string | null
+  checkStatus?: string
+  canEdit?: boolean
+  /** 标记该模型是否来自 agent 拉取（vs 初始 workloads） */
+  fromAgent?: boolean
+}
+
+/** 把 pipeline 文档 trunk + attach 投影出的节点合并为 ServiceRow[]。 */
+export function serviceRows(
+  trunk: Array<{ nodeId: string; backend?: string; hook?: string }>,
+  attach: Array<{ nodeId: string; backend?: string; lifecycle?: string }>,
+  nodeStates: Record<string, string>
+): ServiceRow[] {
+  const rows: ServiceRow[] = []
+  for (const n of trunk) {
+    rows.push({
+      nodeId: n.nodeId,
+      role: 'trunk',
+      backend: n.backend,
+      hook: n.hook,
+      runtime: nodeStates[n.nodeId],
+    })
+  }
+  for (const n of attach) {
+    rows.push({
+      nodeId: n.nodeId,
+      role: 'attach',
+      backend: n.backend,
+      lifecycle: n.lifecycle,
+      runtime: nodeStates[n.nodeId],
+    })
+  }
+  return rows
+}
+
+import type { PullPipelineResult } from '@/api/machineConfig'
+
+/** 从 agent pull 回执里投影模型行：pipeline.models = {block: modelName}。 */
+export function modelRowsFromPull(pull: PullPipelineResult): ModelRow[] {
+  if (!pull.ok || !pull.result) return []
+  const models = pull.result.pipeline?.models ?? {}
+  return Object.entries(models).map(([block, model]) => ({
+    serviceId: block,
+    modelId: model,
+    collectedAt: pull.result?.connectivity ? new Date().toISOString() : null,
+    fromAgent: true,
+    canEdit: false,
+  }))
+}
+
+/** pipeline 参数集：pipelines.* 与 runtime.* 平铺键。 */
+export function pipelineParamsFromPull(pull: PullPipelineResult): ParamRow[] {
+  const params = pull?.result?.pipeline?.params ?? {}
+  return Object.entries(params).map(([key, value]) => ({
+    key,
+    expected: value == null ? null : String(value),
+    actual: value == null ? null : String(value),
+    drift: false,
+    source: 'agent',
+    effect: '',
+    exposure: '',
+    risk: '',
+    anchor: '',
+  }))
+}
+
+/** 取指定 block 前缀下的参数（runtime.${blockKey}.*）。 */
+export function modelParamsFromPull(pull: PullPipelineResult, blockKey: string): ParamRow[] {
+  const params = pull?.result?.pipeline?.params ?? {}
+  const prefix = `runtime.${blockKey}.`
+  const sharedPrefix = `${blockKey}.`
+  const all: ParamRow[] = []
+  for (const [key, value] of Object.entries(params)) {
+    if (key.startsWith(prefix) || key.startsWith(sharedPrefix)) {
+      all.push({
+        key,
+        expected: value == null ? null : String(value),
+        actual: value == null ? null : String(value),
+        drift: false,
+        source: 'agent',
+        effect: '',
+        exposure: '',
+        risk: '',
+        anchor: '',
+      })
+    }
+  }
+  return all
+}
+
+/** 找到出现在 pipeline params 里、又被某个 block params 引用的"共享"参数段名（split('.') 最后一段）。 */
+export function sharedParamKeysFromPull(pull: PullPipelineResult): string[] {
+  const params = pull?.result?.pipeline?.params ?? {}
+  // key 的"段" = 最后一个 '.' 之后的部分
+  const segments = Object.keys(params).map((k) => k.split('.').pop()!)
+  const counts = new Map<string, number>()
+  for (const s of segments) counts.set(s, (counts.get(s) ?? 0) + 1)
+  // 出现 ≥ 2 次：意味着同一个段名在多个前缀（pipeline / 不同 block）下都有
+  return [...counts.entries()].filter(([, c]) => c >= 2).map(([k]) => k)
+}
+
+/** 多实例机器级采集提示——长度 ≤ 1 返回 null。 */
+export function pullMultiInstanceHint(
+  instances: Array<{ instanceId?: string }>
+): string | null {
+  if (instances.length <= 1) return null
+  return `机器级采集，本机挂 ${instances.length} 个 pipeline 实例共享`
+}
