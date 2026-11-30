@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import i18n from '@/i18n'
+import type { MachineRow } from '@/views/machines.viewmodel'
 import ServiceFormModal from './ServiceFormModal.vue'
 
 const store = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ vi.mock('@/stores/services', () => ({ useServicesStore: () => store }))
 
 const machines = [
   { machineId: 'node-a01', state: 'ok' }
-]
+] as MachineRow[]
 
 const emitted: Record<string, unknown[]> = {}
 

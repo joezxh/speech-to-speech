@@ -7,8 +7,10 @@ const mocks = vi.hoisted(() => ({
   createService: vi.fn(async (body: Record<string, unknown>) => body as never),
   updateService: vi.fn(async (_id: string, body: Record<string, unknown>) => body as never),
   deleteService: vi.fn(async () => ({ serviceId: 'x', deleted: true })),
-  issueMachineCommand: vi.fn(async () => ({}) as never),
-  listMachineCommands: vi.fn(async () => [] as never)
+  issueMachineCommand: vi.fn(
+    async (_machine?: string, _kind?: string, _serviceId?: string, _payload?: Record<string, unknown>) => ({}) as never
+  ),
+  listMachineCommands: vi.fn(async (_machine?: string) => [] as never)
 }))
 
 vi.mock('@/api/services', () => ({
@@ -76,11 +78,11 @@ describe('services store', () => {
     } as never)
     await store.load()
 
-    mocks.issueMachineCommand.mockImplementation(async (machine: string) => {
+    mocks.issueMachineCommand.mockImplementation(async (machine?: string) => {
       order.push(`issue-${machine}`)
       return { commandId: `cmd-${machine}` } as never
     })
-    mocks.listMachineCommands.mockImplementation(async (machine: string) => {
+    mocks.listMachineCommands.mockImplementation(async (machine?: string) => {
       if (machine === 'node-a01' && !aPolled) {
         aPolled = true
         order.push('pending-A')

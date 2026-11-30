@@ -1,81 +1,227 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+// 服务注册页（原型 console-refactor-demo.html#/services renderServices()）：
+// 4 KPI + 类型筛选 + 10 列表格 + Agent 验证/采集 + 服务信息编辑弹窗。
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import ServiceFormModal from '@/components/proto/ServiceFormModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import { useMachineStore } from '@/stores/machine'
 import { useServicesStore } from '@/stores/services'
-import { serviceDetail } from './services.viewmodel'
+import type { ServiceRow } from '@/api/services'
+import {
+  agentStateOf,
+  checkKey,
+  filterByKind,
+  serviceStatusTag,
+  servicesKpi
+} from './services.viewmodel'
 
 const { t } = useI18n()
 const toast = useToast()
 const auth = useAuthStore()
+const machinesStore = useMachineStore()
 const store = useServicesStore()
+
+const kinds = ['all', 'pipeline', 'llm', 'embed', 'jepa', 'video']
+const selectedKind = ref('all')
+const editorOpen = ref(false)
+const editorMode = ref<'create' | 'edit'>('create')
+
 const canWrite = computed(() => auth.hasPermission('console:service:write'))
+const filtered = computed(() => filterByKind(store.rows, selectedKind.value))
+const kpi = computed(() => servicesKpi(store.rows, store.deployments, store.checks, machinesStore.machines))
+const editorService = computed(() => store.current)
 
-const form = reactive({ serviceId: '', machineId: '', kind: 'pipeline', engine: '', port: 8765 })
-const details = computed(() => serviceDetail(store.current))
+const kpiCards = computed(() => [
+  { label: t('services.kpi.services'), value: String(kpi.value.services), sub: `${t('services.kpi.nodes')}: ${kpi.value.nodes}` },
+  { label: t('services.kpi.linked'), value: String(kpi.value.linked), sub: t('services.kpi.deployed') },
+  { label: t('services.kpi.online'), value: String(kpi.value.online), sub: t('agent.online') },
+  { label: t('services.kpi.verified'), value: String(kpi.value.verified), sub: t('services.kpi.unverified') }
+])
 
-onMounted(() => store.load())
+onMounted(() => {
+  store.load()
+  machinesStore.fetch()
+})
 
-async function create(): Promise<void> {
-  if (!form.serviceId) return
-  const ok = await store.create({
-    serviceId: form.serviceId,
-    machineId: form.machineId,
-    kind: form.kind,
-    engine: form.engine,
-    port: form.port
-  })
-  toast.push(ok ? '已创建服务' : store.error, ok ? 'ok' : 'bad')
-  if (ok) form.serviceId = ''
+function countOf(kind: string): number {
+  return kind === 'all' ? store.rows.length : store.rows.filter((row) => row.kind === kind).length
 }
 
-async function setState(state: string): Promise<void> {
-  if (!store.current) return
-  const ok = await store.update(store.current.serviceId, { state })
-  toast.push(ok ? '已更新状态' : store.error, ok ? 'ok' : 'bad')
+function kindLabel(kind: string): string {
+  return t(`services.kind.${kind}`)
 }
 
-async function remove(): Promise<void> {
-  if (!store.current) return
-  const ok = await store.remove(store.current.serviceId)
-  toast.push(ok ? '已删除服务' : store.error, ok ? 'ok' : 'bad')
+function machineOf(service: ServiceRow) {
+  return machinesStore.machines.find((m) => m.machineId === service.machineId)
+}
+
+function agentState(service: ServiceRow): string {
+  const dep = store.deployments.find((d) => d.serviceId === service.serviceId)
+  return agentStateOf(machineOf(service), dep?.agentState)
+}
+
+function agentTagClass(state: string): string {
+  if (state === 'online') return 'ok'
+  if (state === 'degraded' || state === 'draining') return 'warn'
+  return 'bad'
+}
+
+function deploymentOf(service: ServiceRow) {
+  return store.deployments.find((d) => d.serviceId === service.serviceId)
+}
+
+function regText(service: ServiceRow): string {
+  const reg = service.regInfo || {}
+  const values = Object.values(reg).filter((v) => v !== null && v !== undefined && v !== '')
+  return values.length ? values.map((v) => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join(' · ') : '—'
+}
+
+function checkOf(service: ServiceRow) {
+  return store.checks[checkKey(service.serviceId, service.machineId)]
+}
+
+function openCreate(): void {
+  editorMode.value = 'create'
+  editorOpen.value = true
+}
+
+function openEdit(service: ServiceRow): void {
+  store.selected = service.serviceId
+  editorMode.value = 'edit'
+  editorOpen.value = true
+}
+
+async function verifyOne(service: ServiceRow): Promise<void> {
+  const ok = await store.verifyOne(service.serviceId, service.machineId, service.kind, service.port)
+  toast.push(
+    t(ok ? 'services.toast.ok' : 'services.toast.fail', { machine: service.machineId, id: service.serviceId }),
+    ok ? 'ok' : 'bad'
+  )
+}
+
+async function verifyAll(): Promise<void> {
+  await store.verifyAll()
+  toast.push(t('services.toast.all'), 'ok')
+}
+
+async function collect(): Promise<void> {
+  const n = await store.collect()
+  toast.push(t('services.toast.collected', { n }), 'ok')
+}
+
+function onSaved(): void {
+  toast.push(t(editorMode.value === 'create' ? 'services.toast.created' : 'services.toast.saved'), 'ok')
 }
 </script>
 
 <template>
   <section class="page">
-    <header class="page-head"><h1>{{ t('nav.services') }}</h1></header>
+    <header class="page-head">
+      <h1>{{ t('nav.services') }}</h1>
+      <p>{{ t('services.desc') }}</p>
+    </header>
 
-    <div v-if="canWrite" class="filters">
-      <input v-model="form.serviceId" placeholder="serviceId" />
-      <input v-model="form.machineId" placeholder="machineId" />
-      <input v-model="form.engine" placeholder="engine" />
-      <input v-model.number="form.port" type="number" />
-      <button class="btn" @click="create">新建</button>
+    <div class="grid g4">
+      <div v-for="card in kpiCards" :key="card.label" class="kpi">
+        <div class="label">{{ card.label }}</div>
+        <div class="value">{{ card.value }}</div>
+        <div class="sub">{{ card.sub }}</div>
+      </div>
     </div>
 
-    <p v-if="store.error" class="error">{{ store.error }}</p>
+    <div class="card" style="margin-top: 16px">
+      <h3>
+        {{ t('nav.services') }}
+        <span class="hint">{{ t('services.hint') }}</span>
+        <span class="spacer"></span>
+        <button v-if="canWrite" type="button" class="btn sm" data-act="add-service" @click="openCreate">
+          {{ t('services.add') }}
+        </button>
+        <button v-if="canWrite" type="button" class="btn sm" data-act="verify-all" @click="verifyAll">
+          {{ t('services.verifyAll') }}
+        </button>
+        <button v-if="canWrite" type="button" class="btn primary sm" data-act="collect" @click="collect">
+          {{ t('services.collect') }}
+        </button>
+      </h3>
 
-    <table class="grid">
-      <thead><tr><th>serviceId</th><th>机器</th><th>类型</th><th>引擎</th><th>端口</th><th>状态</th></tr></thead>
-      <tbody>
-        <tr v-for="row in store.rows" :key="row.serviceId" :class="{ active: row.serviceId === store.selected }" @click="store.selected = row.serviceId">
-          <td>{{ row.serviceId }}</td><td>{{ row.machineId || '—' }}</td><td>{{ row.kind }}</td>
-          <td>{{ row.engine || '—' }}</td><td>{{ row.port ?? '—' }}</td><td>{{ row.state }}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <aside v-if="store.current" class="detail">
-      <h2>{{ store.current.serviceId }}</h2>
-      <p v-for="row in details" :key="row.label">{{ row.label }}：{{ row.value }}</p>
-      <div v-if="canWrite">
-        <button class="btn" @click="setState('registered')">置为 registered</button>
-        <button class="btn" @click="setState('draining')">置为 draining</button>
-        <button class="btn danger" @click="remove">删除</button>
+      <div class="chips">
+        <button
+          v-for="kind in kinds" :key="kind" type="button" class="chip"
+          :class="{ active: selectedKind === kind }" @click="selectedKind = kind"
+        >
+          {{ kindLabel(kind) }} ({{ countOf(kind) }})
+        </button>
       </div>
-    </aside>
+
+      <div class="tscroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>{{ t('services.col.id') }}</th>
+              <th>{{ t('services.col.kind') }}</th>
+              <th>{{ t('services.col.machine') }}</th>
+              <th>{{ t('services.col.agent') }}</th>
+              <th>{{ t('services.col.modelId') }}</th>
+              <th>{{ t('services.col.params') }}</th>
+              <th>{{ t('services.col.status') }}</th>
+              <th>{{ t('services.col.regInfo') }}</th>
+              <th>{{ t('services.col.verify') }}</th>
+              <th>{{ t('services.col.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="service in filtered" :key="service.serviceId">
+              <td class="mono">{{ service.serviceId }}</td>
+              <td><span class="tag" :class="`wl-${service.kind}`">{{ kindLabel(service.kind) }}</span></td>
+              <td><router-link class="mono" to="/console/machines">{{ service.machineId || '—' }}</router-link></td>
+              <td><span class="tag" :class="agentTagClass(agentState(service))">{{ t(`services.agent.${agentState(service)}`) }}</span></td>
+              <td class="mono">
+                <router-link v-if="deploymentOf(service)" to="/console/models">{{ deploymentOf(service)?.modelId }}</router-link>
+                <template v-else>{{ service.modelCardId || '—' }}</template>
+              </td>
+              <td class="mono">
+                {{ deploymentOf(service)
+                  ? `${Object.keys(deploymentOf(service)?.params || {}).length} · ${deploymentOf(service)?.collectedAt || '—'}`
+                  : '—' }}
+              </td>
+              <td><span class="tag" :class="serviceStatusTag(service.state)">{{ t(`services.status.${service.state}`) }}</span></td>
+              <td class="mono">{{ regText(service) }}</td>
+              <td>
+                <span v-if="checkOf(service)" class="tag" :class="checkOf(service)?.ok ? 'ok' : 'bad'">
+                  {{ t(checkOf(service)?.ok ? 'services.agent.verified' : 'services.agent.failed') }}
+                </span>
+                <span v-else class="tag">{{ t('services.agent.unverified') }}</span>
+                <span v-if="checkOf(service)" class="muted" style="font-size: 11px">{{ checkOf(service)?.at }}</span>
+              </td>
+              <td>
+                <button v-if="canWrite" type="button" class="btn sm" data-act="verify-one" @click="verifyOne(service)">
+                  {{ t('services.verify') }}
+                </button>
+                <button v-if="canWrite" type="button" class="btn sm" @click="openEdit(service)">{{ t('services.edit') }}</button>
+              </td>
+            </tr>
+            <tr v-if="!filtered.length">
+              <td colspan="10" style="color: var(--s2s-color-faint)">{{ t('services.empty') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="note">{{ t('services.note') }} {{ store.lastCollectAt || t('services.never') }}</p>
+    </div>
+
+    <ServiceFormModal
+      :open="editorOpen"
+      :mode="editorMode"
+      :service="editorMode === 'edit' ? editorService : null"
+      :machines="machinesStore.machines"
+      :rows="store.rows"
+      @close="editorOpen = false"
+      @saved="onSaved"
+    />
   </section>
 </template>
