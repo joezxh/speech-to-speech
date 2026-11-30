@@ -6,7 +6,7 @@ export default {
   tools: 'Tools',
   settings: 'Settings',
   machines: 'Machines',
-  deploy: 'Deployments & Params',
+  deploy: 'Deploy Params',
   models: 'Model Registry',
   services: 'Service Registry',
   templates: 'Template Management',

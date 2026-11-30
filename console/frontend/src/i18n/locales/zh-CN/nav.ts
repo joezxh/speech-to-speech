@@ -6,7 +6,7 @@ export default {
   tools: '工具',
   settings: '设置',
   machines: '机器管理',
-  deploy: '机器实际部署与参数',
+  deploy: '部署参数',
   models: '模型注册',
   services: '服务注册',
   templates: '模板管理',

@@ -26,8 +26,22 @@ export interface MachineTestResult extends RegisterTestResult {
   diagnostics: MachineDiagnosticDetail | null
 }
 
-export const listMachines = (cluster?: string): Promise<{ machines: MachineDetail[]; total: number }> =>
-  api.get<{ machines: MachineDetail[]; total: number }>('/machines', { params: cluster ? { cluster } : {} })
+export interface ListMachinesParams {
+  cluster?: string
+  page?: number
+  pageSize?: number
+}
+
+export const listMachines = (
+  params: ListMachinesParams = {}
+): Promise<{ machines: MachineDetail[]; total: number; page: number; page_size: number }> => {
+  const { cluster, page, pageSize } = params
+  const query: Record<string, string | number> = {}
+  if (cluster) query.cluster = cluster
+  if (page !== undefined) query.page = page
+  if (pageSize !== undefined) query.page_size = pageSize
+  return api.get<{ machines: MachineDetail[]; total: number; page: number; page_size: number }>('/machines', { params: query })
+}
 
 export const getMachine = (id: string): Promise<MachineDetail> => api.get<MachineDetail>(`/machines/${id}`)
 

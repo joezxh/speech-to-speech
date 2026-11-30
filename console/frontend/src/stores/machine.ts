@@ -23,19 +23,28 @@ export const useMachineStore = defineStore('machine', {
     loading: false,
     error: '' as string,
     lastTest: null as RegisterTestResult | null,
-    lastRegisterCode: '' as string
+    lastRegisterCode: '' as string,
+    // Task 1: 分页元数据（后端 GET /machines page/page_size 扩展响应）。
+    page: 1,
+    pageSize: 0,  // 0 = 全量（兼容既有 fetch 不传分页）
+    total: 0,
   }),
   getters: {
     byId: (state) => (id: string): MachineDetail | undefined =>
       state.machines.find((m) => m.machineId === id)
   },
   actions: {
-    async fetch(cluster?: string): Promise<void> {
+    async fetch(arg?: string | { cluster?: string; page?: number; pageSize?: number }): Promise<void> {
       this.loading = true
       this.error = ''
+      const params = typeof arg === 'string' ? { cluster: arg } : (arg ?? {})
       try {
-        const payload = await listMachines(cluster)
+        const payload = await listMachines(params)
         this.machines = payload.machines
+        this.total = payload.total
+        this.page = payload.page
+        // 后端返回 snake_case page_size；同步给前端 pageSize。
+        this.pageSize = payload.page_size
       } catch {
         this.error = 'machines.listFailed'
       } finally {

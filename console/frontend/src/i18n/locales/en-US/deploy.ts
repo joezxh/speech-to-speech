@@ -1,5 +1,5 @@
 export default {
-  pageTitle: 'Deployment & parameters',
+  pageTitle: 'Deploy Params',
   pageDesc: 'Deployment stack and runtime parameters actually reported by the selected machine. Fields without a source show —.',
   driftAlert: 'Parameter drift detected',
   offline: '{machine} is offline; parameter pushes may not take effect',
@@ -106,5 +106,21 @@ export default {
   gpuUnavailable: 'GPU unavailable · {reason}',
   countLabel: '{total} entries · {unique} unique names · {multi} multi-backend fields',
   diffField: 'Field',
-  diffDraftValue: 'Draft value'
+  diffDraftValue: 'Draft value',
+  tab: {
+    pipeline: 'Pipeline',
+    services: 'Services',
+    models: 'Models',
+    params: 'Params'
+  },
+  agent: {
+    collect: 'Pull from Agent',
+    collecting: 'Pulling…',
+    fetched: 'Fetched · {time}',
+    degraded: 'Agent degraded: {reason}',
+    sharedNote: 'Param is linked to both pipeline and model'
+  },
+  multiInstanceHint: 'Machine-level collection — this machine hosts {n} pipeline instances sharing the same report',
+  instanceLevel: 'Instance',
+  machineLevel: 'Machine'
 }

@@ -1,5 +1,5 @@
 export default {
-  pageTitle: '部署与参数',
+  pageTitle: '部署参数',
   pageDesc: '所选机器上实际运行的部署栈与运行时参数。无真源字段显示 —。',
   driftAlert: '检测到参数漂移',
   offline: '{machine} 当前不在线，参数下发可能不会生效',
@@ -106,5 +106,22 @@ export default {
   gpuUnavailable: 'GPU 不可用 · {reason}',
   countLabel: '{total} 条 · {unique} 个唯一名 · {multi} 个多后端字段',
   diffField: '字段',
-  diffDraftValue: '草稿值'
+  diffDraftValue: '草稿值',
+  // Task 3 新增：四 Tab 与 agent 拉取相关键（供 Task 4/6 组件骨架使用）。
+  tab: {
+    pipeline: 'Pipeline',
+    services: '服务',
+    models: '模型',
+    params: '参数'
+  },
+  agent: {
+    collect: '从 Agent 拉取',
+    collecting: '正在拉取…',
+    fetched: '已拉取 · {time}',
+    degraded: 'Agent 降级：{reason}',
+    sharedNote: '参数同时关联 pipeline 与模型'
+  },
+  multiInstanceHint: '机器级采集，本机挂 {n} 个 pipeline 实例共享',
+  instanceLevel: '实例',
+  machineLevel: '机器'
 }

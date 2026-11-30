@@ -22,6 +22,35 @@ export interface MachineParamRow {
   draft?: string | null
 }
 
+export interface PullPipelineResult {
+  ok: boolean
+  degraded: boolean
+  reason?: string
+  command_id?: string
+  result?: {
+    connectivity?: Record<string, unknown>
+    pipeline?: {
+      models: Record<string, string>
+      params: Record<string, unknown>
+      vram_gb: number | null
+      ok: boolean
+    }
+    deployment?: {
+      runtime: Record<string, unknown>
+      declared: Record<string, unknown>
+      ok: boolean
+    }
+    resources?: Record<string, unknown>
+    errors?: Record<string, string>
+  } | null
+  snapshot?: {
+    pipeline_version?: string
+    digest?: string
+    generated_at?: string | null
+    state?: string
+  } | null
+}
+
 export const machineConfigApi = {
   view: (machineId: string) => api.get<{ rows: MachineParamRow[] }>(`/machines/${machineId}/config`),
   drift: (machineId: string) => api.get<{ drift_count: number; rows: MachineParamRow[] }>(`/machines/${machineId}/drift`),
@@ -31,4 +60,6 @@ export const machineConfigApi = {
   clearDraft: (machineId: string) => api.delete(`/machines/${machineId}/draft`),
   deploy: (machineId: string, mode: 'push' | 'rollback', confirmWord = '', rows?: string[]) =>
     api.post(`/machines/${machineId}/deploy`, { mode, rows, confirm_word: confirmWord }),
+  pullPipeline: (machineId: string, instanceId: string) =>
+    api.post<PullPipelineResult>(`/machines/${machineId}/pipelines/${instanceId}/pull`),
 }
