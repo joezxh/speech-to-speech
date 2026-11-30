@@ -104,13 +104,16 @@ async function verifyOne(service: ServiceRow): Promise<void> {
 }
 
 async function verifyAll(): Promise<void> {
-  await store.verifyAll()
-  toast.push(t('services.toast.all'), 'ok')
+  const { ok, total } = await store.verifyAll()
+  toast.push(t('services.toast.allResult', { ok, total }), ok === total && total > 0 ? 'ok' : 'bad')
 }
 
 async function collect(): Promise<void> {
-  const n = await store.collect()
-  toast.push(t('services.toast.collected', { n }), 'ok')
+  const { count, ok, total } = await store.collect()
+  toast.push(
+    t('services.toast.collectedResult', { count, ok, total }),
+    ok === total && total > 0 ? 'ok' : 'bad'
+  )
 }
 
 function onSaved(): void {

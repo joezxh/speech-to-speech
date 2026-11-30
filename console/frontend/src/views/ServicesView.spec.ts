@@ -9,11 +9,11 @@ import ServicesView from './ServicesView.vue'
 
 const stubs = vi.hoisted(() => ({
   services: {
-    rows: [], deployments: [], checks: {}, lastCollectAt: null,
-    selected: '', loading: false, error: '', current: null,
+    rows: [] as any[], deployments: [] as any[], checks: {} as Record<string, any>, lastCollectAt: null,
+    selected: '', loading: false, error: '', current: null as any,
     load: vi.fn(), verifyOne: vi.fn(), verifyAll: vi.fn(), collect: vi.fn(), save: vi.fn(), remove: vi.fn()
   },
-  machine: { machines: [], fetch: vi.fn() },
+  machine: { machines: [] as any[], fetch: vi.fn() },
   auth: { hasPermission: vi.fn(() => false) }
 }))
 
@@ -47,6 +47,15 @@ describe('services view', () => {
     expect(root.querySelector('[data-act="verify-all"]')).toBeNull()
     expect(root.querySelector('[data-act="collect"]')).toBeNull()
     expect(root.querySelector('[data-act="verify-one"]')).toBeNull()
+  })
+
+  it('shows all write actions for admin', () => {
+    stubs.auth.hasPermission.mockReturnValue(true)
+    const root = mount()
+    expect(root.querySelector('[data-act="add-service"]')).toBeTruthy()
+    expect(root.querySelector('[data-act="verify-all"]')).toBeTruthy()
+    expect(root.querySelector('[data-act="collect"]')).toBeTruthy()
+    stubs.auth.hasPermission.mockReturnValue(false)
   })
 
   it('renders a single colspan=10 cell for an empty table', () => {

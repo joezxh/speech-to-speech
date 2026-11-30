@@ -62,7 +62,8 @@ export default {
     dupPort: '该主机上端口 {port} 重复（{kind}）。',
     required: '必填',
     badId: '仅限字母、数字与中划线（字母/数字开头）。',
-    dupId: '已存在'
+    dupId: '已存在',
+    saveFailed: '保存失败 —— 服务尚未落库，请修正后重试。'
   },
   test: {
     step1: '注册中心连通性 —— {machine}',
@@ -80,7 +81,9 @@ export default {
     ok: 'Agent {machine} 已验证 {id} —— 本机 pipeline 可达',
     fail: 'Agent {machine} 对 {id} 不可达 —— 验证失败',
     all: '全部服务关联已通过 Agent 验证',
+    allResult: 'Agent 验证通过 {ok}/{total} 条服务关联',
     collected: '经 Agent 采集了 {n} 条机器-模型关联的启动参数',
+    collectedResult: '经 Agent 采集：{ok}/{total} 台机器成功，共 {count} 条关联',
     saved: '服务已保存',
     created: '服务已创建',
     collectFailed: '采集失败'

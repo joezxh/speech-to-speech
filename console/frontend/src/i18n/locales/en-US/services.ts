@@ -62,7 +62,8 @@ export default {
     dupPort: 'Duplicate port {port} on this host ({kind}).',
     required: 'Required',
     badId: 'Use letters, digits and dashes (starts with a letter/digit).',
-    dupId: 'Already exists'
+    dupId: 'Already exists',
+    saveFailed: 'Save failed — the service was NOT written to the registry. Please retry.'
   },
   test: {
     step1: 'Registry reachability — {machine}',
@@ -80,7 +81,9 @@ export default {
     ok: 'Agent {machine} verified {id} — local pipeline reachable',
     fail: 'Agent {machine} unreachable for {id} — verification failed',
     all: 'All service associations verified via agents',
+    allResult: 'Agent verification passed for {ok}/{total} service associations',
     collected: 'Collected startup params for {n} machine-model links via agents',
+    collectedResult: 'Agent collection: {ok}/{total} machines succeeded, {count} links collected',
     saved: 'Service saved',
     created: 'Service created',
     collectFailed: 'Collection failed'

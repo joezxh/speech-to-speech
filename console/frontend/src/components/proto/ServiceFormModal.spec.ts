@@ -74,6 +74,22 @@ describe('service form modal', () => {
     expect(emitted.saved).toBeUndefined()
   })
 
+  it('survives a failed save instead of silently claiming success', async () => {
+    store.verifyOne.mockResolvedValue(true)
+    store.save.mockResolvedValue(false)
+    const root = mount()
+    fill(root, '[data-field="model"]', 'qwen3-8b')
+    fill(root, '[data-field="port"]', '8040')
+    await click(root, '[data-act="verify-and-save"]')
+    await nextTick()
+    await nextTick()
+    expect(root.querySelector('.ferr.show')?.textContent).toContain('保存失败')
+    expect((root.querySelector('[data-act="verify-and-save"]') as HTMLButtonElement).disabled).toBe(true)
+    expect(root.querySelector('[data-act="retry-verify"]')).toBeTruthy()
+    expect(emitted.saved).toBeUndefined()
+    store.save.mockResolvedValue(true)
+  })
+
   it('saves with probeKey in regInfo after passing verification', async () => {
     store.verifyOne.mockResolvedValue(true)
     const root = mount()

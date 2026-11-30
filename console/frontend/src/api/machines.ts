@@ -71,8 +71,11 @@ export const issueMachineCommand = (
 ): Promise<MachineCommandView> =>
   api.post<MachineCommandView>(`/machines/${machineId}/commands`, { kind, serviceId, payload })
 
-export const listMachineCommands = (machineId: string): Promise<MachineCommandView[]> =>
-  api.get<MachineCommandView[]>(`/machines/${machineId}/commands`)
+export const listMachineCommands = (machineId: string, limit?: number): Promise<MachineCommandView[]> =>
+  api.get<MachineCommandView[]>(
+    `/machines/${machineId}/commands`,
+    limit ? { params: { limit } } : undefined
+  )
 
 export const getWorkloads = (id: string): Promise<{ workloads: WorkloadRow[] }> =>
   api.get<{ workloads: WorkloadRow[] }>(`/machines/${id}/workloads`)

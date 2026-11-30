@@ -79,6 +79,8 @@ def overview(db: Session) -> dict[str, Any]:
     checks: dict[str, dict[str, Any]] = {}
     for (machine_id, probe), row in latest.items():
         service_id = service_by_probe.get((machine_id, probe))
+        if not service_id and ":" in probe:
+            service_id = service_by_probe.get((machine_id, probe.split(":", 1)[0]))
         if not service_id:
             continue
         checks[f"service:{service_id}:{machine_id}"] = {

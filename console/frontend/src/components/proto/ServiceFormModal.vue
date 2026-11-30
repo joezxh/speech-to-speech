@@ -78,8 +78,11 @@
 
     <div class="rowline" style="margin-top: 14px">
       <button type="button" class="btn" @click="emit('close')">{{ t('services.cancel') }}</button>
+      <button v-if="verifyState === 'fail'" type="button" class="btn" data-act="retry-verify" @click="verifyState = 'idle'">
+        {{ t('services.test.run') }}
+      </button>
       <span class="spacer"></span>
-      <button type="button" class="btn primary" data-act="verify-and-save" :disabled="busy" @click="submit">
+      <button type="button" class="btn primary" data-act="verify-and-save" :disabled="busy || verifyState === 'fail'" @click="submit">
         {{ t('services.verify') }} · {{ t('services.save') }}
       </button>
     </div>
@@ -176,6 +179,9 @@ async function submit(): Promise<void> {
     if (saved) {
       emit('saved')
       emit('close')
+    } else {
+      errorKey.value = 'services.validation.saveFailed'
+      verifyState.value = 'fail'
     }
   } finally {
     busy.value = false

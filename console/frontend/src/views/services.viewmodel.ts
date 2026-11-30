@@ -95,8 +95,11 @@ export function servicesKpi(
   checks: Record<string, ServiceCheck>,
   machines: MachineRow[]
 ): ServicesKpi {
+  const registeredMachines = new Set(rows.map((row) => row.machineId))
   const onlineMachines = new Set(
-    machines.filter((m) => agentStateOf(m) === 'online').map((m) => m.machineId)
+    machines
+      .filter((m) => registeredMachines.has(m.machineId) && agentStateOf(m) === 'online')
+      .map((m) => m.machineId)
   )
   return {
     services: rows.length,

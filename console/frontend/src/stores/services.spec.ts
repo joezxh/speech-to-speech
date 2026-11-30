@@ -65,6 +65,17 @@ describe('services store', () => {
     expect(store.checks['service:svc-a01-pipe:node-a01'].ok).toBe(true)
   })
 
+  it('verifyOne marks the check failed after the polling window expires', async () => {
+    vi.useFakeTimers()
+    mocks.issueMachineCommand.mockResolvedValue({ commandId: 'cmd-timeout' } as never)
+    mocks.listMachineCommands.mockResolvedValue([command('cmd-timeout', 'dispatched')] as never)
+    const running = store.verifyOne('svc-x', 'node-a01', 'llm', 8040)
+    await vi.runAllTimersAsync()
+    const ok = await running
+    expect(ok).toBe(false)
+    expect(store.checks['service:svc-x:node-a01'].status).toBe('expired')
+  })
+
   it('verifyAll waits for each command to finish before issuing the next', async () => {
     vi.useFakeTimers()
     const order: string[] = []

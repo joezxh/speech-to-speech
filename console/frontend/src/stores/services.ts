@@ -58,7 +58,7 @@ export const useServicesStore = defineStore('services', () => {
     commandId: string
   ): Promise<MachineCommandView | null> {
     for (let attempt = 0; attempt < POLL_MAX; attempt += 1) {
-      const list = await listMachineCommands(machineId)
+      const list = await listMachineCommands(machineId, 100)
       const found = list.find((row) => row.commandId === commandId)
       if (found && TERMINAL.has(found.status)) return found
       if (attempt < POLL_MAX - 1) await sleep(POLL_INTERVAL_MS)
@@ -93,27 +93,32 @@ export const useServicesStore = defineStore('services', () => {
     }
   }
 
-  async function verifyAll(): Promise<void> {
+  async function verifyAll(): Promise<{ ok: number; total: number }> {
+    let ok = 0
+    let total = 0
     try {
       for (const row of rows.value) {
-        await verifyOne(row.serviceId, row.machineId, row.kind, row.port)
+        total += 1
+        if (await verifyOne(row.serviceId, row.machineId, row.kind, row.port)) ok += 1
       }
     } finally {
       await load()
     }
+    return { ok, total }
   }
 
-  async function collect(): Promise<number> {
+  async function collect(): Promise<{ count: number; ok: number; total: number }> {
     const machineIds = [...new Set(deployments.value.map((row) => row.machineId))]
+    let ok = 0
     try {
       for (const machineId of machineIds) {
         const issued = await issueMachineCommand(machineId, 'refresh_model_deployments')
-        await waitForCommand(machineId, issued.commandId)
+        if (await waitForCommand(machineId, issued.commandId)) ok += 1
       }
     } finally {
       await load()
     }
-    return deployments.value.length
+    return { count: deployments.value.length, ok, total: machineIds.length }
   }
 
   async function save(
