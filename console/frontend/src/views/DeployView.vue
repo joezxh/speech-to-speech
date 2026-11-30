@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 
 import LogAnalysisCard from '@/components/LogAnalysisCard.vue'
 import LogPanel from '@/components/LogPanel.vue'
-import PDot from '@/components/proto/PDot.vue'
+import MachinePager from '@/components/deploy/MachinePager.vue'
+import DeployPipelineTab from '@/components/deploy/DeployPipelineTab.vue'
+import DeployServicesTab from '@/components/deploy/DeployServicesTab.vue'
+import DeployModelsTab from '@/components/deploy/DeployModelsTab.vue'
 import SmartSettingsPanel from '@/components/proto/SmartSettingsPanel.vue'
 import TemplatePanel from '@/components/proto/TemplatePanel.vue'
 import TemplateSelectBar from '@/components/proto/TemplateSelectBar.vue'
-import { machineConfigApi, type MachineParamRow } from '@/api/machineConfig'
+import { machineConfigApi, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
 import { useLogsStore } from '@/stores/logs'
 import { useMachineStore as useMachinesStore } from '@/stores/machine'
 import { useModelsStore } from '@/stores/models'
@@ -23,17 +26,22 @@ import {
   groupChips,
   groupRows,
   rowTone,
-  type ParamRow
+  type ParamRow,
 } from './deploy.viewmodel'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const machinesStore = useMachinesStore()
 const logsStore = useLogsStore()
 const modelsStore = useModelsStore()
+
+// ===== 基础状态 =====
 const modelChoices = computed(() => modelOptions(modelsStore.rows))
 const selectedModelId = ref('')
 const selectedMachine = ref(String(route.query.machine ?? ''))
+const tab = ref<string>(String(route.query.tab ?? 'pipeline'))
+const profile = ref<string>(String(route.query.pipeline ?? 'prod'))
 const paramSource = ref<'runtime' | 'declared'>('runtime')
 const rows = ref<MachineParamRow[]>([])
 const driftCount = ref(0)
@@ -45,9 +53,29 @@ const scenes = SCENES
 const selectedScene = ref('')
 const group = ref('ALL')
 
+// ===== Task 2/6: agent 拉取状态（骨架，接线见 Task 6） =====
+const pulling = ref(false)
+const pullResult = ref<PullPipelineResult | null>(null)
+const pulledAt = ref<string | null>(null)
+
+// ===== 分页（骨架） =====
+const currentPage = ref<number>(machinesStore.page || 1)
+const currentPageSize = ref<number>(machinesStore.pageSize || 0)
+const pagerSelectedId = computed({
+  get: () => selectedMachine.value,
+  set: (v: string) => {
+    selectedMachine.value = v
+    void router.push({ query: { ...route.query, machine: v } })
+    void machinesStore.fetch({ page: currentPage.value, pageSize: currentPageSize.value })
+    void load()
+  }
+})
+
 const machine = computed(() =>
   machinesStore.machines.find((m) => m.machineId === selectedMachine.value) ?? null
 )
+
+// ===== KPI =====
 const grouped = computed(() => {
   const map = new Map<string, ParamRow[]>()
   for (const row of rows.value) {
@@ -61,35 +89,51 @@ const kpis = computed(() => deployKpis(rows.value, driftCount.value, selectedSce
 const chips = computed(() => groupChips(rows.value))
 const stack = computed(() => deployStack(rows.value))
 const visibleRows = computed(() => groupRows(rows.value, group.value))
-const detailRows = computed(() => deployDetailRows({
-  machineId: machine.value?.machineId ?? '',
-  addr: machine.value?.addr ?? '',
-  state: machine.value?.state ?? '',
-  version: machine.value?.version ?? null,
-  deployedAt: machine.value?.deployedAt ?? null,
-  configSource: machine.value?.configSource ?? null,
-  gpu: machine.value?.gpu ?? null,
-  gpuUtilPct: machine.value?.gpuUtilPct ?? null,
-  lastPushAt: machine.value?.lastPushAt ?? null,
-  lastPushBy: machine.value?.lastPushBy ?? ''
-}))
+const detailRows = computed(() =>
+  deployDetailRows({
+    machineId: machine.value?.machineId ?? '',
+    addr: machine.value?.addr ?? '',
+    state: machine.value?.state ?? '',
+    version: machine.value?.version ?? null,
+    deployedAt: machine.value?.deployedAt ?? null,
+    configSource: machine.value?.configSource ?? null,
+    gpu: machine.value?.gpu ?? null,
+    gpuUtilPct: machine.value?.gpuUtilPct ?? null,
+    lastPushAt: machine.value?.lastPushAt ?? null,
+    lastPushBy: machine.value?.lastPushBy ?? '',
+  })
+)
 const nodeMetrics = computed(() => [
   { label: t('deploy.node.cpu'), value: machine.value?.cpuPct == null ? DASH : `${machine.value.cpuPct}%` },
   { label: t('deploy.node.load'), value: machine.value?.loadAvg?.length ? machine.value.loadAvg.join(' / ') : DASH },
   { label: t('deploy.node.mem'), value: machine.value?.memUsedGb == null ? DASH : `${machine.value.memUsedGb} / ${machine.value.memTotalGb ?? DASH} GB (${machine.value.memPct ?? DASH}%)` },
   { label: t('deploy.node.gpuMem'), value: machine.value?.gpuMemUsedGb == null ? DASH : `${machine.value.gpuMemUsedGb} / ${machine.value.gpuMemTotalGb ?? DASH} GB` },
   { label: t('deploy.node.pipelineVram'), value: machine.value?.pipelineVramGb == null ? DASH : `${machine.value.pipelineVramGb} GB` },
-  { label: t('deploy.node.collectedAt'), value: machine.value?.collectedAt ?? DASH }
+  { label: t('deploy.node.collectedAt'), value: machine.value?.collectedAt ?? DASH },
 ])
 const deploymentEntries = computed(() =>
   Object.entries(machine.value?.deployment?.[paramSource.value] ?? {}).map(([key, value]) => ({
     key,
-    value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
+    value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value),
   }))
 )
 
+// ===== 四 Tab 骨架占位（Task 5 接真实数据） =====
+const pipelineInstances = computed(() =>
+  ((machine.value?.runtime as any)?.pipeline_instances ?? []).map((i: any) => ({
+    instanceId: i.instance_id ?? i.machineId,
+    state: i.state ?? 'unknown',
+    baseUrl: i.base_url,
+    drift: false,
+  }))
+)
+const pipelineSnapshot = computed(() => pullResult.value?.snapshot ?? null)
+const serviceRows = computed(() => [] as any[])  // Task 5 接 viewmodel
+const modelWorkloads = computed(() => [] as any[])  // Task 5 接 workloads 接口
+
+// ===== 加载 & 事件 =====
 async function load(): Promise<void> {
-  await machinesStore.fetch()
+  await machinesStore.fetch({ page: currentPage.value, pageSize: currentPageSize.value })
   if (!selectedMachine.value && machinesStore.machines.length) {
     selectedMachine.value = machinesStore.machines[0].machineId
   }
@@ -110,11 +154,22 @@ async function load(): Promise<void> {
 
 watch(
   () => route.query.machine,
-  (value) => {
-    if (!value) return
-    selectedMachine.value = String(value)
+  (v) => {
+    if (!v) return
+    selectedMachine.value = String(v)
     void load()
   }
+)
+watch(
+  () => route.query.tab,
+  (v) => { if (v) tab.value = String(v) }
+)
+watch(tab, (v) => {
+  if (route.query.tab !== v) void router.push({ query: { ...route.query, tab: v } })
+})
+watch(
+  () => route.query.pipeline,
+  (v) => { if (v) profile.value = String(v) }
 )
 
 async function saveDraft(): Promise<void> {
@@ -136,6 +191,32 @@ function applyTemplate(values: Record<string, string>): void {
   notice.value = t('templates.panel.applyNote')
 }
 
+// Task 6: 骨架——真实逻辑后续实现
+function goEditor(_nodeId: string, _pipeline?: string): void {
+  // 降级：跳 PipelineView 顶层（profile + instance_id），不做 node 深链
+}
+
+async function doPull(_instanceId: string): Promise<void> {
+  if (!selectedMachine.value) return
+  pulling.value = true
+  try {
+    pullResult.value = await machineConfigApi.pullPipeline(selectedMachine.value, _instanceId)
+    pulledAt.value = new Date().toISOString()
+  } finally {
+    pulling.value = false
+  }
+}
+
+function onPagerPageChange(v: number): void {
+  currentPage.value = v
+  void machinesStore.fetch({ page: v, pageSize: currentPageSize.value })
+}
+function onPagerPageSizeChange(v: number): void {
+  currentPageSize.value = v
+  currentPage.value = 1
+  void machinesStore.fetch({ page: 1, pageSize: v })
+}
+
 onMounted(() => {
   void load()
   void modelsStore.load()
@@ -147,20 +228,23 @@ onMounted(() => {
     <header class="card">
       <h1>{{ t('deploy.pageTitle') }}</h1>
       <p class="hint">{{ t('deploy.pageDesc') }}</p>
-      <div class="machine-chips">
-        <button
-          v-for="item in machinesStore.machines"
-          :key="item.machineId"
-          class="chip"
-          :class="{ active: selectedMachine === item.machineId }"
-          @click="selectedMachine = item.machineId; load()"
-        >
-          <PDot :state="item.state === 'ok' ? 'ok' : item.state === 'draining' ? 'draining' : 'bad'" />
-          {{ item.machineId }}
-          <small class="hint">{{ t(`templates.platform.${item.platform || 'gpu'}`) }}</small>
-        </button>
-      </div>
     </header>
+
+    <!-- Task 1: 带分页的机器选择条 -->
+    <MachinePager
+      :items="machinesStore.machines.map((m) => ({
+        machineId: m.machineId,
+        state: m.state,
+        platform: m.platform || 'gpu',
+      }))"
+      :total="machinesStore.total"
+      :page="machinesStore.page || currentPage"
+      :page-size="machinesStore.pageSize || currentPageSize"
+      :selected-id="pagerSelectedId"
+      @update:selected-id="(v) => { selectedMachine = v; void machinesStore.fetch({ page: currentPage, pageSize: currentPageSize }); void load() }"
+      @update:page="onPagerPageChange"
+      @update:page-size="onPagerPageSizeChange"
+    />
 
     <TemplateSelectBar />
 
@@ -178,6 +262,7 @@ onMounted(() => {
     <p v-if="machine && machine.state !== 'ok'" class="alert">{{ t('deploy.offline', { machine: machine.machineId }) }}</p>
     <div v-if="notice" class="notice">{{ notice }}</div>
 
+    <!-- 4 KPI 网格 -->
     <div class="kpi-grid">
       <div class="kpi"><span>{{ t('deploy.kpi.params') }}</span><strong>{{ kpis.params }}</strong><small>{{ t('deploy.kpi.drift') }}: {{ kpis.drift }}</small></div>
       <div class="kpi"><span>{{ t('deploy.kpi.ops') }}</span><strong>{{ kpis.ops }}</strong><small>{{ t('deploy.kpi.opsHint') }}</small></div>
@@ -185,153 +270,184 @@ onMounted(() => {
       <div class="kpi"><span>{{ t('deploy.kpi.scene') }}</span><strong>{{ kpis.scene || DASH }}</strong><small>{{ t('deploy.kpi.sceneTitle') }}</small></div>
     </div>
 
-    <div class="deploy-grid">
-      <div class="card">
-        <h2>{{ t('deploy.stack') }}</h2>
-        <dl class="kv">
-          <template v-for="row in detailRows" :key="row.labelKey">
-            <dt>{{ t(row.labelKey) }}</dt>
-            <dd
-              :class="{ mono: row.mono }"
-              :data-detail="row.labelKey"
-            >
-              <span v-if="row.tagClass" class="tag" :class="row.tagClass">{{ row.value || DASH }}</span>
-              <span v-else-if="row.statusRow && row.value">{{ t(`machines.status.${row.value}`) }}</span>
-              <span v-else-if="row.valueKey && row.params">{{ t(row.valueKey, row.params) }}</span>
-              <span v-else-if="row.labelKey === 'deploy.field.configSource' && row.value === 'console'">{{ t('deploy.source.console') }}</span>
-              <span v-else>{{ row.value || DASH }}</span>
-            </dd>
-          </template>
-        </dl>
-        <div class="rowline">
-          <input v-model="confirmWord" class="confirm" :placeholder="t('deploy.confirmHint')" />
-          <button class="action" @click="deploy('push')">{{ t('deploy.push') }}</button>
-          <button class="action ghost" @click="deploy('rollback')">{{ t('deploy.rollback') }}</button>
-          <button class="action ghost" @click="saveDraft">{{ t('deploy.saveDraft') }}</button>
-        </div>
-      </div>
+    <!-- 四 Tab 切换条 -->
+    <nav class="tabbar">
+      <button class="tab" :class="{ active: tab === 'pipeline' }" @click="tab = 'pipeline'">{{ t('deploy.tab.pipeline') }}</button>
+      <button class="tab" :class="{ active: tab === 'services' }" @click="tab = 'services'">{{ t('deploy.tab.services') }}</button>
+      <button class="tab" :class="{ active: tab === 'models' }" @click="tab = 'models'">{{ t('deploy.tab.models') }}</button>
+      <button class="tab" :class="{ active: tab === 'params' }" @click="tab = 'params'">{{ t('deploy.tab.params') }}</button>
+    </nav>
 
-      <div class="card">
-        <h2>{{ t('deploy.groups') }} <span class="hint">{{ t('deploy.groupCount') }}</span></h2>
-        <p class="note">{{ t('deploy.groupNote') }}</p>
-        <table class="tbl">
-          <thead><tr>
-            <th>{{ t('deploy.groups') }}</th><th>{{ t('deploy.field.version') }}</th><th>{{ t('deploy.groupCount') }}</th>
-          </tr></thead>
-          <tbody>
-            <tr v-for="item in stack" :key="item.group">
-              <td>{{ item.group }}</td><td>{{ DASH }}</td><td>{{ item.count }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <!-- Pipeline Tab -->
+    <div v-if="tab === 'pipeline'" class="card">
+      <DeployPipelineTab
+        :machine-id="machine?.machineId ?? ''"
+        :profile="profile"
+        :instances="pipelineInstances"
+        :snapshot="pipelineSnapshot"
+        @goto-editor="(inst, p) => goEditor(inst, p)"
+        @goto-params="() => { tab = 'params' }"
+      />
     </div>
 
-    <div class="deploy-grid">
-      <div class="card">
-        <h2>{{ t('deploy.node.title') }}</h2>
-        <div class="metric-grid">
-          <div v-for="item in nodeMetrics" :key="item.label" class="metric">
-            <span>{{ item.label }}</span><strong>{{ item.value }}</strong>
+    <!-- Services Tab -->
+    <div v-if="tab === 'services'" class="card">
+      <DeployServicesTab
+        :rows="serviceRows"
+        :node-states="{}"
+        @goto-editor="(node) => goEditor(node)"
+        @goto-params="() => { tab = 'params' }"
+      />
+    </div>
+
+    <!-- Models Tab -->
+    <div v-if="tab === 'models'" class="card">
+      <DeployModelsTab
+        :workloads="modelWorkloads"
+        :pull-result="pullResult"
+        :pulling="pulling"
+        :pulled-at="pulledAt"
+        @pull="() => selectedMachine && doPull(selectedMachine)">
+      </DeployModelsTab>
+    </div>
+
+    <!-- Params Tab (复用现有组件 + 四 Tab 切换) -->
+    <div v-if="tab === 'params'">
+      <div class="deploy-grid">
+        <div class="card">
+          <h2>{{ t('deploy.stack') }}</h2>
+          <dl class="kv">
+            <template v-for="row in detailRows" :key="row.labelKey">
+              <dt>{{ t(row.labelKey) }}</dt>
+              <dd :class="{ mono: row.mono }" :data-detail="row.labelKey">
+                <span v-if="row.tagClass" class="tag" :class="row.tagClass">{{ row.value || DASH }}</span>
+                <span v-else-if="row.statusRow && row.value">{{ t(`machines.status.${row.value}`) }}</span>
+                <span v-else-if="row.valueKey && row.params">{{ t(row.valueKey, row.params) }}</span>
+                <span v-else-if="row.labelKey === 'deploy.field.configSource' && row.value === 'console'">{{ t('deploy.source.console') }}</span>
+                <span v-else>{{ row.value || DASH }}</span>
+              </dd>
+            </template>
+          </dl>
+          <div class="rowline">
+            <input v-model="confirmWord" class="confirm" :placeholder="t('deploy.confirmHint')" />
+            <button class="action" @click="deploy('push')">{{ t('deploy.push') }}</button>
+            <button class="action ghost" @click="deploy('rollback')">{{ t('deploy.rollback') }}</button>
+            <button class="action ghost" @click="saveDraft">{{ t('deploy.saveDraft') }}</button>
           </div>
         </div>
-      </div>
-      <div class="card">
-        <h2>{{ t('deploy.params.title') }}</h2>
-        <div class="machine-chips">
-          <button class="chip" :class="{ active: paramSource === 'runtime' }" @click="paramSource = 'runtime'">{{ t('deploy.params.runtime') }}</button>
-          <button class="chip" :class="{ active: paramSource === 'declared' }" @click="paramSource = 'declared'">{{ t('deploy.params.declared') }}</button>
-        </div>
-        <div class="table-wrapper" role="region" :aria-label="t('deploy.params.title')" tabindex="0">
+
+        <div class="card">
+          <h2>{{ t('deploy.groups') }} <span class="hint">{{ t('deploy.groupCount') }}</span></h2>
+          <p class="note">{{ t('deploy.groupNote') }}</p>
           <table class="tbl">
-            <thead><tr><th>{{ t('deploy.params.key') }}</th><th>{{ t('deploy.params.value') }}</th></tr></thead>
+            <thead><tr>
+              <th>{{ t('deploy.groups') }}</th><th>{{ t('deploy.field.version') }}</th><th>{{ t('deploy.groupCount') }}</th>
+            </tr></thead>
             <tbody>
-              <tr v-for="entry in deploymentEntries" :key="entry.key">
-                <td class="mono">{{ entry.key }}</td><td class="mono wrap">{{ entry.value }}</td>
+              <tr v-for="item in stack" :key="item.group">
+                <td>{{ item.group }}</td><td>{{ DASH }}</td><td>{{ item.count }}</td>
               </tr>
             </tbody>
           </table>
-          <p v-if="!deploymentEntries.length" class="note">{{ DASH }}</p>
         </div>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>{{ t('deploy.logs.title') }}</h2>
-      <LogPanel
-        :live="logsStore.live"
-        @follow="logsStore.setLive($event)"
-        @refresh="logsStore.reload()"
-        @analyze="logsStore.analyze()"
-      />
-      <LogAnalysisCard
-        :analysis="logsStore.analysis"
-        :pending="logsStore.pending"
-        :error="logsStore.analysisError"
-        @retry="logsStore.analyze()"
-      />
-    </div>
-
-    <div class="card">
-      <h2>{{ t('deploy.sceneTitle') }}</h2>
-      <div class="scene-list">
-        <button v-for="scene in scenes" :key="scene.name" class="chip" :class="{ active: selectedScene === scene.name }" @click="selectedScene = scene.name">
-          {{ scene.note }}
-        </button>
+      <div class="deploy-grid">
+        <div class="card">
+          <h2>{{ t('deploy.node.title') }}</h2>
+          <div class="metric-grid">
+            <div v-for="item in nodeMetrics" :key="item.label" class="metric">
+              <span>{{ item.label }}</span><strong>{{ item.value }}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>{{ t('deploy.params.title') }}</h2>
+          <div class="machine-chips">
+            <button class="chip" :class="{ active: paramSource === 'runtime' }" @click="paramSource = 'runtime'">{{ t('deploy.params.runtime') }}</button>
+            <button class="chip" :class="{ active: paramSource === 'declared' }" @click="paramSource = 'declared'">{{ t('deploy.params.declared') }}</button>
+          </div>
+          <div class="table-wrapper" role="region" :aria-label="t('deploy.params.title')" tabindex="0">
+            <table class="tbl">
+              <thead><tr><th>{{ t('deploy.params.key') }}</th><th>{{ t('deploy.params.value') }}</th></tr></thead>
+              <tbody>
+                <tr v-for="entry in deploymentEntries" :key="entry.key">
+                  <td class="mono">{{ entry.key }}</td><td class="mono wrap">{{ entry.value }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-if="!deploymentEntries.length" class="note">{{ DASH }}</p>
+          </div>
+        </div>
       </div>
-      <p class="note">{{ t('templates.sceneCollapsed') }}</p>
-    </div>
 
-    <div class="card">
-      <TemplatePanel
-        v-if="machine"
-        :machine="{ machineId: machine.machineId, platform: machine.platform || 'gpu', driver: machine.driver || '', gpuTotalGb: machine.gpuTotalGb }"
-        :rows="rows"
-        :patch="patch"
-        @apply="applyTemplate"
-      />
-    </div>
-
-    <div v-if="machine" class="card">
-      <SmartSettingsPanel
-        :machine-id="machine.machineId"
-        mode="deploy"
-        @apply="(key, value) => applyTemplate({ [key]: value })"
-      />
-    </div>
-
-    <div class="card">
-      <h2>{{ t('deploy.paramsTitle') }} <span class="hint">{{ selectedMachine || DASH }}</span></h2>
-      <div class="machine-chips">
-        <button v-for="item in chips" :key="item.group" class="chip" :class="{ active: group === item.group }" @click="group = item.group">
-          {{ item.group === 'ALL' ? t('deploy.all') : item.group }} ({{ item.count }})
-        </button>
+      <div class="card">
+        <h2>{{ t('deploy.logs.title') }}</h2>
+        <LogPanel :live="logsStore.live" @follow="logsStore.setLive($event)" @refresh="logsStore.reload()" @analyze="logsStore.analyze()" />
+        <LogAnalysisCard :analysis="logsStore.analysis" :pending="logsStore.pending" :error="logsStore.analysisError" @retry="logsStore.analyze()" />
       </div>
-    </div>
 
-    <div v-for="[stage] in grouped" :key="stage" class="card">
-      <h2>{{ stage }} <span class="hint">{{ t('deploy.col.actual') }} · {{ selectedMachine || DASH }}</span></h2>
-      <div v-if="group === 'ALL' || group === stage" class="table-scroll">
-        <table class="tbl"><thead><tr>
-          <th v-for="col in ['key','what','expected','actual','drift','source','effect','exposure','risk','anchor','draft','action']" :key="col">{{ col }}</th>
-        </tr></thead><tbody>
-          <tr
-            v-for="row in visibleRows.filter((r) => r.key.split('.')[0] === stage)"
-            :key="row.key"
-            :class="rowTone({ ...row, draft: patch[row.key] }) ?? ''"
-            :title="[row.what, row.impact, row.changeCost, row.sourceRef].filter(Boolean).join(' · ')"
-          >
-            <td>{{ row.key }}</td>
-            <td class="wrap-what">{{ row.what || DASH }}</td>
-            <td>{{ row.expected ?? DASH }}</td>
-            <td>{{ row.actual ?? DASH }}</td>
-            <td>{{ row.drift ? '⚠' : DASH }}</td>
-            <td>{{ row.source }}</td><td>{{ row.effect }}</td><td>{{ row.exposure }}</td>
-            <td>{{ row.risk || DASH }}</td><td>{{ row.anchor || DASH }}</td>
-            <td><input v-model="patch[row.key]" class="cell-input" /></td>
-            <td><button class="link" @click="patch[row.key] = row.expected ?? ''">reset</button></td>
-          </tr>
-        </tbody></table>
+      <div class="card">
+        <h2>{{ t('deploy.sceneTitle') }}</h2>
+        <div class="scene-list">
+          <button v-for="scene in scenes" :key="scene.name" class="chip" :class="{ active: selectedScene === scene.name }" @click="selectedScene = scene.name">
+            {{ scene.note }}
+          </button>
+        </div>
+        <p class="note">{{ t('templates.sceneCollapsed') }}</p>
+      </div>
+
+      <div class="card">
+        <TemplatePanel
+          v-if="machine"
+          :machine="{ machineId: machine.machineId, platform: machine.platform || 'gpu', driver: machine.driver || '', gpuTotalGb: machine.gpuTotalGb }"
+          :rows="rows"
+          :patch="patch"
+          @apply="applyTemplate"
+        />
+      </div>
+
+      <div v-if="machine" class="card">
+        <SmartSettingsPanel
+          :machine-id="machine.machineId"
+          mode="deploy"
+          @apply="(key, value) => applyTemplate({ [key]: value })"
+        />
+      </div>
+
+      <div class="card">
+        <h2>{{ t('deploy.paramsTitle') }} <span class="hint">{{ selectedMachine || DASH }}</span></h2>
+        <div class="machine-chips">
+          <button v-for="item in chips" :key="item.group" class="chip" :class="{ active: group === item.group }" @click="group = item.group">
+            {{ item.group === 'ALL' ? t('deploy.all') : item.group }} ({{ item.count }})
+          </button>
+        </div>
+      </div>
+
+      <div v-for="[stage] in grouped" :key="stage" class="card">
+        <h2>{{ stage }} <span class="hint">{{ t('deploy.col.actual') }} · {{ selectedMachine || DASH }}</span></h2>
+        <div v-if="group === 'ALL' || group === stage" class="table-scroll">
+          <table class="tbl"><thead><tr>
+            <th v-for="col in ['key','what','expected','actual','drift','source','effect','exposure','risk','anchor','draft','action']" :key="col">{{ col }}</th>
+          </tr></thead><tbody>
+            <tr
+              v-for="row in visibleRows.filter((r) => r.key.split('.')[0] === stage)"
+              :key="row.key"
+              :class="rowTone({ ...row, draft: patch[row.key] }) ?? ''"
+              :title="[row.what, row.impact, row.changeCost, row.sourceRef].filter(Boolean).join(' · ')"
+            >
+              <td>{{ row.key }}</td>
+              <td class="wrap-what">{{ row.what || DASH }}</td>
+              <td>{{ row.expected ?? DASH }}</td>
+              <td>{{ row.actual ?? DASH }}</td>
+              <td>{{ row.drift ? '⚠' : DASH }}</td>
+              <td>{{ row.source }}</td><td>{{ row.effect }}</td><td>{{ row.exposure }}</td>
+              <td>{{ row.risk || DASH }}</td><td>{{ row.anchor || DASH }}</td>
+              <td><input v-model="patch[row.key]" class="cell-input" /></td>
+              <td><button class="link" @click="patch[row.key] = row.expected ?? ''">reset</button></td>
+            </tr>
+          </tbody></table>
+        </div>
       </div>
     </div>
   </section>
@@ -374,4 +490,9 @@ tr.ops { background: var(--warn-soft); }
 tr.ro { color: var(--muted); }
 tr.draft { background: var(--accent-soft); }
 .link { background: none; border: 0; color: var(--accent); cursor: pointer; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+.tabbar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tab { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 10px 18px; cursor: pointer; color: var(--muted); font-size: 14px; }
+.tab.active { color: var(--text); border-bottom-color: var(--accent); }
 </style>
