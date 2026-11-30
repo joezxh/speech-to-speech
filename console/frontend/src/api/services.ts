@@ -14,6 +14,33 @@ export interface ServiceRow {
 
 export type ServiceInput = Partial<ServiceRow> & { serviceId: string }
 
+export interface ServiceDeploymentRow {
+  machineId: string
+  modelId: string
+  serviceId: string
+  params: Record<string, unknown>
+  collectedAt: string | null
+  agentState: string
+  verifiedAt: string | null
+}
+
+export interface ServiceCheck {
+  ok: boolean
+  at: string
+  status: string
+  error: string
+}
+
+export interface ServiceOverview {
+  items: ServiceDeploymentRow[]
+  checks: Record<string, ServiceCheck>
+  lastCollectAt: string | null
+}
+
+export function listServiceDeployments(): Promise<ServiceOverview> {
+  return api.get<ServiceOverview>('/services/deployments')
+}
+
 export function listServices(): Promise<{ items: ServiceRow[] }> {
   return api.get<{ items: ServiceRow[] }>('/services')
 }

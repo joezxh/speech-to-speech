@@ -77,22 +77,8 @@ export function filterByKind(rows: ServiceRow[], kind: string): ServiceRow[] {
   return kind === 'all' ? rows : rows.filter((row) => row.kind === kind)
 }
 
-export interface ServiceDeploymentRow {
-  machineId: string
-  modelId: string
-  serviceId: string
-  params: Record<string, unknown>
-  collectedAt: string | null
-  agentState: string
-  verifiedAt: string | null
-}
-
-export interface ServiceCheck {
-  ok: boolean
-  at: string
-  status: string
-  error: string
-}
+export type { ServiceDeploymentRow, ServiceCheck } from '@/api/services'
+import type { ServiceDeploymentRow, ServiceCheck } from '@/api/services'
 
 export interface ServicesKpi {
   services: number
