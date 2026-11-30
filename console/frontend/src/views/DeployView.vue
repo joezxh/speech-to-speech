@@ -26,7 +26,12 @@ import {
   groupChips,
   groupRows,
   rowTone,
+  serviceRows as serviceRowsVm,
+  modelRowsFromPull,
+  pullMultiInstanceHint,
+  type ModelRow,
   type ParamRow,
+  type ServiceRow,
 } from './deploy.viewmodel'
 
 const { t } = useI18n()
@@ -118,7 +123,7 @@ const deploymentEntries = computed(() =>
   }))
 )
 
-// ===== 四 Tab 骨架占位（Task 5 接真实数据） =====
+// ===== 四 Tab 数据（Task 6 接 viewmodel + 真实 API） =====
 const pipelineInstances = computed(() =>
   ((machine.value?.runtime as any)?.pipeline_instances ?? []).map((i: any) => ({
     instanceId: i.instance_id ?? i.machineId,
@@ -127,9 +132,37 @@ const pipelineInstances = computed(() =>
     drift: false,
   }))
 )
+const multiInstanceHint = computed(() => pullMultiInstanceHint(pipelineInstances.value))
 const pipelineSnapshot = computed(() => pullResult.value?.snapshot ?? null)
-const serviceRows = computed(() => [] as any[])  // Task 5 接 viewmodel
-const modelWorkloads = computed(() => [] as any[])  // Task 5 接 workloads 接口
+
+// 服务 Tab：trunk/attach 占位空数组（pipeline 文档数据源在 Task 7 补齐，此处先用 viewmodel 保持结构）
+const serviceRows = computed<ServiceRow[]>(() => serviceRowsVm([], [], {}))
+
+// 模型 Tab：初始 workloads + pull 后 agent 覆盖
+const modelWorkloads = ref<ModelRow[]>([])
+async function loadWorkloadsFor(machineId: string): Promise<void> {
+  try {
+    const rows = await machinesStore.loadWorkloads(machineId)
+    modelWorkloads.value = rows.map((w) => ({
+      serviceId: w.kind,
+      modelId: w.model,
+      modelType: w.engine,
+      modelParams: w.params ? JSON.stringify(w.params) : undefined,
+      collectedAt: null,
+      checkStatus: undefined,
+      canEdit: false,
+    }))
+  } catch {
+    modelWorkloads.value = []
+  }
+}
+const displayedModels = computed<ModelRow[]>(() => {
+  if (pullResult.value?.ok) {
+    const fromAgent = modelRowsFromPull(pullResult.value)
+    if (fromAgent.length) return fromAgent
+  }
+  return modelWorkloads.value
+})
 
 // ===== 加载 & 事件 =====
 async function load(): Promise<void> {
@@ -141,6 +174,8 @@ async function load(): Promise<void> {
   logsStore.filters.process = ['pipeline']
   logsStore.filters.q = selectedMachine.value
   void logsStore.reload()
+  // 同时加载参数与 workloads（模型 Tab 初始数据）
+  void loadWorkloadsFor(selectedMachine.value)
   const [view, drift, draft] = await Promise.all([
     machineConfigApi.view(selectedMachine.value),
     machineConfigApi.drift(selectedMachine.value),
@@ -191,17 +226,30 @@ function applyTemplate(values: Record<string, string>): void {
   notice.value = t('templates.panel.applyNote')
 }
 
-// Task 6: 骨架——真实逻辑后续实现
-function goEditor(_nodeId: string, _pipeline?: string): void {
-  // 降级：跳 PipelineView 顶层（profile + instance_id），不做 node 深链
-}
+// Task 6: 原型偏差——编辑器不支持 node 深链，行内跳转降级为无操作（Plan Task 6 约定）。
+function goEditor(_nodeId: string, _profile?: string): void { /* no-op */ }
 
-async function doPull(_instanceId: string): Promise<void> {
+// Task 6: Pull 按钮真实实现——调用后端 pull 端点，覆盖结果到模型/参数 Tab。
+async function doPull(instanceId: string): Promise<void> {
   if (!selectedMachine.value) return
   pulling.value = true
+  notice.value = ''
   try {
-    pullResult.value = await machineConfigApi.pullPipeline(selectedMachine.value, _instanceId)
+    const result = await machineConfigApi.pullPipeline(selectedMachine.value, instanceId)
+    pullResult.value = result
     pulledAt.value = new Date().toISOString()
+    if (result.ok && !result.degraded) {
+      notice.value = t('agent.fetched', { time: new Date().toLocaleString() })
+    } else if (result.degraded) {
+      notice.value = t('agent.degraded', { reason: result.reason ?? 'unknown' })
+    }
+    // 刷新 params Tab 的实际参数（pull 也会改变 pipeline/runtime 参数）
+    const [view, drift] = await Promise.all([
+      machineConfigApi.view(selectedMachine.value),
+      machineConfigApi.drift(selectedMachine.value),
+    ])
+    rows.value = view.rows
+    driftCount.value = drift.drift_count
   } finally {
     pulling.value = false
   }
@@ -280,6 +328,7 @@ onMounted(() => {
 
     <!-- Pipeline Tab -->
     <div v-if="tab === 'pipeline'" class="card">
+      <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployPipelineTab
         :machine-id="machine?.machineId ?? ''"
         :profile="profile"
@@ -292,6 +341,7 @@ onMounted(() => {
 
     <!-- Services Tab -->
     <div v-if="tab === 'services'" class="card">
+      <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployServicesTab
         :rows="serviceRows"
         :node-states="{}"
@@ -302,8 +352,9 @@ onMounted(() => {
 
     <!-- Models Tab -->
     <div v-if="tab === 'models'" class="card">
+      <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployModelsTab
-        :workloads="modelWorkloads"
+        :workloads="displayedModels"
         :pull-result="pullResult"
         :pulling="pulling"
         :pulled-at="pulledAt"

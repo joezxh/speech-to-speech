@@ -7,8 +7,6 @@ import {
   modelParamsFromPull,
   sharedParamKeysFromPull,
   pullMultiInstanceHint,
-  type ServiceRow,
-  type ModelRow,
 } from './deploy.viewmodel'
 import type { PullPipelineResult } from '@/api/machineConfig'
 
