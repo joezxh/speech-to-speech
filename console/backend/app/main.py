@@ -21,13 +21,13 @@ from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.services import (
     bootstrap_service,
     identity_service,
-    instance_monitor,
-    instance_seed,
+    ops_instance_monitor,
+    bas_instance_seed,
     metering_service,
     publish_flow_service,
-    route_log_writer,
+    ops_route_log_writer,
     seed_service,
-    turn_latency_indexer,
+    ops_turn_latency_indexer,
 )
 
 configure_logging(app_settings.log_level)
@@ -72,7 +72,7 @@ async def _route_log_flush_loop() -> None:
         try:
             session = SessionLocal()
             try:
-                route_log_writer.flush(session)
+                ops_route_log_writer.flush(session)
             finally:
                 session.close()
         except Exception as exc:  # noqa: BLE001 - 记账失败不影响数据面
@@ -115,7 +115,7 @@ async def lifespan(app: FastAPI):
 
         # P1.0: declarative seed is idempotent; a missing/empty path is a no-op.
         try:
-            for alert in instance_seed.apply_seed(session):
+            for alert in bas_instance_seed.apply_seed(session):
                 logger.warning("instances seed: {}", alert)
         except Exception as exc:  # noqa: BLE001 - a bad seed file must not stop the API
             session.rollback()
@@ -124,7 +124,7 @@ async def lifespan(app: FastAPI):
         # Model registry seeds: registry snapshot + config templates, first boot only.
         try:
             seeded = seed_service.apply_seeds(session, seed_service.DEFAULT_SEED_DIR)
-            if any(seeded[key] for key in ("cards", "backends", "templates")):
+            if any(seeded[key] for key in ("cards", "backends", "templates", "services", "deployments", "drafts")):
                 logger.info("model registry seeded: {}", seeded)
         except Exception as exc:  # noqa: BLE001 - a bad seed file must not stop the API
             session.rollback()
@@ -141,7 +141,7 @@ async def lifespan(app: FastAPI):
 
     # A.17's indexer: one background task in this process (console is a single
     # worker), reading the pipeline's own log file. It never blocks a request.
-    indexer = asyncio.create_task(turn_latency_indexer.run_forever())
+    indexer = asyncio.create_task(ops_turn_latency_indexer.run_forever())
 
     # Task 18：路由记账异步落库（submit 不阻塞选台；周期 flush 批量写）。
     route_flush = asyncio.create_task(_route_log_flush_loop())
@@ -150,7 +150,7 @@ async def lifespan(app: FastAPI):
     # is configured — mode "off" with no seed keeps the task from starting.
     monitor: asyncio.Task | None = None
     if allocator_settings.mode != "off" or allocator_settings.seed_path.strip():
-        monitor = asyncio.create_task(instance_monitor.run_forever())
+        monitor = asyncio.create_task(ops_instance_monitor.run_forever())
 
     # LB 模式（proxy）：巡检是"先 sleep 再探"（instance_monitor.run_forever），
     # 冷启动的头几秒注册表还是空的 → 选台无候选 → 浏览器握手失败。所以 proxy
@@ -158,8 +158,8 @@ async def lifespan(app: FastAPI):
     if console_settings.lb_mode == "proxy":
         session = SessionLocal()
         try:
-            await asyncio.to_thread(instance_monitor.probe_all, session)
-            await instance_monitor.probe_capabilities_round()
+            await asyncio.to_thread(ops_instance_monitor.probe_all, session)
+            await ops_instance_monitor.probe_capabilities_round()
         except Exception as exc:  # noqa: BLE001 - 探测失败不该挡住启动
             logger.warning("lb startup probe skipped: {}", exc)
             session.rollback()
@@ -185,9 +185,9 @@ async def lifespan(app: FastAPI):
                 await sweeper
         # M5: cancel any open engine metric feeds (lazy import avoids cycles).
         with suppress(Exception):
-            from app.services import pipeline_metrics_service
+            from app.services import pipe_metrics_service
 
-            await pipeline_metrics_service.get_hub().shutdown()
+            await pipe_metrics_service.get_hub().shutdown()
 
 
 def create_app() -> FastAPI:

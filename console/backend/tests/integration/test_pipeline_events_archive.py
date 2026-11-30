@@ -7,13 +7,13 @@ import pytest
 
 def _seed(session, *, instance_id="inst-1", base_seq=1, count=10):
     import datetime as _dt
-    from app.models import PipelineTurnEvent
+    from app.models import PipeTurnEvent
 
     base = _dt.datetime(2026, 1, 1, 12, 0, 0)
     kinds = ["speech_started", "partial_transcription", "stt_final", "speech_stopped"]
     for i in range(count):
         seq = base_seq + i
-        e = PipelineTurnEvent(
+        e = PipeTurnEvent(
             instance_id=instance_id,
             conn_id=f"c-{seq}",
             unit="default",

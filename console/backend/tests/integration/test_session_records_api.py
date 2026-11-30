@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_audit import ParamAudit
-from app.repositories.user_repository import UserRepository
+from app.models.ops_audit import OpsAudit
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -21,7 +21,7 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     yield TestClient(app)
 
 
@@ -178,7 +178,7 @@ def test_audit_actions_recorded(client, db_session):
         json={"content": "x"},
         headers=headers,
     )
-    actions = {row.action for row in db_session.query(ParamAudit).all()}
+    actions = {row.action for row in db_session.query(OpsAudit).all()}
     assert {"session-record.save", "session-record.update", "message.update"} <= actions
 
 

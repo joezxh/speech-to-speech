@@ -34,7 +34,7 @@ from loguru import logger
 
 from app.config import console as console_settings
 from app.core.errors import ApiError
-from app.repositories.audit_repository import AuditRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.services import log_service
 
 RATE_LIMIT = (6, 300)
@@ -381,7 +381,7 @@ def _audit(
     if session is None:
         return ""
     try:
-        row = AuditRepository(session).record(
+        row = OpsAuditRepository(session).record(
             actor=actor,
             role=role,
             action="logs.analyze",
@@ -439,9 +439,9 @@ def analyze(
 
             # The turn summary is an aggregate, never the rows: A.16 sends no
             # `response_key` anywhere near the model.
-            from app.services import turn_latency_service  # noqa: PLC0415 - cycle at import time
+            from app.services import ops_turn_latency_service# noqa: PLC0415 - cycle at import time
 
-            turn_block, turn_rows = turn_latency_service.prompt_block(
+            turn_block, turn_rows = ops_turn_latency_service.prompt_block(
                 start, end, enabled=want_turns, summary=turn_summary, session=session
             )
             sent, prompt = prepare(

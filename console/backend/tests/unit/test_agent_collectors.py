@@ -122,8 +122,8 @@ def test_tail_turn_latency_resumes_from_offset(tmp_path):
     assert offset > 0
     assert [row["response_key"] for row in rows] == ["r1", "r2"]
     assert rows[0]["e2e_ms"] == 2000
-    # 行内时间戳进 logged_at（解析规则与 console 索引器一致）
-    assert rows[0]["logged_at"] is not None and rows[0]["logged_at"].year == 2026
+    # 行内时间戳进 logged_at：ISO 字符串，httpx json= 与 console schema 兼容
+    assert rows[0]["logged_at"] == "2026-11-17T10:00:00+00:00"
 
     # 断点续读：从上次的 offset 起，只拿到新增行
     lines.append("2026-11-17T10:00:20Z INFO TURN_LATENCY {\"response_key\": \"r3\", \"e2e_s\": 1.5}")

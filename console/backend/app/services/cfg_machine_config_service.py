@@ -1,0 +1,265 @@
+"""机器参数面 D1/D2（Task 20，spec 2026-11-17 §7.2.4）。
+
+期望值唯一真源 = profile live 渲染值；未覆盖回落 catalog 默认；未回报的键
+actual=None、drift=False（"未知"不是漂移，Review Focus #5）。
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.errors import ApiError
+from app.db.base import utcnow
+from app.models.ops_audit import OpsAudit
+from app.schemas.common import json_safe
+
+from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineValue, CfgMachineDraft
+from app.repositories.bas_machine_repository import BasMachineRepository
+from app.services import agent_config_service, layout_service as layout
+from app.services import publish_flow_service, renderer_service
+
+SOURCE_PROFILE = "profile"
+SOURCE_DEFAULT = "期望默认"
+
+
+def _catalog_entry(key: str):
+    return publish_flow_service.entries().get(key)
+
+
+def _machine_profile(db: Session, machine_id: str) -> str:
+    machine = BasMachineRepository(db).get(machine_id)
+    if machine is None:
+        raise KeyError(machine_id)
+    return machine.profile or "prod"
+
+
+def _locate_live(profile: str, key: str) -> str | None:
+    entry = _catalog_entry(key)
+    if entry is None:
+        return None
+    base = renderer_service.load_base(publish_flow_service.require_profile(profile))
+    located, _reason = layout.locate(base, profile, entry)
+    if located is None:
+        return None
+    node: object = base
+    try:
+        for part in located:
+            node = node[part]  # type: ignore[index]
+    except (KeyError, IndexError, TypeError):
+        return None
+    return str(node)
+
+
+def expected_value(db: Session, machine_id: str, key: str) -> tuple[str | None, str]:
+    """(期望值, 基线来源)：profile live 渲染值优先，回落 catalog 默认。"""
+    entry = _catalog_entry(key)
+    profile = _machine_profile(db, machine_id)
+    live = _locate_live(profile, key)
+    if live is not None:
+        return live, SOURCE_PROFILE
+    if entry is not None and entry.default is not None:
+        return str(entry.default), SOURCE_DEFAULT
+    from app.services import cfg_param_schema_service# noqa: PLC0415 - 避免环
+
+    default = cfg_param_schema_service.default_for_key(db, key)
+    return (None if default is None else str(default)), SOURCE_DEFAULT
+
+
+def config_view(db: Session, machine_id: str) -> list[dict]:
+    """每目录行：expected/actual/drift/source/effect/exposure/risk/anchor + 目录元数据。
+
+    元数据（default/what/type/choices/scope/impact/changeCost/sourceRef）来自
+    catalog 条目，供部署页参数表与模板面板共用（原型 11 列的前 6 列取这里）。
+    """
+    reported = {
+        row.param_key: row.actual_value
+        for row in db.scalars(
+            select(CfgMachineValue).where(CfgMachineValue.machine_id == machine_id)
+        ).all()
+    }
+    draft = draft_values(db, machine_id)
+    rows: list[dict] = []
+    for entry in publish_flow_service.entries().values():
+        expected, source = expected_value(db, machine_id, entry.key)
+        actual = reported.get(entry.key)
+        rows.append(
+            {
+                "key": entry.key,
+                "expected": expected,
+                "actual": actual,
+                "drift": actual is not None and str(actual) != str(expected),
+                "source": source,
+                "effect": entry.effect,
+                "exposure": entry.exposure,
+                "risk": entry.risk,
+                "anchor": entry.anchor,
+                "default": json_safe(entry.default),
+                "what": entry.what,
+                "type": entry.type,
+                "choices": list(entry.choices),
+                "scope": entry.scope,
+                "impact": entry.impact,
+                "changeCost": entry.change_cost,
+                "sourceRef": entry.source_ref,
+                "draft": draft.get(entry.key),
+            }
+        )
+    return sorted(rows, key=lambda row: row["key"])
+
+
+def draft_values(db: Session, machine_id: str) -> dict[str, str]:
+    """机器草稿键值（模板"应用到草稿"与部署页草稿徽章共用）。"""
+    return {
+        row.param_key: row.value
+        for row in db.scalars(
+            select(CfgMachineDraft).where(CfgMachineDraft.machine_id == machine_id)
+        ).all()
+    }
+
+
+def drift(db: Session, machine_id: str) -> dict:
+    rows = config_view(db, machine_id)
+    return {
+        "drift_count": sum(1 for row in rows if row["drift"]),
+        "rows": rows,
+    }
+
+
+# ---- D3–D5：机器级草稿（校验走 catalog 条目的 type/choices） ----------------
+
+
+def _validate_patch(patch: dict[str, str]) -> None:
+    entries = publish_flow_service.entries()
+    for key, raw in patch.items():
+        entry = entries.get(key)
+        if entry is None:
+            raise ApiError("invalid_request", f"unknown parameter {key}", 400)
+        text = str(raw)
+        if entry.type in ("int", "integer"):
+            try:
+                int(text)
+            except ValueError:
+                raise ApiError("invalid_request", f"{key} must be an integer", 400) from None
+        elif entry.type in ("float", "number"):
+            try:
+                float(text)
+            except ValueError:
+                raise ApiError("invalid_request", f"{key} must be a number", 400) from None
+        elif entry.type in ("bool", "boolean"):
+            if text.lower() not in ("true", "false", "1", "0"):
+                raise ApiError("invalid_request", f"{key} must be a boolean", 400)
+        if entry.choices and text not in entry.choices:
+            raise ApiError("invalid_request", f"{key}={text} not in choices", 400)
+
+
+def _draft_version(db: Session, machine_id: str) -> int:
+    return int(
+        db.query(CfgMachineDraft)
+        .filter(CfgMachineDraft.machine_id == machine_id)
+        .count()
+    )
+
+
+def put_draft(db: Session, machine_id: str, patch: dict[str, str], *, base_version: int, actor: str) -> dict:
+    """保存草稿：校验不合法 → 400 不落库；base_version 过期 → 409（乐观锁）。"""
+    _machine_profile(db, machine_id)  # 机器存在性
+    _validate_patch(patch)
+    current = _draft_version(db, machine_id)
+    if base_version != current:
+        raise ApiError("conflict", f"draft version changed: expected {base_version}, got {current}", 409)
+    for key, raw in patch.items():
+        row = db.scalar(
+            select(CfgMachineDraft).where(
+                CfgMachineDraft.machine_id == machine_id, CfgMachineDraft.param_key == key
+            )
+        )
+        if row is None:
+            row = CfgMachineDraft(machine_id=machine_id, param_key=key)
+            db.add(row)
+        row.value = str(raw)
+        row.updated_by = actor
+        row.updated_at = utcnow()
+    db.add(OpsAudit(actor=actor, action="machine.draft.set", profile=machine_id, fields=sorted(patch), at=utcnow()))
+    db.commit()
+    return dict(patch)
+
+
+def get_draft(db: Session, machine_id: str) -> dict:
+    rows = db.scalars(
+        select(CfgMachineDraft).where(CfgMachineDraft.machine_id == machine_id)
+    ).all()
+    return {
+        "version": len(rows),
+        "values": {row.param_key: row.value for row in rows},
+        "updated_by": rows[-1].updated_by if rows else "",
+        "updated_at": rows[-1].updated_at.isoformat() if rows else None,
+    }
+
+
+def clear_draft(db: Session, machine_id: str, *, actor: str) -> None:
+    for row in db.scalars(
+        select(CfgMachineDraft).where(CfgMachineDraft.machine_id == machine_id)
+    ).all():
+        db.delete(row)
+    db.add(OpsAudit(actor=actor, action="machine.draft.clear", profile=machine_id, fields=[], at=utcnow()))
+    db.commit()
+
+
+# ---- D6：下发与回滚（ack 快照） -------------------------------------------
+
+
+def deploy(
+    db: Session,
+    machine_id: str,
+    rows: list[str] | None,
+    mode: str,
+    *,
+    actor: str,
+    confirm_word: str = "",
+) -> dict:
+    """push=期望值+草稿叠加；rollback=最近 ack 成功版本快照重新下发。"""
+    machine = BasMachineRepository(db).get(machine_id)
+    if machine is None:
+        raise KeyError(machine_id)
+    # 风控：push 会改变线上配置，非 canary 机器需显式确认词；rollback 是回到
+    # 曾经 ack 成功的快照（更保守），不额外要求确认词。
+    if mode == "push" and machine.role != "canary" and confirm_word != machine_id:
+        raise ApiError("forbidden", f"confirm_word must be {machine_id} for non-canary machines", 403)
+
+    if mode == "rollback":
+        snapshot = (
+            db.scalars(
+                select(CfgAgentConfigVersion)
+                .where(
+                    CfgAgentConfigVersion.machine_id == machine_id,
+                    CfgAgentConfigVersion.yaml_hash.startswith("ack:"),
+                )
+                .order_by(CfgAgentConfigVersion.config_version.desc())
+            ).all()
+        )
+        # 只有 ack 成功的快照才能作为回滚目标（ack 在 yaml_hash 上打标记）。
+        if not snapshot:
+            raise ApiError("conflict", "no acked snapshot to roll back to", 409)
+        source_text = snapshot[0].yaml_text
+    elif mode == "push":
+        source_text = None
+    else:
+        raise ApiError("invalid_request", f"unknown deploy mode {mode}", 400)
+
+    allowed = set(rows) if rows else None
+    version, _etag, text = agent_config_service.render_target(
+        db, machine_id, patch=allowed, source_text=source_text
+    )
+    restored = machine.role
+    db.add(
+        OpsAudit(
+            actor=actor,
+            action="machine.config.deploy",
+            profile=machine_id,
+            fields=sorted(allowed) if allowed else [],
+            at=utcnow(),
+        )
+    )
+    db.commit()
+    return {"config_version": version, "mode": mode, "machine_id": machine_id, "role": restored}

@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.services import allocator, audio_proxy_service, instance_monitor, upstream_resolver
-from app.services.instance_registry import RuntimeState
+from app.services import ops_allocator, audio_proxy_service, ops_instance_monitor, upstream_resolver
+from app.services.bas_instance_registry import BasRuntimeState
 from app.services.pool import PoolState
 
 
@@ -24,19 +24,19 @@ def dist(tmp_path, monkeypatch):
 @pytest.fixture
 def lb_proxy(monkeypatch):
     monkeypatch.setattr("app.main.console_settings.lb_mode", "proxy")
-    instance_monitor.reset_for_tests()
-    allocator.store._pending.clear()
-    allocator.store._held.clear()
+    ops_instance_monitor.reset_for_tests()
+    ops_allocator.store._pending.clear()
+    ops_allocator.store._held.clear()
     upstream_resolver.reset_inflight()
 
 
 def _register(capabilities, base_url="http://pipe:8765"):
-    instance_monitor.registry._states["pipe"] = RuntimeState(
+    ops_instance_monitor.registry._states["pipe"] = BasRuntimeState(
         instance_id="pipe",
         base_url=base_url,
         capabilities=frozenset(capabilities),
     )
-    instance_monitor.registry.observe_success(
+    ops_instance_monitor.registry.observe_success(
         "pipe", PoolState(reachable=True, size=4, in_use=0, units=()), 5
     )
 

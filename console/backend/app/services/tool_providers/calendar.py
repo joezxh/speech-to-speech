@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from app.models.tool import CalendarEvent
-from app.repositories.tool_repository import ToolRepository
+from app.models.tool_definition import ToolCalendarEvent
+from app.repositories.tool_definition_repository import ToolDefinitionRepository
 
 
-def _out(row: CalendarEvent) -> dict:
+def _out(row: ToolCalendarEvent) -> dict:
     return {
         "id": row.id,
         "title": row.title,
@@ -19,15 +19,15 @@ def _out(row: CalendarEvent) -> dict:
 
 
 def calendar_list(db: Session, owner: str) -> dict:
-    return {"mode": "local", "events": [_out(row) for row in ToolRepository(db).list_events(owner=owner)]}
+    return {"mode": "local", "events": [_out(row) for row in ToolDefinitionRepository(db).list_events(owner=owner)]}
 
 
 def calendar_create(db: Session, owner: str, payload: dict) -> dict:
     title = str(payload.get("title", "")).strip()
     if not title:
         raise ValueError("title is required")
-    row = ToolRepository(db).create_event(
-        row=CalendarEvent(
+    row = ToolDefinitionRepository(db).create_event(
+        row=ToolCalendarEvent(
             owner=owner,
             title=title,
             start_at=str(payload.get("start_at", "")),
@@ -39,4 +39,4 @@ def calendar_create(db: Session, owner: str, payload: dict) -> dict:
 
 
 def calendar_delete(db: Session, owner: str, event_id: int) -> bool:
-    return ToolRepository(db).delete_event(event_id, owner=owner)
+    return ToolDefinitionRepository(db).delete_event(event_id, owner=owner)

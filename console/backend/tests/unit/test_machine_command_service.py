@@ -10,8 +10,8 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401 - 注册全部表
 from app.db.base import Base, utcnow
-from app.models.machine import ParamMachine
-from app.models.param_audit import ParamAudit
+from app.models.bas_machine import BasMachine
+from app.models.ops_audit import OpsAudit
 from app.services import machine_command_service as svc
 
 
@@ -28,7 +28,7 @@ def db_session(tmp_path):
 
 @pytest.fixture
 def machines(db_session):
-    db_session.add_all([ParamMachine(machine_id="m-01"), ParamMachine(machine_id="m-02")])
+    db_session.add_all([BasMachine(machine_id="m-01"), BasMachine(machine_id="m-02")])
     db_session.commit()
 
 
@@ -40,13 +40,22 @@ def test_issue_persists_pending_command_with_audit_and_expiry(db_session, machin
     assert row["kind"] == "drain"
     assert row["expires_at"] > utcnow()
     assert db_session.scalar(
-        select(ParamAudit).where(ParamAudit.action == "machine.command.issue")
+        select(OpsAudit).where(OpsAudit.action == "machine.command.issue")
     ).actor == "alice"
 
 
 def test_issue_rejects_unknown_kind(db_session, machines):
     with pytest.raises(ValueError, match="unsupported"):
         svc.issue(db_session, "m-01", "rm -rf", actor="alice")
+
+
+def test_machine_diagnose_is_allowed_with_longer_ttl(db_session, machines):
+    assert "machine_diagnose" in svc.KINDS
+    assert svc.TTL_BY_KIND["machine_diagnose"] >= 30
+
+    row = svc.issue(db_session, "m-01", "machine_diagnose", actor="alice")
+    assert row["kind"] == "machine_diagnose"
+    assert (row["expires_at"] - utcnow()).total_seconds() > 30
 
 
 def test_issue_rejects_unknown_machine(db_session, machines):
@@ -98,7 +107,7 @@ def test_report_rejects_wrong_machine(db_session, machines):
 
 def test_expire_stale_marks_old_commands_and_poll_skips_them(db_session, machines):
     svc.issue(db_session, "m-01", "drain", actor="alice")
-    row = db_session.scalars(select(svc.ParamMachineCommand)).one()
+    row = db_session.scalars(select(svc.OpsMachineCommand)).one()
     row.expires_at = utcnow() - timedelta(seconds=1)
     db_session.commit()
 

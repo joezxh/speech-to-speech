@@ -124,6 +124,61 @@ def test_pipeline_validate_command_returns_engine_result(settings, monkeypatch):
     assert result["yaml_text"] == "blocks: {}"
 
 
+def test_machine_diagnosis_collects_every_section_with_masked_params_and_logs(
+    tmp_path, settings, monkeypatch
+):
+    prod = tmp_path / "prod.yaml"
+    prod.write_text(
+        "blocks:\n  stt:\n    backend: torch\n    settings:\n      model_name: qwen3-asr\n"
+        "      api_key: super-secret\n",
+        encoding="utf-8",
+    )
+    settings.target_yaml = str(prod)
+    log = tmp_path / "pipeline-stdout.log"
+    log.write_text("api_key=sk-abcdefghij\nsafe line\n", encoding="utf-8")
+    settings.pipeline_log = str(log)
+    settings.container_log_max_lines = 10
+    monkeypatch.setattr(
+        pipeline_inspect, "collect_node_metrics", lambda: {"cpu_pct": 5.0, "pipeline_vram_gb": 1.5}
+    )
+
+    data = pipeline_inspect.collect_machine_diagnosis(settings, engine=FakeEngineClient())
+
+    assert data["connectivity"]["ok"] is True
+    assert data["digest"] == pipeline_inspect.pipeline_digest(CATALOG, GRAPH)
+    assert data["pipeline"]["models"] == {"stt": "qwen3-asr"}
+    assert data["pipeline"]["params"]["stt.api_key"] == "***"
+    assert data["pipeline"]["vram_gb"] == 1.5
+    assert data["resources"]["cpu_pct"] == 5.0
+    assert data["logs"]["lines"] == 2
+    assert all("sk-abcdefghij" not in line for row in data["log_rows"] for line in row["lines"])
+    assert "***" in data["log_rows"][0]["lines"][0]
+    assert data["errors"] == {}
+
+
+def test_machine_diagnosis_keeps_partial_sections_when_one_collector_fails(
+    settings, monkeypatch
+):
+    monkeypatch.setattr(
+        pipeline_inspect,
+        "collect_node_metrics",
+        lambda: (_ for _ in ()).throw(RuntimeError("nvidia-smi missing")),
+    )
+    monkeypatch.setattr(
+        pipeline_inspect,
+        "collect_container_logs",
+        lambda cfg: (_ for _ in ()).throw(OSError("log rotated")),
+    )
+
+    data = pipeline_inspect.collect_machine_diagnosis(settings, engine=FakeEngineClient())
+
+    assert data["connectivity"]["ok"] is True
+    assert data["resources"] == {}
+    assert data["logs"]["ok"] is False
+    assert "resources" in data["errors"]
+    assert "logs" in data["errors"]
+
+
 def test_heartbeat_body_includes_pipeline_digest(monkeypatch):
     monkeypatch.setattr(
         embedded.pipeline_inspect,

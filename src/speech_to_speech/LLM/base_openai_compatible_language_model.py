@@ -13,6 +13,7 @@ from threading import Event as ThreadingEvent
 from time import perf_counter
 from typing import Any, Literal, Optional
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import httpx
 import httpx2
@@ -56,7 +57,9 @@ from speech_to_speech.LLM.provider_errors import (
 )
 from speech_to_speech.LLM.text_prompt import build_text_system_prompt
 from speech_to_speech.LLM.utils import (
+    current_date_for_prompt,
     language_name_for_prompt,
+    prompt_timezone,
     remove_markdown,
     remove_unspeechable,
     resolve_auto_language,
@@ -257,6 +260,9 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
     usage, out-of-band handling and error termination.
     """
 
+    current_date: bool = False
+    current_date_tz: ZoneInfo | None = None
+
     # Human-readable provider protocol surfaced on the console runtime card via
     # the MODEL_CALL_METRICS ``input.backend`` field. Subclasses override it so
     # the card can tell ``/v1/responses`` apart from ``/v1/chat/completions``.
@@ -286,6 +292,8 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         audio_content_type: Literal["input_audio", "audio_url"] = "input_audio",
         audio_history_turns: int = 1,
         provider_unavailable_message: Optional[str] = None,
+        llm_current_date: bool = False,
+        llm_timezone: Optional[str] = None,
         **_kwargs: Any,
     ) -> None:
         self.cancel_scope = cancel_scope
@@ -294,6 +302,8 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         self.stream = stream
         self.stream_batch_sentences = max(1, stream_batch_sentences)
         self.enable_lang_prompt = enable_lang_prompt
+        self.current_date = llm_current_date
+        self.current_date_tz = prompt_timezone(llm_timezone)
         self.gen_kwargs = dict(gen_kwargs)
         self.audio_max_tokens = audio_max_tokens
         self.audio_temperature = audio_temperature
@@ -813,10 +823,15 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         self._async_runner = None
         self._async_client = None
 
-    def _turn_output_allowed(self, turn_id: str | None, turn_revision: int | None) -> bool:
-        if self.speculative_turns is None:
-            return True
-        return self.speculative_turns.wait_for_gate(turn_id, turn_revision)
+    def _turn_output_allowed(
+        self, turn_id: str | None, turn_revision: int | None, *, hold_for_grace: bool = True
+    ) -> bool:
+        return self.speculative_turns is None or self.speculative_turns.wait_for_gate(
+            turn_id, turn_revision, hold_for_grace=hold_for_grace
+        )
+
+    def _turn_allowed(self, turn: _Turn) -> bool:
+        return self._turn_output_allowed(turn.turn_id, turn.turn_revision, hold_for_grace=not turn.wants_audio)
 
     def _apply_config(
         self,
@@ -825,11 +840,12 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         wants_audio: bool = True,
         *,
         language_name: str | None = None,
+        current_date: str | None = None,
     ) -> None:
-        if not instructions and not language_name:
+        if not instructions and not language_name and not current_date:
             return
         builder = build_voice_system_prompt if wants_audio else build_text_system_prompt
-        full_instructions = builder(instructions or "", language_name=language_name)
+        full_instructions = builder(instructions or "", language_name=language_name, current_date=current_date)
         chat.prepend_instructions(full_instructions)
 
     # ── output helpers ──────────────────────────────────────────────────────--
@@ -893,7 +909,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             fc_item = ResponsesFunctionCall(
                 **fc_item.model_dump(exclude_unset=True), response_item=event.response_item.model_copy(deep=True)
             )
-        if self._turn_is_cancelled(turn) or not self._turn_output_allowed(turn.turn_id, turn.turn_revision):
+        if self._turn_is_cancelled(turn) or not self._turn_allowed(turn):
             logger.info("LLM generation cancelled (stale speculative turn)")
             return
         state.history_items.append(fc_item)
@@ -923,7 +939,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         def _flush(batch: list[str]) -> Iterator[LLMOut]:
             if not batch:
                 return
-            if not self._turn_output_allowed(turn.turn_id, turn.turn_revision):
+            if not self._turn_allowed(turn):
                 logger.info("LLM generation cancelled (stale speculative turn)")
                 return
             yield self._chunk(turn, state, text=" ".join(batch))
@@ -961,7 +977,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
                     sentence_batch.append(remove_markdown(printable_text.strip()))
                     printable_text = ""
                 if sentence_batch:
-                    if not self._turn_output_allowed(turn.turn_id, turn.turn_revision):
+                    if not self._turn_allowed(turn):
                         logger.info("LLM generation cancelled (stale speculative turn)")
                         cancelled = True
                         break
@@ -990,7 +1006,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
                     for s in sentences[:-1]:
                         sentence_batch.append(remove_markdown(s))
                         if len(sentence_batch) >= self.stream_batch_sentences:
-                            if not self._turn_output_allowed(turn.turn_id, turn.turn_revision):
+                            if not self._turn_allowed(turn):
                                 logger.info("LLM generation cancelled (stale speculative turn)")
                                 cancelled = True
                                 break
@@ -1014,7 +1030,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             not cancelled
             and not self._turn_is_cancelled(turn)
             and self._turn_is_latest(turn.turn_id, turn.turn_revision)
-            and self._turn_output_allowed(turn.turn_id, turn.turn_revision)
+            and self._turn_allowed(turn)
         )
 
     def _consume_nonstreaming(
@@ -1057,11 +1073,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
                 spoken = event.text if not turn.wants_audio else remove_markdown(remove_unspeechable(event.text))
                 state.clean_text += spoken
                 out = spoken if not turn.wants_audio else spoken.strip()
-                if (
-                    out
-                    and not self._turn_is_cancelled(turn)
-                    and self._turn_output_allowed(turn.turn_id, turn.turn_revision)
-                ):
+                if out and not self._turn_is_cancelled(turn) and self._turn_allowed(turn):
                     yield self._chunk(turn, state, text=out)
         logger.debug("Clean text: %s", transcript_for_log(state.clean_text))
         logger.info("Tools: %s", transcript_for_log(state.tools))
@@ -1069,7 +1081,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             not cancelled
             and not self._turn_is_cancelled(turn)
             and self._turn_is_latest(turn.turn_id, turn.turn_revision)
-            and self._turn_output_allowed(turn.turn_id, turn.turn_revision)
+            and self._turn_allowed(turn)
         )
 
     # ── orchestration ─────────────────────────────────────────────────────────
@@ -1322,7 +1334,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
                 and generation_completed
                 and not self._turn_is_cancelled(turn)
                 and self._turn_is_latest(turn.turn_id, turn.turn_revision)
-                and self._turn_output_allowed(turn.turn_id, turn.turn_revision)
+                and self._turn_allowed(turn)
             )
             if proposal_allowed and not is_out_of_band(turn.response):
                 history = ResponseHistory.capture(
@@ -1490,7 +1502,13 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             response.tool_choice if response and response.tool_choice else runtime_config.session.tool_choice
         )
         wants_audio = response_wants_audio(response)
-        self._apply_config(active_chat, instructions, wants_audio, language_name=lang_name)
+        self._apply_config(
+            active_chat,
+            instructions,
+            wants_audio,
+            language_name=lang_name,
+            current_date=current_date_for_prompt(enable=self.current_date, timezone=self.current_date_tz),
+        )
 
         optional_kwargs = self._build_audio_optional_kwargs(
             response,
@@ -1600,7 +1618,13 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             response.tool_choice if response and response.tool_choice else runtime_config.session.tool_choice
         )
         wants_audio = response_wants_audio(response)
-        self._apply_config(active_chat, instructions, wants_audio, language_name=lang_name)
+        self._apply_config(
+            active_chat,
+            instructions,
+            wants_audio,
+            language_name=lang_name,
+            current_date=current_date_for_prompt(enable=self.current_date, timezone=self.current_date_tz),
+        )
 
         optional_kwargs = self._build_optional_kwargs(
             req_tools,

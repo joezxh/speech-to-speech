@@ -14,9 +14,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models.param_instance import ParamInstance
-from app.models.session_record import ParamSessionRecord
-from app.repositories.audit_repository import AuditRepository
+from app.models.bas_instance import BasInstance
+from app.models.sess_record import SessRecord
+from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.services import command_waiter, machine_command_service
 
 TIMEOUT_S = 10.0
@@ -161,7 +161,7 @@ def update(
 
 def _target_machines(db: Session, scope: str, target: Any) -> list[str]:
     """scope→机器：all 广播全部已绑定实例；pipeline 按 unit；session 按会话记录。"""
-    rows = list(db.scalars(select(ParamInstance)).all())
+    rows = list(db.scalars(select(BasInstance)).all())
     if scope == "all":
         return sorted({row.machine_id for row in rows if row.machine_id})
     if scope == "pipeline":
@@ -171,7 +171,7 @@ def _target_machines(db: Session, scope: str, target: Any) -> list[str]:
         ]
         return sorted({row.machine_id for row in matched})
     record = db.scalar(
-        select(ParamSessionRecord).where(ParamSessionRecord.pipeline_session_id == str(target))
+        select(SessRecord).where(SessRecord.pipeline_session_id == str(target))
     )
     if record is None or not record.instance_id:
         return []
@@ -226,7 +226,7 @@ def _forward(
 
 
 def _audit(db, profile, actor, role, request_id, fields, result, error_code):
-    return AuditRepository(db).record(
+    return OpsAuditRepository(db).record(
         actor=actor,
         role=role,
         action="session.update",

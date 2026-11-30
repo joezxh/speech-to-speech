@@ -1,5 +1,4 @@
-"""0026/0027 注册快照迁移：up 建表、down 回收（TDD RED → GREEN）。"""
-
+"""0026/0027 注册快照迁移守卫（表名按 0030 规范化后更新）。"""
 from __future__ import annotations
 
 import pathlib
@@ -14,12 +13,11 @@ from app.config import database
 
 BACKEND_ROOT = pathlib.Path(__file__).resolve().parents[2]
 NEW_TABLES = {
-    "model_backend",
-    "model_card",
-    "model_report",
-    "service_registry",
-    "model_deployment",
-    "pipeline_engine_snapshot",
+    "mdl_backend",
+    "mdl_card",
+    "mdl_service",
+    "mdl_deployment",
+    "pipe_engine_snapshot",
 }
 
 
@@ -51,21 +49,25 @@ def test_upgrade_0026_0027_creates_registry_tables(tmp_path, monkeypatch):
     try:
         tables = set(sa.inspect(engine).get_table_names())
         assert NEW_TABLES <= tables
-        columns = {c["name"] for c in sa.inspect(engine).get_columns("model_card")}
+        columns = {c["name"] for c in sa.inspect(engine).get_columns("mdl_card")}
         assert {"managed_status", "managed_notes", "service_tags", "source"} <= columns
+        # 合并后的 model_report 摘要落进快照表
+        snap_cols = {c["name"] for c in sa.inspect(engine).get_columns("pipe_engine_snapshot")}
+        assert {"payload_digest", "state", "reported_at"} <= snap_cols
     finally:
         engine.dispose()
 
 
-def test_downgrade_to_0025_drops_registry_tables(tmp_path, monkeypatch):
+def test_downgrade_to_0029_returns_to_legacy_names(tmp_path, monkeypatch):
     url = f"sqlite:///{tmp_path / 'mig.db'}"
     _upgrade(monkeypatch, url)
     monkeypatch.setattr(database, "database_url", url)
-    command.downgrade(_config(), "0025_pipeline_turn_event")
+    command.downgrade(_config(), "0029_widen_workload_model")
 
     engine = sa.create_engine(url)
     try:
         tables = set(sa.inspect(engine).get_table_names())
         assert not (NEW_TABLES & tables)
+        assert {"model_backend", "model_card", "service_registry"} <= tables
     finally:
         engine.dispose()

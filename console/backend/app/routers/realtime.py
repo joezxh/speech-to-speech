@@ -25,7 +25,7 @@ from app.config import allocator as allocator_settings
 from app.config import console
 from app.core.security import CurrentUser, require_user
 from app.schemas.common import ok
-from app.services import allocator, calls_service, proxy_counters, realtime_ticket, upstream_resolver
+from app.services import ops_allocator, calls_service, proxy_counters, realtime_ticket, upstream_resolver
 
 router = APIRouter(tags=["realtime"])
 
@@ -232,10 +232,10 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
     decision = _routing_decision_for_ws(websocket)
     for _attempt in range(console.lb_failover_attempts + 1):
         ranked = upstream_resolver.rank_session(
-            store=allocator.store,
+            store=ops_allocator.store,
             capability="realtime",
             exclude=frozenset(tried),
-            rng=allocator._rng,
+            rng=ops_allocator._rng,
             routing=decision,
         )
         if not ranked:
@@ -248,7 +248,7 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
             logger.warning("sticky_target_unavailable: {} fallback to {}", decision.candidates.instance_id, spec.instance_id)
             decision = None
         res_key = uuid.uuid4().hex
-        if not allocator.store.reserve(
+        if not ops_allocator.store.reserve(
             spec.instance_id, res_key, allocator_settings.grant_ttl_s
         ):
             # 本机视图里这台已经满了：换下一台，不去打扰它。
@@ -266,7 +266,7 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
             proxy_counters.bump(
                 spec.instance_id, "realtime", ok=False, fail_reason="upstream_unreachable"
             )
-            allocator.store.release(res_key)
+            ops_allocator.store.release(res_key)
             continue
         try:
             first = await asyncio.wait_for(
@@ -277,7 +277,7 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
                 "lb failover: upstream {} sent no first frame in time", spec.instance_id
             )
             await _close_quietly(upstream)
-            allocator.store.release(res_key)
+            ops_allocator.store.release(res_key)
             continue
         except Exception as exc:
             logger.warning(
@@ -286,7 +286,7 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
                 exc,
             )
             await _close_quietly(upstream)
-            allocator.store.release(res_key)
+            ops_allocator.store.release(res_key)
             continue
 
         if _is_session_limit_error(first):
@@ -296,7 +296,7 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
                 spec.instance_id, "realtime", ok=False, fail_reason="session_limit_reached"
             )
             await _close_quietly(upstream)
-            allocator.store.release(res_key)
+            ops_allocator.store.release(res_key)
             continue
 
         await websocket.accept(subprotocol=upstream.subprotocol)
@@ -305,14 +305,14 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
         else:
             await websocket.send_text(first)
         # 会话已建立：占位从"预留"转成"会话期"，不再靠 TTL 回收。
-        allocator.store.hold(res_key, spec.instance_id)
+        ops_allocator.store.hold(res_key, spec.instance_id)
         upstream_resolver.inflight_enter(spec.instance_id)
         proxy_counters.bump(spec.instance_id, "realtime", ok=True)
         # Task 18：记账只入内存队列，绝不阻塞这条已建立的会话。
-        from app.services.route_log_writer import RouteLogEntry, submit  # noqa: PLC0415
+        from app.services.ops_route_log_writer import OpsRouteLogEntry, submit  # noqa: PLC0415
 
         submit(
-            RouteLogEntry(
+            OpsRouteLogEntry(
                 session_key=decision.affinity_key if decision is not None else "anon",
                 rule_id=int(decision.rule_id) if decision is not None and decision.rule_id else None,
                 matched=bool(decision is not None and decision.rule_id is not None),
@@ -336,7 +336,7 @@ async def _proxy_with_failover(websocket: WebSocket) -> None:
             await _pump(websocket, upstream)
         finally:
             upstream_resolver.inflight_exit(spec.instance_id)
-            allocator.store.release(res_key)
+            ops_allocator.store.release(res_key)
         return
 
     if last_full_frame is not None:

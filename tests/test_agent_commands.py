@@ -240,6 +240,130 @@ def test_model_reload_uses_normalized_unit_index_without_drain(settings):
     assert seen[0]["drain_timeout_ms"] == 1500
 
 
+class DiagnoseClient(FakeClient):
+    """machine_diagnose 用的假 console 客户端：快照与日志分开上报。"""
+
+    def __init__(self):
+        super().__init__()
+        self.pipeline_reports = []
+        self.log_uploads = []
+
+    def report_pipeline(self, token, body):
+        self.pipeline_reports.append((token, body))
+        return {"accepted": True}
+
+    def upload_logs(self, token, logs):
+        self.log_uploads.append((token, logs))
+        return {"written": {"stdout": sum(len(row.get("lines") or []) for row in logs)}}
+
+
+def _diagnose_engine(info_error=None):
+    def get_engine_info():
+        if info_error:
+            raise info_error
+        return {"capabilities": {"pipelines": []}, "pool": {"size": 1}}
+
+    return SimpleNamespace(
+        get_catalog=lambda: {"engine_version": "1.2.3"},
+        get_graph=lambda: {"spec_hash": "abc123"},
+        get_engine_info=get_engine_info,
+    )
+
+
+def _stub_collectors(monkeypatch):
+    monkeypatch.setattr(
+        commands.pipeline_inspect,
+        "collect_pipeline_deployment",
+        lambda cfg, probe_vram=True: {
+            "models": {"stt": "qwen3-asr"}, "params": {"stt.backend": "torch"}, "vram_gb": None,
+        },
+    )
+    monkeypatch.setattr(
+        commands.pipeline_inspect,
+        "collect_node_metrics",
+        lambda: {"cpu_pct": 12.5, "pipeline_vram_gb": 3.25, "collected_at": "2026-11-29T00:00:00Z"},
+    )
+    monkeypatch.setattr(
+        commands.pipeline_inspect,
+        "collect_deployment_params",
+        lambda cfg: {"runtime": {"a": 1}, "declared": {"b": 2}},
+    )
+    monkeypatch.setattr(
+        commands.pipeline_inspect,
+        "collect_container_logs",
+        lambda cfg: [{"source": "stdout", "lines": ["first", "second"]}],
+    )
+
+
+def test_machine_diagnose_reports_snapshot_and_logs_with_only_summary_in_receipt(settings, monkeypatch):
+    monkeypatch.setattr(
+        commands.engine_client.EngineClient,
+        "from_settings",
+        classmethod(lambda cls, cfg: _diagnose_engine()),
+    )
+    _stub_collectors(monkeypatch)
+    client = DiagnoseClient()
+
+    ok, result, error = commands.execute(
+        {"kind": "machine_diagnose", "payload": {}}, settings, client, "token"
+    )
+
+    assert (ok, error) == (True, "")
+    assert result["connectivity"]["ok"] is True
+    assert result["pipeline"]["models"] == {"stt": "qwen3-asr"}
+    assert result["pipeline"]["vram_gb"] == 3.25
+    assert result["resources"]["cpu_pct"] == 12.5
+    assert result["deployment"]["runtime"] == {"a": 1}
+    assert "log_rows" not in result
+    assert "catalog" not in result and "graph" not in result and "engine_info" not in result
+    assert [body["kind"] for _, body in client.pipeline_reports] == [
+        "catalog", "graph", "engine_info"
+    ]
+    assert len(client.log_uploads) == 1
+    assert result["logs"]["uploaded"] == 2
+    assert result["digest"] == client.pipeline_reports[0][1]["pipeline_digest"]
+
+
+def test_machine_diagnose_degrades_per_section_when_engine_unreachable(settings, monkeypatch):
+    monkeypatch.setattr(
+        commands.engine_client.EngineClient,
+        "from_settings",
+        classmethod(lambda cls, cfg: _diagnose_engine(RuntimeError("pipeline down"))),
+    )
+    _stub_collectors(monkeypatch)
+    client = DiagnoseClient()
+
+    ok, result, error = commands.execute(
+        {"kind": "machine_diagnose", "payload": {}}, settings, client, "token"
+    )
+
+    assert ok is False
+    assert result["connectivity"]["ok"] is False
+    assert result["connectivity"]["reachable"] is False
+    assert result["pipeline"]["models"] == {"stt": "qwen3-asr"}
+    assert result["resources"]["cpu_pct"] == 12.5
+    assert "engine_info" in result["errors"]
+    assert "pipeline down" in error
+
+
+def test_machine_diagnose_without_internal_token_still_returns_structured_receipt(settings, monkeypatch):
+    monkeypatch.delenv("S2S_INTERNAL_TOKEN", raising=False)
+    settings.pipeline_port = 8765
+    _stub_collectors(monkeypatch)
+
+    ok, result, error = commands.execute(
+        {"kind": "machine_diagnose", "payload": {}}, settings, DiagnoseClient(), "token"
+    )
+
+    assert ok is False
+    assert result["connectivity"]["ok"] is False
+    assert result["pipeline"]["models"] == {"stt": "qwen3-asr"}
+    # 日志上报走 console 通道，不依赖 pipeline 内部令牌，仍应完成。
+    assert result["logs"]["uploaded"] == 2
+    assert "engine_info" in result["errors"]
+    assert "S2S_INTERNAL_TOKEN" in error
+
+
 def test_model_reload_without_provider_degrades_to_config_restart(settings, monkeypatch):
     steps = []
     monkeypatch.setattr(

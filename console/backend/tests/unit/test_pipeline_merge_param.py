@@ -1,32 +1,21 @@
-"""Unit tests for the R4 dual-draft merge (M3 Task F).
+"""Unit tests for the R4 draft merge (M3 Task F).
 
-`merge_param_draft` writes the merged `pipeline_draft` and drops the
-`param_draft` in one transaction; we drive it with a fake session so the
-atomicity contract is exercised without a real database.
+After the 2026-11-29 schema merge the flat patch and the v2 document share one
+`pipe_draft` row: `merge_pipe_draft` folds the patch into the document and
+clears the patch on the same row in one transaction. We drive it with a fake
+repository/session so the atomicity contract is exercised without a DB.
 """
 from __future__ import annotations
 
 import pytest
 
-from app.services import pipeline_document_service as pds
+from app.services import pipe_document_service as pds
 
 
 class _FakeSession:
-    def __init__(self, existing_pipeline_draft=None):
-        self.existing = existing_pipeline_draft
-        self.added = []
-        self.deleted = []
+    def __init__(self) -> None:
         self.committed = False
         self.rolled_back = False
-
-    def scalar(self, stmt):
-        return self.existing
-
-    def add(self, obj):
-        self.added.append(obj)
-
-    def delete(self, obj):
-        self.deleted.append(obj)
 
     def commit(self):
         self.committed = True
@@ -38,12 +27,23 @@ class _FakeSession:
         return obj
 
 
-class _ParamDraft:
+class _Row:
     def __init__(self, patch, base_version=0, profile="prod", updated_by="alice"):
         self.profile = profile
         self.base_version = base_version
         self.patch = patch
         self.updated_by = updated_by
+        self.revision = 3
+        self.schema_version = 1
+        self.document = {"schema_version": 1}
+
+
+class _Repo:
+    def __init__(self, row=None) -> None:
+        self.row = row
+
+    def get(self, profile):
+        return self.row
 
 
 # ── _apply_patch (pure) ────────────────────────────────────────────────
@@ -71,98 +71,53 @@ def test_apply_patch_overwrites_non_dict_branch_with_dict():
     assert out["vad"] == {"thresh": 0.5}
 
 
-# ── merge_param_draft ──────────────────────────────────────────────────
+# ── merge_pipe_draft ──────────────────────────────────────────────────
 
 
-def test_merge_param_no_draft_returns_merged_false(monkeypatch):
-    class _Repo:
-        def __init__(self, db):
-            pass
-
-        def get(self, profile):
-            return None
-
-    monkeypatch.setattr(pds, "DraftRepository", _Repo)
-    result = pds.merge_param_draft(_FakeSession(), "prod", actor="alice")
+def test_merge_no_draft_returns_merged_false(monkeypatch):
+    monkeypatch.setattr(pds, "PipeDraftRepository", lambda db: _Repo(None))
+    result = pds.merge_pipe_draft(_FakeSession(), "prod", actor="alice")
     assert result["merged"] is False
     assert result["reason"] == "no_param_draft"
 
 
-def test_merge_param_writes_pipeline_draft_and_drops_param(monkeypatch):
-    param = _ParamDraft({"vad.min_silence_ms": 900})
+def test_merge_empty_patch_returns_merged_false(monkeypatch):
+    monkeypatch.setattr(pds, "PipeDraftRepository", lambda db: _Repo(_Row({})))
+    result = pds.merge_pipe_draft(_FakeSession(), "prod")
+    assert result["merged"] is False
+    assert result["reason"] == "no_param_draft"
 
-    class _Repo:
-        def __init__(self, db):
-            pass
 
-        def get(self, profile):
-            return param
-
-    monkeypatch.setattr(pds, "DraftRepository", _Repo)
+def test_merge_folds_patch_and_clears_it_on_same_row(monkeypatch):
+    row = _Row({"vad.min_silence_ms": 900})
+    monkeypatch.setattr(pds, "PipeDraftRepository", lambda db: _Repo(row))
     monkeypatch.setattr(pds, "base_version", lambda db, profile: 3)
     monkeypatch.setattr(pds, "base_document", lambda db, profile: {"schema_version": 1, "vad": {"min_silence_ms": 500}})
 
     db = _FakeSession()
-    result = pds.merge_param_draft(db, "prod", actor="alice")
+    result = pds.merge_pipe_draft(db, "prod", actor="alice")
 
     assert result["merged"] is True
     assert db.committed is True
-    assert len(db.added) == 1  # the new PipelineDraft
-    assert param in db.deleted  # param_draft dropped in the same txn
-    added = db.added[0]
-    assert added.profile == "prod"
-    assert added.base_version == 3
-    assert added.revision == 1
-    assert added.document["vad"]["min_silence_ms"] == 900  # patch merged into baseline
+    assert row.patch == {}  # patch cleared on the same row
+    assert row.base_version == 3
+    assert row.revision == 1
+    assert row.document["vad"]["min_silence_ms"] == 900
     assert result["draftRevision"] == 1
 
 
-def test_merge_param_replaces_existing_pipeline_draft(monkeypatch):
-    param = _ParamDraft({"llm.model": "new"})
-
-    class _Repo:
-        def __init__(self, db):
-            pass
-
-        def get(self, profile):
-            return param
-
-    class _Existing:
-        profile = "prod"
-
-    existing = _Existing()
-    monkeypatch.setattr(pds, "DraftRepository", _Repo)
-    monkeypatch.setattr(pds, "base_version", lambda db, profile: 0)
-    monkeypatch.setattr(pds, "base_document", lambda db, profile: {"schema_version": 2, "nodes": {}})
-
-    db = _FakeSession(existing_pipeline_draft=existing)
-    result = pds.merge_param_draft(db, "prod")
-
-    assert result["merged"] is True
-    assert existing in db.deleted  # stale pipeline_draft removed before insert
-    assert param in db.deleted  # param_draft also dropped in the same txn
-    assert any(a.profile == "prod" for a in db.added)
-
-
-def test_merge_param_rolls_back_on_commit_failure(monkeypatch):
-    param = _ParamDraft({"llm.model": "new"})
-
-    class _Repo:
-        def __init__(self, db):
-            pass
-
-        def get(self, profile):
-            return param
+def test_merge_rolls_back_on_commit_failure(monkeypatch):
+    row = _Row({"llm.model": "new"})
 
     class _BoomSession(_FakeSession):
         def commit(self):
             raise RuntimeError("db down")
 
-    monkeypatch.setattr(pds, "DraftRepository", _Repo)
+    monkeypatch.setattr(pds, "PipeDraftRepository", lambda db: _Repo(row))
     monkeypatch.setattr(pds, "base_version", lambda db, profile: 0)
     monkeypatch.setattr(pds, "base_document", lambda db, profile: {})
 
     db = _BoomSession()
     with pytest.raises(RuntimeError):
-        pds.merge_param_draft(db, "prod")
+        pds.merge_pipe_draft(db, "prod")
     assert db.rolled_back is True

@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_audit import ParamAudit
-from app.repositories.user_repository import UserRepository
+from app.models.ops_audit import OpsAudit
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -21,8 +21,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
     yield TestClient(app)
 
 
@@ -102,7 +102,7 @@ def test_audit_rows_carry_template_category(client, db_session):
     headers = _auth(client)
     data = client.post("/api/v1/templates", json=_body(), headers=headers).json()["data"]
     client.delete(f"/api/v1/templates/{data['id']}", headers=headers)
-    actions = {row.action for row in db_session.query(ParamAudit).all()}
+    actions = {row.action for row in db_session.query(OpsAudit).all()}
     assert {"template.create", "template.delete"} <= actions
     categories = client.get("/api/v1/audit", params={"category": "template"}, headers=headers).json()["data"]
     assert categories["total"] >= 2

@@ -1,9 +1,9 @@
-from app.repositories.draft_repository import DraftRepository
-from app.repositories.version_repository import VersionRepository
+from app.repositories.draft_repository import CfgDraftRepository
+from app.repositories.cfg_version_repository import CfgVersionRepository
 
 
 def test_draft_round_trip(db_session):
-    repo = DraftRepository(db_session)
+    repo = CfgDraftRepository(db_session)
     assert repo.get("prod") is None
     repo.put("prod", base_version=3, patch={"vad.min_silence_ms": 900}, actor="alice")
     row = repo.get("prod")
@@ -12,7 +12,7 @@ def test_draft_round_trip(db_session):
 
 
 def test_version_numbers_are_append_only(db_session):
-    repo = VersionRepository(db_session)
+    repo = CfgVersionRepository(db_session)
     first = repo.create("prod", status="publishing", yaml_text="a: 1\n", env_sha256="x", note="n", author="alice")
     second = repo.create("prod", status="publishing", yaml_text="a: 2\n", env_sha256="x", note="n", author="alice")
     assert (first.version, second.version) == (1, 2)

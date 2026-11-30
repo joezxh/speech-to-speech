@@ -1,0 +1,568 @@
+{
+  "machineId": "pipeline-1",
+  "description": "本地 speech-to-speech pipeline 的服务注册种子。components 按 pipeline 后端组件，endpoints 按对外/内部 HTTP-WS 端点；两者均绑定 pipeline-1 机器。modelCardId 仅组件引用已存在的 17 张 builtin_seed 卡。",
+  "components": [
+    {
+      "serviceId": "component.vad.firered",
+      "kind": "vad",
+      "engine": "firered",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": {
+        "group": "component",
+        "backendKey": "vad.firered",
+        "description": "FireRedStreamVad 语音活动检测（CPU 推理，权重 cache/FireRedVAD/Stream-VAD）",
+        "settings": {
+          "min_silence_ms": 500,
+          "thresh": 0.6,
+          "min_speech_ms": 250,
+          "short_segment_merge_ms": 800,
+          "speculative_reopen_ms": 300,
+          "unanswered_reopen_ms": 7000
+        }
+      }
+    },
+    {
+      "serviceId": "component.stt.sense-voice",
+      "kind": "stt",
+      "engine": "sense-voice",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765",
+      "state": "registered",
+      "modelCardId": "sensevoice-small",
+      "regInfo": {
+        "group": "component",
+        "backendKey": "stt.sense-voice",
+        "description": "SenseVoiceSmall 非自回归 CTC 语音识别（CUDA，复用 SER handler）",
+        "settings": {
+          "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+          "sense_voice_stt_device": "cuda",
+          "sense_voice_stt_language": "zh"
+        }
+      }
+    },
+    {
+      "serviceId": "component.llm.chat-completions",
+      "kind": "llm",
+      "engine": "chat-completions",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765",
+      "state": "registered",
+      "modelCardId": "qwen3.5-4b-transformers",
+      "regInfo": {
+        "group": "component",
+        "backendKey": "llm.chat-completions",
+        "description": "内网 GPUStack Qwen3-8B（chat-completions 兼容，关思考链，句内流式）",
+        "settings": {
+          "model_name": { "env": "GPUSTACK_MODEL" },
+          "responses_api_base_url": { "env": "GPUSTACK_BASE_URL" },
+          "responses_api_api_key": { "env": "GPUSTACK_API_KEY" },
+          "responses_api_stream": true,
+          "responses_api_reasoning_effort": "",
+          "stream_batch_sentences": 1,
+          "init_chat_role": "system",
+          "init_chat_prompt": "你是一个语音助手。请始终用中文回答，回复要简短：一两句话即可，除非用户要求展开细节。",
+          "enable_lang_prompt": true
+        }
+      }
+    },
+    {
+      "serviceId": "component.tts.qwen3",
+      "kind": "tts",
+      "engine": "qwen3",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765",
+      "state": "registered",
+      "modelCardId": "qwen3-tts-1.7b-customvoice",
+      "regInfo": {
+        "group": "component",
+        "backendKey": "tts.qwen3",
+        "description": "Qwen3-TTS-12Hz-1.7B-CustomVoice（torch/cuda，streaming_chunk_size 4）",
+        "settings": {
+          "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+          "qwen3_tts_backend": "torch",
+          "qwen3_tts_device": "cuda",
+          "qwen3_tts_language": "auto",
+          "qwen3_tts_non_streaming_mode": false,
+          "qwen3_tts_streaming_chunk_size": 4
+        }
+      }
+    },
+    {
+      "serviceId": "component.voiceprint.qwen3-speaker",
+      "kind": "voiceprint",
+      "engine": "qwen3-speaker-encoder",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": {
+        "group": "component",
+        "backendKey": null,
+        "description": "声纹嵌入：CustomVoice 预设音色 TTS + 从 Base 切出的 22.9MiB speaker encoder（方案 C，CPU），2048 维",
+        "settings": {
+          "voiceprint_model": "qwen3-tts-base-speaker",
+          "voiceprint_dim": 2048,
+          "voiceprint_max_audio_ms": 30000,
+          "voiceprint_infer_timeout_ms": 3000
+        }
+      }
+    },
+    {
+      "serviceId": "component.ser.sense-voice",
+      "kind": "ser",
+      "engine": "sense-voice",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765",
+      "state": "registered",
+      "modelCardId": "sensevoice-small",
+      "regInfo": {
+        "group": "component",
+        "backendKey": "stt.sense-voice",
+        "description": "语音情感识别 SER（复用 SenseVoiceSmall STT handler，labels: calm/happy/anxious/...）",
+        "settings": {
+          "ser_provider": "local",
+          "ser_model": "SenseVoiceSmall"
+        }
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "serviceId": "endpoint.realtime.ws",
+      "kind": "endpoint",
+      "engine": "realtime",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/realtime",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "WS", "description": "OpenAI Realtime 主对话 WebSocket" }
+    },
+    {
+      "serviceId": "endpoint.realtime.capabilities",
+      "kind": "endpoint",
+      "engine": "realtime",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/realtime/capabilities",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "实时能力探测" }
+    },
+    {
+      "serviceId": "endpoint.realtime.calls",
+      "kind": "endpoint",
+      "engine": "realtime",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/realtime/calls",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "WebRTC 通话建立（SDP 握手）" }
+    },
+    {
+      "serviceId": "endpoint.realtime.calls.hangup",
+      "kind": "endpoint",
+      "engine": "realtime",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/realtime/calls/{call_id}",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "DELETE", "description": "挂断 WebRTC 通话（Bearer S2S_ADMIN_TOKEN）" }
+    },
+    {
+      "serviceId": "endpoint.audio.transcriptions",
+      "kind": "endpoint",
+      "engine": "sense-voice",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/transcriptions",
+      "state": "registered",
+      "modelCardId": "sensevoice-small",
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "ASR 转写（multipart file/language/model）" }
+    },
+    {
+      "serviceId": "endpoint.audio.speech",
+      "kind": "endpoint",
+      "engine": "qwen3",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/speech",
+      "state": "registered",
+      "modelCardId": "qwen3-tts-1.7b-customvoice",
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "TTS 合成（JSON/multipart input/voice，audio/wav）" }
+    },
+    {
+      "serviceId": "endpoint.audio.embeddings",
+      "kind": "endpoint",
+      "engine": "qwen3-speaker-encoder",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/embeddings",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "声纹嵌入（Bearer 鉴权，model=qwen3-tts-base-speaker，2048 维）" }
+    },
+    {
+      "serviceId": "endpoint.audio.embeddings.capability",
+      "kind": "endpoint",
+      "engine": "qwen3-speaker-encoder",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/embeddings/capability",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "声纹能力查询（免鉴权）" }
+    },
+    {
+      "serviceId": "endpoint.audio.visemes",
+      "kind": "endpoint",
+      "engine": "stv",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/visemes",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "音频转口型 Visemes" }
+    },
+    {
+      "serviceId": "endpoint.audio.visemes.capability",
+      "kind": "endpoint",
+      "engine": "stv",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/visemes/capability",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "口型能力查询" }
+    },
+    {
+      "serviceId": "endpoint.audio.emotion",
+      "kind": "endpoint",
+      "engine": "sense-voice",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/emotion",
+      "state": "registered",
+      "modelCardId": "sensevoice-small",
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "语音情感识别 SER（本地 SenseVoice 路径；SER_ENABLED 时为代理路径）" }
+    },
+    {
+      "serviceId": "endpoint.recognize",
+      "kind": "endpoint",
+      "engine": "sense-voice",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/recognize",
+      "state": "registered",
+      "modelCardId": "sensevoice-small",
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "SER 等价别名" }
+    },
+    {
+      "serviceId": "endpoint.audio.emotion.health",
+      "kind": "endpoint",
+      "engine": "sense-voice",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/audio/emotion/health",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "情感服务健康检查" }
+    },
+    {
+      "serviceId": "endpoint.llm.passthrough",
+      "kind": "endpoint",
+      "engine": "chat-completions",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/chat/completions",
+      "state": "registered",
+      "modelCardId": "qwen3.5-4b-transformers",
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "LLM passthrough（llm_backend=responses 时为 /v1/responses）" }
+    },
+    {
+      "serviceId": "endpoint.usage",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/usage",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "pipeline 累计用量" }
+    },
+    {
+      "serviceId": "endpoint.pool",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/pool",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "实例池状态（agent 采集 machine_id 的来源）" }
+    },
+    {
+      "serviceId": "endpoint.internal.sessions.update",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/internal/sessions/update",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "console→engine 会话配置热推（S2S_INTERNAL_TOKEN）" }
+    },
+    {
+      "serviceId": "endpoint.internal.model-cards",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/internal/model-cards",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "引擎模型卡注册表快照" }
+    },
+    {
+      "serviceId": "endpoint.internal.validate",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/internal/validate",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "离线配置校验" }
+    },
+    {
+      "serviceId": "endpoint.internal.catalog",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/internal/catalog",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "引擎节点目录" }
+    },
+    {
+      "serviceId": "endpoint.internal.graph",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/internal/graph",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "运行图" }
+    },
+    {
+      "serviceId": "endpoint.internal.metrics.stream",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/internal/metrics/stream",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "SSE 指标流" }
+    },
+    {
+      "serviceId": "endpoint.admin.sessions.update",
+      "kind": "endpoint",
+      "engine": "pipeline",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/admin/sessions/update",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "会话配置热更新" }
+    },
+    {
+      "serviceId": "endpoint.agent.status",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/status",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "agent 运行态快照" }
+    },
+    {
+      "serviceId": "endpoint.agent.capability",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/capability",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "agent 能力与就绪自检" }
+    },
+    {
+      "serviceId": "endpoint.agent.workloads",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/workloads",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "本机负载清单" }
+    },
+    {
+      "serviceId": "endpoint.agent.metrics",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/metrics",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "节点资源指标" }
+    },
+    {
+      "serviceId": "endpoint.agent.deployment",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/deployment",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "部署参数" }
+    },
+    {
+      "serviceId": "endpoint.agent.usage",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/usage",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "pipeline 累计用量" }
+    },
+    {
+      "serviceId": "endpoint.agent.heartbeat",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/heartbeat",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "立即心跳" }
+    },
+    {
+      "serviceId": "endpoint.agent.config.sync",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/config/sync",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "立即配置同步" }
+    },
+    {
+      "serviceId": "endpoint.agent.commands.poll",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/commands/poll",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "拉取并执行命令" }
+    },
+    {
+      "serviceId": "endpoint.agent.commands",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/commands",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "执行指定命令" }
+    },
+    {
+      "serviceId": "endpoint.agent.register",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/register",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "注册码换机器令牌" }
+    },
+    {
+      "serviceId": "endpoint.agent.drain",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/drain",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "POST", "description": "排空/恢复本机实例" }
+    },
+    {
+      "serviceId": "endpoint.agent.logs",
+      "kind": "endpoint",
+      "engine": "agent",
+      "port": 8765,
+      "endpoint": "http://127.0.0.1:8765/v1/agent/logs",
+      "state": "registered",
+      "modelCardId": null,
+      "regInfo": { "group": "endpoint", "method": "GET", "description": "读取容器日志" }
+    }
+  ],
+  "deployments": [
+    {
+      "serviceId": "component.stt.sense-voice",
+      "modelCardId": "sensevoice-small",
+      "startupParams": {
+        "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+        "sense_voice_stt_device": "cuda",
+        "sense_voice_stt_language": "zh"
+      }
+    },
+    {
+      "serviceId": "component.llm.chat-completions",
+      "modelCardId": "qwen3.5-4b-transformers",
+      "startupParams": {
+        "model_name": { "env": "GPUSTACK_MODEL" },
+        "responses_api_base_url": { "env": "GPUSTACK_BASE_URL" },
+        "responses_api_stream": true,
+        "stream_batch_sentences": 1
+      }
+    },
+    {
+      "serviceId": "component.tts.qwen3",
+      "modelCardId": "qwen3-tts-1.7b-customvoice",
+      "startupParams": {
+        "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+        "qwen3_tts_backend": "torch",
+        "qwen3_tts_device": "cuda",
+        "qwen3_tts_streaming_chunk_size": 4
+      }
+    },
+    {
+      "serviceId": "component.ser.sense-voice",
+      "modelCardId": "sensevoice-small",
+      "startupParams": {
+        "ser_provider": "local",
+        "ser_model": "SenseVoiceSmall"
+      }
+    },
+    {
+      "serviceId": "endpoint.audio.transcriptions",
+      "modelCardId": "sensevoice-small",
+      "startupParams": {
+        "backend": "sense-voice"
+      }
+    },
+    {
+      "serviceId": "endpoint.audio.speech",
+      "modelCardId": "qwen3-tts-1.7b-customvoice",
+      "startupParams": {
+        "backend": "qwen3"
+      }
+    },
+    {
+      "serviceId": "endpoint.audio.emotion",
+      "modelCardId": "sensevoice-small",
+      "startupParams": {
+        "ser_provider": "local"
+      }
+    },
+    {
+      "serviceId": "endpoint.recognize",
+      "modelCardId": "sensevoice-small",
+      "startupParams": {
+        "ser_provider": "local"
+      }
+    },
+    {
+      "serviceId": "endpoint.llm.passthrough",
+      "modelCardId": "qwen3.5-4b-transformers",
+      "startupParams": {
+        "backend": "chat-completions"
+      }
+    }
+  ]
+}

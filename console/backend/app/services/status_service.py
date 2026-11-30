@@ -9,9 +9,9 @@ from sqlalchemy import text
 
 from app.config import _schema, allocator, auth, console
 from app.config import store as config_store
-from app.repositories.instance_repository import InstanceRepository
-from app.repositories.version_repository import VersionRepository
-from app.services import catalog_service, instance_monitor, pool, process_probe, validator_service
+from app.repositories.bas_instance_repository import BasInstanceRepository
+from app.repositories.cfg_version_repository import CfgVersionRepository
+from app.services import catalog_service, ops_instance_monitor, pool, process_probe, validator_service
 
 
 def _db_ok(db) -> bool:
@@ -36,11 +36,11 @@ def _pipeline_ok(info, reachable: bool) -> bool:
 def snapshot(db, profile: str) -> dict[str, Any]:
     """Never raises for a downstream failure: A.11 wants a 200 with the facts."""
     db_ok = _db_ok(db)
-    latest = VersionRepository(db).latest_live(profile) if db_ok else None
+    latest = CfgVersionRepository(db).latest_live(profile) if db_ok else None
     info = process_probe.get_probe().state(console.supervisor_program)
     reachable = pool.read_pool().reachable
     # P1.3 (spec §12): allocator/seed state, guarded so a dead DB still yields a 200.
-    instances_registered = len(InstanceRepository(db).list_all()) if db_ok else 0
+    instances_registered = len(BasInstanceRepository(db).list_all()) if db_ok else 0
     secrets_consistent = all(
         (
             auth.jwt_secret_key,
@@ -50,7 +50,7 @@ def snapshot(db, profile: str) -> dict[str, Any]:
         )
     )
     # 数据面负载均衡的现状（spec §7）：模式、可用上游数、可用能力并集。
-    states = instance_monitor.snapshot().values()
+    states = ops_instance_monitor.snapshot().values()
     healthy = [
         s for s in states if s.enabled and s.status in ("online", "degraded")
     ]

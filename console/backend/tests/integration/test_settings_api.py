@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.front_setting import ParamFrontSetting
-from app.models.param_audit import ParamAudit
-from app.repositories.user_repository import UserRepository
+from app.models.cfg_front_setting import CfgFrontSetting
+from app.models.ops_audit import OpsAudit
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -22,8 +22,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
     yield TestClient(app)
 
 
@@ -68,9 +68,9 @@ def test_put_stores_values_and_audits_only_keys(client, auth, db_session):
     assert data["values"]["thresh"] == 0.8
     assert data["applied"] == ["init_chat_prompt", "thresh"]
     assert data["updatedAt"] is not None
-    rows = db_session.query(ParamFrontSetting).all()
+    rows = db_session.query(CfgFrontSetting).all()
     assert {row.config_key for row in rows} == {"thresh", "init_chat_prompt"}
-    audit = db_session.query(ParamAudit).filter(ParamAudit.action == "settings.front.update").one()
+    audit = db_session.query(OpsAudit).filter(OpsAudit.action == "settings.front.update").one()
     assert sorted(audit.fields) == ["init_chat_prompt", "thresh"]
 
 
@@ -81,7 +81,7 @@ def test_put_rejects_the_whole_batch_on_a_bad_value(client, auth, db_session):
         json={"values": {"thresh": "not-a-number"}},
     )
     assert resp.status_code == 400
-    assert db_session.query(ParamFrontSetting).count() == 0
+    assert db_session.query(CfgFrontSetting).count() == 0
 
 
 def test_put_rejects_unknown_keys(client, auth):
@@ -119,7 +119,7 @@ def test_null_value_drops_the_row_and_falls_back_to_the_default(client, auth, db
     resp = client.put("/api/v1/settings/front", headers=auth, json={"values": {"thresh": None}})
     assert resp.status_code == 200
     assert resp.json()["data"]["values"]["thresh"] == 0.6
-    assert db_session.query(ParamFrontSetting).count() == 0
+    assert db_session.query(CfgFrontSetting).count() == 0
 
 
 def test_reset_clears_every_row(client, auth, db_session):
@@ -129,7 +129,7 @@ def test_reset_clears_every_row(client, auth, db_session):
     data = resp.json()["data"]
     assert data["values"]["thresh"] == 0.6
     assert data["updatedAt"] is None
-    assert db_session.query(ParamFrontSetting).count() == 0
+    assert db_session.query(CfgFrontSetting).count() == 0
 
 
 def test_operator_may_read_and_write(client, operator_auth):

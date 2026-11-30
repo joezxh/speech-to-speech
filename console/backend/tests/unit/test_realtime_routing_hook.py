@@ -16,8 +16,8 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
 from app.db.base import Base
-from app.models.lb import ParamLbAffinity
-from app.repositories.lb_repository import put_affinity
+from app.models.ops_lb import OpsLbAffinity
+from app.repositories.ops_lb_repository import put_affinity
 from app.services import realtime_ticket, routing_service, upstream_resolver
 from app.services.routing_service import (
     RoutingEngine,
@@ -52,7 +52,7 @@ class FakeSpec:
 
 
 class FakeStore:
-    def list_instances(self):
+    def list_bas_instances(self):
         return [FakeSpec("pipe-a"), FakeSpec("pipe-b")]
 
     def pending_count(self, _):
@@ -73,10 +73,10 @@ def test_sticky_target_unavailable_drops_affinity(db_session):
     session, _ = db_session
     key = "alice:s-1"
     put_affinity(session, key, machine_id=None, instance_id="pipe-a", rule_id=None, ttl_s=60)
-    assert session.scalar(select(ParamLbAffinity).where(ParamLbAffinity.affinity_key == key)) is not None
+    assert session.scalar(select(OpsLbAffinity).where(OpsLbAffinity.affinity_key == key)) is not None
 
     drop_sticky(session, key)
-    assert session.scalar(select(ParamLbAffinity).where(ParamLbAffinity.affinity_key == key)) is None
+    assert session.scalar(select(OpsLbAffinity).where(OpsLbAffinity.affinity_key == key)) is None
 
     # 亲和行删后重新评估 → 不再 sticky，回落可选其它机器
     ctx = SessionContext(session_key="s-1", username="alice")
@@ -93,15 +93,15 @@ def test_remember_sticky_async_does_not_block_caller(db_session):
         factory, key, requested_by="alice", instance_id="pipe-b", ttl_s=60
     )
     handle.join(timeout=3)
-    assert session.scalar(select(ParamLbAffinity).where(ParamLbAffinity.affinity_key == key)).instance_id == "pipe-b"
+    assert session.scalar(select(OpsLbAffinity).where(OpsLbAffinity.affinity_key == key)).instance_id == "pipe-b"
 
 
 def test_ws_routing_helper_consumes_ticket(db_session):
     from app.routers.realtime import routing_for_websocket
-    from app.services.lb_policy_service import create_rule
+    from app.services.ops_lb_policy_service import create_ops_lb_rule
 
     session, _ = db_session
-    create_rule(
+    create_ops_lb_rule(
         session, name="vip", priority=100, match_type="user_signed", match_value="alice",
         target_kind="instance", target_value="pipe-b", actor="alice",
     )

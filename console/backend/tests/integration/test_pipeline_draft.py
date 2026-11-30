@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -32,9 +32,9 @@ DRAFT_URL = "/api/v1/pipeline/prod/draft"
 @pytest.fixture
 def client(db_session, monkeypatch, tmp_path):
     from app.services import (
-        pipeline_diff_service,
-        pipeline_document_service,
-        pipeline_validate_service,
+        pipe_diff_service,
+        pipe_document_service,
+        pipe_validate_service,
         pool,
         restart_runner,
     )
@@ -59,7 +59,7 @@ def client(db_session, monkeypatch, tmp_path):
     )
 
     monkeypatch.setattr(
-        pipeline_validate_service,
+        pipe_validate_service,
         "validate",
         lambda profile, text, environ=None, mode=None: {
             "ok": True,
@@ -70,17 +70,17 @@ def client(db_session, monkeypatch, tmp_path):
         },
     )
     monkeypatch.setattr(
-        pipeline_validate_service,
+        pipe_validate_service,
         "get_catalog",
         lambda: {"engine_version": "test", "node_types": [], "backends": [], "constraints": []},
     )
     monkeypatch.setattr(
-        pipeline_document_service,
+        pipe_document_service,
         "upgrade_preview",
         lambda db, profile: {"document": {"schema_version": 2, "nodes": {}}, "changes": [{"type": "noop"}]},
     )
     monkeypatch.setattr(
-        pipeline_diff_service,
+        pipe_diff_service,
         "_call_diff",
         lambda old, new, *, hot_paths=None: {
             "nodes": [],
@@ -97,8 +97,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
     return TestClient(app)
 
 
@@ -205,11 +205,11 @@ def test_publish_stale_base_version_is_409(client, db_session):
     h = _auth(client)
     # Simulate the live version moving after the draft was opened: plant a draft
     # whose base_version points at a now-dead live version.
-    from app.repositories.pipeline_draft_repository import PipelineDraftRepository
+    from app.repositories.pipe_draft_repository import PipeDraftRepository
 
     client.put(DRAFT_URL, json={"document": V2_DOC, "baseVersion": 0}, headers=h)
-    draft = PipelineDraftRepository(db_session).get("prod")
-    PipelineDraftRepository(db_session).update_if_revision(
+    draft = PipeDraftRepository(db_session).get("prod")
+    PipeDraftRepository(db_session).update_if_revision(
         "prod", draft.revision, base_version=42, schema_version=2, document=V2_DOC, actor="alice"
     )
     resp = client.post("/api/v1/pipeline/prod/publish", json={}, headers=h)
@@ -244,13 +244,13 @@ def test_discard_requires_admin(client):
 
 
 def test_merge_param_folds_patch_and_clears_param_draft(client, db_session):
-    from app.models.param_audit import ParamAudit
-    from app.repositories.draft_repository import DraftRepository
-    from app.repositories.pipeline_draft_repository import PipelineDraftRepository
+    from app.models.ops_audit import OpsAudit
+    from app.repositories.draft_repository import CfgDraftRepository
+    from app.repositories.pipe_draft_repository import PipeDraftRepository
 
     h = _auth(client)
     # Seed a pending param draft with a dotted patch against the v1 base yaml.
-    DraftRepository(db_session).put(
+    CfgDraftRepository(db_session).put(
         "prod", base_version=0, patch={"pipelines.prod.num_pipelines": 4}, actor="alice"
     )
 
@@ -262,19 +262,19 @@ def test_merge_param_folds_patch_and_clears_param_draft(client, db_session):
     assert body["baseVersion"] == 0
     assert body["draftRevision"] == 1
 
-    # param_draft dropped atomically; pipeline_draft now holds the merged doc.
-    assert DraftRepository(db_session).get("prod") is None
-    pd = PipelineDraftRepository(db_session).get("prod")
+    # patch cleared on the same row; pipeline_draft now holds the merged doc.
+    pd = PipeDraftRepository(db_session).get("prod")
     assert pd is not None
+    assert pd.patch == {}
     assert pd.document["pipelines"]["prod"]["num_pipelines"] == 4
 
-    audit = db_session.query(ParamAudit).filter(ParamAudit.action == "draft.merge_param").one()
+    audit = db_session.query(OpsAudit).filter(OpsAudit.action == "draft.merge_param").one()
     assert audit.profile == "prod"
     assert body["auditId"] == audit.id
 
 
 def test_merge_param_no_draft_returns_merged_false(client, db_session):
-    from app.models.param_audit import ParamAudit
+    from app.models.ops_audit import OpsAudit
 
     body = client.post(
         "/api/v1/pipeline/draft/merge-param", json={"profile": "prod"}, headers=_auth(client)
@@ -282,7 +282,7 @@ def test_merge_param_no_draft_returns_merged_false(client, db_session):
     assert body["merged"] is False
     assert body["reason"] == "no_param_draft"
     assert body["auditId"] is None
-    assert db_session.query(ParamAudit).filter(ParamAudit.action == "draft.merge_param").count() == 0
+    assert db_session.query(OpsAudit).filter(OpsAudit.action == "draft.merge_param").count() == 0
 
 
 def test_merge_param_requires_auth(client):

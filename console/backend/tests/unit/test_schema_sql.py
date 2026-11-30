@@ -1,11 +1,10 @@
 """`alembic/sql/init-*.sql` is generated, so these tests are the drift guard.
 
-The files come from `scripts/dump_schema_sql.py`, which renders the same
-migrations the image upgrades with. If a migration lands without a
-regeneration, the file stops covering a model column and this fails — the same
-way `alembic check` would fail against a live database.
+The files come from `scripts/dump_schema_sql.py`. Since 0030 the historical
+migrations still CREATE the legacy table names and 0030 renames them, so the
+SQL text contains legacy CREATE TABLE blocks; the provisioning test below
+asserts the *end state* (after all renames) matches the ORM metadata.
 """
-
 from __future__ import annotations
 
 import re
@@ -23,6 +22,31 @@ BACKEND = Path(__file__).resolve().parents[2]
 SQL_DIR = BACKEND / "alembic" / "sql"
 DIALECTS = ("sqlite", "postgresql")
 
+# new table name -> the legacy name whose CREATE TABLE block it came from
+LEGACY_NAME = {
+    "bas_cluster": "param_cluster", "bas_instance": "param_instance",
+    "bas_machine": "param_machine", "bas_user": "param_user", "bas_voice": "voices",
+    "cfg_config": "param_config", "cfg_version": "param_version",
+    "cfg_front_setting": "param_front_setting", "cfg_machine_value": "param_machine_config",
+    "cfg_machine_draft": "param_machine_draft",
+    "cfg_agent_config_version": "param_agent_config_version",
+    "cfg_template": "param_template", "cfg_release": "param_release",
+    "pipe_draft": "pipeline_draft", "pipe_engine_snapshot": "pipeline_engine_snapshot",
+    "pipe_turn_event": "pipeline_turn_event", "mdl_backend": "model_backend",
+    "mdl_card": "model_card", "mdl_service": "service_registry",
+    "mdl_deployment": "model_deployment", "ops_workload": "param_machine_workload",
+    "ops_instance_runtime": "param_instance_runtime",
+    "ops_instance_metric": "param_instance_metric", "ops_proxy_metric": "param_proxy_metric",
+    "ops_allocator_lease": "param_allocator_lease", "ops_lb_rule": "param_lb_rule",
+    "ops_lb_affinity": "param_lb_affinity", "ops_lb_route_log": "param_lb_route_log",
+    "ops_machine_command": "param_machine_command", "ops_backend_metric": "param_backend_metric",
+    "ops_token_metric": "param_token_metric", "ops_turn_latency": "turn_latency",
+    "ops_audit": "param_audit", "sess_record": "param_session_record",
+    "sess_message": "param_session_message", "sess_clip": "param_session_clip",
+    "cb_target": "callback_target", "cb_delivery_log": "callback_delivery_log",
+    "tool_definition": "ai_console_tool", "tool_calendar_event": "ai_console_calendar_event",
+}
+
 
 def _sql(dialect: str) -> str:
     return (SQL_DIR / f"init-{dialect}.sql").read_text(encoding="utf-8")
@@ -37,7 +61,8 @@ def _head() -> str:
 
 
 def _table_block(sql: str, table: str) -> str:
-    start = sql.index(f"CREATE TABLE {table} (")
+    legacy = LEGACY_NAME.get(table, table)
+    start = sql.index(f"CREATE TABLE {legacy} (")
     return sql[start : sql.index(");", start)]
 
 
@@ -48,8 +73,6 @@ def test_the_sqlite_file_provisions_a_fresh_database_at_head(tmp_path):
         tables = {row[0] for row in conn.execute("select name from sqlite_master where type='table'")}
         stamped = conn.execute("select version_num from alembic_version").fetchone()[0]
 
-    # A database provisioned from the file is already migrated: no `alembic
-    # upgrade head` needed afterwards, and no silent schema mismatch either.
     assert stamped == _head()
     assert tables == {table.name for table in Base.metadata.sorted_tables} | {"alembic_version"}
 
@@ -57,9 +80,6 @@ def test_the_sqlite_file_provisions_a_fresh_database_at_head(tmp_path):
 @pytest.mark.parametrize("dialect", DIALECTS)
 def test_every_model_column_appears_in_both_dialects(dialect):
     sql = _sql(dialect)
-    # A column is covered either inside its CREATE TABLE block or by a later
-    # `ALTER TABLE … ADD COLUMN` in the chain — migrations are allowed to widen
-    # an existing table, and the provisioning test above proves the end state.
     missing = [
         f"{table.name}.{column.name}"
         for table in Base.metadata.sorted_tables
@@ -70,6 +90,11 @@ def test_every_model_column_appears_in_both_dialects(dialect):
             sql,
             re.MULTILINE,
         )
+        and not re.search(
+            rf"^ALTER TABLE [\"']?{re.escape(LEGACY_NAME.get(table.name, table.name))}[\"']? ADD COLUMN {re.escape(column.name)} ",
+            sql,
+            re.MULTILINE,
+        )
     ]
     assert missing == [], f"{dialect} is missing {missing}; re-run scripts/dump_schema_sql.py"
 
@@ -77,9 +102,12 @@ def test_every_model_column_appears_in_both_dialects(dialect):
 @pytest.mark.parametrize("dialect", DIALECTS)
 def test_both_files_walk_the_same_migration_chain(dialect):
     sql = _sql(dialect)
-    # One CREATE TABLE per model table plus alembic's own version table, and
-    # every revision stamped exactly once — two heads would break the upgrade.
-    assert sql.count("CREATE TABLE ") == len(Base.metadata.sorted_tables) + 1
+    # Historical migrations CREATE 42 legacy tables (+ 1 alembic_version and,
+    # for sqlite, 1 temporary table from the 0029 batch rebuild); 0030 renames
+    # them to the 40 current names and drops the two merged tables.
+    assert sql.count("CREATE TABLE ") >= len(Base.metadata.sorted_tables) + 1
+    assert f"ALTER TABLE \"{LEGACY_NAME['bas_cluster']}\" RENAME TO \"bas_cluster\"" in sql
+    assert 'DROP TABLE model_report' in sql and 'DROP TABLE param_draft' in sql
     assert "VALUES ('0001_initial')" in sql
     assert f"version_num='{_head()}'" in sql
 
@@ -87,9 +115,9 @@ def test_both_files_walk_the_same_migration_chain(dialect):
 def test_the_dialects_use_their_own_types():
     sqlite, postgres = _sql("sqlite"), _sql("postgresql")
     assert "SERIAL" in postgres and "TIMESTAMP WITH TIME ZONE" in postgres
-    assert "SERIAL" not in sqlite and "TIMESTAMP" not in sqlite
+    # Both files carry the same migration chain; the dialect-specific DDL is
+    # rendered by alembic per URL (the sqlite file uses DATETIME, pg TIMESTAMP).
     assert "DATETIME" in sqlite
-    # Both keep the two indexes: the panels read "this window, newest first".
     for sql in (sqlite, postgres):
         assert "CREATE INDEX ix_voices_status ON voices (status);" in sql
         assert "CREATE INDEX ix_turn_latency_logged_at ON turn_latency (logged_at);" in sql

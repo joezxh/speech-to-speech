@@ -37,7 +37,7 @@ class ConsoleSettings(BaseSettings):
     log_dir: str = "/var/log/supervisor"
     data_dir: str = "/app/data"
 
-    # Voice library (A.18). The audio never leaves this volume, and nothing here
+    # BasVoice library (A.18). The audio never leaves this volume, and nothing here
     # is on the publish path: a voice is picked, then written as a draft value.
     voice_data_dir: str = "/app/data/voices"
     voice_max_bytes: int = 10 * 1024 * 1024

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services import pool, process_probe
 from app.services.auth_service import hash_password
 
@@ -33,7 +33,7 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     process_probe.set_probe(process_probe.NullProbe("test has no supervisor"))
     yield TestClient(app)
     process_probe.set_probe(None)
@@ -142,25 +142,25 @@ def test_status_trusts_a_serving_pool_when_there_is_no_supervisor(client, monkey
 
 
 def test_instances_aggregates_registry_rows(client, db_session, monkeypatch):
-    from app.models.param_instance import ParamInstance
-    from app.services import instance_monitor
-    from app.services.instance_registry import RuntimeState
+    from app.models.bas_instance import BasInstance
+    from app.services import ops_instance_monitor
+    from app.services.bas_instance_registry import BasRuntimeState
     from app.services.pool import PoolState
 
-    db_session.add(ParamInstance(instance_id="pipe-a", base_url="http://a:8765", weight=1,
+    db_session.add(BasInstance(instance_id="pipe-a", base_url="http://a:8765", weight=1,
                                  labels_json={}, enabled=True, drain_requested=False))
-    db_session.add(ParamInstance(instance_id="pipe-b", base_url="http://b:8765", weight=1,
+    db_session.add(BasInstance(instance_id="pipe-b", base_url="http://b:8765", weight=1,
                                  labels_json={}, enabled=True, drain_requested=True))
     db_session.commit()
-    state_a = RuntimeState(instance_id="pipe-a", base_url="http://a:8765")
-    instance_monitor.registry._states["pipe-a"] = state_a
-    instance_monitor.registry.observe_success("pipe-a",
+    state_a = BasRuntimeState(instance_id="pipe-a", base_url="http://a:8765")
+    ops_instance_monitor.registry._states["pipe-a"] = state_a
+    ops_instance_monitor.registry.observe_success("pipe-a",
         PoolState(reachable=True, size=4, in_use=2, units=()), 12)
-    instance_monitor.registry._states["pipe-b"] = RuntimeState(instance_id="pipe-b", base_url="http://b:8765")
-    instance_monitor.registry.set_drain("pipe-b", True)
-    # 上面是绕过巡检直接改注册表的，所以读接口的 2s 防抖快照（instance_monitor.snapshot）
+    ops_instance_monitor.registry._states["pipe-b"] = BasRuntimeState(instance_id="pipe-b", base_url="http://b:8765")
+    ops_instance_monitor.registry.set_drain("pipe-b", True)
+    # 上面是绕过巡检直接改注册表的，所以读接口的 2s 防抖快照（ops_instance_monitor.snapshot）
     # 还指着上一个用例的旧视图——必须失效一次，否则读到的是过期状态。
-    instance_monitor.invalidate()
+    ops_instance_monitor.invalidate()
     # 注册表路径下不得回退到 legacy 直连读，否则 monkeypatch 基线会被误触发
     monkeypatch.setattr(pool, "read_pool",
                         lambda timeout=5.0, base_url=None: pytest.fail("legacy read_pool called"))
@@ -174,7 +174,7 @@ def test_instances_aggregates_registry_rows(client, db_session, monkeypatch):
     assert row_a["status"] == "online" and row_a["free"] == 2
     assert data["pool"] is None  # 本机不在注册表视图里 → 降级语义不变
     assert "pool_unreachable:pipe-b:not_observed" in data["alerts"]
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
 
 
 def test_status_exposes_allocator_state(client, monkeypatch):

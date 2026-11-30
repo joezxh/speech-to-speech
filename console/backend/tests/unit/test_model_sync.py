@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.models.model_registry import ParamModelCard
-from app.services import model_registry_sync_service as sync
+from app.models.mdl_registry import MdlCard
+from app.services import mdl_registry_sync_service as sync
 
 
 def test_merge_from_reports_classifies_changes():
@@ -40,7 +40,7 @@ def test_merge_from_reports_flags_conflict_and_skips_failed_machine():
 
 
 def test_handle_agent_cards_preserves_managed_fields(db_session):
-    card = ParamModelCard(
+    card = MdlCard(
         model_id="m1", name="Old", kind="stt", version="1", provider="p",
         weight_format="safetensors", backend_name="stt.demo", status="available",
         managed_status="disabled", managed_notes="do not overwrite",
@@ -54,7 +54,7 @@ def test_handle_agent_cards_preserves_managed_fields(db_session):
         {"cards": [{"id": "m1", "name": "New", "version": "2", "provider": "p", "kind": "stt"}]},
     )
 
-    updated = db_session.query(ParamModelCard).filter_by(model_id="m1").one()
+    updated = db_session.query(MdlCard).filter_by(model_id="m1").one()
     assert updated.name == "New"
     assert updated.version == "2"
     assert updated.managed_status == "disabled"
@@ -87,10 +87,10 @@ def test_handle_agent_deployments_upserts_and_marks_verification(db_session):
         ]},
     )
 
-    from app.models.service_registry import ParamModelDeployment, ParamServiceRegistry
+    from app.models.mdl_service import MdlDeployment, MdlService
 
-    assert db_session.query(ParamServiceRegistry).count() == 1
-    deployment = db_session.query(ParamModelDeployment).one()
+    assert db_session.query(MdlService).count() == 1
+    deployment = db_session.query(MdlDeployment).one()
     assert deployment.startup_params == {"chunk": 8}
     assert deployment.agent_state == "degraded"
     assert deployment.verified_at is not None

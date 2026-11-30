@@ -12,8 +12,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.param_instance_metric import ParamInstanceMetric
-from app.models.turn_latency import TurnLatencyRow
+from app.models.ops_instance_metric import OpsInstanceMetric
+from app.models.ops_turn_latency import OpsTurnLatency
 
 _WINDOWS = {"5m": timedelta(minutes=5), "1h": timedelta(hours=1), "24h": timedelta(hours=24)}
 
@@ -44,12 +44,12 @@ def latency_stats(db: Session, window: str = "1h", *, now: datetime | None = Non
     # ── turn_latency：TTFT / RTF / 机器聚合 ──────────────────────
     rows = db.execute(
         select(
-            TurnLatencyRow.tts_ttfa_ms,
-            TurnLatencyRow.e2e_ms,
-            TurnLatencyRow.audio_duration_s,
-            TurnLatencyRow.machine_id,
-            TurnLatencyRow.instance_id,
-        ).where(TurnLatencyRow.logged_at >= since, TurnLatencyRow.logged_at < until)
+            OpsTurnLatency.tts_ttfa_ms,
+            OpsTurnLatency.e2e_ms,
+            OpsTurnLatency.audio_duration_s,
+            OpsTurnLatency.machine_id,
+            OpsTurnLatency.instance_id,
+        ).where(OpsTurnLatency.logged_at >= since, OpsTurnLatency.logged_at < until)
     ).all()
 
     all_ttfts = [row[0] for row in rows if row[0] is not None]
@@ -85,13 +85,13 @@ def latency_stats(db: Session, window: str = "1h", *, now: datetime | None = Non
     # ── instance_metric：错误率 / top 错误实例 ────────────────────
     metric_rows = db.execute(
         select(
-            ParamInstanceMetric.instance_id,
-            ParamInstanceMetric.alloc_ok,
-            ParamInstanceMetric.alloc_fail_no_instance,
-            ParamInstanceMetric.alloc_fail_instance_503,
+            OpsInstanceMetric.instance_id,
+            OpsInstanceMetric.alloc_ok,
+            OpsInstanceMetric.alloc_fail_no_instance,
+            OpsInstanceMetric.alloc_fail_instance_503,
         ).where(
-            ParamInstanceMetric.observed_at >= since,
-            ParamInstanceMetric.observed_at < until,
+            OpsInstanceMetric.observed_at >= since,
+            OpsInstanceMetric.observed_at < until,
         )
     ).all()
 

@@ -4,20 +4,20 @@ import time
 
 import pytest
 
-from app.services import instance_monitor
-from app.services.allocator_store import InMemoryAllocatorStore
-from app.services.instance_registry import RuntimeState
+from app.services import ops_instance_monitor
+from app.services.ops_allocator_store import OpsInMemoryAllocatorStore
+from app.services.bas_instance_registry import BasRuntimeState
 from app.services.pool import PoolState
 
 
 @pytest.fixture
 def store(monkeypatch):
-    instance_monitor.reset_for_tests()
-    state = RuntimeState(instance_id="pipe-a", base_url="http://a:8765")
-    instance_monitor.registry._states["pipe-a"] = state
-    instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 5)
+    ops_instance_monitor.reset_for_tests()
+    state = BasRuntimeState(instance_id="pipe-a", base_url="http://a:8765")
+    ops_instance_monitor.registry._states["pipe-a"] = state
+    ops_instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 5)
     monkeypatch.setattr(time, "monotonic", lambda: 1000.0)
-    return InMemoryAllocatorStore()
+    return OpsInMemoryAllocatorStore()
 
 
 def test_reserve_is_capped_by_effective_free(store):

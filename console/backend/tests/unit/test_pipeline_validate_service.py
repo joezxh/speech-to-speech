@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from app.core.errors import ApiError
-from app.services import pipeline_validate_service as pvs
+from app.services import pipe_validate_service as pvs
 from app.services import validator_service
 
 VALID_V2 = "schema_version: 2\nnodes:\n  vad:\n    type: vad\n    backend: mock\n"

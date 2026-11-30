@@ -22,8 +22,8 @@ CREATE TABLE param_user (
     disabled BOOLEAN DEFAULT 0 NOT NULL,
     created_at DATETIME NOT NULL,
     last_login_at DATETIME,
-    PRIMARY KEY (id),
-    UNIQUE (username)
+    CONSTRAINT pk_param_user PRIMARY KEY (id),
+    CONSTRAINT uq_param_user_username UNIQUE (username)
 );
 
 CREATE TABLE param_draft (
@@ -33,8 +33,8 @@ CREATE TABLE param_draft (
     patch JSON NOT NULL,
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
-    UNIQUE (profile)
+    CONSTRAINT pk_param_draft PRIMARY KEY (id),
+    CONSTRAINT uq_param_draft_profile UNIQUE (profile)
 );
 
 CREATE TABLE param_version (
@@ -51,7 +51,7 @@ CREATE TABLE param_version (
     rolled_back_to INTEGER,
     error_code VARCHAR(48),
     created_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_version PRIMARY KEY (id),
     CONSTRAINT uq_param_version_profile_version UNIQUE (profile, version)
 );
 
@@ -68,7 +68,7 @@ CREATE TABLE param_audit (
     error_code VARCHAR(48),
     duration_s FLOAT,
     request_id VARCHAR(64) DEFAULT '' NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_audit PRIMARY KEY (id)
 );
 
 INSERT INTO alembic_version (version_num) VALUES ('0001_initial') RETURNING version_num;
@@ -96,7 +96,7 @@ CREATE TABLE voices (
     created_by VARCHAR(64) NOT NULL,
     consent_ack_at DATETIME NOT NULL,
     retention_days INTEGER DEFAULT '30' NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_voices PRIMARY KEY (id),
     CONSTRAINT uq_voices_name UNIQUE (name)
 );
 
@@ -122,7 +122,7 @@ CREATE TABLE turn_latency (
     logged_at DATETIME NOT NULL,
     raw_offset INTEGER DEFAULT '0' NOT NULL,
     ingested_at DATETIME NOT NULL,
-    PRIMARY KEY (response_key, turn_revision)
+    CONSTRAINT pk_turn_latency PRIMARY KEY (response_key, turn_revision)
 );
 
 CREATE INDEX ix_turn_latency_logged_at ON turn_latency (logged_at);
@@ -143,7 +143,7 @@ CREATE TABLE param_instance (
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_instance PRIMARY KEY (id),
     CONSTRAINT uq_param_instance_instance_id UNIQUE (instance_id)
 );
 
@@ -164,7 +164,7 @@ CREATE TABLE param_instance_metric (
     alloc_fail_instance_503 INTEGER DEFAULT '0' NOT NULL,
     evict_count INTEGER DEFAULT '0' NOT NULL,
     recover_count INTEGER DEFAULT '0' NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_instance_metric PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_instance_metric_instance_id ON param_instance_metric (instance_id);
@@ -184,7 +184,7 @@ CREATE TABLE param_cluster (
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_cluster PRIMARY KEY (id),
     CONSTRAINT uq_param_cluster_name UNIQUE (name)
 );
 
@@ -212,7 +212,7 @@ CREATE TABLE param_proxy_metric (
     fail_count INTEGER DEFAULT '0' NOT NULL,
     fail_reason VARCHAR(64) DEFAULT '' NOT NULL,
     duration_ms INTEGER DEFAULT '0' NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_proxy_metric PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_proxy_metric_instance_id ON param_proxy_metric (instance_id);
@@ -237,7 +237,7 @@ CREATE TABLE param_config (
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_config PRIMARY KEY (id),
     CONSTRAINT uq_param_config_key UNIQUE (config_key)
 );
 
@@ -258,7 +258,7 @@ CREATE TABLE param_instance_runtime (
     reserved INTEGER DEFAULT '0' NOT NULL,
     observed_at DATETIME NOT NULL,
     observed_by VARCHAR(64) DEFAULT '' NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_instance_runtime PRIMARY KEY (id),
     CONSTRAINT uq_param_instance_runtime_instance_id UNIQUE (instance_id)
 );
 
@@ -270,7 +270,7 @@ CREATE TABLE param_allocator_lease (
     console_id VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (lease_key)
+    CONSTRAINT pk_param_allocator_lease PRIMARY KEY (lease_key)
 );
 
 CREATE INDEX ix_param_allocator_lease_instance_id ON param_allocator_lease (instance_id);
@@ -305,7 +305,7 @@ CREATE TABLE param_machine (
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_machine PRIMARY KEY (id),
     CONSTRAINT uq_param_machine_machine_id UNIQUE (machine_id),
     CONSTRAINT uq_param_machine_token_hash UNIQUE (token_hash),
     CONSTRAINT uq_param_machine_register_code_hash UNIQUE (register_code_hash)
@@ -328,7 +328,7 @@ CREATE TABLE param_machine_workload (
     note VARCHAR(255) DEFAULT '' NOT NULL,
     state VARCHAR(16) DEFAULT '' NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_machine_workload PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_machine_workload_machine_id ON param_machine_workload (machine_id);
@@ -341,7 +341,7 @@ CREATE TABLE param_machine_config (
     config_version INTEGER DEFAULT '0' NOT NULL,
     observed_at DATETIME NOT NULL,
     reported_by VARCHAR(64) DEFAULT 'agent' NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_machine_config PRIMARY KEY (id),
     CONSTRAINT uq_param_machine_config_key UNIQUE (machine_id, param_key)
 );
 
@@ -354,7 +354,7 @@ CREATE TABLE param_machine_draft (
     value VARCHAR(1024) DEFAULT '' NOT NULL,
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_machine_draft PRIMARY KEY (id),
     CONSTRAINT uq_param_machine_draft_key UNIQUE (machine_id, param_key)
 );
 
@@ -366,7 +366,7 @@ CREATE TABLE param_agent_config_version (
     yaml_hash VARCHAR(64) DEFAULT '' NOT NULL,
     yaml_text TEXT NOT NULL,
     rendered_at DATETIME NOT NULL,
-    PRIMARY KEY (machine_id, config_version)
+    CONSTRAINT pk_param_agent_config_version PRIMARY KEY (machine_id, config_version)
 );
 
 CREATE TABLE param_token_metric (
@@ -380,7 +380,7 @@ CREATE TABLE param_token_metric (
     audio_duration_s FLOAT,
     window_s INTEGER DEFAULT '0' NOT NULL,
     reported_by VARCHAR(64) DEFAULT 'agent' NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_token_metric PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_token_metric_machine_id ON param_token_metric (machine_id);
@@ -399,7 +399,7 @@ CREATE TABLE param_lb_rule (
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_lb_rule PRIMARY KEY (id),
     CONSTRAINT uq_param_lb_rule_name UNIQUE (name)
 );
 
@@ -410,7 +410,7 @@ CREATE TABLE param_lb_affinity (
     rule_id INTEGER,
     created_at DATETIME NOT NULL,
     expires_at DATETIME,
-    PRIMARY KEY (affinity_key)
+    CONSTRAINT pk_param_lb_affinity PRIMARY KEY (affinity_key)
 );
 
 CREATE INDEX ix_param_lb_affinity_machine_id ON param_lb_affinity (machine_id);
@@ -428,7 +428,7 @@ CREATE TABLE param_lb_route_log (
     is_canary BOOLEAN DEFAULT '0' NOT NULL,
     input_tokens INTEGER DEFAULT '0' NOT NULL,
     output_tokens INTEGER DEFAULT '0' NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_lb_route_log PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_lb_route_log_at ON param_lb_route_log (at);
@@ -445,7 +445,7 @@ CREATE TABLE param_release (
     changes JSON DEFAULT '[]' NOT NULL,
     created_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_release PRIMARY KEY (id)
 );
 
 ALTER TABLE turn_latency ADD COLUMN machine_id VARCHAR(64);
@@ -476,7 +476,7 @@ CREATE TABLE param_machine_command (
     finished_at DATETIME,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_machine_command PRIMARY KEY (id),
     CONSTRAINT uq_param_machine_command_command_id UNIQUE (command_id)
 );
 
@@ -544,7 +544,7 @@ CREATE TABLE callback_target (
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_callback_target PRIMARY KEY (id),
     CONSTRAINT uq_callback_target_name UNIQUE (name)
 );
 
@@ -561,8 +561,8 @@ CREATE TABLE callback_delivery_log (
     duration_ms INTEGER DEFAULT '0' NOT NULL,
     status VARCHAR(16) NOT NULL,
     error VARCHAR(1024) DEFAULT '' NOT NULL,
-    PRIMARY KEY (id),
-    FOREIGN KEY(target_id) REFERENCES callback_target (id) ON DELETE SET NULL
+    CONSTRAINT pk_callback_delivery_log PRIMARY KEY (id),
+    CONSTRAINT fk_callback_delivery_log_target_id_callback_target FOREIGN KEY(target_id) REFERENCES callback_target (id) ON DELETE SET NULL
 );
 
 CREATE INDEX ix_cdl_target_id ON callback_delivery_log (target_id);
@@ -591,7 +591,7 @@ CREATE TABLE param_backend_metric (
     latency_ms_sum INTEGER DEFAULT '0' NOT NULL,
     window_s INTEGER DEFAULT '0' NOT NULL,
     reported_by VARCHAR(64) DEFAULT 'agent' NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_backend_metric PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_backend_metric_machine_id ON param_backend_metric (machine_id);
@@ -616,7 +616,7 @@ CREATE TABLE param_template (
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_template PRIMARY KEY (id),
     CONSTRAINT uq_param_template_name UNIQUE (name)
 );
 
@@ -648,7 +648,7 @@ CREATE TABLE param_session_record (
     ttfa_ms INTEGER,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_param_session_record PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_param_session_record_user_id ON param_session_record (user_id);
@@ -666,8 +666,8 @@ CREATE TABLE param_session_message (
     content TEXT NOT NULL,
     interrupted BOOLEAN DEFAULT 0 NOT NULL,
     created_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
-    FOREIGN KEY(session_id) REFERENCES param_session_record (id) ON DELETE CASCADE
+    CONSTRAINT pk_param_session_message PRIMARY KEY (id),
+    CONSTRAINT fk_param_session_message_session_id_param_session_record FOREIGN KEY(session_id) REFERENCES param_session_record (id) ON DELETE CASCADE
 );
 
 CREATE INDEX ix_param_session_message_session_id ON param_session_message (session_id);
@@ -698,8 +698,8 @@ CREATE TABLE param_session_clip (
     size_bytes INTEGER DEFAULT '0' NOT NULL,
     data BLOB NOT NULL,
     created_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
-    FOREIGN KEY(session_id) REFERENCES param_session_record (id) ON DELETE CASCADE
+    CONSTRAINT pk_param_session_clip PRIMARY KEY (id),
+    CONSTRAINT fk_param_session_clip_session_id_param_session_record FOREIGN KEY(session_id) REFERENCES param_session_record (id) ON DELETE CASCADE
 );
 
 CREATE INDEX ix_param_session_clip_session_id ON param_session_clip (session_id);
@@ -725,7 +725,7 @@ CREATE TABLE ai_console_tool (
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_ai_console_tool PRIMARY KEY (id),
     CONSTRAINT uq_ai_console_tool_name UNIQUE (name)
 );
 
@@ -741,18 +741,18 @@ CREATE TABLE ai_console_calendar_event (
     end_at VARCHAR(32) DEFAULT '' NOT NULL,
     description VARCHAR(1024) DEFAULT '' NOT NULL,
     created_at DATETIME NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_ai_console_calendar_event PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T12:50:56.765103+00:00', '2026-11-29T12:50:56.765103+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-30T02:31:05.014803+00:00', '2026-11-30T02:31:05.014803+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-29T12:50:56.765103+00:00', '2026-11-29T12:50:56.765103+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-30T02:31:05.014803+00:00', '2026-11-30T02:31:05.014803+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-29T12:50:56.765103+00:00', '2026-11-29T12:50:56.765103+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-30T02:31:05.014803+00:00', '2026-11-30T02:31:05.014803+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-29T12:50:56.765103+00:00', '2026-11-29T12:50:56.765103+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-30T02:31:05.014803+00:00', '2026-11-30T02:31:05.014803+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -765,7 +765,7 @@ CREATE TABLE param_front_setting (
     value_type VARCHAR(16) DEFAULT 'str' NOT NULL,
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_param_front_setting PRIMARY KEY (id),
     CONSTRAINT uq_param_front_setting_key UNIQUE (config_key)
 );
 
@@ -782,7 +782,7 @@ CREATE TABLE pipeline_draft (
     document JSON NOT NULL,
     updated_by VARCHAR(64) DEFAULT '' NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_pipeline_draft PRIMARY KEY (id),
     CONSTRAINT uq_pipeline_draft_profile UNIQUE (profile)
 );
 
@@ -806,22 +806,22 @@ CREATE TABLE pipeline_turn_event (
     reason VARCHAR(128),
     detail JSON,
     ingested_at DATETIME NOT NULL,
-    PRIMARY KEY (id)
+    CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
 CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
-
 CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
-
-CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -838,7 +838,7 @@ CREATE TABLE model_backend (
     param_schema JSON NOT NULL,
     source VARCHAR(32) DEFAULT 'builtin_seed' NOT NULL,
     synced_at DATETIME,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_model_backend PRIMARY KEY (id),
     CONSTRAINT uq_model_backend_name UNIQUE (backend_name)
 );
 
@@ -864,7 +864,7 @@ CREATE TABLE model_card (
     synced_at DATETIME,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_model_card PRIMARY KEY (id),
     CONSTRAINT uq_model_card_id UNIQUE (model_id)
 );
 
@@ -876,7 +876,7 @@ CREATE TABLE model_report (
     payload_digest VARCHAR(64) DEFAULT '' NOT NULL,
     reported_at DATETIME NOT NULL,
     state VARCHAR(16) DEFAULT 'ok' NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_model_report PRIMARY KEY (id),
     CONSTRAINT uq_model_report_machine UNIQUE (machine_id)
 );
 
@@ -897,7 +897,7 @@ CREATE TABLE service_registry (
     model_card_id VARCHAR(128),
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_service_registry PRIMARY KEY (id),
     CONSTRAINT uq_service_registry_id UNIQUE (service_id)
 );
 
@@ -910,7 +910,7 @@ CREATE TABLE model_deployment (
     collected_at DATETIME,
     agent_state VARCHAR(16) DEFAULT 'unregistered' NOT NULL,
     verified_at DATETIME,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_model_deployment PRIMARY KEY (id),
     CONSTRAINT uq_model_deployment_triple UNIQUE (machine_id, model_card_id, service_id)
 );
 
@@ -928,9 +928,186 @@ CREATE TABLE pipeline_engine_snapshot (
     graph JSON NOT NULL,
     engine_info JSON NOT NULL,
     updated_at DATETIME NOT NULL,
-    PRIMARY KEY (id),
+    CONSTRAINT pk_pipeline_engine_snapshot PRIMARY KEY (id),
     CONSTRAINT uq_pipeline_snapshot_machine UNIQUE (machine_id)
 );
 
 UPDATE alembic_version SET version_num='0028_pipeline_engine_snapshot' WHERE alembic_version.version_num = '0027_service_registry';
+
+-- Running upgrade 0028_pipeline_engine_snapshot -> 0029_widen_workload_model
+
+CREATE TABLE _alembic_tmp_param_machine_workload (
+    id INTEGER NOT NULL,
+    machine_id VARCHAR(64) NOT NULL,
+    kind VARCHAR(16) DEFAULT 'pipeline' NOT NULL,
+    engine VARCHAR(64) DEFAULT '' NOT NULL,
+    model VARCHAR(512) DEFAULT '' NOT NULL,
+    port INTEGER,
+    listen_addr VARCHAR(64) DEFAULT '' NOT NULL,
+    public_addr VARCHAR(64) DEFAULT '' NOT NULL,
+    vram_gb FLOAT,
+    health_path VARCHAR(255) DEFAULT '' NOT NULL,
+    health_interval_s INTEGER DEFAULT '30' NOT NULL,
+    note VARCHAR(255) DEFAULT '' NOT NULL,
+    params_json JSON NOT NULL,
+    state VARCHAR(16) DEFAULT '' NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id)
+);
+
+INSERT INTO _alembic_tmp_param_machine_workload (id, machine_id, kind, engine, model, port, listen_addr, public_addr, vram_gb, health_path, health_interval_s, note, params_json, state, updated_at) SELECT param_machine_workload.id, param_machine_workload.machine_id, param_machine_workload.kind, param_machine_workload.engine, param_machine_workload.model, param_machine_workload.port, param_machine_workload.listen_addr, param_machine_workload.public_addr, param_machine_workload.vram_gb, param_machine_workload.health_path, param_machine_workload.health_interval_s, param_machine_workload.note, param_machine_workload.params_json, param_machine_workload.state, param_machine_workload.updated_at
+FROM param_machine_workload;
+
+DROP TABLE param_machine_workload;
+
+ALTER TABLE _alembic_tmp_param_machine_workload RENAME TO param_machine_workload;
+
+UPDATE alembic_version SET version_num='0029_widen_workload_model' WHERE alembic_version.version_num = '0028_pipeline_engine_snapshot';
+
+-- Running upgrade 0029_widen_workload_model -> 0030_normalize_schema
+
+ALTER TABLE "param_cluster" RENAME TO "bas_cluster";
+
+ALTER TABLE "param_instance" RENAME TO "bas_instance";
+
+ALTER TABLE "param_machine" RENAME TO "bas_machine";
+
+ALTER TABLE "param_machine_workload" RENAME TO "ops_workload";
+
+ALTER TABLE "param_user" RENAME TO "bas_user";
+
+ALTER TABLE "voices" RENAME TO "bas_voice";
+
+ALTER TABLE "param_config" RENAME TO "cfg_config";
+
+ALTER TABLE "param_version" RENAME TO "cfg_version";
+
+ALTER TABLE "param_front_setting" RENAME TO "cfg_front_setting";
+
+ALTER TABLE "param_machine_config" RENAME TO "cfg_machine_value";
+
+ALTER TABLE "param_machine_draft" RENAME TO "cfg_machine_draft";
+
+ALTER TABLE "param_agent_config_version" RENAME TO "cfg_agent_config_version";
+
+ALTER TABLE "param_template" RENAME TO "cfg_template";
+
+ALTER TABLE "param_release" RENAME TO "cfg_release";
+
+ALTER TABLE "pipeline_draft" RENAME TO "pipe_draft";
+
+ALTER TABLE "pipeline_engine_snapshot" RENAME TO "pipe_engine_snapshot";
+
+ALTER TABLE "pipeline_turn_event" RENAME TO "pipe_turn_event";
+
+ALTER TABLE "model_backend" RENAME TO "mdl_backend";
+
+ALTER TABLE "model_card" RENAME TO "mdl_card";
+
+ALTER TABLE "service_registry" RENAME TO "mdl_service";
+
+ALTER TABLE "model_deployment" RENAME TO "mdl_deployment";
+
+ALTER TABLE "param_instance_runtime" RENAME TO "ops_instance_runtime";
+
+ALTER TABLE "param_instance_metric" RENAME TO "ops_instance_metric";
+
+ALTER TABLE "param_proxy_metric" RENAME TO "ops_proxy_metric";
+
+ALTER TABLE "param_allocator_lease" RENAME TO "ops_allocator_lease";
+
+ALTER TABLE "param_lb_rule" RENAME TO "ops_lb_rule";
+
+ALTER TABLE "param_lb_affinity" RENAME TO "ops_lb_affinity";
+
+ALTER TABLE "param_lb_route_log" RENAME TO "ops_lb_route_log";
+
+ALTER TABLE "param_machine_command" RENAME TO "ops_machine_command";
+
+ALTER TABLE "param_backend_metric" RENAME TO "ops_backend_metric";
+
+ALTER TABLE "param_token_metric" RENAME TO "ops_token_metric";
+
+ALTER TABLE "turn_latency" RENAME TO "ops_turn_latency";
+
+ALTER TABLE "param_audit" RENAME TO "ops_audit";
+
+ALTER TABLE "param_session_record" RENAME TO "sess_record";
+
+ALTER TABLE "param_session_message" RENAME TO "sess_message";
+
+ALTER TABLE "param_session_clip" RENAME TO "sess_clip";
+
+ALTER TABLE "callback_target" RENAME TO "cb_target";
+
+ALTER TABLE "callback_delivery_log" RENAME TO "cb_delivery_log";
+
+ALTER TABLE "ai_console_tool" RENAME TO "tool_definition";
+
+ALTER TABLE "ai_console_calendar_event" RENAME TO "tool_calendar_event";
+
+ALTER TABLE pipe_draft ADD COLUMN patch JSON DEFAULT '{}' NOT NULL;
+
+ALTER TABLE pipe_engine_snapshot ADD COLUMN payload_digest VARCHAR(64) DEFAULT '' NOT NULL;
+
+ALTER TABLE pipe_engine_snapshot ADD COLUMN state VARCHAR(16) DEFAULT 'ok' NOT NULL;
+
+ALTER TABLE pipe_engine_snapshot ADD COLUMN reported_at DATETIME;
+
+UPDATE pipe_engine_snapshot AS s
+        SET payload_digest = COALESCE(r.payload_digest, ''),
+            state = COALESCE(r.state, 'ok'),
+            reported_at = r.reported_at
+        FROM model_report AS r
+        WHERE s.machine_id = r.machine_id;
+
+UPDATE bas_machine SET cluster_id = 'default' WHERE cluster_id = '' OR cluster_id IS NULL;
+
+UPDATE bas_instance SET cluster_id = 'default' WHERE cluster_id = '' OR cluster_id IS NULL;
+
+UPDATE cfg_release SET cluster_id = 'default' WHERE cluster_id = '' OR cluster_id IS NULL;
+
+INSERT INTO bas_cluster (name, registry, baseline_profile, policy, note, created_at, updated_at, updated_by) SELECT 'default', '', 'prod', 'least', '', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, '' WHERE NOT EXISTS (SELECT 1 FROM bas_cluster WHERE name = 'default');
+
+DELETE FROM "cfg_machine_value" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "cfg_machine_value"."machine_id");
+
+DELETE FROM "cfg_machine_draft" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "cfg_machine_draft"."machine_id");
+
+DELETE FROM "cfg_agent_config_version" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "cfg_agent_config_version"."machine_id");
+
+DELETE FROM "pipe_engine_snapshot" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "pipe_engine_snapshot"."machine_id");
+
+INSERT INTO "mdl_backend" ("backend_name", kind, config_prefix, capabilities, param_schema, source) SELECT c."backend_name", 'unknown', '', '{}', '{}', 'orphan_seed' FROM "mdl_card" c WHERE c."backend_name" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "mdl_backend" p WHERE p."backend_name" = c."backend_name") GROUP BY c."backend_name";
+
+DELETE FROM "mdl_deployment" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "mdl_deployment"."machine_id");
+
+DELETE FROM "mdl_deployment" WHERE "model_card_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "mdl_card" WHERE "mdl_card"."model_id" = "mdl_deployment"."model_card_id");
+
+DELETE FROM "mdl_deployment" WHERE "service_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "mdl_service" WHERE "mdl_service"."service_id" = "mdl_deployment"."service_id");
+
+DELETE FROM "ops_workload" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "ops_workload"."machine_id");
+
+DELETE FROM "ops_instance_runtime" WHERE "instance_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_instance" WHERE "bas_instance"."instance_id" = "ops_instance_runtime"."instance_id");
+
+DELETE FROM "ops_instance_metric" WHERE "instance_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_instance" WHERE "bas_instance"."instance_id" = "ops_instance_metric"."instance_id");
+
+DELETE FROM "ops_proxy_metric" WHERE "instance_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_instance" WHERE "bas_instance"."instance_id" = "ops_proxy_metric"."instance_id");
+
+DELETE FROM "ops_allocator_lease" WHERE "instance_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_instance" WHERE "bas_instance"."instance_id" = "ops_allocator_lease"."instance_id");
+
+DELETE FROM "ops_machine_command" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "ops_machine_command"."machine_id");
+
+DELETE FROM "ops_backend_metric" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "ops_backend_metric"."machine_id");
+
+DELETE FROM "ops_token_metric" WHERE "machine_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "bas_machine" WHERE "bas_machine"."machine_id" = "ops_token_metric"."machine_id");
+
+DROP TABLE model_report;
+
+DROP TABLE param_draft;
+
+UPDATE alembic_version SET version_num='0030_normalize_schema' WHERE alembic_version.version_num = '0029_widen_workload_model';
+
+-- Running upgrade 0030_normalize_schema -> 0031_refresh_comments
+
+UPDATE alembic_version SET version_num='0031_refresh_comments' WHERE alembic_version.version_num = '0030_normalize_schema';
 

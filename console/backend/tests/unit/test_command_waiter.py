@@ -48,14 +48,14 @@ async def test_all_waiters_receive_first_report_once():
 
 
 async def test_agent_report_route_wakes_command_waiter(monkeypatch):
-    from app.routers import agent as agent_router
-    from app.schemas.agent import AgentCommandReportIn
+    from app.routers import ops_agent as agent_router
+    from app.schemas.ops_agent import OpsAgentCommandReportIn
     from app.services import command_waiter as waiter_module
 
     command_id = "cmd-route"
     waiting = asyncio.create_task(waiter_module.command_waiter.wait(command_id, 1.0))
     await asyncio.sleep(0)
-    monkeypatch.setattr(agent_router.agent_registry_service, "authenticate", lambda db, auth: "m-01")
+    monkeypatch.setattr(agent_router.ops_agent_registry_service, "authenticate", lambda db, auth: "m-01")
     monkeypatch.setattr(
         agent_router.machine_command_service,
         "report",
@@ -64,7 +64,7 @@ async def test_agent_report_route_wakes_command_waiter(monkeypatch):
 
     response = agent_router.report_command(
         command_id,
-        AgentCommandReportIn(ok=True, result={"seq": 7}),
+        OpsAgentCommandReportIn(ok=True, result={"seq": 7}),
         None,
         "Bearer token",
     )

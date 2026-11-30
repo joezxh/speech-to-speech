@@ -17,11 +17,11 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.db.base import utcnow
-from app.models.machine import ParamMachine
-from app.models.machine_config import ParamAgentConfigVersion, ParamMachineDraft
-from app.models.param_cluster import ParamCluster
-from app.repositories.machine_config_repository import MachineConfigRepository
-from app.repositories.machine_repository import MachineRepository
+from app.models.bas_machine import BasMachine
+from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft
+from app.models.bas_cluster import BasCluster
+from app.repositories.cfg_machine_config_repository import CfgMachineConfigRepository
+from app.repositories.bas_machine_repository import BasMachineRepository
 from app.schemas.common import iso_utc
 from app.services import layout_service as layout
 from app.services import publish_flow_service, renderer_service
@@ -47,18 +47,18 @@ def _etag(text: str) -> str:
 
 def _baseline_profile(db: Session, cluster_id: str) -> str:
     if cluster_id:
-        row = db.scalar(select(ParamCluster).where(ParamCluster.name == cluster_id))
+        row = db.scalar(select(BasCluster).where(BasCluster.name == cluster_id))
         if row is not None and row.baseline_profile:
             return row.baseline_profile
     return DEFAULT_PROFILE
 
 
-def _resolve_profile(db: Session, machine: ParamMachine) -> str:
+def _resolve_profile(db: Session, machine: BasMachine) -> str:
     return machine.profile or _baseline_profile(db, machine.cluster_id)
 
 
-def _machine_row(db: Session, machine_id: str) -> ParamMachine:
-    row = MachineRepository(db).get(machine_id)
+def _machine_row(db: Session, machine_id: str) -> BasMachine:
+    row = BasMachineRepository(db).get(machine_id)
     if row is None:
         raise KeyError(machine_id)
     return row
@@ -87,8 +87,8 @@ def _coerce_draft(value: str, entry) -> object:
 def peek_version(db: Session, machine_id: str) -> int:
     """当前最大下发版本；从未渲染过 → 0。"""
     current = db.scalar(
-        select(func.max(ParamAgentConfigVersion.config_version)).where(
-            ParamAgentConfigVersion.machine_id == machine_id
+        select(func.max(CfgAgentConfigVersion.config_version)).where(
+            CfgAgentConfigVersion.machine_id == machine_id
         )
     )
     return int(current or 0)
@@ -114,7 +114,7 @@ def render_target(
     base = renderer_service.load_base(path)
     # live = profile 文件现状；机器级草稿按键覆盖（draft 为空 = 纯 live 渲染）。
     draft_rows = db.scalars(
-        select(ParamMachineDraft).where(ParamMachineDraft.machine_id == machine_id)
+        select(CfgMachineDraft).where(CfgMachineDraft.machine_id == machine_id)
     ).all()
     patches = {
         row.param_key: _coerce_draft(row.value, known.get(row.param_key))
@@ -137,7 +137,7 @@ def render_target(
 
     version = peek_version(db, machine_id) + 1
     db.add(
-        ParamAgentConfigVersion(
+        CfgAgentConfigVersion(
             machine_id=machine_id,
             config_version=version,
             yaml_hash=hashlib.sha256(text.encode("utf-8")).hexdigest(),
@@ -152,9 +152,9 @@ def render_target(
 def _prune_old_versions(db: Session, machine_id: str) -> None:
     """按机保留最近 RETAINED_VERSIONS 版（环形覆盖）。"""
     rows = db.scalars(
-        select(ParamAgentConfigVersion)
-        .where(ParamAgentConfigVersion.machine_id == machine_id)
-        .order_by(ParamAgentConfigVersion.config_version.desc())
+        select(CfgAgentConfigVersion)
+        .where(CfgAgentConfigVersion.machine_id == machine_id)
+        .order_by(CfgAgentConfigVersion.config_version.desc())
         .offset(RETAINED_VERSIONS)
     ).all()
     for stale in rows:
@@ -164,11 +164,11 @@ def _prune_old_versions(db: Session, machine_id: str) -> None:
 # ---- A2：拉取（If-None-Match → 304） --------------------------------------
 
 
-def latest_snapshot(db: Session, machine_id: str) -> ParamAgentConfigVersion | None:
+def latest_snapshot(db: Session, machine_id: str) -> CfgAgentConfigVersion | None:
     return db.scalar(
-        select(ParamAgentConfigVersion)
-        .where(ParamAgentConfigVersion.machine_id == machine_id)
-        .order_by(ParamAgentConfigVersion.config_version.desc())
+        select(CfgAgentConfigVersion)
+        .where(CfgAgentConfigVersion.machine_id == machine_id)
+        .order_by(CfgAgentConfigVersion.config_version.desc())
     )
 
 
@@ -198,7 +198,7 @@ def pull(db: Session, machine_id: str, if_none_match: str) -> tuple[dict | None,
 # ---- A3：回报（漂移源） ----------------------------------------------------
 
 
-def _expected_values(db: Session, machine: ParamMachine, keys: list[str]) -> dict:
+def _expected_values(db: Session, machine: BasMachine, keys: list[str]) -> dict:
     """live 期望值：profile 文件现状中各键当前所在位置的值。"""
     profile = _resolve_profile(db, machine)
     path = publish_flow_service.require_profile(profile)
@@ -241,7 +241,7 @@ def report_values(db: Session, machine_id: str, config_version: int, values: dic
     drift_count = sum(
         1 for key, value in filtered.items() if key in expected and not _values_equal(expected[key], value)
     )
-    MachineConfigRepository(db).upsert_report(machine_id, filtered, config_version)
+    CfgMachineConfigRepository(db).upsert_report(machine_id, filtered, config_version)
     return {"accepted": True, "drift_count": drift_count}
 
 
@@ -253,7 +253,7 @@ def ack(db: Session, machine_id: str, config_version: int, ok: bool, error: str 
 
     快照本身在 render_target 时已落行——ack 只决定它去留。
     """
-    row = db.get(ParamAgentConfigVersion, (machine_id, config_version))
+    row = db.get(CfgAgentConfigVersion, (machine_id, config_version))
     if not ok:
         if row is not None:
             db.delete(row)

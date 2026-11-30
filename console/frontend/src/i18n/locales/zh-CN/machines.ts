@@ -96,7 +96,19 @@ export default {
     stepRunning: '等待',
     stepFail: '失败',
     registerCode: '注册码',
-    ok: '三步全部通过，机器已接入'
+    ok: '全部步骤通过，机器已接入并完成配置采集',
+    bad: '测试未通过 —— 请检查 Agent 与 pipeline 联通性',
+    diag: {
+      title: 'Agent 诊断详情',
+      connectivity: '管道连通性',
+      models: '节点模型数',
+      params: '参数数',
+      resources: '节点资源',
+      deployment: '运行时 / 声明参数',
+      logs: '日志写入 / 采集行数',
+      digest: '引擎摘要',
+      logsAction: '查看日志分析'
+    }
   },
   form: {
     createTitle: '新增机器',

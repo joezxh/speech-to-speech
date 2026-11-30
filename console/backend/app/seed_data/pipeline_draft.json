@@ -1,0 +1,106 @@
+{
+  "description": "本地 pipeline 的 v2 草稿种子，真源为 config/local/prod.yaml。document 已是合规 v2（schema_version=2 + nodes），lift_v1_to_v2 对含 nodes 的文档为 no-op，故 diarization=false / visemes=false 等本地语义不丢失。",
+  "profiles": [
+    {
+      "profile": "prod",
+      "baseVersion": 0,
+      "document": {
+        "schema_version": 2,
+        "models": {},
+        "blocks": {
+          "vad": {
+            "kind": "vad",
+            "backend": "firered",
+            "settings": {
+              "vad_firered_model_dir": { "env": "S2S_VAD_FIRERED_MODEL_DIR" },
+              "min_silence_ms": 500,
+              "thresh": 0.6,
+              "min_speech_ms": 250,
+              "short_segment_merge_ms": 800,
+              "speculative_reopen_ms": 300,
+              "smart_turn": false,
+              "smart_turn_model_path": "cache/smart-turn-v3.2-cpu.onnx",
+              "unanswered_reopen_ms": 7000
+            }
+          },
+          "stt": {
+            "kind": "stt",
+            "backend": "sense-voice",
+            "settings": {
+              "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+              "sense_voice_stt_device": "cuda",
+              "sense_voice_stt_language": "zh"
+            }
+          },
+          "llm": {
+            "kind": "llm",
+            "backend": "chat-completions",
+            "settings": {
+              "model_name": { "env": "GPUSTACK_MODEL" },
+              "responses_api_base_url": { "env": "GPUSTACK_BASE_URL" },
+              "responses_api_api_key": { "env": "GPUSTACK_API_KEY" },
+              "responses_api_stream": true,
+              "responses_api_reasoning_effort": "",
+              "stream_batch_sentences": 1,
+              "init_chat_role": "system",
+              "init_chat_prompt": "你是一个语音助手。请始终用中文回答，回复要简短：一两句话即可，除非用户要求展开细节。",
+              "enable_lang_prompt": true
+            }
+          },
+          "tts": {
+            "kind": "tts",
+            "backend": "qwen3",
+            "settings": {
+              "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+              "qwen3_tts_backend": "torch",
+              "qwen3_tts_device": "cuda",
+              "qwen3_tts_language": "auto",
+              "qwen3_tts_non_streaming_mode": false,
+              "qwen3_tts_streaming_chunk_size": 4
+            }
+          }
+        },
+        "nodes": {
+          "visemes": {
+            "type": "lipsync",
+            "enabled": false,
+            "attach": { "node": "tts", "point": "inline_post" },
+            "settings": {
+              "model": { "env": "S2S_STV_MODEL_DIR" },
+              "device": "cpu"
+            },
+            "on_failure": "pass_through"
+          },
+          "diarization": {
+            "type": "speaker_diarization",
+            "enabled": false,
+            "attach": { "node": "vad", "point": "post" },
+            "settings": {
+              "model": "cache/nemotron3-diarization",
+              "dtype": "bfloat16"
+            },
+            "on_failure": "skip"
+          }
+        },
+        "runtime": {
+          "server": {
+            "host": "0.0.0.0",
+            "port": 8765
+          },
+          "livekit_worker": {
+            "enabled": true
+          }
+        },
+        "pipelines": {
+          "prod": {
+            "stages": { "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts" },
+            "num_pipelines": 1,
+            "options": {
+              "enable_live_transcription": false
+            }
+          }
+        }
+      }
+    }
+  ]
+}

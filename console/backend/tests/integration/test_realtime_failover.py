@@ -12,8 +12,8 @@ from starlette.websockets import WebSocketDisconnect
 from websockets.sync.server import serve
 
 from app.main import create_app
-from app.services import allocator, instance_monitor, upstream_resolver
-from app.services.instance_registry import RuntimeState
+from app.services import ops_allocator, ops_instance_monitor, upstream_resolver
+from app.services.bas_instance_registry import BasRuntimeState
 from app.services.pool import PoolState
 
 FULL_FRAME = json.dumps(
@@ -50,9 +50,9 @@ def lb_proxy(monkeypatch):
     monkeypatch.setattr("app.main.console_settings.lb_mode", "proxy")
     monkeypatch.setattr("app.main.console_settings.lb_failover_attempts", 2)
     monkeypatch.setattr("app.main.console_settings.lb_upstream_ready_timeout_s", 5.0)
-    instance_monitor.reset_for_tests()
-    allocator.store._pending.clear()
-    allocator.store._held.clear()
+    ops_instance_monitor.reset_for_tests()
+    ops_allocator.store._pending.clear()
+    ops_allocator.store._held.clear()
     upstream_resolver.reset_inflight()
 
 
@@ -87,12 +87,12 @@ def _healthy_upstream(websocket):
 
 
 def _register(instance_id: str, base_url: str, size: int = 4) -> None:
-    instance_monitor.registry._states[instance_id] = RuntimeState(
+    ops_instance_monitor.registry._states[instance_id] = BasRuntimeState(
         instance_id=instance_id,
         base_url=base_url,
         capabilities=frozenset({"realtime"}),
     )
-    instance_monitor.registry.observe_success(
+    ops_instance_monitor.registry.observe_success(
         instance_id, PoolState(reachable=True, size=size, in_use=0, units=()), 5
     )
 

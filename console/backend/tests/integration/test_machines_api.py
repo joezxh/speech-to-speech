@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.machine_repository import MachineRepository
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_machine_repository import BasMachineRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -21,8 +21,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
     yield TestClient(app)
 
 
@@ -46,7 +46,7 @@ def test_m3_create_returns_register_code_once(client, db_session):
     assert data["machine"]["machineId"] == "node-a01"
     assert data["machine"]["state"] == "pending_register"
     assert data["registerCode"]
-    row = MachineRepository(db_session).get("node-a01")
+    row = BasMachineRepository(db_session).get("node-a01")
     assert row.register_code_hash
     assert data["registerCode"] != row.register_code_hash
 
@@ -79,7 +79,7 @@ def test_m4_partial_update_and_m5_delete(client, db_session):
     assert (
         client.delete("/api/v1/machines/node-a01", headers=_auth(client)).status_code == 204
     )
-    assert MachineRepository(db_session).get("node-a01") is None
+    assert BasMachineRepository(db_session).get("node-a01") is None
     assert client.delete("/api/v1/machines/node-a01", headers=_auth(client)).status_code == 404
 
 
@@ -117,7 +117,7 @@ def test_m9_auto_register_endpoint(client, db_session):
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["state"] == "pending_register"
-    assert MachineRepository(db_session).get(data["machineId"]).registry_mode == "auto"
+    assert BasMachineRepository(db_session).get(data["machineId"]).registry_mode == "auto"
 
 
 def test_operator_cannot_create_or_delete(client):

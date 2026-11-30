@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from app.core.errors import ApiError
-from app.services import pipeline_document_service as pds
+from app.services import pipe_document_service as pds
 
 
 class _FakeVersion:
@@ -44,7 +44,7 @@ class _FakeDraftRepo:
 def test_base_document_parses_live_yaml_text(monkeypatch):
     repo = _FakeVersionRepo(None)
     repo.live = _FakeVersion(3, "schema_version: 2\nnodes: {}\n")
-    monkeypatch.setattr(pds, "VersionRepository", lambda db: repo)
+    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: repo)
 
     doc = pds.base_document(None, "default")
 
@@ -53,14 +53,14 @@ def test_base_document_parses_live_yaml_text(monkeypatch):
 
 
 def test_base_document_falls_back_to_empty_when_no_live_and_missing_file(monkeypatch):
-    monkeypatch.setattr(pds, "VersionRepository", lambda db: _FakeVersionRepo(None))
+    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: _FakeVersionRepo(None))
     monkeypatch.setattr(pds, "_config_path", lambda profile: Path("/nonexistent/does-not-exist.yaml"))
 
     assert pds.base_document(None, "default") == {}
 
 
 def test_base_version_returns_zero_when_no_live(monkeypatch):
-    monkeypatch.setattr(pds, "VersionRepository", lambda db: _FakeVersionRepo(None))
+    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: _FakeVersionRepo(None))
 
     assert pds.base_version(None, "default") == 0
 
@@ -68,7 +68,7 @@ def test_base_version_returns_zero_when_no_live(monkeypatch):
 def test_base_version_returns_live_version(monkeypatch):
     repo = _FakeVersionRepo(None)
     repo.live = _FakeVersion(7, "x: 1\n")
-    monkeypatch.setattr(pds, "VersionRepository", lambda db: repo)
+    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: repo)
 
     assert pds.base_version(None, "default") == 7
 
@@ -88,7 +88,7 @@ def test_normalize_document_preserves_insertion_order_and_deep_copies():
 def test_read_or_init_returns_draft_when_present(monkeypatch):
     repo = _FakeDraftRepo(None)
     repo.draft = type("Draft", (), {"document": {"schema_version": 2}})()
-    monkeypatch.setattr(pds, "PipelineDraftRepository", lambda db: repo)
+    monkeypatch.setattr(pds, "PipeDraftRepository", lambda db: repo)
 
     doc, from_draft = pds.read_or_init(None, "default")
 
@@ -97,7 +97,7 @@ def test_read_or_init_returns_draft_when_present(monkeypatch):
 
 
 def test_read_or_init_returns_base_when_no_draft(monkeypatch):
-    monkeypatch.setattr(pds, "PipelineDraftRepository", lambda db: _FakeDraftRepo(None))
+    monkeypatch.setattr(pds, "PipeDraftRepository", lambda db: _FakeDraftRepo(None))
     monkeypatch.setattr(pds, "base_document", lambda db, profile: {"schema_version": 1})
 
     doc, from_draft = pds.read_or_init(None, "default")

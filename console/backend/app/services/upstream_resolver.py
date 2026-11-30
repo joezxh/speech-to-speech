@@ -13,7 +13,7 @@ claim unit）。用同一套 "free/capacity" 判据给所有端点选台，会�
   与负载无关，且首次探测成功前为 None，排序会炸。）
 
 能力过滤：声纹/情感是条件注册的，不同实例的端点集合可能不同，所以选台要按能力
-过滤（spec §5.1）。`RuntimeState.capabilities` 为空表示"还没探测过"，此时放行，
+过滤（spec §5.1）。`BasRuntimeState.capabilities` 为空表示"还没探测过"，此时放行，
 避免冷启动把候选全灭。
 """
 
@@ -24,17 +24,17 @@ import threading
 from dataclasses import dataclass
 from urllib.parse import urlsplit, urlunsplit
 
-from app.services import instance_monitor
-from app.services.allocator_store import AllocatorStore
+from app.services import ops_instance_monitor
+from app.services.ops_allocator_store import OpsAllocatorStore
 
 SESSION_PATH = "/v1/realtime"
 
 # 在途计数（console 侧自己知道）：REST 请求进入 +1、结束 -1；WS 会话在
-# accept 成功后 +1、断开后 -1。与 AllocatorStore 同生命周期（单 worker）。
+# accept 成功后 +1、断开后 -1。与 OpsAllocatorStore 同生命周期（单 worker）。
 _inflight: dict[str, int] = {}
 _inflight_lock = threading.Lock()
 
-_rng = random.Random()  # 测试里 monkeypatch allocator._rng = random.Random(42) 保证确定性
+_rng = random.Random()  # 测试里 monkeypatch ops_allocator._rng = random.Random(42) 保证确定性
 
 
 @dataclass(frozen=True)
@@ -85,7 +85,7 @@ def reset_inflight() -> None:
 def _has_capability(instance_id: str, capability: str) -> bool:
     if not capability:
         return True
-    state = instance_monitor.registry.get(instance_id)
+    state = ops_instance_monitor.registry.get(instance_id)
     if state is None:
         return False
     if not state.capabilities:
@@ -116,7 +116,7 @@ def _allows_routing(instance_id: str, routing) -> bool:
 
 def rank_session(
     *,
-    store: AllocatorStore,
+    store: OpsAllocatorStore,
     capability: str = "",
     exclude: frozenset[str] = frozenset(),
     rng=None,
@@ -128,7 +128,7 @@ def rank_session(
     与改前逐字一致（等价性受 test_rank_session_equivalence 保护）。
     """
     rows: list[tuple[Allocation, float]] = []
-    for spec in store.list_instances():
+    for spec in store.list_bas_instances():
         if not _healthy(spec):
             continue
         if spec.instance_id in exclude:
@@ -164,7 +164,7 @@ def rank_session(
 
 def rank_stateless(
     *,
-    store: AllocatorStore,
+    store: OpsAllocatorStore,
     capability: str,
     exclude: frozenset[str] = frozenset(),
     rng=None,
@@ -175,7 +175,7 @@ def rank_stateless(
 
     limit = console.lb_stateless_max_inflight if max_inflight is None else max_inflight
     rows: list[Allocation] = []
-    for spec in store.list_instances():
+    for spec in store.list_bas_instances():
         if not _healthy(spec):
             continue
         if spec.instance_id in exclude:

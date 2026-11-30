@@ -12,11 +12,11 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.allocator_lease_repository import AllocatorLeaseRepository
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.instance_repository import InstanceRepository
-from app.repositories.instance_runtime_repository import InstanceRuntimeRepository
-from app.repositories.user_repository import UserRepository
+from app.repositories.ops_allocator_lease_repository import OpsAllocatorLeaseRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.bas_instance_repository import BasInstanceRepository
+from app.repositories.ops_instance_runtime_repository import OpsInstanceRuntimeRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -29,7 +29,7 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     yield TestClient(app)
 
 
@@ -47,7 +47,7 @@ def test_registering_an_instance_writes_the_declaration_row(client, db_session):
         headers=_auth(client),
     )
     assert response.status_code == 200
-    row = InstanceRepository(db_session).get_by_instance_id("pipe-b")
+    row = BasInstanceRepository(db_session).get_by_instance_id("pipe-b")
     assert row is not None
     assert row.base_url == "http://b:8765"
     assert row.weight == 2
@@ -67,7 +67,7 @@ def test_registering_an_instance_is_audited(client, db_session):
         json={"instance_id": "pipe-b", "base_url": "http://b:8765"},
         headers=_auth(client),
     )
-    audits, _total = AuditRepository(db_session).list(action="instance.register")
+    audits, _total = OpsAuditRepository(db_session).list(action="instance.register")
     assert audits
     assert audits[0].profile == "pipe-b"
 
@@ -78,15 +78,15 @@ def test_removing_an_instance_clears_its_leases_and_runtime_state(client, db_ses
         json={"instance_id": "pipe-b", "base_url": "http://b:8765"},
         headers=_auth(client),
     )
-    InstanceRuntimeRepository(db_session).upsert(
+    OpsInstanceRuntimeRepository(db_session).upsert(
         instance_id="pipe-b", observed_by="test", status="online", pool_size=2, in_use=0, stuck=0
     )
-    AllocatorLeaseRepository(db_session).insert(
+    OpsAllocatorLeaseRepository(db_session).insert(
         lease_key="s1", instance_id="pipe-b", state="pending", console_id="c"
     )
 
     response = client.delete("/api/v1/instances/pipe-b", headers=_auth(client))
     assert response.status_code == 200
-    assert InstanceRepository(db_session).get_by_instance_id("pipe-b") is None
-    assert InstanceRuntimeRepository(db_session).get("pipe-b") is None
-    assert AllocatorLeaseRepository(db_session).get("s1") is None  
+    assert BasInstanceRepository(db_session).get_by_instance_id("pipe-b") is None
+    assert OpsInstanceRuntimeRepository(db_session).get("pipe-b") is None
+    assert OpsAllocatorLeaseRepository(db_session).get("s1") is None  

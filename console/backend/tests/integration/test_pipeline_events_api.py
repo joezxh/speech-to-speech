@@ -7,9 +7,9 @@ import json
 
 import httpx
 
-from app.services import pipeline_metrics_service as pms
-from app.services import pipeline_validate_service as pvs
-from app.services.pipeline_metrics_service import PipelineMetricsHub
+from app.services import pipe_metrics_service as pms
+from app.services import pipe_validate_service as pvs
+from app.services.pipe_metrics_service import PipelineMetricsHub
 
 
 def _sse_lines(frame: dict) -> list[str]:

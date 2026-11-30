@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.config import demo as demo_settings
 from app.main import create_app
-from app.services import lb_service, metering_service
+from app.services import ops_lb_service, metering_service
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def _stub(monkeypatch, status: int, payload: dict, calls: list):
         calls.append((method, url))
         return httpx.Response(status, json=payload, request=httpx.Request(method, url))
 
-    monkeypatch.setattr(lb_service, "_http", fake)
+    monkeypatch.setattr(ops_lb_service, "_http", fake)
 
 
 def test_queue_routes_are_404_without_a_load_balancer(dist):

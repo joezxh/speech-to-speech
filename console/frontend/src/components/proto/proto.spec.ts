@@ -2,6 +2,8 @@
 // Task 11（2026-11-17 原型对齐计划）——proto 组件渲染出对应原型 class 的根节点。
 // class 名与 design/console-refactor-demo.html 逐字一致；组件只是消重复的薄封装。
 import { createApp, defineComponent, h, nextTick } from 'vue'
+import { createI18n } from 'vue-i18n'
+import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import PBadge from './PBadge.vue'
@@ -16,6 +18,7 @@ import PTable from './PTable.vue'
 import PWave from './PWave.vue'
 import PModal from './PModal.vue'
 import PDrawer from './PDrawer.vue'
+import MachineTestPanel from './MachineTestPanel.vue'
 import { useToast } from '../../composables/useToast'
 import PToast from './PToast.vue'
 
@@ -203,5 +206,41 @@ describe('useToast', () => {
 
     await vi.advanceTimersByTimeAsync(3500)
     expect(root.querySelector('.toast.show')).toBeNull()
+  })
+})
+
+describe('MachineTestPanel', () => {
+  it('renders the start button and simulation checkbox before any test', () => {
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    roots.push(root)
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: {
+        en: {
+          machines: {
+            test: {
+              simulate: 'Simulate failure',
+              start: 'Test',
+              stepOk: 'pass',
+              stepRunning: 'waiting',
+              stepFail: 'fail',
+              registerCode: 'Register code',
+              ok: 'passed',
+              bad: 'failed',
+              diag: { title: 'Diagnostics', logsAction: 'Logs' }
+            }
+          }
+        }
+      }
+    })
+    const app = createApp(defineComponent({ render: () => h(MachineTestPanel, { machineId: 'm-01' }) }))
+    app.use(createPinia()).use(i18n)
+    app.mount(root)
+
+    expect(root.querySelector('input[type="checkbox"]')).toBeTruthy()
+    expect(root.querySelector('button')?.textContent).toContain('Test')
+    expect(root.querySelector('.test-steps')).toBeTruthy()
   })
 })

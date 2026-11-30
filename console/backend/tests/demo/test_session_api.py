@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.config import demo as demo_settings
 from app.main import create_app
-from app.services import lb_service, metering_service
+from app.services import ops_lb_service, metering_service
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def lb(monkeypatch):
         calls.append((method, url, kwargs))
         return httpx.Response(200, json=reply, request=httpx.Request(method, url))
 
-    monkeypatch.setattr(lb_service, "_http", fake)
+    monkeypatch.setattr(ops_lb_service, "_http", fake)
     return calls
 
 
@@ -61,7 +61,7 @@ def test_a_grant_reserves_the_first_chunk(dist, metered, monkeypatch):
             request=httpx.Request(method, url),
         )
 
-    monkeypatch.setattr(lb_service, "_http", fake)
+    monkeypatch.setattr(ops_lb_service, "_http", fake)
     with TestClient(create_app()) as client:
         body = client.post("/api/session").json()
     assert body["tier"] == "anon" and body["limited"] is True
@@ -100,82 +100,82 @@ def test_heartbeat_and_end_are_404_without_metering(dist):
 
 
 def test_local_mode_grants_without_touching_lb(dist, lb, monkeypatch):
-    # 注册表非空 + mode=local + 无 lb_url → 本地分配，lb_service._http 零调用
+    # 注册表非空 + mode=local + 无 lb_url → 本地分配，ops_lb_service._http 零调用
     from app.config import allocator as allocator_settings
-    from app.services import allocator, instance_monitor
-    from app.services.instance_registry import RuntimeState
+    from app.services import ops_allocator, ops_instance_monitor
+    from app.services.bas_instance_registry import BasRuntimeState
     from app.services.pool import PoolState
 
-    allocator.store._pending.clear()
-    allocator.store._counters.clear()
-    allocator.store._begun.clear()
-    allocator.store._grants.clear()
+    ops_allocator.store._pending.clear()
+    ops_allocator.store._counters.clear()
+    ops_allocator.store._begun.clear()
+    ops_allocator.store._grants.clear()
     monkeypatch.setattr(demo_settings, "load_balancer_url", "")
     monkeypatch.setattr(allocator_settings, "mode", "local")
-    instance_monitor.reset_for_tests()
-    instance_monitor.registry._states["pipe-a"] = RuntimeState(instance_id="pipe-a", base_url="http://a:8765")
-    instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 5)
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.registry._states["pipe-a"] = BasRuntimeState(instance_id="pipe-a", base_url="http://a:8765")
+    ops_instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 5)
     with TestClient(create_app()) as client:
         body = client.post("/api/session", headers={"X-Request-Id": "r-1"}).json()
     assert body["state"] == "granted" and body["connect_url"] == "ws://a:8765/v1/realtime"
     assert body["tier"] == "anon" and "expires_in" in body  # finalize 补齐的字段（与 LB 模式同构）
     assert lb == []  # 一次转发都没发生：P1.4 验收证据
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
 
 
 def test_local_mode_dedupes_by_request_id(dist, monkeypatch):
     from app.config import allocator as allocator_settings
-    from app.services import allocator, instance_monitor
-    from app.services.instance_registry import RuntimeState
+    from app.services import ops_allocator, ops_instance_monitor
+    from app.services.bas_instance_registry import BasRuntimeState
     from app.services.pool import PoolState
 
-    allocator.store._pending.clear()
-    allocator.store._counters.clear()
-    allocator.store._begun.clear()
-    allocator.store._grants.clear()
+    ops_allocator.store._pending.clear()
+    ops_allocator.store._counters.clear()
+    ops_allocator.store._begun.clear()
+    ops_allocator.store._grants.clear()
     monkeypatch.setattr(demo_settings, "load_balancer_url", "")
     monkeypatch.setattr(allocator_settings, "mode", "local")
-    instance_monitor.reset_for_tests()
-    instance_monitor.registry._states["pipe-a"] = RuntimeState(instance_id="pipe-a", base_url="http://a:8765")
-    instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 5)
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.registry._states["pipe-a"] = BasRuntimeState(instance_id="pipe-a", base_url="http://a:8765")
+    ops_instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 5)
     with TestClient(create_app()) as client:
         first = client.post("/api/session", headers={"X-Request-Id": "same"}).json()
         second = client.post("/api/session", headers={"X-Request-Id": "same"}).json()
     assert first["session_id"] == second["session_id"]  # 同一个 grant，不重复占位
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
 
 
 def test_local_mode_at_capacity_is_503_when_registry_full(dist, monkeypatch):
     from app.config import allocator as allocator_settings
-    from app.services import allocator, instance_monitor
-    from app.services.instance_registry import RuntimeState
+    from app.services import ops_allocator, ops_instance_monitor
+    from app.services.bas_instance_registry import BasRuntimeState
     from app.services.pool import PoolState
 
-    allocator.store._pending.clear()
-    allocator.store._counters.clear()
-    allocator.store._begun.clear()
-    allocator.store._grants.clear()
+    ops_allocator.store._pending.clear()
+    ops_allocator.store._counters.clear()
+    ops_allocator.store._begun.clear()
+    ops_allocator.store._grants.clear()
     monkeypatch.setattr(demo_settings, "load_balancer_url", "")
     monkeypatch.setattr(allocator_settings, "mode", "local")
-    instance_monitor.reset_for_tests()
-    instance_monitor.registry._states["pipe-a"] = RuntimeState(instance_id="pipe-a", base_url="http://a:8765")
-    instance_monitor.registry.observe_success(
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.registry._states["pipe-a"] = BasRuntimeState(instance_id="pipe-a", base_url="http://a:8765")
+    ops_instance_monitor.registry.observe_success(
         "pipe-a", PoolState(reachable=True, size=1, in_use=1, units=()), 5
     )
     with TestClient(create_app()) as client:
         response = client.post("/api/session")
     assert response.status_code == 503 and response.json() == {"state": "at_capacity"}
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
 
 
 def test_empty_registry_falls_back_to_the_old_404(dist, monkeypatch):
     from app.config import allocator as allocator_settings
-    from app.services import instance_monitor
+    from app.services import ops_instance_monitor
 
     monkeypatch.setattr(demo_settings, "load_balancer_url", "")
     monkeypatch.setattr(allocator_settings, "mode", "local")
     # 注册表空：行为回到本期之前（spec §15 P1.4）
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
     with TestClient(create_app()) as client:
         assert client.post("/api/session").status_code == 404
 

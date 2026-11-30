@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.repositories import lb_repository
+from app.repositories import ops_lb_repository
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,7 @@ def context_from_ticket(ticket: str, *, session_key: str, tenant_tag: str = "") 
 
     票据无效/缺失 → 匿名上下文：规则空时 rank_session 与改前逐字一致。
     """
-    from app.services import realtime_ticket  # noqa: PLC0415 - 避免 import 环
+    from app.services import realtime_ticket# noqa: PLC0415 - 避免 import 环
 
     identity = realtime_ticket.consume(ticket) if ticket else None
     return SessionContext(
@@ -56,9 +56,9 @@ def context_from_ticket(ticket: str, *, session_key: str, tenant_tag: str = "") 
 
 def drop_sticky(db: Session, key: str) -> None:
     """粘性目标满员/不可达：删亲和行，下一轮按新路由选（§7.4）。"""
-    from app.models.lb import ParamLbAffinity  # noqa: PLC0415
+    from app.models.ops_lb import OpsLbAffinity  # noqa: PLC0415
 
-    row = db.get(ParamLbAffinity, key)
+    row = db.get(OpsLbAffinity, key)
     if row is not None:
         db.delete(row)
         db.commit()
@@ -112,7 +112,7 @@ class RoutingEngine:
     def resolve(self, ctx: SessionContext) -> RoutingDecision:
         key = sticky_key(ctx)
         # 1) 粘性优先：未过期的亲和行直连目标。
-        affinity = lb_repository.get_affinity(self.db, key)
+        affinity = ops_lb_repository.get_affinity(self.db, key)
         if (
             affinity is not None
             and affinity.instance_id
@@ -122,7 +122,7 @@ class RoutingEngine:
             return RoutingDecision(None, True, False, key, CandidateSpec("pinned_instance", instance_id=affinity.instance_id))
 
         # 2) 规则按 priority 升序取第一条 enabled 且命中。
-        for rule in lb_repository.rules_ordered(self.db):
+        for rule in ops_lb_repository.rules_ordered(self.db):
             if not rule.enabled or not _match(rule, ctx):
                 continue
             is_canary = False
@@ -144,11 +144,11 @@ class RoutingEngine:
     def _machine_instances(self, machine_id: str) -> CandidateSpec:
         from sqlalchemy import select  # noqa: PLC0415
 
-        from app.models.param_instance import ParamInstance  # noqa: PLC0415
+        from app.models.bas_instance import BasInstance  # noqa: PLC0415
 
         ids = frozenset(
             self.db.scalars(
-                select(ParamInstance.instance_id).where(ParamInstance.machine_id == machine_id)
+                select(BasInstance.instance_id).where(BasInstance.machine_id == machine_id)
             ).all()
         )
         return CandidateSpec("machine_filter", instance_ids=ids)
@@ -158,7 +158,7 @@ class RoutingEngine:
         owner = key.split(":", 1)[0]
         if owner != (requested_by or "anon"):
             raise ApiError("forbidden", "affinity key belongs to another identity", 403)
-        lb_repository.put_affinity(
+        ops_lb_repository.put_affinity(
             self.db, key, machine_id=None, instance_id=instance_id, rule_id=None, ttl_s=ttl_s
         )
 

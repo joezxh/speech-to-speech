@@ -95,6 +95,68 @@ export interface TestStepView {
   state: 'ok' | 'running' | 'fail'
 }
 
+/** 机器测试诊断详情（后端 machine_test_service.diagnostic_detail 的 camelCase 契约）。 */
+export interface MachineDiagnosticDetail {
+  connectivity: { ok: boolean; reachable: boolean | null; error: string }
+  models: Record<string, string>
+  paramsCount: number
+  vramGb: number | null
+  resources: Record<string, unknown>
+  deploymentCounts: { runtime: number; declared: number }
+  logs: { sources: string[]; lines: number; bytes: number; uploaded: number }
+  digest: string
+  reportedKinds: string[]
+  errors: Record<string, string>
+}
+
+export interface SummaryRow {
+  key: string
+  value: string
+}
+
+const _dash = '—'
+const _fmt = (value: unknown): string => (value == null || value === '' ? _dash : String(value))
+
+/** 诊断详情 → 面板摘要行；缺字段一律显示破折号，绝不伪造 0。 */
+export function diagnosticSummary(detail: MachineDiagnosticDetail | null): SummaryRow[] {
+  if (!detail) return []
+  const resources = detail.resources ?? {}
+  const cpu = resources['cpu_pct']
+  const mem = resources['mem_pct']
+  const gpu = resources['gpu_util_pct']
+  const vram = resources['pipeline_vram_gb'] ?? detail.vramGb
+  const resourceParts = [
+    cpu == null ? null : `CPU ${_fmt(cpu)}%`,
+    mem == null ? null : `MEM ${_fmt(mem)}%`,
+    gpu == null ? null : `GPU ${_fmt(gpu)}%`,
+    vram == null ? null : `VRAM ${_fmt(vram)}GB`
+  ].filter((part): part is string => part !== null)
+  const models = Object.keys(detail.models ?? {}).length
+  return [
+    { key: 'connectivity', value: detail.connectivity?.ok === true ? 'ok' : 'fail' },
+    { key: 'models', value: `${models}` },
+    { key: 'params', value: `${detail.paramsCount ?? 0}` },
+    { key: 'resources', value: resourceParts.length ? resourceParts.join(' · ') : _dash },
+    {
+      key: 'deployment',
+      value: `${detail.deploymentCounts?.runtime ?? 0} / ${detail.deploymentCounts?.declared ?? 0}`
+    },
+    {
+      key: 'logs',
+      value: `${detail.logs?.uploaded ?? 0} / ${detail.logs?.lines ?? 0}`
+    },
+    { key: 'digest', value: detail.digest || _dash }
+  ]
+}
+
+/** 局部采集失败单独列出，固定按 key 排序便于比对。 */
+export function diagnosticErrors(detail: MachineDiagnosticDetail | null): SummaryRow[] {
+  if (!detail?.errors) return []
+  return Object.entries(detail.errors)
+    .map(([key, value]) => ({ key, value: _fmt(value) }))
+    .sort((a, b) => a.key.localeCompare(b.key))
+}
+
 export function filterMachines(rows: MachineRow[], q: string): MachineRow[] {
   const needle = q.trim().toLowerCase()
   if (!needle) return rows

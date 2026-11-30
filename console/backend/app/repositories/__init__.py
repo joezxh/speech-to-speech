@@ -1,6 +1,6 @@
-from .audit_repository import AuditRepository
-from .draft_repository import DraftRepository
-from .user_repository import UserRepository
-from .version_repository import VersionRepository
+from .draft_repository import CfgDraftRepository
+from .ops_audit_repository import OpsAuditRepository
+from .bas_user_repository import BasUserRepository
+from .cfg_version_repository import CfgVersionRepository
 
-__all__ = ["AuditRepository", "DraftRepository", "UserRepository", "VersionRepository"]
+__all__ = ["OpsAuditRepository", "CfgDraftRepository", "BasUserRepository", "CfgVersionRepository"]

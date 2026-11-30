@@ -21,7 +21,7 @@
   "慢"会被误判成"没有这个能力"。
 - asr/tts 恒注册（mount_audio_services 无条件挂载），不探测。
 
-能力是镜像/env 的函数，会随实例重建变化，所以只驻留内存（RuntimeState），
+能力是镜像/env 的函数，会随实例重建变化，所以只驻留内存（BasRuntimeState），
 不落库、不进 seed（spec §5.1）。
 """
 

@@ -14,11 +14,11 @@ from sqlalchemy.orm import sessionmaker
 import app.models  # noqa: F401
 from app.core.errors import ApiError
 from app.db.base import Base
-from app.models.machine import ParamMachine
-from app.schemas.agent import AgentRegisterIn, HeartbeatIn
-from app.services import agent_registry_service as svc
-from app.services import machine_service
-from app.services.machine_service import AutoRegisterIn, MachineCreate, RegisterTestIn
+from app.models.bas_machine import BasMachine
+from app.schemas.ops_agent import OpsAgentRegisterIn, HeartbeatIn
+from app.services import ops_agent_registry_service as svc
+from app.services import bas_machine_service
+from app.services.bas_machine_service import BasAutoRegisterIn, BasMachineCreate, BasRegisterTestIn
 
 
 @pytest.fixture
@@ -38,9 +38,9 @@ def _steps(result: dict) -> dict[str, dict]:
 
 
 def test_register_test_creates_row_and_returns_code(db_session):
-    result = machine_service.register_test(
+    result = bas_machine_service.register_test(
         db_session,
-        RegisterTestIn(machineId="node-x", addr="10.0.0.9", clusterId="default"),
+        BasRegisterTestIn(machineId="node-x", addr="10.0.0.9", clusterId="default"),
         actor="alice",
     )
     steps = _steps(result)
@@ -50,14 +50,14 @@ def test_register_test_creates_row_and_returns_code(db_session):
     assert result["ok"] is False
     assert result["register_code"], "一次性注册码明文仅此一次"
 
-    row = db_session.scalar(select(ParamMachine).where(ParamMachine.machine_id == "node-x"))
+    row = db_session.scalar(select(BasMachine).where(BasMachine.machine_id == "node-x"))
     assert row.state == "pending_register"
 
 
 def test_register_test_simulate_fail_forces_step2_fail(db_session):
-    result = machine_service.register_test(
+    result = bas_machine_service.register_test(
         db_session,
-        RegisterTestIn(machineId="node-x", simulate=True),
+        BasRegisterTestIn(machineId="node-x", simulate=True),
         actor="alice",
     )
     steps = _steps(result)
@@ -69,15 +69,15 @@ def test_register_test_simulate_fail_forces_step2_fail(db_session):
 
 def test_register_test_reports_full_flow_after_agent_arrives(db_session):
     # 第一次：建档拿码
-    first = machine_service.register_test(
-        db_session, RegisterTestIn(machineId="node-x"), actor="alice"
+    first = bas_machine_service.register_test(
+        db_session, BasRegisterTestIn(machineId="node-x"), actor="alice"
     )
     assert _steps(first)["step2"]["state"] == "pending"
 
     # agent 走真实路径：注册 + 首心跳
     token = svc.register(
         db_session,
-        AgentRegisterIn(
+        OpsAgentRegisterIn(
             register_code=first["register_code"],
             machine={"machine_id": "node-x"},
             workloads=[{"kind": "pipeline", "port": 8765}],
@@ -90,8 +90,8 @@ def test_register_test_reports_full_flow_after_agent_arrives(db_session):
     )
 
     # 第二次调用（已存在机器 → 重新发码）应报三步全过
-    second = machine_service.register_test(
-        db_session, RegisterTestIn(machineId="node-x"), actor="alice"
+    second = bas_machine_service.register_test(
+        db_session, BasRegisterTestIn(machineId="node-x"), actor="alice"
     )
     steps = _steps(second)
     assert steps["step1"]["state"] == "pass"
@@ -103,15 +103,15 @@ def test_register_test_reports_full_flow_after_agent_arrives(db_session):
 
 
 def test_auto_register_accepts_and_pends(db_session):
-    result = machine_service.auto_register(
-        db_session, AutoRegisterIn(clusterId="default", addr="10.0.0.10"), actor="alice"
+    result = bas_machine_service.auto_register(
+        db_session, BasAutoRegisterIn(clusterId="default", addr="10.0.0.10"), actor="alice"
     )
     assert result["machineId"].startswith("auto-")
     assert result["state"] == "pending_register"
     assert result["registerCode"]
 
     row = db_session.scalar(
-        select(ParamMachine).where(ParamMachine.machine_id == result["machineId"])
+        select(BasMachine).where(BasMachine.machine_id == result["machineId"])
     )
     assert row.registry_mode == "auto"
     assert row.cluster_id == "default"
@@ -119,23 +119,23 @@ def test_auto_register_accepts_and_pends(db_session):
     # 受理的注册码走真实 agent 注册路径可用
     token = svc.register(
         db_session,
-        AgentRegisterIn(register_code=result["registerCode"], machine={"machine_id": result["machineId"]}),
+        OpsAgentRegisterIn(register_code=result["registerCode"], machine={"machine_id": result["machineId"]}),
     )["machine_token"]
     assert token
 
 
 def test_auto_register_conflicts_on_existing_id(db_session):
-    machine_service.auto_register(
-        db_session, AutoRegisterIn(machineId="node-y", clusterId="default"), actor="alice"
+    bas_machine_service.auto_register(
+        db_session, BasAutoRegisterIn(machineId="node-y", clusterId="default"), actor="alice"
     )
     with pytest.raises(ValueError):
-        machine_service.auto_register(
-            db_session, AutoRegisterIn(machineId="node-y", clusterId="default"), actor="alice"
+        bas_machine_service.auto_register(
+            db_session, BasAutoRegisterIn(machineId="node-y", clusterId="default"), actor="alice"
         )
 
 
 def test_create_machine_manual_mode_by_default(db_session):
-    machine, _code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="m-1"), actor="alice"
+    machine, _code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="m-1"), actor="alice"
     )
     assert machine.registryMode == "manual"

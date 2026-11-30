@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import tools
 from app.core.errors import ApiError
-from app.models.tool import ConsoleTool
+from app.models.tool_definition import ToolDefinition
 from app.services.tool_providers import calendar as calendar_provider
 from app.services.tool_providers import kb as kb_provider
 from app.services.tool_providers import search as search_provider
@@ -45,7 +45,7 @@ def _validate_url(endpoint: str) -> str:
     return endpoint
 
 
-async def execute(db: Session, tool: ConsoleTool, arguments: dict, username: str) -> dict:
+async def execute(db: Session, tool: ToolDefinition, arguments: dict, username: str) -> dict:
     if not tool.enabled and tool.scope != "session":
         raise ApiError("forbidden", f"tool {tool.id} is disabled", 403)
 

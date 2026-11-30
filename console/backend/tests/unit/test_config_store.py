@@ -15,7 +15,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config._schema import ITEMS, coerce, item_by_key
 from app.config._store import ConfigStore
-from app.repositories.config_repository import ConfigRepository
+from app.repositories.cfg_config_repository import CfgConfigRepository
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def test_env_is_the_fallback_when_the_key_is_absent(store):
 
 
 def test_the_database_value_wins_over_env(store, db_session):
-    ConfigRepository(db_session).upsert(
+    CfgConfigRepository(db_session).upsert(
         key="console.lb_mode",
         value="proxy",
         value_type="str",
@@ -64,7 +64,7 @@ def test_seeding_only_writes_missing_keys(store, db_session):
     written = store.seed_missing(db_session)
     assert "console.lb_mode" in written
     # 运维改过的值不会被 env 播种冲掉。
-    ConfigRepository(db_session).upsert(
+    CfgConfigRepository(db_session).upsert(
         key="console.lb_mode",
         value="proxy",
         value_type="str",
@@ -81,7 +81,7 @@ def test_seeding_only_writes_missing_keys(store, db_session):
 
 def test_seeding_covers_every_registered_item(store, db_session):
     store.seed_missing(db_session)
-    rows = ConfigRepository(db_session).list_all()
+    rows = CfgConfigRepository(db_session).list_all()
     assert {row.config_key for row in rows} == {item.key for item in ITEMS}
 
 

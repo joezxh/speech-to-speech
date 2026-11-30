@@ -6,11 +6,11 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_instance import ParamInstance
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.instance_repository import InstanceRepository
-from app.repositories.user_repository import UserRepository
-from app.services import instance_monitor
+from app.models.bas_instance import BasInstance
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.bas_instance_repository import BasInstanceRepository
+from app.repositories.bas_user_repository import BasUserRepository
+from app.services import ops_instance_monitor
 from app.services.auth_service import hash_password
 
 
@@ -23,10 +23,10 @@ def client(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "missing.yaml"))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
-    UserRepository(db_session).create("ad", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("ad", hash_password("correct-horse"), "admin")
     db_session.add(
-        ParamInstance(
+        BasInstance(
             instance_id="pipe-a",
             base_url="http://a:8765",
             weight=1,
@@ -36,10 +36,10 @@ def client(db_session, monkeypatch, tmp_path):
         )
     )
     db_session.commit()
-    instance_monitor.reset_for_tests()
-    instance_monitor.refresh_specs(db_session)
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.refresh_specs(db_session)
     yield TestClient(app)
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
 
 
 def _auth(client, user="op"):
@@ -51,9 +51,9 @@ def test_drain_persists_flags_and_audits(client, db_session):
     response = client.post("/api/v1/instances/pipe-a/drain", headers=_auth(client))
     assert response.status_code == 200
     assert response.json()["data"]["drain_requested"] is True
-    assert InstanceRepository(db_session).get_by_instance_id("pipe-a").drain_requested is True
-    assert instance_monitor.registry.get("pipe-a").status == "draining"
-    rows, _ = AuditRepository(db_session).list(action="instance.drain", profile="pipe-a")
+    assert BasInstanceRepository(db_session).get_by_instance_id("pipe-a").drain_requested is True
+    assert ops_instance_monitor.registry.get("pipe-a").status == "draining"
+    rows, _ = OpsAuditRepository(db_session).list(action="instance.drain", profile="pipe-a")
     assert len(rows) == 1 and rows[0].actor == "op" and rows[0].fields == ["drain_requested"]
 
 
@@ -61,7 +61,7 @@ def test_undrain_restores_allocatability(client):
     client.post("/api/v1/instances/pipe-a/drain", headers=_auth(client))
     client.post("/api/v1/instances/pipe-a/undrain", headers=_auth(client))
     # 从未探测过 → 回 unknown，等首轮巡检（spec §6.2）
-    assert instance_monitor.registry.get("pipe-a").status == "unknown"
+    assert ops_instance_monitor.registry.get("pipe-a").status == "unknown"
 
 
 def test_unknown_instance_is_404(client):
@@ -76,6 +76,6 @@ def test_bad_window_is_400(client):
 def test_detail_route_returns_probe_history(client, db_session):
     from app.services.pool import PoolState
 
-    instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 8)
+    ops_instance_monitor.registry.observe_success("pipe-a", PoolState(reachable=True, size=2, units=()), 8)
     data = client.get("/api/v1/instances/pipe-a", headers=_auth(client)).json()["data"]
     assert data["instance_id"] == "pipe-a" and data["probeHistory"][-1] == 8

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 
 def test_grant_connect_url_flips_the_scheme_map():
-    from app.services.allocator import grant_connect_url
+    from app.services.ops_allocator import grant_connect_url
 
     assert grant_connect_url("http://192.168.40.31:8765") == "ws://192.168.40.31:8765/v1/realtime"
     assert grant_connect_url("https://pipe.example.com/") == "wss://pipe.example.com/v1/realtime"

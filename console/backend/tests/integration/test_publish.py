@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.draft_repository import DraftRepository
-from app.repositories.user_repository import UserRepository
+from app.repositories.draft_repository import CfgDraftRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -58,8 +58,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
     return TestClient(app)
 
 
@@ -71,7 +71,7 @@ def _auth(client, username="alice"):
 
 
 def test_publish_returns_the_a5_shape(client, db_session):
-    DraftRepository(db_session).put(
+    CfgDraftRepository(db_session).put(
         "prod", base_version=0, patch={"vad.min_silence_ms": 900}, actor="alice"
     )
     headers = _auth(client)
@@ -96,7 +96,7 @@ def test_publishing_nothing_is_404_no_draft(client):
 
 
 def test_an_env_field_is_409(client, db_session):
-    DraftRepository(db_session).put(
+    CfgDraftRepository(db_session).put(
         "prod", base_version=0, patch={"env.GPUSTACK_API_KEY": "gsk-x"}, actor="alice"
     )
     response = client.post("/api/v1/profiles/prod/publish", json={}, headers=_auth(client))

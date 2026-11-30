@@ -15,10 +15,10 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
 from app.db.base import Base
-from app.models.machine import ParamMachine
-from app.models.turn_latency import TurnLatencyRow
-from app.repositories.turn_latency_repository import rebuild_many, upsert_many
-from app.services import turn_latency_indexer
+from app.models.bas_machine import BasMachine
+from app.models.ops_turn_latency import OpsTurnLatency
+from app.repositories.ops_turn_latency_repository import rebuild_many, upsert_many
+from app.services import ops_turn_latency_indexer
 from app.services.agent_latency_service import report_rows
 
 
@@ -61,7 +61,7 @@ def test_agent_rows_upsert_without_duplicate_pk(db_session):
     second["status"] = "completed"
     report_rows(db_session, "node-a01", [second])
 
-    rows = db_session.scalars(select(TurnLatencyRow)).all()
+    rows = db_session.scalars(select(OpsTurnLatency)).all()
     assert len(rows) == 1
     assert rows[0].e2e_ms == 1800
     assert rows[0].machine_id == "node-a01"
@@ -77,7 +77,7 @@ def test_report_rows_accepts_iso_logged_at(db_session):
         [{"response_key": "r2", "logged_at": "2026-11-17T10:05:00Z", "e2e_ms": 900}],
     )
     assert count["count"] == 1
-    row = db_session.scalar(select(TurnLatencyRow).where(TurnLatencyRow.response_key == "r2"))
+    row = db_session.scalar(select(OpsTurnLatency).where(OpsTurnLatency.response_key == "r2"))
     assert row.logged_at.replace(tzinfo=UTC) == datetime(2026, 11, 17, 10, 5, 0, tzinfo=UTC)
 
 
@@ -91,12 +91,12 @@ def test_indexer_yields_when_agent_is_active(db_session, tmp_path):
         encoding="utf-8",
     )
     # 同容器 agent 注册成功（token 已签发）→ 索引器让位
-    db_session.add(ParamMachine(machine_id="node-a01", token_hash="hash", last_seen_at=datetime.now(UTC)))
+    db_session.add(BasMachine(machine_id="node-a01", token_hash="hash", last_seen_at=datetime.now(UTC)))
     db_session.commit()
 
-    result = turn_latency_indexer.ingest_once(db_session, log_dir=log_dir, data_dir=data_dir)
+    result = ops_turn_latency_indexer.ingest_once(db_session, log_dir=log_dir, data_dir=data_dir)
     assert result.get("yielded") is True
-    assert db_session.scalars(select(TurnLatencyRow)).all() == []
+    assert db_session.scalars(select(OpsTurnLatency)).all() == []
 
 
 def test_indexer_works_without_agent(db_session, tmp_path):
@@ -109,9 +109,9 @@ def test_indexer_works_without_agent(db_session, tmp_path):
         encoding="utf-8",
     )
 
-    result = turn_latency_indexer.ingest_once(db_session, log_dir=log_dir, data_dir=data_dir)
+    result = ops_turn_latency_indexer.ingest_once(db_session, log_dir=log_dir, data_dir=data_dir)
     assert result["ingested"] == 1
-    row = db_session.scalar(select(TurnLatencyRow))
+    row = db_session.scalar(select(OpsTurnLatency))
     assert row.machine_id is None, "无 agent 形态的落行 machine_id 置空（语义=本机）"
     assert row.e2e_ms == 2000
 
@@ -121,7 +121,7 @@ def test_rebuild_replays_local_rows_only(db_session):
     upsert_many(db_session, [_agent_row(e2e_ms=1500, machine_id="node-a01")])
     rebuild_many(db_session, [_local_row(e2e_ms=2000)])
 
-    row = db_session.scalar(select(TurnLatencyRow).where(TurnLatencyRow.response_key == "r1"))
+    row = db_session.scalar(select(OpsTurnLatency).where(OpsTurnLatency.response_key == "r1"))
     assert row.e2e_ms == 1500, "重放不得覆盖远端机器的行"
     assert row.machine_id == "node-a01"
 
@@ -129,7 +129,7 @@ def test_rebuild_replays_local_rows_only(db_session):
     upsert_many(db_session, [])
     rebuild_many(db_session, [_local_row(e2e_ms=2100)])
     db_session.add(
-        TurnLatencyRow(
+        OpsTurnLatency(
             response_key="local",
             turn_revision=0,
             machine_id=None,
@@ -139,5 +139,5 @@ def test_rebuild_replays_local_rows_only(db_session):
     )
     db_session.commit()
     rebuild_many(db_session, [_local_row(response_key="local", e2e_ms=999)])
-    local = db_session.scalar(select(TurnLatencyRow).where(TurnLatencyRow.response_key == "local"))
+    local = db_session.scalar(select(OpsTurnLatency).where(OpsTurnLatency.response_key == "local"))
     assert local.e2e_ms == 999, "本机行参与重放还原"

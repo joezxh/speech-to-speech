@@ -24,7 +24,7 @@ class FakeStore:
     def __init__(self, specs):
         self._specs = specs
 
-    def list_instances(self):
+    def list_bas_instances(self):
         return self._specs
 
     def pending_count(self, _instance_id: str) -> int:

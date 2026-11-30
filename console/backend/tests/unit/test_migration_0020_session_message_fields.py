@@ -42,10 +42,10 @@ def _upgrade(monkeypatch, url: str, revision: str = "head") -> None:
         engine.dispose()
 
 
-def _columns(url: str) -> dict[str, dict]:
+def _columns(url: str, table: str) -> dict[str, dict]:
     engine = sa.create_engine(url)
     try:
-        return {c["name"]: c for c in sa.inspect(engine).get_columns("param_session_message")}
+        return {c["name"]: c for c in sa.inspect(engine).get_columns(table)}
     finally:
         engine.dispose()
 
@@ -58,7 +58,7 @@ def _default_of(col: dict) -> str:
 def test_upgrade_adds_status_and_duration_ms_with_defaults(tmp_path, monkeypatch):
     url = f"sqlite:///{tmp_path / 'mig.db'}"
     _upgrade(monkeypatch, url)
-    cols = _columns(url)
+    cols = _columns(url, "sess_message")
     assert "status" in cols and "duration_ms" in cols
     assert cols["status"]["nullable"] is False
     assert _default_of(cols["status"]) == "ok"
@@ -71,5 +71,5 @@ def test_downgrade_drops_status_and_duration_ms(tmp_path, monkeypatch):
     _upgrade(monkeypatch, url)
     monkeypatch.setattr(database, "database_url", url)
     command.downgrade(_config(), "0019_session_records")
-    cols = _columns(url)
+    cols = _columns(url, "param_session_message")
     assert "status" not in cols and "duration_ms" not in cols

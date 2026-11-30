@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.user_repository import UserRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -24,8 +24,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
     yield TestClient(app)
 
 
@@ -37,7 +37,7 @@ def _auth(client, username="alice"):
 
 
 def _seed(db_session):
-    repo = AuditRepository(db_session)
+    repo = OpsAuditRepository(db_session)
     repo.record(actor="alice", role="admin", action="machine.create", profile="node-a", fields=["machineId"])
     repo.record(actor="alice", role="admin", action="machine.create", profile="node-b", fields=["machineId"])
     repo.record(actor="bob", role="operator", action="lb.rule.create", profile="canary-a", fields=["priority"])

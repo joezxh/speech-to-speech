@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from app.core.security import CurrentUser, require_user
 from app.deps import DbSession
 from app.schemas.common import ok
-from app.schemas.session import SessionUpdateRequest
+from app.schemas.sess_session import SessUpdateRequest
 from app.services import hot_update_service
 
 router = APIRouter(prefix="/api/v1", tags=["sessions"])
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/v1", tags=["sessions"])
 
 @router.post("/sessions/update")
 def post_session_update(
-    payload: SessionUpdateRequest,
+    payload: SessUpdateRequest,
     request: Request,
     db: DbSession,
     profile: str = "prod",

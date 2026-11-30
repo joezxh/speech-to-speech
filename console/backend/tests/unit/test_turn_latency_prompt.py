@@ -11,7 +11,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 from app.config import console as console_settings
-from app.repositories import turn_latency_repository as repo
+from app.repositories import ops_turn_latency_repository as repo
 from app.schemas.logs import AnalyzeRequest
 from app.services import log_analysis_service
 

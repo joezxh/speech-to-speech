@@ -8,9 +8,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from app.models.model_registry import ParamModelBackend, ParamModelCard
-from app.models.param_audit import ParamAudit
-from app.models.template import ParamTemplate
+from app.models.bas_cluster import BasCluster
+from app.models.bas_machine import BasMachine
+from app.models.mdl_registry import MdlBackend, MdlCard
+from app.models.mdl_service import MdlDeployment, MdlService
+from app.models.ops_audit import OpsAudit
+from app.models.cfg_template import CfgTemplate
+from app.models.pipe_draft import PipeDraft
 from app.services.seed_service import apply_seeds
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -98,25 +102,25 @@ def seed_dir(tmp_path) -> Path:
 def test_apply_seeds_populates_empty_tables_once(db_session, seed_dir):
     summary = apply_seeds(db_session, seed_dir)
 
-    cards = db_session.scalars(select(ParamModelCard)).all()
-    backends = db_session.scalars(select(ParamModelBackend)).all()
-    templates = db_session.scalars(select(ParamTemplate)).all()
+    cards = db_session.scalars(select(MdlCard)).all()
+    backends = db_session.scalars(select(MdlBackend)).all()
+    templates = db_session.scalars(select(CfgTemplate)).all()
     assert summary["cards"] == 1
     assert len(cards) == 1 and len(backends) == 1 and len(templates) == 1
     assert cards[0].source == "builtin_seed"
     assert cards[0].synced_at is None
     assert backends[0].backend_name == "stt.demo"
     assert db_session.scalar(
-        select(ParamAudit).where(ParamAudit.action == "seed.apply")
+        select(OpsAudit).where(OpsAudit.action == "seed.apply")
     ).result == "ok"
 
     again = apply_seeds(db_session, seed_dir)
     assert again["cards"] == 0
-    assert len(db_session.scalars(select(ParamModelCard)).all()) == 1
+    assert len(db_session.scalars(select(MdlCard)).all()) == 1
 
 
 def test_apply_seeds_skips_only_nonempty_tables(db_session, seed_dir):
-    existing = ParamModelCard(
+    existing = MdlCard(
         model_id="manual", name="Manual", kind="llm", version="1",
         provider="manual", weight_format="remote", backend_name="llm.manual",
         status="available", source="manual",
@@ -126,10 +130,10 @@ def test_apply_seeds_skips_only_nonempty_tables(db_session, seed_dir):
 
     apply_seeds(db_session, seed_dir)
 
-    cards = {row.model_id for row in db_session.scalars(select(ParamModelCard)).all()}
+    cards = {row.model_id for row in db_session.scalars(select(MdlCard)).all()}
     assert cards == {"manual"}
-    assert db_session.scalars(select(ParamModelBackend)).all()
-    assert db_session.scalars(select(ParamTemplate)).all()
+    assert db_session.scalars(select(MdlBackend)).all()
+    assert db_session.scalars(select(CfgTemplate)).all()
 
 
 def test_malformed_seed_warns_and_keeps_valid_rows(db_session, tmp_path):
@@ -138,9 +142,9 @@ def test_malformed_seed_warns_and_keeps_valid_rows(db_session, tmp_path):
     summary = apply_seeds(db_session, bad_dir)
 
     assert summary["alerts"]
-    assert len(db_session.scalars(select(ParamModelCard)).all()) == 1
+    assert len(db_session.scalars(select(MdlCard)).all()) == 1
     assert db_session.scalar(
-        select(ParamAudit).where(ParamAudit.action == "seed.apply")
+        select(OpsAudit).where(OpsAudit.action == "seed.apply")
     ).result == "warn"
 
 
@@ -153,3 +157,182 @@ def test_real_seed_files_cover_models_schemas_and_templates():
     assert len(export["backends"]) >= 10
     assert set(schemas) == {item["backendKey"] for item in export["backends"]}
     assert len(templates["templates"]) == 2
+
+
+def _write_service_and_draft_seeds(root: Path) -> None:
+    (root / "services.json").write_text(
+        json.dumps(
+            {
+                "machineId": "pipeline-1",
+                "components": [
+                    {
+                        "serviceId": "component.stt.demo",
+                        "kind": "stt",
+                        "engine": "demo",
+                        "port": 8765,
+                        "endpoint": "http://127.0.0.1:8765",
+                        "modelCardId": "demo-asr",
+                        "regInfo": {"group": "component"},
+                    },
+                    {
+                        "serviceId": "component.vad.demo",
+                        "kind": "vad",
+                        "engine": "demo-vad",
+                        "port": 8765,
+                        "endpoint": "http://127.0.0.1:8765",
+                        "modelCardId": None,
+                        "regInfo": {},
+                    },
+                ],
+                "endpoints": [
+                    {
+                        "serviceId": "endpoint.realtime.ws",
+                        "kind": "endpoint",
+                        "engine": "realtime",
+                        "port": 8765,
+                        "endpoint": "http://127.0.0.1:8765/v1/realtime",
+                        "modelCardId": None,
+                        "regInfo": {"method": "WS"},
+                    }
+                ],
+                "deployments": [
+                    {
+                        "serviceId": "component.stt.demo",
+                        "modelCardId": "demo-asr",
+                        "startupParams": {"device": "cuda"},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (root / "pipeline_draft.json").write_text(
+        json.dumps(
+            {
+                "profiles": [
+                    {
+                        "profile": "prod",
+                        "baseVersion": 0,
+                        "document": {
+                            "schema_version": 2,
+                            "models": {},
+                            "blocks": {"vad": {"kind": "vad", "backend": "demo"}},
+                            "nodes": {},
+                            "runtime": {"server": {"host": "0.0.0.0", "port": 8765}},
+                            "pipelines": {
+                                "prod": {
+                                    "stages": {"vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts"},
+                                    "num_pipelines": 1,
+                                    "options": {},
+                                }
+                            },
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def _add_demo_machine(db_session) -> None:
+    db_session.add(BasCluster(name="default"))
+    db_session.flush()
+    db_session.add(
+        BasMachine(
+            machine_id="pipeline-1", cluster_id="default",
+            addr="http://127.0.0.1:8765", state="ok",
+        )
+    )
+    db_session.commit()
+
+
+def test_services_and_draft_are_seeded_idempotently(db_session, seed_dir):
+    _add_demo_machine(db_session)
+    _write_service_and_draft_seeds(seed_dir)
+
+    summary = apply_seeds(db_session, seed_dir)
+
+    assert summary["services"] == 3
+    assert summary["deployments"] == 1
+    assert summary["drafts"] == 1
+    services = {row.service_id: row for row in db_session.scalars(select(MdlService)).all()}
+    assert set(services) == {"component.stt.demo", "component.vad.demo", "endpoint.realtime.ws"}
+    assert services["component.stt.demo"].machine_id == "pipeline-1"
+    assert services["component.stt.demo"].model_card_id == "demo-asr"
+    assert services["endpoint.realtime.ws"].reg_info["method"] == "WS"
+    deployment = db_session.scalar(select(MdlDeployment))
+    assert (deployment.machine_id, deployment.model_card_id, deployment.service_id) == (
+        "pipeline-1", "demo-asr", "component.stt.demo"
+    )
+    assert deployment.startup_params == {"device": "cuda"}
+
+    draft = db_session.scalar(select(PipeDraft))
+    assert draft is not None
+    assert draft.profile == "prod"
+    assert draft.schema_version == 2
+    assert draft.document["schema_version"] == 2
+    assert "prod" in draft.document["pipelines"]
+    assert draft.patch == {}
+
+    again = apply_seeds(db_session, seed_dir)
+    assert again["services"] == 0 and again["deployments"] == 0 and again["drafts"] == 0
+    assert len(db_session.scalars(select(MdlService)).all()) == 3
+    assert len(db_session.scalars(select(PipeDraft)).all()) == 1
+
+
+def test_service_seed_skips_when_machine_missing(db_session, seed_dir):
+    _write_service_and_draft_seeds(seed_dir)
+
+    summary = apply_seeds(db_session, seed_dir)
+
+    assert summary["services"] == 0
+    assert summary["deployments"] == 0
+    assert "service:unknown_machine:pipeline-1" in summary["alerts"]
+    assert db_session.scalars(select(MdlService)).all() == []
+
+
+def test_service_seed_skips_unknown_model_card(db_session, seed_dir):
+    _add_demo_machine(db_session)
+    _write_service_and_draft_seeds(seed_dir)
+    # Add a service whose modelCardId is absent from mdl_card.
+    payload = json.loads((seed_dir / "services.json").read_text(encoding="utf-8"))
+    payload["components"][0]["modelCardId"] = "nonexistent-card"
+    (seed_dir / "services.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    summary = apply_seeds(db_session, seed_dir)
+
+    assert summary["services"] == 3  # bad FK nulled but row kept, not skipped
+    assert any("service:unknown_card:nonexistent-card" in a for a in summary["alerts"])
+    svc = db_session.scalar(
+        select(MdlService).where(MdlService.service_id == "component.stt.demo")
+    )
+    assert svc.model_card_id is None  # bad FK nulled, row kept
+
+
+def test_real_service_and_draft_seed_files_are_complete():
+    services = json.loads((REAL_SEED_DIR / "services.json").read_text(encoding="utf-8"))
+    draft = json.loads((REAL_SEED_DIR / "pipeline_draft.json").read_text(encoding="utf-8"))
+
+    assert services["machineId"] == "pipeline-1"
+    assert len(services["components"]) >= 5
+    assert len(services["endpoints"]) >= 20
+    ids = [row["serviceId"] for row in services["components"] + services["endpoints"]]
+    assert len(ids) == len(set(ids))
+    assert all(row["serviceId"] in ids for row in services["deployments"])
+    endpoints = {row["endpoint"] for row in services["endpoints"]}
+    for path in (
+        "/v1/realtime", "/v1/audio/transcriptions", "/v1/audio/speech",
+        "/v1/audio/embeddings", "/v1/audio/emotion",
+    ):
+        assert any(path in ep for ep in endpoints)
+
+    profiles = draft["profiles"]
+    assert profiles and profiles[0]["profile"] == "prod"
+    doc = profiles[0]["document"]
+    assert doc["schema_version"] == 2
+    assert set(doc["nodes"]) >= {"visemes", "diarization"}
+    assert doc["pipelines"]["prod"]["stages"] == {
+        "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts"
+    }
+    assert doc["runtime"]["server"]["port"] == 8765

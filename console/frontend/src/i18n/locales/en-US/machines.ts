@@ -96,7 +96,19 @@ export default {
     stepRunning: 'waiting',
     stepFail: 'fail',
     registerCode: 'Register code',
-    ok: 'All three steps passed, the machine is enrolled'
+    ok: 'All steps passed — machine enrolled and configuration collected',
+    bad: 'Test failed — check the agent and pipeline connectivity',
+    diag: {
+      title: 'Agent diagnostics',
+      connectivity: 'Pipeline connectivity',
+      models: 'Node models',
+      params: 'Parameters',
+      resources: 'Node resources',
+      deployment: 'Runtime / declared params',
+      logs: 'Log lines written / collected',
+      digest: 'Engine digest',
+      logsAction: 'Open log analysis'
+    }
   },
   form: {
     createTitle: 'New machine',

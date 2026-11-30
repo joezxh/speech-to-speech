@@ -422,3 +422,96 @@ def collect_pipeline_digest(settings: Any = None, *, client: Any = None) -> str:
 
         client = engine_client.EngineClient.from_settings(settings)
     return pipeline_digest(collect_catalog(client), collect_graph(client))
+
+
+def collect_machine_diagnosis(settings: Any, *, engine: Any | None = None) -> dict:
+    """一次机器测试的聚合采集：连通性 + 引擎快照 + 模型/参数 + 资源 + 日志。
+
+    每段独立捕获异常并记入 ``errors``，失败字段保持空/None，绝不伪造数据。
+    ``log_rows`` 是完整脱敏日志，由命令层单独上报后立即从结果中移除，避免
+    大对象进入命令回执。``catalog``/``graph``/``engine_info`` 同理由命令层
+    经 pipeline/report 单独上报。
+    """
+    if engine is None:
+        from speech_to_speech.agent import engine_client  # noqa: PLC0415 - 避免循环导入
+
+        engine = engine_client.EngineClient.from_settings(settings)
+
+    errors: dict[str, str] = {}
+    result: dict = {
+        "connectivity": {"ok": False, "reachable": None, "error": ""},
+        "pipeline": {"models": {}, "params": {}, "vram_gb": None, "ok": False},
+        "resources": {},
+        "deployment": {"runtime": {}, "declared": {}, "ok": False},
+        "logs": {"sources": [], "lines": 0, "bytes": 0, "ok": False},
+        "log_rows": [],
+        "catalog": {},
+        "graph": {},
+        "engine_info": {},
+        "digest": "",
+        "errors": errors,
+    }
+
+    for kind, collector in (
+        ("catalog", collect_catalog),
+        ("graph", collect_graph),
+        ("engine_info", collect_engine_info),
+    ):
+        try:
+            result[kind] = collector(engine)
+        except Exception as exc:  # noqa: BLE001 - 单段失败不拖垮其余采集
+            errors[kind] = f"{type(exc).__name__}: {exc}"
+
+    if result["engine_info"]:
+        result["connectivity"] = {"ok": True, "reachable": True, "error": ""}
+    else:
+        reason = errors.get("engine_info", "engine_info unavailable")
+        result["connectivity"] = {"ok": False, "reachable": False, "error": reason}
+
+    if result["catalog"] and result["graph"]:
+        result["digest"] = pipeline_digest(result["catalog"], result["graph"])
+
+    try:
+        snapshot = collect_pipeline_deployment(settings, probe_vram=False)
+        result["pipeline"] = {
+            "models": dict(snapshot.get("models") or {}),
+            "params": dict(snapshot.get("params") or {}),
+            "vram_gb": snapshot.get("vram_gb"),
+            "ok": True,
+        }
+    except Exception as exc:  # noqa: BLE001
+        errors["pipeline"] = f"{type(exc).__name__}: {exc}"
+
+    try:
+        result["resources"] = collect_node_metrics()
+        if result["pipeline"]["vram_gb"] is None:
+            result["pipeline"]["vram_gb"] = result["resources"].get("pipeline_vram_gb")
+    except Exception as exc:  # noqa: BLE001
+        errors["resources"] = f"{type(exc).__name__}: {exc}"
+        result["resources"] = {}
+
+    try:
+        deployment = collect_deployment_params(settings)
+        result["deployment"] = {
+            "runtime": dict(deployment.get("runtime") or {}),
+            "declared": dict(deployment.get("declared") or {}),
+            "ok": True,
+        }
+    except Exception as exc:  # noqa: BLE001
+        errors["deployment"] = f"{type(exc).__name__}: {exc}"
+
+    try:
+        rows = collect_container_logs(settings)
+        result["log_rows"] = rows
+        result["logs"] = {
+            "sources": [str(row.get("source") or "") for row in rows],
+            "lines": sum(len(row.get("lines") or []) for row in rows),
+            "bytes": sum(
+                len(line.encode("utf-8")) for row in rows for line in (row.get("lines") or [])
+            ),
+            "ok": bool(rows),
+        }
+    except Exception as exc:  # noqa: BLE001
+        errors["logs"] = f"{type(exc).__name__}: {exc}"
+
+    return result

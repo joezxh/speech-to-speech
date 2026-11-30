@@ -20,9 +20,9 @@ from loguru import logger
 
 from app.config import console
 from app.core.errors import ApiError
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.draft_repository import DraftRepository
-from app.repositories.version_repository import VersionRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.draft_repository import CfgDraftRepository
+from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.services import (
     catalog_service,
     pool,
@@ -205,7 +205,7 @@ def _exclusive() -> None:
 
 
 def _finish(
-    repo: VersionRepository,
+    repo: CfgVersionRepository,
     row,
     status: str,
     *,
@@ -240,7 +240,7 @@ def _audit(
     duration_s: float | None = None,
     request_id: str = "",
 ):
-    return AuditRepository(db).record(
+    return OpsAuditRepository(db).record(
         actor=actor,
         role=role,
         action=action,
@@ -270,12 +270,12 @@ def publish(
     try:
         require_profile(profile)
         known = entries()
-        drafts = DraftRepository(db)
+        drafts = CfgDraftRepository(db)
         draft = drafts.get(profile)
         if draft is None or not draft.patch:
             raise ApiError(code="no_draft", message="there is nothing to publish", status=404)
 
-        versions = VersionRepository(db)
+        versions = CfgVersionRepository(db)
         current = live_version(profile, versions)
         if base_version is not None and base_version != current:
             raise ApiError(
@@ -350,15 +350,15 @@ def publish_document(
     try:
         require_profile(profile)
 
-        from app.repositories.pipeline_draft_repository import PipelineDraftRepository
-        from app.services import pipeline_document_service, pipeline_validate_service
+        from app.repositories.pipe_draft_repository import PipeDraftRepository
+        from app.services import pipe_document_service, pipe_validate_service
 
-        drafts = PipelineDraftRepository(db)
+        drafts = PipeDraftRepository(db)
         draft = drafts.get(profile)
         if draft is None:
             raise ApiError(code="no_draft", message="there is no pipeline draft to publish", status=404)
 
-        versions = VersionRepository(db)
+        versions = CfgVersionRepository(db)
         current = live_version(profile, versions)
         if base_version is not None and base_version != current:
             raise ApiError(
@@ -375,9 +375,9 @@ def publish_document(
                 detail=[{"expected": current, "got": draft.base_version}],
             )
 
-        document = pipeline_document_service.normalize_document(draft.document)
+        document = pipe_document_service.normalize_document(draft.document)
         text = renderer_service.dump_yaml(document)
-        check = pipeline_validate_service.validate(profile, text, environ=dict(os.environ))
+        check = pipe_validate_service.validate(profile, text, environ=dict(os.environ))
         if not check.get("ok"):
             raise ApiError(
                 code="validation_failed",
@@ -439,7 +439,7 @@ def rollback(
     _exclusive()
     try:
         require_profile(profile)
-        versions = VersionRepository(db)
+        versions = CfgVersionRepository(db)
         target = versions.get(profile, target_version)
         if target is None:
             raise ApiError(
@@ -522,7 +522,7 @@ def _deploy(
     request_id: str,
 ) -> dict[str, Any]:
     """Steps 6–8. The caller holds `_lock`."""
-    versions = VersionRepository(db)
+    versions = CfgVersionRepository(db)
     snapshot = _backup(profile, rendered, row.version)
 
     try:
@@ -647,7 +647,7 @@ def _revert(
     re-probed is still a completed rollback: the bytes are the ones that ran
     before, `verified: false` says nobody watched them come back up.
     """
-    versions = VersionRepository(db)
+    versions = CfgVersionRepository(db)
     restored = _undo(snapshot, profile)
     restored_ok = all(restored.values())
     log_tail = _tail_logs()
@@ -718,7 +718,7 @@ def _revert(
 
 def recover_pending(db) -> list[dict[str, Any]]:
     """Startup self-check (§4.1 tail): finish publishes cut off between 6 and 9."""
-    versions = VersionRepository(db)
+    versions = CfgVersionRepository(db)
     outcomes: list[dict[str, Any]] = []
     for row in versions.dangling():
         path = profile_path(row.profile)

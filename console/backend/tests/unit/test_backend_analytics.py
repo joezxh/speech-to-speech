@@ -13,9 +13,9 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
 from app.db.base import Base
-from app.models.param_instance_metric import ParamInstanceMetric
-from app.models.turn_latency import TurnLatencyRow
-from app.repositories.backend_metric_repository import (
+from app.models.ops_instance_metric import OpsInstanceMetric
+from app.models.ops_turn_latency import OpsTurnLatency
+from app.repositories.ops_backend_metric_repository import (
     append_backend_deltas,
     by_kind,
     by_machine,
@@ -101,7 +101,7 @@ def _seed_latency(db_session):
 
     def _row(response_key, machine_id, instance_id, ttfa, e2e, audio, status="completed"):
         db_session.add(
-            TurnLatencyRow(
+            OpsTurnLatency(
                 response_key=response_key, turn_revision=0, machine_id=machine_id,
                 instance_id=instance_id, tts_ttfa_ms=ttfa, e2e_ms=e2e,
                 audio_duration_s=audio, status=status, logged_at=base,
@@ -115,7 +115,7 @@ def _seed_latency(db_session):
     _row("r5", "node-b02", "pipe-b", 300, 1500, 1.5)
     # 窗口外的旧行不应计入
     db_session.add(
-        TurnLatencyRow(
+        OpsTurnLatency(
             response_key="old", turn_revision=0, machine_id="node-a01", instance_id="pipe-a",
             tts_ttfa_ms=90000, e2e_ms=90000, audio_duration_s=90.0,
             logged_at=NOW - timedelta(hours=2),
@@ -146,14 +146,14 @@ def test_latency_stats_error_rate_and_top_instance(db_session):
     _seed_latency(db_session)
     base = NOW - timedelta(minutes=5)
     db_session.add(
-        ParamInstanceMetric(
+        OpsInstanceMetric(
             instance_id="pipe-a", observed_at=base, observed_by="console",
             kind="sample", status="ok", alloc_ok=8,
             alloc_fail_no_instance=1, alloc_fail_instance_503=1,
         )
     )
     db_session.add(
-        ParamInstanceMetric(
+        OpsInstanceMetric(
             instance_id="pipe-b", observed_at=base, observed_by="console",
             kind="sample", status="ok", alloc_ok=10, alloc_fail_no_instance=0, alloc_fail_instance_503=0,
         )

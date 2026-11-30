@@ -56,7 +56,7 @@ def _cluster_names(url: str) -> list[str]:
     engine = sa.create_engine(url)
     try:
         with engine.connect() as conn:
-            return [r[0] for r in conn.execute(sa.text("SELECT name FROM param_cluster ORDER BY id"))]
+            return [r[0] for r in conn.execute(sa.text("SELECT name FROM bas_cluster ORDER BY id"))]
     finally:
         engine.dispose()
 
@@ -74,7 +74,7 @@ def _seed_sql():
 def test_upgrade_creates_cluster_table_with_default_seed(tmp_path, monkeypatch):
     url = f"sqlite:///{tmp_path / 'mig.db'}"
     _upgrade(monkeypatch, url)
-    assert "param_cluster" in _table_names(url)
+    assert "bas_cluster" in _table_names(url)
     assert _cluster_names(url) == ["default"]
 
 
@@ -88,8 +88,10 @@ def test_seed_is_reentrant_when_default_row_exists_first(tmp_path, monkeypatch):
     engine = sa.create_engine(url)
     try:
         with engine.begin() as conn:
-            conn.execute(_seed_sql())  # 第二次执行：已有 default 行
-            conn.execute(_seed_sql())  # 第三次执行：仍幂等
+            # 0006 的 SEED_SQL 引用旧表名；0030 已重命名为 bas_cluster。
+            seed_sql = sa.text(str(_seed_sql()).replace("param_cluster", "bas_cluster"))
+            conn.execute(seed_sql)  # 第二次执行：已有 default 行
+            conn.execute(seed_sql)  # 第三次执行：仍幂等
     finally:
         engine.dispose()
     assert _cluster_names(url) == ["default"]
@@ -113,10 +115,10 @@ def test_instance_cluster_id_backfills_and_index_exists(tmp_path, monkeypatch):
     try:
         with engine.connect() as conn:
             value = conn.execute(
-                sa.text("SELECT cluster_id FROM param_instance WHERE instance_id = 'legacy-a'")
+                sa.text("SELECT cluster_id FROM bas_instance WHERE instance_id = 'legacy-a'")
             ).scalar_one()
-        idx = {i["name"] for i in sa.inspect(engine).get_indexes("param_instance")}
+        idx = {i["name"] for i in sa.inspect(engine).get_indexes("bas_instance")}
     finally:
         engine.dispose()
     assert value == "default"
-    assert "ix_param_instance_cluster_id" in idx
+    assert "ix_param_instance_cluster_id" in idx  # index names are not renamed by 0030

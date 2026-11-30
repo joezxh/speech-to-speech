@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.draft_repository import DraftRepository
-from app.repositories.user_repository import UserRepository
+from app.repositories.draft_repository import CfgDraftRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services import publish_flow_service
 from app.services.auth_service import hash_password
 
@@ -60,8 +60,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
     return TestClient(app)
 
 
@@ -107,7 +107,7 @@ def test_resending_the_mask_does_not_store_the_literal(client, db_session):
     ).json()["data"]
     assert data["skippedMasked"] == ["llm.api_key"]
     # The point of the check: the literal "***" must never reach the row.
-    assert DraftRepository(db_session).get("prod").patch == {"llm.api_key": "sk-real"}
+    assert CfgDraftRepository(db_session).get("prod").patch == {"llm.api_key": "sk-real"}
 
 
 def test_null_drops_the_key_instead_of_storing_it(client, db_session):
@@ -127,7 +127,7 @@ def test_null_drops_the_key_instead_of_storing_it(client, db_session):
     ).json()["data"]
 
     assert data["draft"] == {}
-    assert DraftRepository(db_session).get("prod").patch == {}
+    assert CfgDraftRepository(db_session).get("prod").patch == {}
 
 
 def test_structural_mode_is_reported_to_the_caller(client, monkeypatch):
@@ -194,7 +194,7 @@ def test_discard_removes_the_draft_and_creates_no_version(client, db_session):
     data = client.delete("/api/v1/profiles/prod/draft", headers=headers).json()["data"]
     assert data["discarded"] is True
     assert data["revertedTo"] == "catalog-defaults"
-    assert DraftRepository(db_session).get("prod") is None
+    assert CfgDraftRepository(db_session).get("prod") is None
 
 
 def test_unknown_profile_is_404(client):

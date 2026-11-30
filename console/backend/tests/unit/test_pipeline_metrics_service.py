@@ -11,9 +11,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
-from app.models import PipelineTurnEvent
-from app.services import pipeline_metrics_service as pms
-from app.services.pipeline_metrics_service import PipelineMetricsHub
+from app.models import PipeTurnEvent
+from app.services import pipe_metrics_service as pms
+from app.services.pipe_metrics_service import PipelineMetricsHub
 
 
 def _sse_lines(frame: dict) -> list[str]:
@@ -143,7 +143,7 @@ def test_only_turn_frames_are_archived():
         await asyncio.sleep(0.2)
         await hub.shutdown()
         with sf() as s:
-            return list(s.scalars(select(PipelineTurnEvent).order_by(PipelineTurnEvent.seq)))
+            return list(s.scalars(select(PipeTurnEvent).order_by(PipeTurnEvent.seq)))
 
     rows = asyncio.run(run())
     assert len(rows) == 1

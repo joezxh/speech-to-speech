@@ -7,10 +7,10 @@ from app.config import allocator as allocator_settings
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_instance import ParamInstance
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.user_repository import UserRepository
-from app.services import instance_monitor, instance_probe
+from app.models.bas_instance import BasInstance
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.bas_user_repository import BasUserRepository
+from app.services import ops_instance_monitor, ops_instance_probe
 from app.services.auth_service import hash_password
 
 
@@ -21,14 +21,14 @@ def _make_client(db_session, monkeypatch, tmp_path) -> TestClient:
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
     monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "missing.yaml"))
-    users = UserRepository(db_session)
+    users = BasUserRepository(db_session)
     users.create("ad", hash_password("correct-horse"), "admin")
     users.create("op", hash_password("correct-horse"), "operator")
-    db_session.add(ParamInstance(instance_id="pipe-a", base_url="http://a:8765", weight=1,
+    db_session.add(BasInstance(instance_id="pipe-a", base_url="http://a:8765", weight=1,
                                  labels_json={}, enabled=True, drain_requested=False))
     db_session.commit()
-    instance_monitor.reset_for_tests()
-    instance_monitor.refresh_specs(db_session)
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.refresh_specs(db_session)
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
     return TestClient(app)
@@ -37,7 +37,7 @@ def _make_client(db_session, monkeypatch, tmp_path) -> TestClient:
 @pytest.fixture
 def client(db_session, monkeypatch, tmp_path):
     yield _make_client(db_session, monkeypatch, tmp_path)
-    instance_monitor.reset_for_tests()
+    ops_instance_monitor.reset_for_tests()
 
 
 def _auth(client, user="ad"):
@@ -64,7 +64,7 @@ def test_hangup_proxies_with_admin_token(db_session, monkeypatch, tmp_path):
         seen.update(base_url=base_url, call_id=call_id, token=token, timeout=timeout)
         return 200
 
-    monkeypatch.setattr(instance_probe, "hangup_call", fake)
+    monkeypatch.setattr(ops_instance_probe, "hangup_call", fake)
     client = _make_client(db_session, monkeypatch, tmp_path)
     response = client.post("/api/v1/instances/pipe-a/hangup",
                            json={"session_id": "c-1"}, headers=_auth(client))
@@ -73,7 +73,7 @@ def test_hangup_proxies_with_admin_token(db_session, monkeypatch, tmp_path):
                                        "upstream_status": 200}
     assert seen == {"base_url": "http://a:8765", "call_id": "c-1",
                     "token": "pipeline-admin-token", "timeout": 5.0}
-    rows, _ = AuditRepository(db_session).list(action="instance.hangup", profile="pipe-a")
+    rows, _ = OpsAuditRepository(db_session).list(action="instance.hangup", profile="pipe-a")
     assert len(rows) == 1 and rows[0].actor == "ad" and rows[0].fields == ["session_id"]
 
 
@@ -97,7 +97,7 @@ def test_hangup_without_a_configured_token_is_503(db_session, monkeypatch, tmp_p
 def test_hangup_unknown_call_passes_the_upstream_404_through(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr(allocator_settings, "webrtc_hangup_enabled", True)
     monkeypatch.setenv("S2S_ADMIN_TOKEN", "pipeline-admin-token")
-    monkeypatch.setattr(instance_probe, "hangup_call", lambda *args, **kwargs: 404)
+    monkeypatch.setattr(ops_instance_probe, "hangup_call", lambda *args, **kwargs: 404)
     client = _make_client(db_session, monkeypatch, tmp_path)
     response = client.post("/api/v1/instances/pipe-a/hangup",
                            json={"session_id": "gone"}, headers=_auth(client))

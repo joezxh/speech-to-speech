@@ -350,12 +350,13 @@ onBeforeUnmount(() => clearInterval(pollTimer))
       </table>
     </div>
 
-    <!-- 三步测试面板（抽屉） -->
+    <!-- 注册态 + Agent 诊断测试面板（抽屉） -->
     <PDrawer :open="testTarget !== null" :title="t('machines.test.title')" @close="testTarget = null">
       <MachineTestPanel
         v-if="testTarget"
         :machine-id="testTarget.machineId"
         :addr="testTarget.addr"
+        @open-logs="goLogs(testTarget)"
       />
     </PDrawer>
 

@@ -14,8 +14,8 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories import turn_latency_repository as repo
-from app.repositories.user_repository import UserRepository
+from app.repositories import ops_turn_latency_repository as repo
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -38,7 +38,7 @@ def client(db_session, monkeypatch, tmp_path, log_dir):
     monkeypatch.setattr(console_settings, "log_dir", str(log_dir))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     return TestClient(app)
 
 

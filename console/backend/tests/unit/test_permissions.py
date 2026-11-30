@@ -51,6 +51,12 @@ def test_registry_contains_the_registered_codes():
         # 前台设置（spec 2026-11-28）
         "console:settings:query",
         "console:settings:write",
+        # 模型与服务快照（2026-11-29 注册快照迁移引入）
+        "console:model:query",
+        "console:model:write",
+        "console:model:sync",
+        "console:service:query",
+        "console:service:write",
     }
     assert PERMISSION_ROLES["console:cluster:switch"] == frozenset({"admin", "operator"})
     assert PERMISSION_ROLES["console:cluster:create"] == frozenset({"admin"})

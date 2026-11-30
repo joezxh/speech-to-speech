@@ -15,13 +15,13 @@ import app.models  # noqa: F401
 from app.db.base import Base
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_instance import ParamInstance
-from app.repositories.instance_repository import InstanceRepository
-from app.repositories.user_repository import UserRepository
-from app.schemas.agent import AgentRegisterIn, HeartbeatIn
-from app.services import agent_registry_service as svc
+from app.models.bas_instance import BasInstance
+from app.repositories.bas_instance_repository import BasInstanceRepository
+from app.repositories.bas_user_repository import BasUserRepository
+from app.schemas.ops_agent import OpsAgentRegisterIn, HeartbeatIn
+from app.services import ops_agent_registry_service as svc
 from app.services.auth_service import hash_password
-from app.services.machine_service import MachineCreate
+from app.services.bas_machine_service import BasMachineCreate
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     yield TestClient(app)
 
 
@@ -60,7 +60,7 @@ def _enroll_and_heartbeat(db_session, workloads: list[dict]) -> str:
     _, code = machine_service_create(db_session)
     svc.register(
         db_session,
-        AgentRegisterIn(register_code=code, machine={"machine_id": "node-a01"}),
+        OpsAgentRegisterIn(register_code=code, machine={"machine_id": "node-a01"}),
     )
     svc.heartbeat(
         db_session,
@@ -71,20 +71,20 @@ def _enroll_and_heartbeat(db_session, workloads: list[dict]) -> str:
 
 
 def machine_service_create(db_session):
-    from app.services import machine_service
+    from app.services import bas_machine_service
 
-    return machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01"), actor="alice"
+    return bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01"), actor="alice"
     )
 
 
 def _instance(db_session, instance_id: str, base_url: str) -> None:
-    InstanceRepository(db_session).create(instance_id=instance_id, base_url=base_url)
+    BasInstanceRepository(db_session).create(instance_id=instance_id, base_url=base_url)
 
 
 def _machine_id_of(db_session, instance_id: str) -> str | None:
     return db_session.scalar(
-        select(ParamInstance.machine_id).where(ParamInstance.instance_id == instance_id)
+        select(BasInstance.machine_id).where(BasInstance.instance_id == instance_id)
     )
 
 
@@ -152,9 +152,9 @@ def test_instances_aggregate_carries_machine_id(db_session):
         [{"kind": "pipeline", "port": 8765, "listen": "127.0.0.1:8765", "public_addr": "10.12.0.31:8765"}],
     )
     # 聚合读直接走 service（路由层另有集成覆盖），机器维度须随行。
-    from app.services import instances_service
+    from app.services import bas_instance_service
 
-    payload = instances_service.collect("prod", None, db=db_session, cluster=None)
+    payload = bas_instance_service.collect("prod", None, db=db_session, cluster=None)
     instances = payload.get("instances") or []
     assert instances, "聚合读里有实例"
     assert instances[0]["machine_id"] == "node-a01"

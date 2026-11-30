@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from app.core.errors import ApiError
-from app.services import pipeline_diff_service as pds_diff
+from app.services import pipe_diff_service as pds_diff
 
 
 class _FakeVersion:
@@ -45,7 +45,7 @@ def test_diff_with_documents_invokes_engine_and_passes_hot_paths(monkeypatch):
 
 
 def test_diff_resolves_versions_through_version_repository(monkeypatch):
-    monkeypatch.setattr(pds_diff, "VersionRepository", lambda db: _FakeVersionRepo(db))
+    monkeypatch.setattr(pds_diff, "CfgVersionRepository", lambda db: _FakeVersionRepo(db))
 
     captured: dict = {}
 
@@ -70,7 +70,7 @@ def test_diff_version_not_found_raises_404(monkeypatch):
         def get(self, profile, version):
             return None
 
-    monkeypatch.setattr(pds_diff, "VersionRepository", lambda db: _EmptyRepo(db))
+    monkeypatch.setattr(pds_diff, "CfgVersionRepository", lambda db: _EmptyRepo(db))
     monkeypatch.setattr(pds_diff, "hot_paths", lambda profile: set())
 
     with pytest.raises(ApiError) as exc_info:

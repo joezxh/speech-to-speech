@@ -13,9 +13,12 @@ from typing import Any
 from loguru import logger
 from sqlalchemy.orm import Session
 
-from app.models.model_registry import ParamModelBackend, ParamModelCard
-from app.models.template import ParamTemplate
-from app.repositories.audit_repository import AuditRepository
+from app.models.mdl_registry import MdlBackend, MdlCard
+from app.models.cfg_template import CfgTemplate
+from app.models.bas_machine import BasMachine
+from app.models.mdl_service import MdlDeployment, MdlService
+from app.models.pipe_draft import PipeDraft
+from app.repositories.ops_audit_repository import OpsAuditRepository
 
 DEFAULT_SEED_DIR = Path(__file__).resolve().parents[1] / "seed_data"
 SOURCE = "builtin_seed"
@@ -54,12 +57,14 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     cards_payload = _load(Path(seed_dir) / "model_cards.json")
     schemas_payload = _load(Path(seed_dir) / "param_schemas.json")
     templates_payload = _load(Path(seed_dir) / "config_templates.json")
-    if not any((cards_payload, schemas_payload, templates_payload)):
+    services_payload = _load(Path(seed_dir) / "services.json")
+    draft_payload = _load(Path(seed_dir) / "pipeline_draft.json")
+    if not any((cards_payload, schemas_payload, templates_payload, services_payload, draft_payload)):
         alerts.append("seed_files_missing")
 
-    counts = {"cards": 0, "backends": 0, "templates": 0}
+    counts = {"cards": 0, "backends": 0, "templates": 0, "services": 0, "deployments": 0, "drafts": 0}
 
-    if not db.query(ParamModelBackend).count():
+    if not db.query(MdlBackend).count():
         seen: set[str] = set()
         for raw in cards_payload.get("backends", []):
             key = str(raw.get("backendKey") or "")
@@ -68,7 +73,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                 continue
             seen.add(key)
             db.add(
-                ParamModelBackend(
+                MdlBackend(
                     backend_name=key,
                     kind=str(raw.get("kind") or ""),
                     config_prefix=str(raw.get("configPrefix") or ""),
@@ -84,7 +89,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     else:
         alerts.append("model_backend:skipped_nonempty")
 
-    if not db.query(ParamModelCard).count():
+    if not db.query(MdlCard).count():
         schemas = {
             str(item.get("backendKey") or ""): {
                 str(key).rsplit(".", 1)[-1] for key in (item.get("paramSchema") or {})
@@ -106,7 +111,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
             if unknown:
                 alerts.append(f"unknown_load_param:{model_id}:{','.join(unknown)}")
             db.add(
-                ParamModelCard(
+                MdlCard(
                     model_id=model_id,
                     name=str(raw.get("name") or ""),
                     kind=str(raw.get("kind") or ""),
@@ -139,14 +144,14 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     else:
         alerts.append("model_card:skipped_nonempty")
 
-    if not db.query(ParamTemplate).count():
+    if not db.query(CfgTemplate).count():
         for raw in templates_payload.get("templates", []):
             name = str(raw.get("name") or "")
             if not name:
                 alerts.append("template:missing_name")
                 continue
             db.add(
-                ParamTemplate(
+                CfgTemplate(
                     name=name,
                     effect=str(raw.get("effect") or "runtime"),
                     platform=str(raw.get("platform") or "gpu"),
@@ -163,12 +168,113 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     else:
         alerts.append("param_template:skipped_nonempty")
 
-    AuditRepository(db).record(
+    # 服务注册与部署种子：组件（后端）+ 端点（HTTP/WS）全量覆盖。
+    # FK 安全：machine / model_card / service 不存在时告警跳过坏行，绝不自动造父行。
+    if services_payload:
+        machine_id = str(services_payload.get("machineId") or "")
+        known_machine = bool(machine_id) and db.query(BasMachine).filter_by(machine_id=machine_id).first() is not None
+        known_cards = {row.model_id for row in db.query(MdlCard).all()}
+        if not db.query(MdlService).count():
+            if not known_machine:
+                alerts.append(f"service:unknown_machine:{machine_id}")
+            else:
+                seen_ids: set[str] = set()
+                raw_services = list(services_payload.get("components") or []) + list(
+                    services_payload.get("endpoints") or []
+                )
+                for raw in raw_services:
+                    service_id = str(raw.get("serviceId") or "")
+                    if not service_id or service_id in seen_ids:
+                        alerts.append(f"service:duplicate_or_missing_id:{service_id}")
+                        continue
+                    seen_ids.add(service_id)
+                    card_id = raw.get("modelCardId") or None
+                    if card_id and card_id not in known_cards:
+                        alerts.append(f"service:unknown_card:{card_id}")
+                        card_id = None
+                    db.add(
+                        MdlService(
+                            service_id=service_id,
+                            machine_id=machine_id,
+                            kind=str(raw.get("kind") or "pipeline"),
+                            engine=str(raw.get("engine") or ""),
+                            port=raw.get("port"),
+                            endpoint=str(raw.get("endpoint") or ""),
+                            state=str(raw.get("state") or "registered"),
+                            reg_info=dict(raw.get("regInfo") or {}),
+                            model_card_id=card_id,
+                        )
+                    )
+                    counts["services"] += 1
+        else:
+            alerts.append("mdl_service:skipped_nonempty")
+
+        if not db.query(MdlDeployment).count():
+            existing_services = {row.service_id for row in db.query(MdlService).all()}
+            for raw in services_payload.get("deployments") or []:
+                service_id = str(raw.get("serviceId") or "")
+                card_id = str(raw.get("modelCardId") or "")
+                if service_id not in existing_services:
+                    alerts.append(f"deployment:unknown_service:{service_id}")
+                    continue
+                if card_id not in known_cards:
+                    alerts.append(f"deployment:unknown_card:{card_id}")
+                    continue
+                db.add(
+                    MdlDeployment(
+                        machine_id=machine_id,
+                        model_card_id=card_id,
+                        service_id=service_id,
+                        startup_params=dict(raw.get("startupParams") or {}),
+                    )
+                )
+                counts["deployments"] += 1
+        else:
+            alerts.append("mdl_deployment:skipped_nonempty")
+
+    # 本地 pipeline 草稿种子：document 已是合规 v2（含 nodes），lift 为 no-op；
+    # 对历史手写 v1 种子仍调用引擎 lift，保持与 console 编辑器同源。
+    if draft_payload:
+        if not db.query(PipeDraft).count():
+            for raw in draft_payload.get("profiles") or []:
+                profile = str(raw.get("profile") or "")
+                document = dict(raw.get("document") or {})
+                if not profile or not document:
+                    alerts.append("draft:missing_profile_or_document")
+                    continue
+                try:
+                    from speech_to_speech.pipeline.spec.lift_v1 import lift_v1_to_v2
+
+                    lifted, _changes = lift_v1_to_v2(document)
+                except Exception as exc:  # noqa: BLE001 - lift 不可用时直接用原文档
+                    logger.warning("pipeline draft lift unavailable: {}", exc)
+                    lifted = document
+                if int(lifted.get("schema_version", 1)) < 2:
+                    lifted["schema_version"] = 2
+                if profile not in (lifted.get("pipelines") or {}):
+                    alerts.append(f"draft:profile_not_in_pipelines:{profile}")
+                    continue
+                db.add(
+                    PipeDraft(
+                        profile=profile,
+                        base_version=int(raw.get("baseVersion") or 0),
+                        revision=1,
+                        schema_version=2,
+                        document=lifted,
+                        patch={},
+                        updated_by=SOURCE,
+                    )
+                )
+                counts["drafts"] += 1
+        else:
+            alerts.append("pipe_draft:skipped_nonempty")
+
+    OpsAuditRepository(db).record(
         actor=SOURCE,
         role="",
         action="seed.apply",
         profile="model_registry",
-        fields=["cards", "backends", "templates"],
+        fields=["cards", "backends", "templates", "services", "deployments", "drafts"],
         result="warn" if alerts else "ok",
         error_code=",".join(alerts[:5]) if alerts else None,
     )

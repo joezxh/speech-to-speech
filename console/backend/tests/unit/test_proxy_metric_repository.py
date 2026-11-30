@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from app.repositories.proxy_metric_repository import ProxyMetricRepository
+from app.repositories.ops_proxy_metric_repository import OpsProxyMetricRepository
 
 
 def _row(**kwargs) -> dict:
@@ -22,7 +22,7 @@ def _row(**kwargs) -> dict:
 
 def test_rows_round_trip_and_window_filters(db_session):
     now = datetime.now(UTC)
-    repo = ProxyMetricRepository(db_session)
+    repo = OpsProxyMetricRepository(db_session)
     repo.insert_many(
         [
             _row(observed_at=now - timedelta(minutes=5), ok=3),
@@ -42,7 +42,7 @@ def test_rows_round_trip_and_window_filters(db_session):
 
 def test_the_window_can_filter_by_service(db_session):
     now = datetime.now(UTC)
-    repo = ProxyMetricRepository(db_session)
+    repo = OpsProxyMetricRepository(db_session)
     repo.insert_many([_row(service="asr"), _row(service="tts")])
     rows = repo.window("pipe-a", since=now - timedelta(hours=1), service="tts")
     assert [r.service for r in rows] == ["tts"]
@@ -50,7 +50,7 @@ def test_the_window_can_filter_by_service(db_session):
 
 def test_prune_removes_only_the_old_rows(db_session):
     now = datetime.now(UTC)
-    repo = ProxyMetricRepository(db_session)
+    repo = OpsProxyMetricRepository(db_session)
     repo.insert_many(
         [
             _row(observed_at=now - timedelta(days=9)),

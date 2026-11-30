@@ -252,6 +252,67 @@ def _verify_model(command: dict, settings, client, token: str) -> tuple[bool, di
     return found is not None, {"model": found}, "" if found else "model not found"
 
 
+def _machine_diagnose(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
+    """一次机器测试：聚合采集、快照与日志上报，命令回执只保留摘要。
+
+    各采集段独立降级：连通性失败也照常回执其余段落，由 console 决定
+    面板展示为"部分可用"还是"不可达"。完整日志/目录/运行图不入回执。
+    """
+    try:
+        engine = engine_client.EngineClient.from_settings(settings)
+    except Exception as exc:  # noqa: BLE001 - 令牌缺失也给出结构化回执
+        return (
+            False,
+            {
+                "connectivity": {"ok": False, "reachable": False, "error": str(exc)},
+                "pipeline": {"models": {}, "params": {}, "vram_gb": None, "ok": False},
+                "resources": {},
+                "deployment": {"runtime": {}, "declared": {}, "ok": False},
+                "logs": {"sources": [], "lines": 0, "bytes": 0, "ok": False, "uploaded": 0},
+                "digest": "", "reported_kinds": [], "errors": {"engine": str(exc)},
+            },
+            str(exc)[:512],
+        )
+
+    data = pipeline_inspect.collect_machine_diagnosis(settings, engine=engine)
+    errors: dict[str, str] = data["errors"]
+
+    reported: list[str] = []
+    for kind in PIPELINE_REPORT_KINDS:
+        body = data.get(kind)
+        if not body:
+            continue
+        try:
+            client.report_pipeline(
+                token,
+                {"kind": kind, "pipeline_digest": data["digest"], "payload": body},
+            )
+            reported.append(kind)
+        except Exception as exc:  # noqa: BLE001 - 快照上报失败不影响其余回执
+            errors[f"report_{kind}"] = f"{type(exc).__name__}: {exc}"
+
+    log_rows = data.pop("log_rows", [])
+    uploaded = 0
+    if log_rows:
+        try:
+            response = client.upload_logs(token, log_rows) or {}
+            written = response.get("written") if isinstance(response, dict) else None
+            uploaded = (
+                sum(int(value) for value in written.values())
+                if isinstance(written, dict) else len(log_rows)
+            )
+        except Exception as exc:  # noqa: BLE001
+            errors["logs_upload"] = f"{type(exc).__name__}: {exc}"
+
+    for kind in PIPELINE_REPORT_KINDS:
+        data.pop(kind, None)
+    data["reported_kinds"] = reported
+    data["logs"]["uploaded"] = uploaded
+
+    error = "; ".join(f"{key}: {value}" for key, value in errors.items())[:512]
+    return bool(data["connectivity"]["ok"]), data, error
+
+
 def execute(
     command: dict,
     settings,
@@ -320,6 +381,8 @@ def execute(
         return _verify_service(command, settings, client, token)
     if kind == "verify_model":
         return _verify_model(command, settings, client, token)
+    if kind == "machine_diagnose":
+        return _machine_diagnose(command, settings, client, token)
     return False, {"reason": "unsupported_kind"}, f"unsupported command kind: {kind}"
 
 

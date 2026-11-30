@@ -15,12 +15,12 @@ from sqlalchemy.orm import sessionmaker
 import app.models  # noqa: F401
 from app.config import console as console_settings
 from app.db.base import Base
-from app.models.machine import ParamMachine
-from app.models.param_cluster import ParamCluster
-from app.models.machine_config import ParamMachineDraft
-from app.repositories.machine_repository import MachineRepository
+from app.models.bas_machine import BasMachine
+from app.models.bas_cluster import BasCluster
+from app.models.cfg_machine_config import CfgMachineDraft
+from app.repositories.bas_machine_repository import BasMachineRepository
 from app.services import agent_config_service
-from app.services.machine_service import MachineCreate
+from app.services.bas_machine_service import BasMachineCreate
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
 
@@ -62,8 +62,8 @@ def config_dir(tmp_path, monkeypatch):
 
 def _machine(db_session, machine_id: str = "node-a01", profile: str | None = None,
              cluster_id: str = "default") -> None:
-    MachineRepository(db_session).create(
-        row=ParamMachine(machine_id=machine_id, cluster_id=cluster_id, profile=profile)
+    BasMachineRepository(db_session).create(
+        row=BasMachine(machine_id=machine_id, cluster_id=cluster_id, profile=profile)
     )
 
 
@@ -79,7 +79,7 @@ def test_render_target_increments_version_but_keeps_stable_etag(config_dir, db_s
 
 def test_render_target_overlays_machine_draft(config_dir, db_session):
     _machine(db_session)
-    db_session.add(ParamMachineDraft(machine_id="node-a01", param_key="vad.min_silence_ms", value="900"))
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="vad.min_silence_ms", value="900"))
     db_session.commit()
 
     _, _, text = agent_config_service.render_target(db_session, "node-a01")
@@ -94,7 +94,7 @@ def test_draft_free_render_equals_live(config_dir, db_session):
 
 
 def test_profile_falls_back_to_cluster_baseline(config_dir, db_session):
-    db_session.add(ParamCluster(name="gamma", baseline_profile="staging"))
+    db_session.add(BasCluster(name="gamma", baseline_profile="staging"))
     _machine(db_session, cluster_id="gamma")
     _, _, text = agent_config_service.render_target(db_session, "node-a01")
     assert "log_level: debug" in text, "回落到集群 baseline_profile=staging"

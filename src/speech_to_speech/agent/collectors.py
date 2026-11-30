@@ -136,7 +136,9 @@ def _parse_line(text: str, logged_at: datetime) -> dict | None:
         "hold_ms": _to_ms(payload.get("hold_s")),
         "audio_duration_s": payload.get("audio_duration_s"),
         # agent 上报行没有本机日志字节偏移语义（§7.1 边界 2），console 侧恒置 0。
-        "logged_at": logged_at,
+        # ISO 字符串：httpx json= 用标准 JSON 编码，datetime 不可序列化；
+        # console OpsAgentTurnLatencyIn / agent_latency_service 期望 ISO 字符串。
+        "logged_at": logged_at.isoformat(),
     }
 
 

@@ -12,7 +12,7 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.config import bootstrap as bootstrap_settings
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 # `seed_admin.py` refuses shorter passwords; the two paths must agree.
@@ -43,7 +43,7 @@ def ensure_default_admin(session: Session) -> str | None:
         logger.warning("default admin bootstrap skipped: unknown DEFAULT_ADMIN_ROLE {!r}", role)
         return None
 
-    repo = UserRepository(session)
+    repo = BasUserRepository(session)
     if repo.by_username(username) is not None:
         return None
 

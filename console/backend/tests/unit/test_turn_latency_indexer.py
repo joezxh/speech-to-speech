@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from app.repositories import turn_latency_repository as repo
-from app.services import turn_latency_indexer as indexer
+from app.repositories import ops_turn_latency_repository as repo
+from app.services import ops_turn_latency_indexer as indexer
 
 NOW = datetime.now(UTC)
 

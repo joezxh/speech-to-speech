@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -20,8 +20,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
     yield TestClient(app)
 
 
@@ -33,7 +33,7 @@ def _auth(client: TestClient, username: str = "alice") -> dict:
 
 
 def _seed_builtins(db_session):
-    from app.models.tool import ConsoleTool
+    from app.models.tool_definition import ToolDefinition
 
     for tool_id, name, kind, scope, enabled in [
         ("tool-search", "Web search", "web_search", "global", True),
@@ -42,7 +42,7 @@ def _seed_builtins(db_session):
         ("tool-kb", "Knowledge base", "kb", "tenant", False),
     ]:
         db_session.add(
-            ConsoleTool(
+            ToolDefinition(
                 id=tool_id, name=name, type=kind, scope=scope, enabled=enabled,
                 builtin=True, owner="", params=[], config={},
             )

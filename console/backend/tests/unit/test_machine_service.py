@@ -12,15 +12,15 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401 - 在 Base.metadata 上注册全部表
 from app.db.base import Base
-from app.models.machine import ParamMachine
-from app.models.machine_config import ParamMachineConfig, ParamMachineDraft
-from app.models.param_audit import ParamAudit
-from app.models.token_metric import ParamTokenMetric  # noqa: F401
-from app.services import machine_service
-from app.services.machine_service import (
-    MachineCreate,
-    MachineUpdate,
-    WorkloadIn,
+from app.models.bas_machine import BasMachine
+from app.models.cfg_machine_config import CfgMachineValue, CfgMachineDraft
+from app.models.ops_audit import OpsAudit
+from app.models.ops_token_metric import OpsTokenMetric  # noqa: F401
+from app.services import bas_machine_service
+from app.services.bas_machine_service import (
+    BasMachineCreate,
+    BasMachineUpdate,
+    BasWorkloadIn,
 )
 from sqlalchemy import create_engine, select
 
@@ -37,13 +37,13 @@ def db_session(tmp_path):
         session.close()
 
 
-def _audits(session, action: str) -> list[ParamAudit]:
+def _audits(session, action: str) -> list[OpsAudit]:
     return list(
-        session.scalars(select(ParamAudit).where(ParamAudit.action == action).order_by(ParamAudit.id))
+        session.scalars(select(OpsAudit).where(OpsAudit.action == action).order_by(OpsAudit.id))
     )
 
 
-def _create_payload(machine_id: str = "m-01", **overrides) -> MachineCreate:
+def _create_payload(machine_id: str = "m-01", **overrides) -> BasMachineCreate:
     fields = {
         "machineId": machine_id,
         "addr": "10.12.0.31",
@@ -54,36 +54,36 @@ def _create_payload(machine_id: str = "m-01", **overrides) -> MachineCreate:
         "profile": None,
     }
     fields.update(overrides)
-    return MachineCreate(**fields)
+    return BasMachineCreate(**fields)
 
 
 def test_create_returns_register_code_once_and_stores_only_hash(db_session):
-    machine, register_code = machine_service.create_machine(db_session, _create_payload(), actor="alice")
+    machine, register_code = bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
 
     assert register_code
-    row = db_session.scalar(select(ParamMachine).where(ParamMachine.machine_id == "m-01"))
+    row = db_session.scalar(select(BasMachine).where(BasMachine.machine_id == "m-01"))
     assert row is not None
     assert row.state == "pending_register"
     assert row.register_code_hash
     assert register_code not in (row.register_code_hash,)
     # 明文不可得：库里任何列都不含明文
-    for column in ParamMachine.__table__.columns:
+    for column in BasMachine.__table__.columns:
         value = getattr(row, column.name)
         assert not (isinstance(value, str) and register_code in value), column.name
 
 
 def test_create_duplicate_machine_id_raises_value_error(db_session):
-    machine_service.create_machine(db_session, _create_payload(), actor="alice")
+    bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
     with pytest.raises(ValueError):
-        machine_service.create_machine(db_session, _create_payload(), actor="alice")
+        bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
 
 
 def test_update_applies_partial_fields_and_audits_field_names(db_session):
-    machine_service.create_machine(db_session, _create_payload(), actor="alice")
-    updated = machine_service.update_machine(
+    bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
+    updated = bas_machine_service.update_bas_machine(
         db_session,
         "m-01",
-        MachineUpdate(addr="10.12.0.32", gpuTotalGb=48),
+        BasMachineUpdate(addr="10.12.0.32", gpuTotalGb=48),
         actor="bob",
     )
     assert updated.addr == "10.12.0.32"
@@ -98,61 +98,61 @@ def test_update_applies_partial_fields_and_audits_field_names(db_session):
 
 def test_update_missing_machine_raises_key_error(db_session):
     with pytest.raises(KeyError):
-        machine_service.update_machine(db_session, "ghost", MachineUpdate(), actor="bob")
+        bas_machine_service.update_bas_machine(db_session, "ghost", BasMachineUpdate(), actor="bob")
 
 
 def test_delete_cascades_to_workload_draft_config(db_session):
-    machine_service.create_machine(db_session, _create_payload(), actor="alice")
-    machine_service.upsert_workloads(
+    bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
+    bas_machine_service.upsert_ops_workloads(
         db_session,
         "m-01",
-        [WorkloadIn(kind="pipeline", port=8765, publicAddr="10.12.0.31:8765")],
+        [BasWorkloadIn(kind="pipeline", port=8765, publicAddr="10.12.0.31:8765")],
         actor="alice",
     )
     db_session.add(
-        ParamMachineDraft(machine_id="m-01", param_key="vad.min_silence_ms", value="700")
+        CfgMachineDraft(machine_id="m-01", param_key="vad.min_silence_ms", value="700")
     )
     db_session.add(
-        ParamMachineConfig(machine_id="m-01", param_key="vad.min_silence_ms", actual_value="700")
+        CfgMachineValue(machine_id="m-01", param_key="vad.min_silence_ms", actual_value="700")
     )
     db_session.commit()
 
-    machine_service.delete_machine(db_session, "m-01", actor="alice")
+    bas_machine_service.delete_bas_machine(db_session, "m-01", actor="alice")
 
-    assert db_session.scalar(select(ParamMachine).where(ParamMachine.machine_id == "m-01")) is None
+    assert db_session.scalar(select(BasMachine).where(BasMachine.machine_id == "m-01")) is None
     assert db_session.scalars(
-        select(ParamMachineConfig).where(ParamMachineConfig.machine_id == "m-01")
+        select(CfgMachineValue).where(CfgMachineValue.machine_id == "m-01")
     ).all() == []
     assert db_session.scalars(
-        select(ParamMachineDraft).where(ParamMachineDraft.machine_id == "m-01")
+        select(CfgMachineDraft).where(CfgMachineDraft.machine_id == "m-01")
     ).all() == []
     assert db_session.scalars(
-        select(ParamMachineConfig).where(ParamMachineConfig.machine_id == "m-01")
+        select(CfgMachineValue).where(CfgMachineValue.machine_id == "m-01")
     ).all() == []
 
 
 def test_delete_missing_machine_raises_key_error(db_session):
     with pytest.raises(KeyError):
-        machine_service.delete_machine(db_session, "ghost", actor="alice")
+        bas_machine_service.delete_bas_machine(db_session, "ghost", actor="alice")
 
 
 def test_upsert_workloads_replaces_full_set(db_session):
-    machine_service.create_machine(db_session, _create_payload(), actor="alice")
-    first = machine_service.upsert_workloads(
+    bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
+    first = bas_machine_service.upsert_ops_workloads(
         db_session,
         "m-01",
         [
-            WorkloadIn(kind="pipeline", port=8765, publicAddr="10.12.0.31:8765"),
-            WorkloadIn(kind="llm", port=8080),
+            BasWorkloadIn(kind="pipeline", port=8765, publicAddr="10.12.0.31:8765"),
+            BasWorkloadIn(kind="llm", port=8080),
         ],
         actor="alice",
     )
     assert {w.kind for w in first} == {"pipeline", "llm"}
 
-    second = machine_service.upsert_workloads(
+    second = bas_machine_service.upsert_ops_workloads(
         db_session,
         "m-01",
-        [WorkloadIn(kind="pipeline", port=8766, publicAddr="10.12.0.31:8766")],
+        [BasWorkloadIn(kind="pipeline", port=8766, publicAddr="10.12.0.31:8766")],
         actor="bob",
     )
     kinds = [w.kind for w in second]
@@ -162,30 +162,30 @@ def test_upsert_workloads_replaces_full_set(db_session):
 
 
 def test_list_machines_filters_by_cluster(db_session):
-    machine_service.create_machine(db_session, _create_payload("m-01", clusterId="alpha"), actor="a")
-    machine_service.create_machine(db_session, _create_payload("m-02", clusterId="beta"), actor="a")
+    bas_machine_service.create_bas_machine(db_session, _create_payload("m-01", clusterId="alpha"), actor="a")
+    bas_machine_service.create_bas_machine(db_session, _create_payload("m-02", clusterId="beta"), actor="a")
 
-    ids = [m.machineId for m in machine_service.list_machines(db_session, cluster="alpha")]
+    ids = [m.machineId for m in bas_machine_service.list_bas_machines(db_session, cluster="alpha")]
     assert ids == ["m-01"]
-    assert len(machine_service.list_machines(db_session)) == 2
+    assert len(bas_machine_service.list_bas_machines(db_session)) == 2
 
 
 def test_get_machine_returns_workloads_and_state(db_session):
-    machine_service.create_machine(db_session, _create_payload(), actor="alice")
-    machine_service.upsert_workloads(
-        db_session, "m-01", [WorkloadIn(kind="pipeline", port=8765)], actor="alice"
+    bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
+    bas_machine_service.upsert_ops_workloads(
+        db_session, "m-01", [BasWorkloadIn(kind="pipeline", port=8765)], actor="alice"
     )
-    detail = machine_service.get_machine(db_session, "m-01")
+    detail = bas_machine_service.get_bas_machine(db_session, "m-01")
     assert detail.machineId == "m-01"
     assert [w.kind for w in detail.workloads] == ["pipeline"]
     with pytest.raises(KeyError):
-        machine_service.get_machine(db_session, "ghost")
+        bas_machine_service.get_bas_machine(db_session, "ghost")
 
 
 def test_machine_actions_are_audited_with_field_names_only(db_session):
-    machine_service.create_machine(db_session, _create_payload(), actor="alice")
-    machine_service.update_machine(db_session, "m-01", MachineUpdate(addr="x"), actor="bob")
-    machine_service.delete_machine(db_session, "m-01", actor="carol")
+    bas_machine_service.create_bas_machine(db_session, _create_payload(), actor="alice")
+    bas_machine_service.update_bas_machine(db_session, "m-01", BasMachineUpdate(addr="x"), actor="bob")
+    bas_machine_service.delete_bas_machine(db_session, "m-01", actor="carol")
 
     creates = _audits(db_session, "machine.create")
     updates = _audits(db_session, "machine.update")

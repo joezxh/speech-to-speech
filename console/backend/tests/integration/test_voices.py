@@ -11,9 +11,9 @@ from sqlalchemy.orm import sessionmaker
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.draft_repository import DraftRepository
-from app.repositories.user_repository import UserRepository
-from app.repositories.version_repository import VersionRepository
+from app.repositories.draft_repository import CfgDraftRepository
+from app.repositories.bas_user_repository import BasUserRepository
+from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.services.auth_service import hash_password
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -60,8 +60,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
     return TestClient(app)
 
 
@@ -77,7 +77,7 @@ def _upload(client, monkeypatch, **overrides):
         calls.append(voice_id)
         return (True, None)
 
-    monkeypatch.setattr("app.services.voice_precompute.run", fake_run)
+    monkeypatch.setattr("app.services.bas_voice_precompute.run", fake_run)
     form = {
         "name": "嘉嘉",
         "source": "clone",
@@ -127,7 +127,7 @@ def test_wrong_sample_rate_is_audio_invalid(client, monkeypatch):
         calls.append(voice_id)
         return (True, None)
 
-    monkeypatch.setattr("app.services.voice_precompute.run", fake_run)
+    monkeypatch.setattr("app.services.bas_voice_precompute.run", fake_run)
     form = {
         "name": "错的采样率",
         "source": "clone",
@@ -157,7 +157,7 @@ def test_duplicate_name_is_refused_case_insensitively(client, monkeypatch, db_se
 def test_delete_refuses_a_voice_a_draft_still_uses(client, monkeypatch, db_session):
     response, _ = _upload(client, monkeypatch)
     voice_id = response.json()["data"]["id"]
-    DraftRepository(db_session).put(
+    CfgDraftRepository(db_session).put(
         "prod",
         base_version=0,
         patch={"tts.qwen3_tts_ref_spk": f"/app/data/voices/{voice_id}/spk.npy"},
@@ -172,8 +172,8 @@ def test_delete_refuses_a_voice_a_draft_still_uses(client, monkeypatch, db_sessi
         {"field": "versions", "value": 0},
     ]
 
-    DraftRepository(db_session).drop("prod")
-    VersionRepository(db_session).create(
+    CfgDraftRepository(db_session).drop("prod")
+    CfgVersionRepository(db_session).create(
         "prod",
         status="live",
         yaml_text=f"spk: /app/data/voices/{voice_id}/spk.npy\n",

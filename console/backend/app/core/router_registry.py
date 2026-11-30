@@ -10,94 +10,94 @@ def register_api_routers(app: FastAPI) -> None:
     because the SPA catch-all is registered after this call returns.
     """
     from app.routers import (  # noqa: PLC0415 - import cycle avoidance
-        agent,
+        ops_agent,
         audio_proxy,
-        audit,
+        ops_audit,
         auth,
-        callbacks,
+        cb_callbacks,
         catalog,
-        clusters,
-        config,
+        bas_clusters,
+        cfg_config,
         health,
-        instances,
-        lb,
+        bas_instances,
+        ops_lb,
         live_transcripts,
         logs,
-        machines,
-        models,
-        pipeline,
-        profiles,
+        bas_machines,
+        mdl_models,
+        pipe_pipeline,
+        cfg_profiles,
         realtime,
-        releases,
+        cfg_releases,
         runtime,
         sessions,
-        sessions_records,
-        services,
-        settings,
+        sess_records,
+        mdl_services,
+        cfg_front_settings,
         smart_settings,
         status,
-        templates,
-        tokens,
-        tools,
-        traffic,
-        turn_latency,
-        voices,
+        cfg_templates,
+        ops_tokens,
+        tool_definitions,
+        ops_traffic,
+        ops_turn_latency,
+        bas_voices,
     )
     from app.routers.demo import ROUTERS as DEMO_ROUTERS  # noqa: PLC0415
 
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(catalog.router)
-    app.include_router(profiles.router)
+    app.include_router(cfg_profiles.router)
     # 管线编辑器（spec 2026-11-28 §8）：v2 文档草稿生命周期，发布/丢弃仅管理员。
-    app.include_router(pipeline.router)
-    app.include_router(instances.router)
-    app.include_router(clusters.router)
+    app.include_router(pipe_pipeline.router)
+    app.include_router(bas_instances.router)
+    app.include_router(bas_clusters.router)
     # 配置面（spec 2026-11-17 §6.1）：读给所有登录用户，写仅管理员。
-    app.include_router(config.router)
+    app.include_router(cfg_config.router)
     # agent 面（spec 2026-11-17 §7.2.1）：register 匿名，heartbeat 用 machine token。
     # 必须在 SPA catch-all 之前注册（C11）。
-    app.include_router(agent.router)
+    app.include_router(ops_agent.router)
     # 机器管理面（spec 2026-11-17 §7.2.2）：M1–M9，console:machine:* 权限码。
-    app.include_router(machines.router)
+    app.include_router(bas_machines.router)
 
     from app.config import allocator as allocator_settings  # noqa: PLC0415 - 与本函数内既有延迟 import 同层
 
     # spec §9.2: the hangup proxy is opt-in. Unregistered means the path never
     # reaches a handler — the SPA catch-all is GET-only, so a POST turns into a 405.
     if allocator_settings.webrtc_hangup_enabled:
-        app.include_router(instances.hangup_router)
+        app.include_router(bas_instances.hangup_router)
     app.include_router(runtime.router)
-    app.include_router(voices.router)
+    app.include_router(bas_voices.router)
     app.include_router(sessions.router)
     app.include_router(status.router)
     # 参数模板（原型「模板管理」）：查询 operator 可看，写仅管理员。
-    app.include_router(templates.router)
+    app.include_router(cfg_templates.router)
     # 模型/服务注册（Phase A）：模型元数据只读 + 受管字段写；服务 CRUD 仅管理员。
-    app.include_router(models.router)
-    app.include_router(services.router)
+    app.include_router(mdl_models.router)
+    app.include_router(mdl_services.router)
     # 会话工具（原型「工具」页）：启停只要求登录，边界由 service 校验。
-    app.include_router(tools.router)
+    app.include_router(tool_definitions.router)
     # 智能设置（原型 smartPanel）：拉取走机器读权限，分析独立权限码。
     app.include_router(smart_settings.router)
     # 前台设置（spec 2026-11-28）：字段目录 + 账号级设置读写。
-    app.include_router(settings.router)
+    app.include_router(cfg_front_settings.router)
     # 会话记录（对话页「会话记录」面板 + 历史页）：查询 operator 可看，写 operator 可写。
-    app.include_router(sessions_records.router)
+    app.include_router(sess_records.router)
     # S1 spec §10.2: read-only traffic settings snapshot; no write path, no DB, no audit.
-    app.include_router(traffic.router)
+    app.include_router(ops_traffic.router)
     # A.15/A.16: read-only side channels; no prefix overlap with anything above.
     app.include_router(logs.router)
-    app.include_router(turn_latency.router)
+    app.include_router(ops_turn_latency.router)
     # Token 观测（T1–T5）与 LB 策略/规则（L1–L6）：SPA catch-all 之前（C11）。
-    app.include_router(tokens.router)
-    app.include_router(lb.router)
+    app.include_router(ops_tokens.router)
+    app.include_router(ops_lb.router)
     # 发布台账（R1–R4，Task 24）：console 只记账，CI 回填走 stage-result。
-    app.include_router(releases.router)
+    app.include_router(cfg_releases.router)
     # 全局审计（R5/R6，Task 25）：查询分页 + CSV 导出。
-    app.include_router(audit.router)
+    app.include_router(ops_audit.router)
     # 回调配置面（spec 2026-11-25 §8.4）：查询 operator 可看，写仅管理员。
-    app.include_router(callbacks.router)
+    app.include_router(cb_callbacks.router)
     # 实时转写 SSE 流（Task 14A）：与 callbacks 同权限码 console:callback:query。
     app.include_router(live_transcripts.router)
 

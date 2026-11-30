@@ -2,6 +2,7 @@
 import { api } from './client'
 import type {
   MachineCommandView,
+  MachineDiagnosticDetail,
   MachineRow,
   TestStepIn,
   WorkloadRow
@@ -17,6 +18,12 @@ export interface RegisterTestResult {
   ok: boolean
   // M8 重签/新建时返回；snake_case 是后端 service dict 的原样透出。
   register_code?: string
+}
+
+export interface MachineTestResult extends RegisterTestResult {
+  commandId: string
+  error: string
+  diagnostics: MachineDiagnosticDetail | null
 }
 
 export const listMachines = (cluster?: string): Promise<{ machines: MachineDetail[]; total: number }> =>
@@ -65,6 +72,12 @@ export const registerTest = (payload: {
   clusterId?: string
   simulate?: boolean
 }): Promise<RegisterTestResult> => api.post<RegisterTestResult>('/machines/register-test', payload)
+
+export const machineTest = (
+  machineId: string,
+  payload: { simulate?: boolean; timeoutMs?: number } = {}
+): Promise<MachineTestResult> =>
+  api.post<MachineTestResult>(`/machines/${machineId}/test`, payload)
 
 export const autoRegister = (payload: {
   clusterId?: string

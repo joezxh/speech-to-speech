@@ -7,10 +7,12 @@ import {
   deleteMachine,
   getWorkloads,
   listMachines,
+  machineTest,
   putWorkloads,
   registerTest,
   updateMachine,
   type MachineDetail,
+  type MachineTestResult,
   type RegisterTestResult
 } from '@/api/machines'
 import type { WorkloadRow } from '@/views/machines.viewmodel'
@@ -80,6 +82,19 @@ export const useMachineStore = defineStore('machine', {
       this.lastTest = await registerTest(payload)
       await this.fetch()
       return this.lastTest
+    },
+    async runMachineTest(payload: {
+      machineId: string
+      simulate?: boolean
+      timeoutMs?: number
+    }): Promise<MachineTestResult> {
+      const result = await machineTest(payload.machineId, {
+        simulate: payload.simulate,
+        timeoutMs: payload.timeoutMs
+      })
+      this.lastTest = result
+      await this.fetch()
+      return result
     },
     async acceptAutoRegister(payload: {
       clusterId?: string

@@ -7,6 +7,7 @@ from queue import Empty
 from threading import Lock, Thread
 from time import perf_counter
 from typing import Any, Literal, Optional, Protocol, runtime_checkable
+from zoneinfo import ZoneInfo
 
 import torch
 from nltk import sent_tokenize
@@ -54,8 +55,10 @@ from speech_to_speech.LLM.tool_call.function_call import (
 from speech_to_speech.LLM.tool_call.function_tool import FunctionTool
 from speech_to_speech.LLM.tool_call.tool_prompt import END_CODE, ENTER_CODE, build_block_regex, build_tool_system_prompt
 from speech_to_speech.LLM.utils import (
+    current_date_for_prompt,
     image_url_to_pil,
     language_name_for_prompt,
+    prompt_timezone,
     remove_markdown,
     remove_unspeechable,
     resolve_auto_language,
@@ -182,6 +185,8 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
     _cancel_criteria: _CancelCriteria
     streamer: Iterable[str]
     tokenizer: _Tokenizer
+    current_date: bool = False
+    current_date_tz: ZoneInfo | None = None
 
     def setup(
         self,
@@ -199,6 +204,8 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
         compact_history: bool = False,
         load_in_8bit: bool = False,
         load_in_4bit: bool = False,
+        current_date: bool = False,
+        timezone: Optional[str] = None,
         **_kwargs: Any,
     ) -> None:
         if backend == "transformers":
@@ -211,6 +218,8 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
         self.enable_thinking = enable_thinking
         self.stream_batch_sentences = max(1, stream_batch_sentences)
         self.enable_lang_prompt = enable_lang_prompt
+        self.current_date = current_date
+        self.current_date_tz = prompt_timezone(timezone)
 
         self._load_model(model_name, device, torch_dtype, gen_kwargs, load_in_8bit, load_in_4bit)
 
@@ -224,10 +233,12 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
     def _turn_is_latest(self, turn_id: str | None, turn_revision: int | None) -> bool:
         return self.speculative_turns is None or self.speculative_turns.is_latest(turn_id, turn_revision)
 
-    def _turn_output_allowed(self, turn_id: str | None, turn_revision: int | None) -> bool:
-        if self.speculative_turns is None:
-            return True
-        return self.speculative_turns.wait_for_gate(turn_id, turn_revision)
+    def _turn_output_allowed(
+        self, turn_id: str | None, turn_revision: int | None, *, hold_for_grace: bool = True
+    ) -> bool:
+        return self.speculative_turns is None or self.speculative_turns.wait_for_gate(
+            turn_id, turn_revision, hold_for_grace=hold_for_grace
+        )
 
     @abstractmethod
     def _load_model(
@@ -298,11 +309,12 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
         wants_audio: bool = True,
         *,
         language_name: str | None = None,
+        current_date: str | None = None,
     ) -> None:
         raw_tools = raw_tools or []
 
         function_tools = [FunctionTool(**t.model_dump()) for t in raw_tools if t.type == "function"]
-        if not instructions and not language_name and not function_tools:
+        if not instructions and not language_name and not function_tools and not current_date:
             return
 
         build_system_prompt = build_voice_system_prompt if wants_audio else build_text_system_prompt
@@ -313,6 +325,7 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
                 instructions or "",
                 tool_section=tool_section,
                 language_name=language_name,
+                current_date=current_date,
             )
             block_regex = build_block_regex()
             enter_code = ENTER_CODE
@@ -322,13 +335,17 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
             # Models that saw earlier tool calls may still emit one; keep detecting
             # tool blocks so they are stripped from speech, but expose no tools so
             # nothing gets executed.
-            full_instructions = build_system_prompt(instructions or "", language_name=language_name)
+            full_instructions = build_system_prompt(
+                instructions or "", language_name=language_name, current_date=current_date
+            )
             block_regex = build_block_regex()
             enter_code = ENTER_CODE
             end_code = END_CODE
             function_tools = []
         else:
-            full_instructions = build_system_prompt(instructions or "", language_name=language_name)
+            full_instructions = build_system_prompt(
+                instructions or "", language_name=language_name, current_date=current_date
+            )
             block_regex = None
             enter_code = None
             end_code = None
@@ -569,7 +586,7 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
                 runtime_config,
                 response,
             )
-            if chunks and not self._turn_output_allowed(ctx.turn_id, ctx.turn_revision):
+            if chunks and not self._turn_output_allowed(ctx.turn_id, ctx.turn_revision, hold_for_grace=not wants_audio):
                 ctx.cancelled = True
                 logger.info("LLM generation cancelled (stale speculative turn)")
                 break
@@ -592,7 +609,7 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
                 leftover = ctx.printable_text.strip()
                 ctx.sentence_batch.append(remove_markdown(leftover) if wants_audio else leftover)
                 ctx.printable_text = ""
-            if not self._turn_output_allowed(ctx.turn_id, ctx.turn_revision):
+            if not self._turn_output_allowed(ctx.turn_id, ctx.turn_revision, hold_for_grace=not wants_audio):
                 ctx.cancelled = True
                 logger.info("LLM generation cancelled (stale speculative turn)")
                 return
@@ -674,6 +691,7 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
             ctx,
             response_wants_audio(response),
             language_name=lang_name,
+            current_date=current_date_for_prompt(enable=self.current_date, timezone=self.current_date_tz),
         )
 
         # Images the model sees this turn; only these are stripped on write-back,
@@ -758,7 +776,9 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
             if ctx.stopped:
                 return
 
-            turn_output_allowed = not ctx.cancelled and self._turn_output_allowed(ctx.turn_id, ctx.turn_revision)
+            turn_output_allowed = not ctx.cancelled and self._turn_output_allowed(
+                ctx.turn_id, ctx.turn_revision, hold_for_grace=not response_wants_audio(response)
+            )
             # Out-of-band responses still emit output, but never write back to the default
             # conversation (their context was a throwaway chat).
             commit_allowed = turn_output_allowed and not out_of_band

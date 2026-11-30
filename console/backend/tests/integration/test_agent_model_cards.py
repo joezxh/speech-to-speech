@@ -6,12 +6,12 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.model_registry import ParamModelCard
-from app.models.service_registry import ParamModelDeployment, ParamServiceRegistry
-from app.repositories.user_repository import UserRepository
-from app.services import machine_service
+from app.models.mdl_registry import MdlCard
+from app.models.mdl_service import MdlDeployment, MdlService
+from app.repositories.bas_user_repository import BasUserRepository
+from app.services import bas_machine_service
 from app.services.auth_service import hash_password
-from app.services.machine_service import MachineCreate
+from app.services.bas_machine_service import BasMachineCreate
 
 
 def _client(db_session, monkeypatch, tmp_path):
@@ -21,13 +21,13 @@ def _client(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     return TestClient(app)
 
 
 def _token(client, db_session):
-    _, code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
+    _, code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
     )
     response = client.post(
         "/api/v1/agent/register",
@@ -54,7 +54,7 @@ def test_agent_model_and_deployment_reports(db_session, monkeypatch, tmp_path):
     assert client.post("/api/v1/agent/model-cards", json={"cards": [card]}).status_code == 401
     assert client.post("/api/v1/agent/model-cards", json={"cards": [card]}, headers=headers).status_code == 200
     assert client.post("/api/v1/agent/model-cards", json={"cards": [card]}, headers=headers).status_code == 200
-    rows = db_session.query(ParamModelCard).filter_by(model_id="m1").all()
+    rows = db_session.query(MdlCard).filter_by(model_id="m1").all()
     assert len(rows) == 1
     assert rows[0].version == "2"
     assert rows[0].synced_at is not None
@@ -67,5 +67,5 @@ def test_agent_model_and_deployment_reports(db_session, monkeypatch, tmp_path):
         "/api/v1/agent/model-deployments", json={"deployments": [deployment]}, headers=headers
     )
     assert response.status_code == 200
-    assert db_session.query(ParamServiceRegistry).count() == 1
-    assert db_session.query(ParamModelDeployment).count() == 1
+    assert db_session.query(MdlService).count() == 1
+    assert db_session.query(MdlDeployment).count() == 1

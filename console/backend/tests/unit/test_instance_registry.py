@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.instance_registry import InstanceRegistry
+from app.services.bas_instance_registry import BasInstanceRegistry
 from app.services.pool import PoolState
 
 
@@ -20,7 +20,7 @@ def _pool(size=4, in_use=0, stuck=0):
 
 @pytest.fixture
 def reg():
-    r = InstanceRegistry(fail_threshold=3, recover_threshold=2)
+    r = BasInstanceRegistry(fail_threshold=3, recover_threshold=2)
     r.sync([("pipe-a", "http://a:8765", 1, True, False)])
     return r
 
@@ -67,7 +67,7 @@ def test_drain_wins_over_probe_results_and_undrain_restores(reg):
 
 
 def test_undrain_from_draining_without_any_probe_goes_unknown(reg):
-    r = InstanceRegistry(fail_threshold=3, recover_threshold=2)
+    r = BasInstanceRegistry(fail_threshold=3, recover_threshold=2)
     r.sync([("pipe-b", "http://b:8765", 1, True, True)])  # 重启后 drain_requested 保持
     assert r.get("pipe-b").status == "draining"
     assert r.set_drain("pipe-b", False).status == "unknown"  # 从未探过，等首轮巡检

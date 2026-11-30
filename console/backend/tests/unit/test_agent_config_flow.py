@@ -20,10 +20,10 @@ from app.config import console as console_settings
 from app.db.base import Base
 from app.db.database import get_db
 from app.main import create_app
-from app.models.machine_config import ParamAgentConfigVersion, ParamMachineConfig
-from app.schemas.agent import AgentRegisterIn, HeartbeatIn
-from app.services import agent_registry_service as svc
-from app.services.machine_service import MachineCreate
+from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineValue
+from app.schemas.ops_agent import OpsAgentRegisterIn, HeartbeatIn
+from app.services import ops_agent_registry_service as svc
+from app.services.bas_machine_service import BasMachineCreate
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
 
@@ -73,7 +73,7 @@ def token(db_session) -> str:
     code = _register_code
     registered = svc.register(
         db_session,
-        AgentRegisterIn(
+        OpsAgentRegisterIn(
             register_code=code,
             machine={"machine_id": "node-a01"},
             workloads=[{"kind": "pipeline", "port": 8765}],
@@ -91,11 +91,11 @@ _register_code = ""
 
 
 def machine_service_create(db_session) -> None:
-    from app.services import machine_service
+    from app.services import bas_machine_service
 
     global _register_code
-    _, _register_code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01", addr="10.12.0.31"), actor="alice"
+    _, _register_code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01", addr="10.12.0.31"), actor="alice"
     )
 
 
@@ -151,7 +151,7 @@ def test_report_upserts_values_and_counts_drift(client, token, db_session):
     assert data["drift_count"] == 1, "live 期望 700，上报 900 记 1 漂移；密钥键不下库"
 
     rows = db_session.scalars(
-        select(ParamMachineConfig).where(ParamMachineConfig.machine_id == "node-a01")
+        select(CfgMachineValue).where(CfgMachineValue.machine_id == "node-a01")
     ).all()
     assert len(rows) == 1, "密钥键被过滤，不落库"
     assert rows[0].param_key == "vad.min_silence_ms"
@@ -172,14 +172,14 @@ def test_report_upserts_values_and_counts_drift(client, token, db_session):
     assert (
         len(
             db_session.scalars(
-                select(ParamMachineConfig).where(ParamMachineConfig.machine_id == "node-a01")
+                select(CfgMachineValue).where(CfgMachineValue.machine_id == "node-a01")
             ).all()
         )
         == 1
     )
     assert (
         db_session.scalar(
-            select(ParamMachineConfig).where(ParamMachineConfig.machine_id == "node-a01")
+            select(CfgMachineValue).where(CfgMachineValue.machine_id == "node-a01")
         ).actual_value
         == "700"
     )
@@ -195,7 +195,7 @@ def test_ack_success_keeps_snapshot_and_failure_drops_it(client, token, db_sessi
     )
     assert ack_ok.status_code == 200
     snapshots = db_session.scalars(
-        select(ParamAgentConfigVersion).where(ParamAgentConfigVersion.machine_id == "node-a01")
+        select(CfgAgentConfigVersion).where(CfgAgentConfigVersion.machine_id == "node-a01")
     ).all()
     assert [s.config_version for s in snapshots] == [1]
     assert snapshots[0].yaml_text == data["yaml_text"]
@@ -211,7 +211,7 @@ def test_ack_success_keeps_snapshot_and_failure_drops_it(client, token, db_sessi
     versions = [
         s.config_version
         for s in db_session.scalars(
-            select(ParamAgentConfigVersion).where(ParamAgentConfigVersion.machine_id == "node-a01")
+            select(CfgAgentConfigVersion).where(CfgAgentConfigVersion.machine_id == "node-a01")
         ).all()
     ]
     assert versions == [1], "ack 失败的版本从快照环形中剔除"
@@ -223,7 +223,7 @@ def test_ack_ring_keeps_at_most_five_versions(client, token, db_session):
     versions = sorted(
         s.config_version
         for s in db_session.scalars(
-            select(ParamAgentConfigVersion).where(ParamAgentConfigVersion.machine_id == "node-a01")
+            select(CfgAgentConfigVersion).where(CfgAgentConfigVersion.machine_id == "node-a01")
         ).all()
     )
     assert versions == [3, 4, 5, 6, 7], "按机保留最近 5 版"
@@ -241,7 +241,7 @@ def test_ack_writes_full_69_char_marker_without_truncation(client, token, db_ses
     )
     assert response.status_code == 200
     row = db_session.scalar(
-        select(ParamAgentConfigVersion).where(ParamAgentConfigVersion.machine_id == "node-a01")
+        select(CfgAgentConfigVersion).where(CfgAgentConfigVersion.machine_id == "node-a01")
     )
     assert row is not None
     assert row.yaml_hash.startswith("ack:")

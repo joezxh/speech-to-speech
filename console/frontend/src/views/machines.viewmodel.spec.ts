@@ -6,6 +6,8 @@ import {
   clusterOptions,
   commandActions,
   commandStatusView,
+  diagnosticErrors,
+  diagnosticSummary,
   filterMachines,
   healthState,
   latestHealth,
@@ -17,6 +19,7 @@ import {
   workloadTags,
   workloadParamEntries,
   type MachineCommandView,
+  type MachineDiagnosticDetail,
   type MachineRow,
   type WorkloadRow
 } from './machines.viewmodel'
@@ -261,5 +264,48 @@ describe('service checks', () => {
     expect(healthState(command({ result: { reachable: true } }))).toBe('ok')
     expect(healthState(command({ status: 'failed', result: { reachable: false } }))).toBe('bad')
     expect(healthState(command({ result: { reachable: null } }))).toBe('unknown')
+  })
+})
+
+describe('diagnostic summary', () => {
+  const detail: MachineDiagnosticDetail = {
+    connectivity: { ok: true, reachable: true, error: '' },
+    models: { stt: 'qwen3-asr', tts: 'qwen3-tts' },
+    paramsCount: 12,
+    vramGb: 4.2,
+    resources: { cpu_pct: 31.5, mem_pct: 60, gpu_util_pct: 72, pipeline_vram_gb: 4.2 },
+    deploymentCounts: { runtime: 8, declared: 3 },
+    logs: { sources: ['stdout'], lines: 40, bytes: 800, uploaded: 40 },
+    digest: 'digest16',
+    reportedKinds: ['catalog'],
+    errors: { logs: 'log rotated', engine_info: 'token missing' }
+  }
+
+  it('returns no rows without a report', () => {
+    expect(diagnosticSummary(null)).toEqual([])
+    expect(diagnosticErrors(null)).toEqual([])
+  })
+
+  it('summarizes connectivity, models, params, resources, logs and digest', () => {
+    const rows = Object.fromEntries(diagnosticSummary(detail).map((row) => [row.key, row.value]))
+    expect(rows.connectivity).toBe('ok')
+    expect(rows.models).toBe('2')
+    expect(rows.params).toBe('12')
+    expect(rows.resources).toContain('CPU 31.5%')
+    expect(rows.resources).toContain('VRAM 4.2GB')
+    expect(rows.deployment).toBe('8 / 3')
+    expect(rows.logs).toBe('40 / 40')
+    expect(rows.digest).toBe('digest16')
+  })
+
+  it('shows dashes instead of fabricated zeros when resources are missing', () => {
+    const rows = Object.fromEntries(
+      diagnosticSummary({ ...detail, resources: {}, vramGb: null }).map((row) => [row.key, row.value])
+    )
+    expect(rows.resources).toBe('—')
+  })
+
+  it('sorts partial failures by key', () => {
+    expect(diagnosticErrors(detail).map((row) => row.key)).toEqual(['engine_info', 'logs'])
   })
 })

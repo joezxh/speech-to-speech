@@ -1,6 +1,6 @@
-from app.services import front_setting_catalog as cat
+from app.services import cfg_front_setting_catalog as cat
 from app.services import hot_update_service
-from app.services.template_service import HOT_FIELDS
+from app.services.cfg_template_service import HOT_FIELDS
 
 
 def test_catalog_has_the_seven_front_fields_in_order():

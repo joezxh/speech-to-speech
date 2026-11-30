@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
 from app.db.base import Base
-from app.repositories.audit_repository import AuditRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def db_session(tmp_path):
 
 
 def test_list_any_prefix_merges_and_orders_by_recency(db_session):
-    repo = AuditRepository(db_session)
+    repo = OpsAuditRepository(db_session)
     repo.record(actor="alice", role="admin", action="cluster.create", profile="default", fields=["name"])
     repo.record(actor="alice", role="admin", action="machine.create", profile="node-a01", fields=["addr"])
     repo.record(actor="alice", role="admin", action="voice.create", profile="v1", fields=[])

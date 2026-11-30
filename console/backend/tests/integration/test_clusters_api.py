@@ -7,10 +7,10 @@ from sqlalchemy import select
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_audit import ParamAudit
-from app.models.param_cluster import ParamCluster
-from app.models.param_instance import ParamInstance
-from app.repositories.user_repository import UserRepository
+from app.models.ops_audit import OpsAudit
+from app.models.bas_cluster import BasCluster
+from app.models.bas_instance import BasInstance
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services import process_probe
 from app.services.auth_service import hash_password
 
@@ -24,9 +24,9 @@ def client(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "missing.yaml"))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
-    UserRepository(db_session).create("carol", hash_password("correct-horse"), "client")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("carol", hash_password("correct-horse"), "client")
     process_probe.set_probe(process_probe.NullProbe("test has no supervisor"))
     yield TestClient(app)
     process_probe.set_probe(None)
@@ -40,12 +40,12 @@ def _auth(client, username, password="correct-horse"):
 
 
 def _seed_cluster(db, name="default", registry="", policy="least", note=""):
-    db.add(ParamCluster(name=name, registry=registry, policy=policy, note=note))
+    db.add(BasCluster(name=name, registry=registry, policy=policy, note=note))
     db.commit()
 
 
 def _audit_rows(db, action):
-    return list(db.scalars(select(ParamAudit).where(ParamAudit.action == action)))
+    return list(db.scalars(select(OpsAudit).where(OpsAudit.action == action)))
 
 
 def test_list_returns_seeded_default_first(client, db_session):
@@ -116,7 +116,7 @@ def test_update_unknown_is_404(client, db_session):
 def test_delete_blocked_by_instances_then_ok(client, db_session):
     _seed_cluster(db_session)
     _seed_cluster(db_session, name="gray-01", registry="h:8500")
-    inst = ParamInstance(instance_id="pipe-a", base_url="http://a:8765", weight=1, labels_json={},
+    inst = BasInstance(instance_id="pipe-a", base_url="http://a:8765", weight=1, labels_json={},
                          enabled=True, drain_requested=False, cluster_id="gray-01")
     db_session.add(inst)
     db_session.commit()

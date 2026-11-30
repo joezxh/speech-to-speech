@@ -5,15 +5,26 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.orm import Session
 
+from app.config import console as console_settings
 from app.core.errors import ApiError
 from app.schemas.smart_settings import SmartAnalyzeIn
-from app.services import machine_service, smart_settings_service
+from app.services import bas_machine_service, smart_settings_service
 from app.services.log_analysis_service import AnalysisUnavailable
+
+
+@pytest.fixture(autouse=True)
+def _profile_yaml(monkeypatch, tmp_path):
+    # config_view resolves expected values against prod.yaml; tests use an
+    # isolated minimal document so no checked-in machine config is required.
+    monkeypatch.setattr(console_settings, "param_config_dir", str(tmp_path))
+    (tmp_path / "prod.yaml").write_text(
+        "schema_version: 1\nblocks: {}\npipelines: {}\nruntime: {}\n", encoding="utf-8"
+    )
 
 
 @pytest.fixture
 def machine(db_session: Session):
-    machine_service.create_machine(db_session, machine_service.MachineCreate(machineId="node-a01"), actor="alice")
+    bas_machine_service.create_bas_machine(db_session, bas_machine_service.BasMachineCreate(machineId="node-a01"), actor="alice")
 
 
 def test_fetch_returns_params_and_empty_logs_when_log_dir_missing(db_session, machine, tmp_path):
@@ -50,9 +61,9 @@ def test_analyze_falls_back_to_rules_when_llm_unreachable(db_session, machine, m
     assert result["recommendations"][0]["key"] == "min_silence_ms"
     assert result["recommendations"][0]["from"] == "450"
     # 审计按 smart.* 前缀落地（fallback 也留痕）。
-    from app.models.param_audit import ParamAudit
+    from app.models.ops_audit import OpsAudit
 
-    actions = [row.action for row in db_session.query(ParamAudit).all()]
+    actions = [row.action for row in db_session.query(OpsAudit).all()]
     assert "smart.analyze" in actions
 
 

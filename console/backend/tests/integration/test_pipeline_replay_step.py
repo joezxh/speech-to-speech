@@ -6,13 +6,13 @@ import datetime as _dt
 
 import pytest
 
-from app.models import PipelineTurnEvent
+from app.models import PipeTurnEvent
 
 
 def _seed_turn(session, instance_id="inst-1", turn_id="t1", seqs=(1, 2, 3)):
     base = _dt.datetime(2026, 1, 1, 12, 0, 0)
     for i, seq in enumerate(seqs):
-        e = PipelineTurnEvent(
+        e = PipeTurnEvent(
             instance_id=instance_id,
             conn_id=f"c-{seq}",
             unit="default",

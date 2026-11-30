@@ -55,6 +55,7 @@ COMMAND_KINDS = (
     "recover",
     "health_check",
     "model_reload",
+    "machine_diagnose",
 )
 
 _AGENT_PATHS = (

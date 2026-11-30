@@ -16,53 +16,51 @@ from sqlalchemy import MetaData
 
 #: 表级注释。键必须与 Base.metadata 中的表名一一对应。
 TABLE_COMMENTS: dict[str, str] = {
-    "param_user": "控制台操作员账号与角色，用于登录鉴权",
-    "param_audit": "操作审计日志，仅追加；fields 只存字段名不存值",
-    "param_cluster": "集群登记表：一个负载均衡注册中心界定一个集群",
-    "param_draft": "配置草稿：每个配置档一份增量补丁，不是整份配置",
-    "pipeline_draft": "全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）",
-    "param_instance": "Pipeline 实例注册表，运维开关与集群归属落库",
-    "param_instance_metric": "实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得",
-    "param_instance_runtime": "实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享",
-    "param_allocator_lease": "选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位",
-    "param_proxy_metric": "数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量",
-    "param_config": "控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效",
-    "param_front_setting": "前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列",
-    "param_machine": "机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源",
-    "param_machine_command": "机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器",
-    "param_machine_workload": "机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐",
-    "param_machine_config": "机器实际生效配置，与配置档期望值比对得出漂移数",
-    "param_machine_draft": "机器级待下发草稿：配置档渲染后按本表覆盖对应键",
-    "param_agent_config_version": "agent 目标配置下发快照，按机器保留最近若干版",
-    "param_token_metric": "机器与负载的 token 增量时序，计数为窗口增量而非累计值",
-    "param_backend_metric": "各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值",
-    "param_lb_rule": "负载均衡路由规则，按优先级升序首条命中生效",
-    "param_lb_affinity": "会话亲和记录：命中粘性键则跳过规则评估直接选台",
-    "param_lb_route_log": "路由决策记账，只追加，用于命中率与规则命中统计",
-    "param_release": "发布流水线台账：外部 CI 执行构建与验证，控制台只记录过程",
-    "param_template": "参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源",
-    "param_session_record": "会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要",
-    "param_session_message": "会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除",
-    "param_session_clip": "会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除",
-    "param_version": "配置版本快照，创建后不可变；保存配置全文用于启动自检",
-    "turn_latency": "单轮语音延迟索引，可由日志重建，只存原始毫秒值",
-    "voices": "音色上传记录，音频与特征路径相对音色数据卷保存",
-    "callback_target": "回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试",
-    "callback_delivery_log": "回调投递日志：每次尝试一行，目标删除后日志按软关联保留",
-    "ai_console_tool": "会话工具注册表：内置与自定义工具的声明、启停与作用域",
-    "ai_console_calendar_event": "日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离",
-    "pipeline_turn_event": "pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析",
-    "model_backend": "模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成",
-    "model_card": "模型卡片快照与控制台管理字段，pipeline 元数据为真源",
-    "model_report": "各机器 agent 的最近一次模型上报，用于心跳摘要比对与漂移告警",
-    "service_registry": "注册服务与所属机器、关联模型卡片的快照",
-    "model_deployment": "机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数",
-    "pipeline_engine_snapshot": "每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照",
+    "bas_user": "控制台操作员账号与角色，用于登录鉴权",
+    "ops_audit": "操作审计日志，仅追加；fields 只存字段名不存值",
+    "bas_cluster": "集群登记表：一个负载均衡注册中心界定一个集群",
+    "pipe_draft": "全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）",
+    "bas_instance": "Pipeline 实例注册表，运维开关与集群归属落库",
+    "ops_instance_metric": "实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得",
+    "ops_instance_runtime": "实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享",
+    "ops_allocator_lease": "选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位",
+    "ops_proxy_metric": "数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量",
+    "cfg_config": "控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效",
+    "cfg_front_setting": "前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列",
+    "bas_machine": "机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源",
+    "ops_machine_command": "机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器",
+    "ops_workload": "机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐",
+    "cfg_machine_value": "机器实际生效配置，与配置档期望值比对得出漂移数",
+    "cfg_machine_draft": "机器级待下发草稿：配置档渲染后按本表覆盖对应键",
+    "cfg_agent_config_version": "agent 目标配置下发快照，按机器保留最近若干版",
+    "ops_token_metric": "机器与负载的 token 增量时序，计数为窗口增量而非累计值",
+    "ops_backend_metric": "各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值",
+    "ops_lb_rule": "负载均衡路由规则，按优先级升序首条命中生效",
+    "ops_lb_affinity": "会话亲和记录：命中粘性键则跳过规则评估直接选台",
+    "ops_lb_route_log": "路由决策记账，只追加，用于命中率与规则命中统计",
+    "cfg_release": "发布流水线台账：外部 CI 执行构建与验证，控制台只记录过程",
+    "cfg_template": "参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源",
+    "sess_record": "会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要",
+    "sess_message": "会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除",
+    "sess_clip": "会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除",
+    "cfg_version": "配置版本快照，创建后不可变；保存配置全文用于启动自检",
+    "ops_turn_latency": "单轮语音延迟索引，可由日志重建，只存原始毫秒值",
+    "bas_voice": "音色上传记录，音频与特征路径相对音色数据卷保存",
+    "cb_target": "回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试",
+    "cb_delivery_log": "回调投递日志：每次尝试一行，目标删除后日志按软关联保留",
+    "tool_definition": "会话工具注册表：内置与自定义工具的声明、启停与作用域",
+    "tool_calendar_event": "日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离",
+    "pipe_turn_event": "pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析",
+    "mdl_backend": "模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成",
+    "mdl_card": "模型卡片快照与控制台管理字段，pipeline 元数据为真源",
+    "mdl_service": "注册服务与所属机器、关联模型卡片的快照",
+    "mdl_deployment": "机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数",
+    "pipe_engine_snapshot": "每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照",
 }
 
 #: 列级注释。键必须与 Base.metadata 中对应表的列名一一对应。
 COLUMN_COMMENTS: dict[str, dict[str, str]] = {
-    "param_user": {
+    "bas_user": {
         "id": "主键标识",
         "username": "登录用户名，全局唯一",
         "password_hash": "口令哈希，不存明文",
@@ -71,7 +69,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "last_login_at": "最近一次成功登录时间（UTC）",
     },
-    "param_audit": {
+    "ops_audit": {
         "id": "主键标识",
         "at": "事件发生时间（UTC）",
         "actor": "操作人用户名",
@@ -85,7 +83,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "duration_s": "操作耗时（秒）",
         "request_id": "请求追踪标识",
     },
-    "param_cluster": {
+    "bas_cluster": {
         "id": "主键标识",
         "name": "集群名称，全局唯一",
         "registry": "负载均衡注册中心地址；空串表示存量 default 集群",
@@ -96,25 +94,18 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "updated_by": "最近修改人",
         "baseline_profile": "集群期望值基线绑定的配置档名，机器未指定 profile 时回落",
     },
-    "param_draft": {
-        "id": "主键标识",
-        "profile": "配置档名，每档仅一份草稿",
-        "base_version": "草稿所基于的配置版本号",
-        "patch": "增量补丁（JSON），不是整份配置",
-        "updated_by": "最近修改人",
-        "updated_at": "最近修改时间（UTC）",
-    },
-    "pipeline_draft": {
+    "pipe_draft": {
         "id": "主键标识",
         "profile": "配置档名，每档仅一份全文文档草稿",
         "base_version": "草稿所基于的配置版本号",
         "revision": "草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖",
         "schema_version": "文档 schema 版本（1 或 2）",
         "document": "整份 v2 pipeline 文档（JSON）",
+        "patch": "未提交的扁平参数补丁（JSON），由原配置草稿合并而来",
         "updated_by": "最近修改人",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_instance": {
+    "bas_instance": {
         "id": "主键标识",
         "instance_id": "实例标识，注册 seed 的幂等键",
         "base_url": "实例端点地址",
@@ -126,12 +117,12 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
         "updated_by": "最近修改人",
-        "cluster_id": "所属集群名，软关联 param_cluster.name",
+        "cluster_id": "所属集群名，软关联 bas_cluster.name",
         "machine_id": "所属机器标识，软关联 param_machine.machine_id，空表示未绑定",
     },
-    "param_instance_metric": {
+    "ops_instance_metric": {
         "id": "主键标识",
-        "instance_id": "实例标识，软关联 param_instance.instance_id",
+        "instance_id": "实例标识，软关联 bas_instance.instance_id",
         "observed_at": "采样时间（UTC）",
         "observed_by": "采集方标识，未配置时取主机名",
         "kind": "采样类型：sample 或状态跳变",
@@ -147,9 +138,9 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "evict_count": "本窗口内实例摘除次数",
         "recover_count": "本窗口内实例恢复次数",
     },
-    "param_proxy_metric": {
+    "ops_proxy_metric": {
         "id": "主键标识",
-        "instance_id": "实例标识，软关联 param_instance.instance_id",
+        "instance_id": "实例标识，软关联 bas_instance.instance_id",
         "service": "服务名，例如 asr、tts、voiceprint、emotion、realtime",
         "observed_at": "采样时间（UTC）",
         "observed_by": "采集方标识，未配置时取主机名",
@@ -158,9 +149,9 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "fail_reason": "失败原因，空表示本窗口无失败",
         "duration_ms": "本窗口内平均耗时（毫秒）",
     },
-    "param_instance_runtime": {
+    "ops_instance_runtime": {
         "id": "主键标识",
-        "instance_id": "实例标识，软关联 param_instance.instance_id",
+        "instance_id": "实例标识，软关联 bas_instance.instance_id",
         "status": "机器级健康状态：unknown、online、degraded、offline、draining",
         "pool_size": "实例池容量，不可得时为空",
         "in_use": "占用中的会话槽位数，不可得时为空",
@@ -176,16 +167,16 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "observed_at": "状态采集时间（UTC）",
         "observed_by": "采集方标识，未配置时取主机名",
     },
-    "param_allocator_lease": {
+    "ops_allocator_lease": {
         "lease_key": "租约标识，主键；控制台自生成的预留键",
-        "instance_id": "实例标识，软关联 param_instance.instance_id",
+        "instance_id": "实例标识，软关联 bas_instance.instance_id",
         "state": "租约状态：pending 表示已预留待连接，held 表示会话已建立",
         "expires_at": "预留的回收时刻（UTC），会话占用为空",
         "console_id": "占住该槽位的控制台副本标识",
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_config": {
+    "cfg_config": {
         "id": "主键标识",
         "config_key": "配置项键，全局唯一；只允许登记在册的键",
         "value": "配置项值，按字符串存，配合 value_type 解释",
@@ -198,7 +189,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_front_setting": {
+    "cfg_front_setting": {
         "id": "主键标识",
         "config_key": "设置项键，全局唯一；取值来自字段目录中的参数名",
         "value": "设置项值，按字符串存，配合 value_type 解释",
@@ -206,10 +197,10 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "updated_by": "最近修改人",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_machine": {
+    "bas_machine": {
         "id": "主键标识",
         "machine_id": "机器标识，全局唯一，注册 seed 的幂等键",
-        "cluster_id": "所属集群名，软关联 param_cluster.name",
+        "cluster_id": "所属集群名，软关联 bas_cluster.name",
         "profile": "机器专用配置档名，空表示回落集群基线档",
         "addr": "机器地址，用于面板展示与连通性提示",
         "role": "机器角色：agent、gateway 或 canary",
@@ -242,7 +233,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_template": {
+    "cfg_template": {
         "id": "主键标识",
         "name": "模板名称，全局唯一",
         "effect": "生效方式：runtime 对话态热更、restart 需发布并重启",
@@ -257,7 +248,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_session_record": {
+    "sess_record": {
         "id": "主键标识",
         "user_id": "保存人用户名（登录账号）",
         "title": "会话标题，可改，空时落默认名",
@@ -272,7 +263,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_session_message": {
+    "sess_message": {
         "id": "主键标识",
         "session_id": "所属会话记录 id，外键级联删除",
         "ordinal": "通话内顺序号，从 0 起",
@@ -284,7 +275,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "duration_ms": "该条语音时长（毫秒），无音频来源时为 0",
         "created_at": "创建时间（UTC）",
     },
-    "param_session_clip": {
+    "sess_clip": {
         "id": "主键标识",
         "session_id": "所属会话记录 id，外键级联删除",
         "message_ordinal": "对应消息行的全局行序（param_session_message.ordinal）",
@@ -297,7 +288,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "data": "音频字节（WAV）",
         "created_at": "创建时间（UTC）",
     },
-    "param_machine_command": {
+    "ops_machine_command": {
         "id": "主键标识",
         "command_id": "命令全局标识，供 agent 回执关联",
         "machine_id": "目标机器标识，软关联 param_machine.machine_id",
@@ -312,7 +303,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_machine_workload": {
+    "ops_workload": {
         "id": "主键标识",
         "machine_id": "所属机器标识，软关联 param_machine.machine_id",
         "kind": "负载类型：pipeline、llm、video、jepa 或 embed",
@@ -329,7 +320,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "state": "负载状态描述，空表示未探测",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_machine_config": {
+    "cfg_machine_value": {
         "id": "主键标识",
         "machine_id": "所属机器标识，软关联 param_machine.machine_id",
         "param_key": "配置项键，与机器组成唯一键",
@@ -338,7 +329,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "observed_at": "观测时间（UTC）",
         "reported_by": "上报方标识，通常为 agent",
     },
-    "param_machine_draft": {
+    "cfg_machine_draft": {
         "id": "主键标识",
         "machine_id": "所属机器标识，软关联 param_machine.machine_id",
         "param_key": "配置项键，与机器组成唯一键",
@@ -346,14 +337,14 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "updated_by": "最近修改人",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_agent_config_version": {
+    "cfg_agent_config_version": {
         "machine_id": "机器标识，联合主键之一",
         "config_version": "配置版本号，联合主键之一，按机器递增",
         "yaml_hash": "下发全文的摘要，agent 用于比对",
         "yaml_text": "下发全文快照，用于排障与回溯",
         "rendered_at": "渲染时间（UTC）",
     },
-    "param_token_metric": {
+    "ops_token_metric": {
         "id": "主键标识",
         "machine_id": "所属机器标识，软关联 param_machine.machine_id",
         "workload_id": "所属负载标识，软关联 param_machine_workload.id",
@@ -365,7 +356,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "window_s": "统计窗口长度（秒）",
         "reported_by": "上报方标识，通常为 agent",
     },
-    "param_backend_metric": {
+    "ops_backend_metric": {
         "id": "主键标识",
         "machine_id": "所属机器标识，软关联 param_machine.machine_id",
         "kind": "负载类型：stt、llm 或 tts",
@@ -378,7 +369,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "window_s": "统计窗口长度（秒）",
         "reported_by": "上报方标识，通常为 agent",
     },
-    "param_lb_rule": {
+    "ops_lb_rule": {
         "id": "主键标识",
         "name": "规则名，全局唯一",
         "priority": "优先级，数值小者先评估",
@@ -393,15 +384,15 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "param_lb_affinity": {
+    "ops_lb_affinity": {
         "affinity_key": "会话派生键，主键",
         "machine_id": "粘住的机器标识，软关联 param_machine.machine_id",
-        "instance_id": "粘住的实例标识，软关联 param_instance.instance_id",
+        "instance_id": "粘住的实例标识，软关联 bas_instance.instance_id",
         "rule_id": "产生该亲和的规则标识",
         "created_at": "创建时间（UTC）",
         "expires_at": "过期时间（UTC），过期后不再粘住",
     },
-    "param_lb_route_log": {
+    "ops_lb_route_log": {
         "id": "主键标识",
         "at": "决策时间（UTC）",
         "session_key": "会话派生键",
@@ -413,11 +404,11 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "input_tokens": "本轮输入 token 数",
         "output_tokens": "本轮输出 token 数",
     },
-    "param_release": {
+    "cfg_release": {
         "id": "主键标识",
         "version": "发布版本名",
-        "profile_version": "关联的配置版本号，软关联 param_version.version，未产出时为空",
-        "cluster_id": "目标集群名，软关联 param_cluster.name",
+        "profile_version": "关联的配置版本号，软关联 cfg_version.version，未产出时为空",
+        "cluster_id": "目标集群名，软关联 bas_cluster.name",
         "status": "发布状态：draft、building、staging、canary、rolling、current 或 rolled_back",
         "stage": "当前阶段说明",
         "rollout_pct": "灰度百分比",
@@ -426,7 +417,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_by": "创建人",
         "created_at": "创建时间（UTC）",
     },
-    "param_version": {
+    "cfg_version": {
         "id": "主键标识",
         "profile": "配置档名",
         "version": "版本号，与配置档名组成唯一键",
@@ -441,7 +432,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "error_code": "发布失败时的错误码",
         "created_at": "创建时间（UTC）",
     },
-    "turn_latency": {
+    "ops_turn_latency": {
         "response_key": "响应标识，联合主键之一",
         "turn_revision": "轮次修订号，联合主键之一",
         "turn_id": "对话轮次标识",
@@ -458,10 +449,10 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "raw_offset": "原始日志偏移量，重建时用于定位；agent 上报行恒为 0",
         "ingested_at": "入库时间（UTC）",
         "machine_id": "采集机器标识，软关联 param_machine.machine_id，空表示控制台本机",
-        "instance_id": "采集实例标识，软关联 param_instance.instance_id",
+        "instance_id": "采集实例标识，软关联 bas_instance.instance_id",
         "audio_duration_s": "本轮音频时长（秒），合成实时率的分子，缺键时为空",
     },
-    "voices": {
+    "bas_voice": {
         "id": "音色标识",
         "name": "音色名称，唯一",
         "source": "音色来源",
@@ -483,7 +474,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "consent_ack_at": "授权确认时间（UTC）",
         "retention_days": "保留天数",
     },
-    "callback_target": {
+    "cb_target": {
         "id": "主键标识",
         "name": "目标名称，全局唯一",
         "target_type": "协议类型：java 或 python",
@@ -502,7 +493,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "callback_delivery_log": {
+    "cb_delivery_log": {
         "id": "主键标识",
         "target_id": "目标标识，软关联 callback_target.id，目标删除后为空",
         "event_type": "投递的事件类型",
@@ -516,7 +507,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "status": "尝试结果：success、retrying 或 failed",
         "error": "失败原因摘要，成功时为空",
     },
-    "ai_console_tool": {
+    "tool_definition": {
         "id": "工具稳定标识，对话页与语音工具声明按此引用",
         "name": "工具名称，全局唯一",
         "type": "工具类型：联网搜索、日历、天气、知识库或自定义 HTTP",
@@ -534,7 +525,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "ai_console_calendar_event": {
+    "tool_calendar_event": {
         "id": "主键标识",
         "owner": "事件拥有者用户名，按此隔离",
         "title": "事件标题",
@@ -543,7 +534,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "description": "事件说明",
         "created_at": "创建时间（UTC）",
     },
-    "pipeline_turn_event": {
+    "pipe_turn_event": {
         "id": "主键标识",
         "instance_id": "实例标识",
         "conn_id": "连接标识",
@@ -560,7 +551,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "detail": "事件明细 JSON，可为空",
         "ingested_at": "入库时间（UTC）",
     },
-    "model_backend": {
+    "mdl_backend": {
         "id": "主键标识",
         "backend_name": "后端唯一标识，按类型与名称限定",
         "kind": "后端类型：stt、llm、tts 或 vad",
@@ -572,7 +563,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "source": "数据来源：首次播种或 agent 同步",
         "synced_at": "最近同步时间（UTC），种子行为空",
     },
-    "model_card": {
+    "mdl_card": {
         "id": "主键标识",
         "model_id": "模型卡片唯一标识，来自 pipeline 注册表",
         "name": "模型展示名",
@@ -595,16 +586,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "model_report": {
-        "id": "主键标识",
-        "machine_id": "上报机器标识，每台一条",
-        "pipeline_version": "本机 pipeline 版本",
-        "generated_at": "pipeline 导出快照的时间字符串",
-        "payload_digest": "快照内容摘要，用于心跳比对",
-        "reported_at": "最近上报时间（UTC）",
-        "state": "上报状态：ok、stale 或 error",
-    },
-    "service_registry": {
+    "mdl_service": {
         "id": "主键标识",
         "service_id": "服务唯一标识",
         "machine_id": "所属机器标识，软关联机器档案",
@@ -618,7 +600,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "created_at": "创建时间（UTC）",
         "updated_at": "最近修改时间（UTC）",
     },
-    "model_deployment": {
+    "mdl_deployment": {
         "id": "主键标识",
         "machine_id": "部署机器标识",
         "model_card_id": "关联模型卡片标识",
@@ -628,7 +610,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "agent_state": "agent 状态：online、degraded、draining、offline 或 unregistered",
         "verified_at": "最近通信验证时间（UTC）",
     },
-    "pipeline_engine_snapshot": {
+    "pipe_engine_snapshot": {
         "id": "主键标识",
         "machine_id": "上报机器标识，每台一条",
         "pipeline_version": "pipeline 版本",
@@ -637,6 +619,9 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "catalog": "模型与后端目录快照",
         "graph": "节点图与校验结果快照",
         "engine_info": "能力矩阵与实例池快照",
+        "payload_digest": "模型上报摘要，用于心跳漂移比对",
+        "state": "模型上报状态：ok、stale 或 error",
+        "reported_at": "最近上报时间（UTC）",
         "updated_at": "最近更新时间（UTC）",
     },
 }

@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_instance import ParamInstance
-from app.repositories.user_repository import UserRepository
-from app.services import machine_service
-from app.services.machine_service import MachineCreate
+from app.models.bas_instance import BasInstance
+from app.repositories.bas_user_repository import BasUserRepository
+from app.services import bas_machine_service
+from app.services.bas_machine_service import BasMachineCreate
 from app.services.auth_service import hash_password
 
 
@@ -22,8 +22,8 @@ def client(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("op", hash_password("correct-horse"), "operator")
     yield TestClient(app)
 
 
@@ -35,8 +35,8 @@ def _auth(client, username="alice"):
 
 
 def _machine_and_token(client, db_session, machine_id="node-a01"):
-    _, code = machine_service.create_machine(
-        db_session, MachineCreate(machineId=machine_id, addr="10.0.0.9"), actor="alice"
+    _, code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId=machine_id, addr="10.0.0.9"), actor="alice"
     )
     response = client.post(
         "/api/v1/agent/register",
@@ -130,6 +130,35 @@ def test_issue_rejects_unknown_machine_kind_and_duplicate(client, db_session):
     assert _issue(client, auth).status_code == 409
 
 
+def test_machine_diagnose_command_survives_issue_pull_and_report(client, db_session):
+    token = _machine_and_token(client, db_session)
+    auth = _auth(client)
+
+    created = _issue(client, auth, kind="machine_diagnose")
+    assert created.status_code == 200
+    command_id = created.json()["data"]["commandId"]
+    agent_auth = {"Authorization": f"Bearer {token}"}
+    pulled = client.get("/api/v1/agent/commands", headers=agent_auth)
+    assert [row["kind"] for row in pulled.json()["data"]] == ["machine_diagnose"]
+
+    result = {
+        "connectivity": {"ok": True, "reachable": True, "error": ""},
+        "pipeline": {"models": {"stt": "qwen3-asr"}, "params": {"stt.backend": "torch"}},
+        "resources": {"cpu_pct": 12.5},
+        "logs": {"uploaded": 2},
+    }
+    reported = client.post(
+        f"/api/v1/agent/commands/{command_id}/report",
+        json={"ok": True, "result": result},
+        headers=agent_auth,
+    )
+    assert reported.status_code == 200
+    row = client.get("/api/v1/machines/node-a01/commands", headers=auth).json()["data"][0]
+    assert row["status"] == "succeeded"
+    assert row["result"]["connectivity"]["ok"] is True
+    assert row["result"]["pipeline"]["models"] == {"stt": "qwen3-asr"}
+
+
 def test_agent_pull_and_report_roundtrip(client, db_session):
     token = _machine_and_token(client, db_session)
     auth = _auth(client)
@@ -158,7 +187,7 @@ def test_agent_pull_and_report_roundtrip(client, db_session):
 def test_agent_can_apply_drain_to_its_bound_instances(client, db_session):
     token = _machine_and_token(client, db_session)
     db_session.add(
-        ParamInstance(
+        BasInstance(
             instance_id="pipe-a", base_url="http://10.0.0.9:8765",
             machine_id="node-a01", labels_json={},
         )
@@ -171,7 +200,7 @@ def test_agent_can_apply_drain_to_its_bound_instances(client, db_session):
     )
     assert response.status_code == 200
     assert response.json()["data"]["instanceIds"] == ["pipe-a"]
-    row = db_session.query(ParamInstance).filter_by(instance_id="pipe-a").one()
+    row = db_session.query(BasInstance).filter_by(instance_id="pipe-a").one()
     assert row.drain_requested is True
     assert client.get("/api/v1/machines/node-a01/commands", headers=_auth(client)).status_code == 200
 

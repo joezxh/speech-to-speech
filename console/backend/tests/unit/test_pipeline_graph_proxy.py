@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from app.services import pipeline_validate_service as pvs
+from app.services import pipe_validate_service as pvs
 
 
 class _FakeResp:
@@ -73,7 +73,7 @@ def test_never_raises_on_broken_session(monkeypatch):
             raise RuntimeError("boom")  # not raised until query path, but guard anyway
 
     monkeypatch.setattr(pvs.httpx, "get", lambda *a, **k: _FakeResp(200, {"ok": True}))
-    # object() session: InstanceRepository(session).get_by_instance_id will fail
+    # object() session: BasInstanceRepository(session).get_by_instance_id will fail
     # inside the try/except and fall back to console.pipeline_base_url.
     res = pvs.get_graph_for_instance("inst", session=object())
     assert res["offline"] is False

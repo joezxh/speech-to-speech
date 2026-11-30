@@ -450,6 +450,7 @@ def _build_handlers(
     speculative_turns: SpeculativeTurnTracker,
     cancel_scope: CancelScope,
     pipeline_index: int,
+    response_playing: Event | None = None,
     resource_ledger: list[Any] | None = None,
 ) -> tuple[list[Any], dict[str, Any]]:
     """Build a handler chain: VAD → STT/AudioInput → LM → TTS.
@@ -472,6 +473,7 @@ def _build_handlers(
             },
             "text_output_queue": text_output_queue,
             "speculative_turns": speculative_turns,
+            "response_playing": response_playing,
         },
     )
     roles["vad"] = vad
@@ -598,6 +600,7 @@ def _build_handlers(
             "speculative_turns": speculative_turns,
             "text_output_queue": text_output_queue,
             "detect_llm_output_language": module_kwargs.detect_llm_output_language,
+            "cancel_scope": cancel_scope,
         },
     )
     roles["lm_processor"] = lm_processor
@@ -739,6 +742,7 @@ def _build_pipeline_unit(
         speculative_turns=speculative_turns,
         cancel_scope=cancel_scope,
         pipeline_index=index,
+        response_playing=response_playing,
         **({"resource_ledger": resource_ledger} if resource_ledger is not None else {}),
     )
     for h in handlers:
@@ -827,7 +831,7 @@ def _build_pipeline_unit(
     for role, handler in roles.items():
         ports.register_role(role, handler)
 
-    return PipelineUnit(
+    unit = PipelineUnit(
         index=index,
         service=service,
         cancel_scope=cancel_scope,
@@ -844,6 +848,8 @@ def _build_pipeline_unit(
         ports=ports,
         stage_context=stage_context,
     )
+    handlers[0].has_pending_playback = unit.has_pending_playback
+    return unit
 
 
 def build_pipeline(

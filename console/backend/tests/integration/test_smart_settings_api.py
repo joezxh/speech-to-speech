@@ -5,10 +5,11 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.user_repository import UserRepository
-from app.services import machine_service
+from app.repositories.bas_user_repository import BasUserRepository
+from app.services import bas_machine_service
 from app.services.auth_service import hash_password
 
 
@@ -18,11 +19,15 @@ def client(db_session, monkeypatch, tmp_path):
     dist.mkdir()
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
+    monkeypatch.setattr(console_settings, "param_config_dir", str(tmp_path))
+    (tmp_path / "prod.yaml").write_text(
+        "schema_version: 1\nblocks: {}\npipelines: {}\nruntime: {}\n", encoding="utf-8"
+    )
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    machine_service.create_machine(db_session, machine_service.MachineCreate(machineId="node-a01"), actor="alice")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    bas_machine_service.create_bas_machine(db_session, bas_machine_service.BasMachineCreate(machineId="node-a01"), actor="alice")
     yield TestClient(app)
 
 

@@ -14,10 +14,10 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
-from app.models.machine_command import FAILED, PENDING, SUCCEEDED, ParamMachineCommand
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.machine_command_repository import MachineCommandRepository
-from app.repositories.machine_repository import MachineRepository
+from app.models.ops_machine_command import FAILED, PENDING, SUCCEEDED, OpsMachineCommand
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.ops_machine_command_repository import OpsMachineCommandRepository
+from app.repositories.bas_machine_repository import BasMachineRepository
 
 KINDS = frozenset(
     {
@@ -35,6 +35,7 @@ KINDS = frozenset(
         "verify_service",
         "verify_model",
         "sessions_update",
+        "machine_diagnose",
     }
 )
 DEFAULT_TTL_S = 120
@@ -42,9 +43,12 @@ DEFAULT_TTL_S = 120
 MODEL_RELOAD_TTL_S = 600
 # 引擎校验要拉目录/图并跑完整校验，短 TTL 防止命令队列长期滞留。
 PIPELINE_VALIDATE_TTL_S = 30
+# 机器测试要串起引擎内省、模型/参数/资源/日志采集与上报，给足往返时间。
+MACHINE_DIAGNOSE_TTL_S = 45
 TTL_BY_KIND = {kind: DEFAULT_TTL_S for kind in KINDS}
 TTL_BY_KIND["model_reload"] = MODEL_RELOAD_TTL_S
 TTL_BY_KIND["pipeline_validate"] = PIPELINE_VALIDATE_TTL_S
+TTL_BY_KIND["machine_diagnose"] = MACHINE_DIAGNOSE_TTL_S
 DEFAULT_LIMIT = 20
 
 RELOAD_MODULES = ("asr", "llm", "tts")
@@ -75,7 +79,7 @@ def _aware(value: datetime | None) -> datetime | None:
     return value
 
 
-def _as_dict(row: ParamMachineCommand) -> dict[str, Any]:
+def _as_dict(row: OpsMachineCommand) -> dict[str, Any]:
     return {
         "command_id": row.command_id,
         "machine_id": row.machine_id,
@@ -92,7 +96,7 @@ def _as_dict(row: ParamMachineCommand) -> dict[str, Any]:
 
 
 def _audit(db: Session, *, actor: str, action: str, command: dict) -> None:
-    AuditRepository(db).record(
+    OpsAuditRepository(db).record(
         actor=actor,
         role="",
         action=action,
@@ -115,10 +119,10 @@ def issue(
         raise ValueError(f"unsupported command kind: {kind}")
     if kind == "model_reload":
         payload = _validate_reload_payload(payload)
-    if MachineRepository(db).get(machine_id) is None:
+    if BasMachineRepository(db).get(machine_id) is None:
         raise KeyError(machine_id)
     now = utcnow()
-    repo = MachineCommandRepository(db)
+    repo = OpsMachineCommandRepository(db)
     if repo.has_active(machine_id, kind, now=now):
         raise ValueError("in_flight: command already pending or dispatched")
     row = repo.insert(
@@ -135,9 +139,9 @@ def issue(
 
 def expire_stale(db: Session) -> int:
     """把超时未回执的命令收敛为 expired，供 poll/前端列表看到终态。"""
-    count = MachineCommandRepository(db).expire(now=utcnow())
+    count = OpsMachineCommandRepository(db).expire(now=utcnow())
     if count:
-        AuditRepository(db).record(
+        OpsAuditRepository(db).record(
             actor="system", role="", action="machine.command.expire", profile="", fields=[]
         )
     return count
@@ -146,7 +150,7 @@ def expire_stale(db: Session) -> int:
 def poll(db: Session, machine_id: str, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
     """agent 拉取：先收敛超时，再领本机的 pending 命令（条件 UPDATE）。"""
     expire_stale(db)
-    repo = MachineCommandRepository(db)
+    repo = OpsMachineCommandRepository(db)
     now = utcnow()
     claimed: list[dict[str, Any]] = []
     for row in repo.pending_for(machine_id, limit, now=now):
@@ -165,7 +169,7 @@ def report(
     error: str = "",
 ) -> dict[str, Any]:
     """agent 回执；machine_id 必须与 token 所指机器一致（路由层额外校验）。"""
-    repo = MachineCommandRepository(db)
+    repo = OpsMachineCommandRepository(db)
     row = repo.get(command_id)
     if row is None:
         raise KeyError(command_id)
@@ -186,4 +190,4 @@ def report(
 
 def list_for_machine(db: Session, machine_id: str, *, limit: int = DEFAULT_LIMIT) -> list[dict[str, Any]]:
     expire_stale(db)
-    return [_as_dict(row) for row in MachineCommandRepository(db).list_by_machine(machine_id, limit)]
+    return [_as_dict(row) for row in OpsMachineCommandRepository(db).list_by_machine(machine_id, limit)]

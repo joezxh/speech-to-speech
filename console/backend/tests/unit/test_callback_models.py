@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from app.db.base import Base
-from app.models.callbacks import CallbackDeliveryLog, CallbackTarget
+from app.models.cb_callback import CbDeliveryLog, CbTarget
 
 BACKEND = Path(__file__).resolve().parents[2]
 
@@ -33,7 +33,7 @@ def session() -> Session:
 
 
 def test_target_roundtrip(session: Session) -> None:
-    target = CallbackTarget(
+    target = CbTarget(
         name="ai-server", target_type="java", base_url="http://ai-server",
         auth_type="header_token", auth_header_name="X-Internal-Token", auth_token="secret",
         extra_headers={"tenant-id": "1"}, timeout_ms=3000, retry_max_attempts=3,
@@ -41,7 +41,7 @@ def test_target_roundtrip(session: Session) -> None:
     )
     session.add(target)
     session.flush()
-    row = session.query(CallbackTarget).one()
+    row = session.query(CbTarget).one()
     assert row.target_type == "java"
     assert row.extra_headers == {"tenant-id": "1"}
     assert row.events == ["transcript"]
@@ -49,13 +49,13 @@ def test_target_roundtrip(session: Session) -> None:
 
 
 def test_log_set_null_on_target_delete(session: Session) -> None:
-    target = CallbackTarget(name="webhook", target_type="python", base_url="http://x",
+    target = CbTarget(name="webhook", target_type="python", base_url="http://x",
                             auth_type="none", auth_token="", extra_headers={},
                             timeout_ms=3000, retry_max_attempts=1, retry_backoff_ms=0,
                             events=["transcript"], enabled=True)
     session.add(target)
     session.flush()
-    log = CallbackDeliveryLog(target_id=target.id, event_type="transcript",
+    log = CbDeliveryLog(target_id=target.id, event_type="transcript",
                               triggered_at=target.created_at, request_url="http://x",
                               request_payload="{}", attempt=1, http_status=200,
                               response_snippet="ok", duration_ms=10, status="success", error="")
@@ -63,7 +63,7 @@ def test_log_set_null_on_target_delete(session: Session) -> None:
     session.commit()
     session.delete(target)
     session.commit()
-    row = session.query(CallbackDeliveryLog).one()
+    row = session.query(CbDeliveryLog).one()
     assert row.target_id is None  # SET NULL：日志保留
 
 
@@ -99,12 +99,12 @@ def test_migration_up_and_down(tmp_path) -> None:
 
     upgraded = alembic("upgrade", "head")
     assert upgraded.returncode == 0, upgraded.stderr
-    assert {"callback_target", "callback_delivery_log"} <= tables()
+    assert {"cb_target", "cb_delivery_log"} <= tables()
 
     downgraded = alembic("downgrade", "0014_comments_backfill")
     assert downgraded.returncode == 0, downgraded.stderr
-    assert not ({"callback_target", "callback_delivery_log"} & tables())
+    assert not ({"cb_target", "cb_delivery_log"} & tables())
 
     again = alembic("upgrade", "head")
     assert again.returncode == 0, again.stderr
-    assert {"callback_target", "callback_delivery_log"} <= tables()
+    assert {"cb_target", "cb_delivery_log"} <= tables()

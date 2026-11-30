@@ -15,8 +15,8 @@ from sqlalchemy.orm import sessionmaker
 import app.models  # noqa: F401
 from app.core.errors import ApiError
 from app.db.base import Base
-from app.repositories.lb_repository import put_affinity
-from app.services.lb_policy_service import create_rule
+from app.repositories.ops_lb_repository import put_affinity
+from app.services.ops_lb_policy_service import create_ops_lb_rule
 from app.services.routing_service import RoutingEngine, SessionContext, sticky_key
 
 
@@ -47,9 +47,9 @@ def test_no_rules_and_no_ticket_is_default(db_session):
 
 
 def test_first_enabled_rule_by_priority_wins(db_session):
-    create_rule(db_session, name="lowp", priority=200, match_type="default", match_value="",
+    create_ops_lb_rule(db_session, name="lowp", priority=200, match_type="default", match_value="",
                 target_kind="instance", target_value="pipe-b", actor="alice")
-    create_rule(db_session, name="hip", priority=50, match_type="user_signed", match_value="alice",
+    create_ops_lb_rule(db_session, name="hip", priority=50, match_type="user_signed", match_value="alice",
                 target_kind="instance", target_value="pipe-a", actor="alice")
 
     decision = RoutingEngine(db_session).resolve(ctx())
@@ -58,7 +58,7 @@ def test_first_enabled_rule_by_priority_wins(db_session):
 
 
 def test_user_signed_rule_requires_ticket_username(db_session):
-    create_rule(db_session, name="vip", priority=100, match_type="user_signed", match_value="bob",
+    create_ops_lb_rule(db_session, name="vip", priority=100, match_type="user_signed", match_value="bob",
                 target_kind="instance", target_value="pipe-b", actor="alice")
     hit = RoutingEngine(db_session).resolve(ctx(username="bob"))
     assert hit.rule_id is not None
@@ -74,8 +74,8 @@ def test_sticky_hit_pins_and_expired_reroutes(db_session):
     assert decision.candidates.kind == "pinned_instance"
 
     # 过期：expires_at 已过 → 视为新路由（不 sticky）。
-    from app.models.lb import ParamLbAffinity
-    row = db_session.get(ParamLbAffinity, key)
+    from app.models.ops_lb import OpsLbAffinity
+    row = db_session.get(OpsLbAffinity, key)
     row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     db_session.commit()
     rerouted = RoutingEngine(db_session).resolve(ctx())
@@ -83,7 +83,7 @@ def test_sticky_hit_pins_and_expired_reroutes(db_session):
 
 
 def test_canary_share_pct_approx_split(db_session):
-    create_rule(db_session, name="canary", priority=100, match_type="default", match_value="",
+    create_ops_lb_rule(db_session, name="canary", priority=100, match_type="default", match_value="",
                 target_kind="instance", target_value="pipe-canary", actor="alice",
                 share_pct=20)
     engine = RoutingEngine(db_session)
@@ -102,16 +102,16 @@ def test_affinity_key_cross_user_is_rejected(db_session):
 
 
 def test_machine_filter_resolves_to_instance_set(db_session):
-    from app.models.machine import ParamMachine, ParamMachineWorkload
-    from app.models.param_instance import ParamInstance
+    from app.models.bas_machine import BasMachine, OpsWorkload
+    from app.models.bas_instance import BasInstance
 
-    db_session.add(ParamMachine(machine_id="node-x"))
-    db_session.add(ParamMachineWorkload(machine_id="node-x", kind="pipeline", health_path="/v1/pool", health_interval_s=5))
-    db_session.add(ParamInstance(instance_id="pipe-x", base_url="http://10.0.0.5:8765", machine_id="node-x"))
-    db_session.add(ParamInstance(instance_id="pipe-y", base_url="http://10.0.0.6:8765", machine_id=None))
+    db_session.add(BasMachine(machine_id="node-x"))
+    db_session.add(OpsWorkload(machine_id="node-x", kind="pipeline", health_path="/v1/pool", health_interval_s=5))
+    db_session.add(BasInstance(instance_id="pipe-x", base_url="http://10.0.0.5:8765", machine_id="node-x"))
+    db_session.add(BasInstance(instance_id="pipe-y", base_url="http://10.0.0.6:8765", machine_id=None))
     db_session.commit()
 
-    create_rule(db_session, name="to-node-x", priority=100, match_type="tenant_tag", match_value="x",
+    create_ops_lb_rule(db_session, name="to-node-x", priority=100, match_type="tenant_tag", match_value="x",
                 target_kind="machine", target_value="node-x", actor="alice")
     decision = RoutingEngine(db_session).resolve(ctx(tenant_tag="x"))
     assert decision.candidates.kind == "machine_filter"

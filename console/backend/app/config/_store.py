@@ -20,7 +20,7 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.config._schema import ITEMS, coerce, item_by_key, render
-from app.repositories.config_repository import ConfigRepository
+from app.repositories.cfg_config_repository import CfgConfigRepository
 
 SOURCE_DB = "db"
 SOURCE_ENV = "env"
@@ -69,7 +69,7 @@ class ConfigStore:
         factory = self._session_factory or _default_session_factory()
         try:
             with factory() as session:
-                rows = ConfigRepository(session).values()
+                rows = CfgConfigRepository(session).values()
         except Exception as exc:  # 读库失败：降级到 env，不影响链路
             logger.warning(f"读取配置表失败，本次回退环境变量默认值：{exc}")
             with self._lock:
@@ -153,7 +153,7 @@ class ConfigStore:
         if item is None:
             raise KeyError(key)
         typed = coerce(item, value)
-        row = ConfigRepository(session).upsert(
+        row = CfgConfigRepository(session).upsert(
             key=key,
             value=render(item, typed),
             value_type=item.value_type,
@@ -179,7 +179,7 @@ class ConfigStore:
             )
             for item in ITEMS
         ]
-        written = ConfigRepository(session).insert_missing(rows)
+        written = CfgConfigRepository(session).insert_missing(rows)
         if written:
             logger.info(f"播种配置项 {len(written)} 条到配置表")
             self.invalidate()

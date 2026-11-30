@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.dialects import postgresql, sqlite
 
-from app.repositories import turn_latency_repository as repo
+from app.repositories import ops_turn_latency_repository as repo
 
 BASE = datetime(2026, 10, 24, 10, 0, tzinfo=UTC)
 

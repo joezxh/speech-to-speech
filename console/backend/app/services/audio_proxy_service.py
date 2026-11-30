@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response
 from loguru import logger
 
 from app.config import console
-from app.services import allocator, proxy_counters, upstream_resolver
+from app.services import ops_allocator, proxy_counters, upstream_resolver
 
 # 端点 → 服务键。路径与 pipeline 侧完全一致（附录 A）。
 SERVICES: dict[str, dict] = {
@@ -101,9 +101,9 @@ async def forward(service: str, request: Request) -> Response:
         )
 
     ranked = upstream_resolver.rank_stateless(
-        store=allocator.store,
+        store=ops_allocator.store,
         capability=spec["capability"],
-        rng=allocator._rng,
+        rng=ops_allocator._rng,
     )
     if not ranked:
         return _error(

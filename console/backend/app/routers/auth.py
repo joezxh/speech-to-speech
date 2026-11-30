@@ -6,7 +6,7 @@ from app.config import auth as auth_settings
 from app.core.errors import ApiError
 from app.core.security import CurrentUser, create_token, decode_token, require_user
 from app.deps import DbSession
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.schemas.auth import LoginRequest, RefreshRequest
 from app.schemas.common import iso_utc, ok
 from app.services.auth_service import throttle, verify_password
@@ -33,14 +33,14 @@ def login(payload: LoginRequest, request: Request, db: DbSession):
     ip = _client_ip(request)
     if throttle.blocked(ip):
         raise ApiError("too_many_attempts", "too many failed logins; retry later", 429)
-    user = UserRepository(db).by_username(payload.username)
+    user = BasUserRepository(db).by_username(payload.username)
     # Same rejection for "no such user" and "wrong password": the error must
     # not become a username oracle.
     if user is None or user.disabled or not verify_password(payload.password, user.password_hash):
         throttle.fail(ip)
         raise ApiError("invalid_credentials", "username or password is incorrect", 401)
     throttle.reset(ip)
-    UserRepository(db).touch_login(user)
+    BasUserRepository(db).touch_login(user)
     return ok(_token_bundle(user.username, user.role))
 
 
@@ -52,7 +52,7 @@ def refresh(payload: RefreshRequest):
 
 @router.get("/me")
 def me(user: CurrentUser = Depends(require_user), db: DbSession = None):
-    row = UserRepository(db).by_username(user.username)
+    row = BasUserRepository(db).by_username(user.username)
     if row is None:
         raise ApiError("unauthorized", "unknown account", 401)
     return ok(

@@ -6,12 +6,12 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models.tool import ConsoleTool
+from app.models.tool_definition import ToolDefinition
 from app.services import tool_execution_service
 
 
-def _tool(kind: str, endpoint: str = "", enabled: bool = True, config: dict | None = None) -> ConsoleTool:
-    return ConsoleTool(
+def _tool(kind: str, endpoint: str = "", enabled: bool = True, config: dict | None = None) -> ToolDefinition:
+    return ToolDefinition(
         id="t1", name="T", type=kind, scope="global", enabled=enabled, builtin=False,
         owner="alice", endpoint=endpoint, method="GET", params=[], config=config or {},
     )

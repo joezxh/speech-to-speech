@@ -11,8 +11,8 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.repositories.turn_latency_repository import upsert_many
-from app.services.turn_latency_indexer import _parse_ts
+from app.repositories.ops_turn_latency_repository import upsert_many
+from app.services.ops_turn_latency_indexer import _parse_ts
 
 _MS_FIELDS = (
     "e2e_ms",

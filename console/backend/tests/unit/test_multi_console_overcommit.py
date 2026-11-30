@@ -1,9 +1,9 @@
 import pytest
 
-from app.services import instance_monitor
-from app.services.allocator import allocate
-from app.services.allocator_store import InMemoryAllocatorStore
-from app.services.instance_registry import RuntimeState
+from app.services import ops_instance_monitor
+from app.services.ops_allocator import allocate
+from app.services.ops_allocator_store import OpsInMemoryAllocatorStore
+from app.services.bas_instance_registry import BasRuntimeState
 from app.services.pool import PoolState
 
 
@@ -14,11 +14,11 @@ async def test_two_stores_overcommit_only_yield_at_capacity():
     本机的乐观修正只防同机重复派发，看不见对端的 pending（spec §6.2），所以
     两台都会先拿到本地 grant；实例是槽位的最终仲裁者（spec §8.4），第二个
     连接一定吃 503 → 换台无可换 → allocate 返 None → 调用方回 503 at_capacity。"""
-    instance_monitor.reset_for_tests()
-    instance_monitor.registry._states["pipe-a"] = RuntimeState(instance_id="pipe-a", base_url="http://a:8765")
-    instance_monitor.registry.observe_success(
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.registry._states["pipe-a"] = BasRuntimeState(instance_id="pipe-a", base_url="http://a:8765")
+    ops_instance_monitor.registry.observe_success(
         "pipe-a", PoolState(reachable=True, size=1, in_use=0, units=()), 5)
-    a, b = InMemoryAllocatorStore(), InMemoryAllocatorStore()
+    a, b = OpsInMemoryAllocatorStore(), OpsInMemoryAllocatorStore()
     remaining = [1]  # 实例侧只有 1 个真槽位
 
     async def instance_arbiter(spec):

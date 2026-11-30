@@ -6,12 +6,12 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.param_instance import ParamInstance
-from app.models.pipeline_engine_snapshot import ParamPipelineEngineSnapshot
-from app.repositories.user_repository import UserRepository
-from app.services import machine_service
+from app.models.bas_instance import BasInstance
+from app.models.pipe_engine_snapshot import PipeEngineSnapshot
+from app.repositories.bas_user_repository import BasUserRepository
+from app.services import bas_machine_service
 from app.services.auth_service import hash_password
-from app.services.machine_service import MachineCreate
+from app.services.bas_machine_service import BasMachineCreate
 
 
 def _client(db_session, monkeypatch, tmp_path):
@@ -21,13 +21,13 @@ def _client(db_session, monkeypatch, tmp_path):
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     return TestClient(app)
 
 
 def _machine_token(client, db_session):
-    _, code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
+    _, code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
     )
     response = client.post(
         "/api/v1/agent/register",
@@ -45,7 +45,7 @@ def test_pipeline_report_and_heartbeat_trigger(db_session, monkeypatch, tmp_path
     client = _client(db_session, monkeypatch, tmp_path)
     token = _machine_token(client, db_session)
     db_session.add(
-        ParamInstance(instance_id="inst-01", base_url="http://10.0.0.9:8000", machine_id="node-a01")
+        BasInstance(instance_id="inst-01", base_url="http://10.0.0.9:8000", machine_id="node-a01")
     )
     db_session.commit()
     headers = {"Authorization": f"Bearer {token}"}
@@ -67,7 +67,7 @@ def test_pipeline_report_and_heartbeat_trigger(db_session, monkeypatch, tmp_path
         headers=headers,
     )
     assert reported.status_code == 200
-    row = db_session.query(ParamPipelineEngineSnapshot).one()
+    row = db_session.query(PipeEngineSnapshot).one()
     assert row.digest == "digest-1"
     assert row.pipeline_version == "v1"
 

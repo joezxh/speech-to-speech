@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.services import machine_service
-from app.services.machine_service import MachineCreate
+from app.services import bas_machine_service
+from app.services.bas_machine_service import BasMachineCreate
 
 
 @pytest.fixture
@@ -16,15 +16,15 @@ def client(db_session, monkeypatch, tmp_path):
     dist = tmp_path / "dist"
     dist.mkdir()
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
-    monkeypatch.setattr("app.routers.agent.console_settings.log_dir", str(tmp_path / "logs"))
+    monkeypatch.setattr("app.routers.ops_agent.console_settings.log_dir", str(tmp_path / "logs"))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
     yield TestClient(app)
 
 
 def _enroll_and_register(client, db_session):
-    _, code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
+    _, code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
     )
     return client.post(
         "/api/v1/agent/register",

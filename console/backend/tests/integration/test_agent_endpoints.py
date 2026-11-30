@@ -11,11 +11,11 @@ from fastapi.testclient import TestClient
 
 from app.db.database import get_db
 from app.main import create_app
-from app.models.machine_config import ParamAgentConfigVersion
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.machine_repository import MachineRepository
-from app.services import machine_service
-from app.services.machine_service import MachineCreate
+from app.models.cfg_machine_config import CfgAgentConfigVersion
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.bas_machine_repository import BasMachineRepository
+from app.services import bas_machine_service
+from app.services.bas_machine_service import BasMachineCreate
 
 
 @pytest.fixture
@@ -32,8 +32,8 @@ def client(db_session, monkeypatch, tmp_path):
 
 def _enroll(db_session) -> str:
     """建档并返回一次性注册码明文。"""
-    _, code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01", addr="10.12.0.31"), actor="alice"
+    _, code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01", addr="10.12.0.31"), actor="alice"
     )
     return code
 
@@ -89,22 +89,22 @@ def test_register_exchange_then_heartbeat_roundtrip(client, db_session):
     assert payload["machine_id"] == "node-a01"
     assert payload["config_version"] == 0  # Task 7 接配置服务
     assert payload["poll_after_s"] > 0
-    assert MachineRepository(db_session).get("node-a01").state == "ok"
+    assert BasMachineRepository(db_session).get("node-a01").state == "ok"
 
 
 def test_machine_out_derives_deploy_fields_from_audit_and_config_snapshot(client, db_session):
     _enroll(db_session)
-    AuditRepository(db_session).record(
+    OpsAuditRepository(db_session).record(
         actor="alice", role="admin", action="machine.config.deploy",
         profile="node-a01", fields=["values"], request_id="r1",
     )
     db_session.add(
-        ParamAgentConfigVersion(
+        CfgAgentConfigVersion(
             machine_id="node-a01", config_version=1, yaml_hash="h", yaml_text="blocks: {}"
         )
     )
     db_session.commit()
-    out = machine_service.list_machines(db_session)[0]
+    out = bas_machine_service.list_bas_machines(db_session)[0]
     assert out.lastPushBy == "alice"
     assert out.lastPushAt is not None
     assert out.deployedAt == out.lastPushAt
@@ -162,13 +162,13 @@ def test_heartbeat_persists_node_metrics_and_deployment_params(client, db_sessio
         runtime={"deployment": {"runtime": {"stt.backend": "qwen3-asr"}, "declared": {}}},
     )
     assert response.status_code == 200
-    row = MachineRepository(db_session).get("node-a01")
+    row = BasMachineRepository(db_session).get("node-a01")
     assert row.version == "1.1.0"
     assert row.gpu == "NVIDIA L40S"
     assert row.gpu_util_pct == 64
     assert row.cpu_pct == 12.5
     assert row.deployment_json["runtime"]["stt.backend"] == "qwen3-asr"
-    out = machine_service.list_machines(db_session)[0]
+    out = bas_machine_service.list_bas_machines(db_session)[0]
     assert out.version == "1.1.0"
     assert out.gpuUtilPct == 64
     assert out.cpuPct == 12.5
@@ -194,9 +194,9 @@ def test_heartbeat_persists_real_pipeline_models_params_and_vram(client, db_sess
         ],
     )
     assert response.status_code == 200
-    rows = MachineRepository(db_session).list_workloads("node-a01")
+    rows = BasMachineRepository(db_session).list_ops_workloads("node-a01")
     assert len(rows) == 1
     assert rows[0].params_json == params
     assert rows[0].vram_gb == 4.75
-    out = machine_service._workload_out(rows[0])
+    out = bas_machine_service._workload_out(rows[0])
     assert out.params == params

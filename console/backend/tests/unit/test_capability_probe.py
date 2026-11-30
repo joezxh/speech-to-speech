@@ -119,11 +119,11 @@ async def test_probe_all_capabilities_returns_one_report_per_instance():
 
 
 def test_apply_capabilities_writes_into_the_registry():
-    from app.services import instance_monitor
+    from app.services import ops_instance_monitor
 
-    instance_monitor.reset_for_tests()
-    instance_monitor.registry._states["pipe-a"] = _state("pipe-a")
-    instance_monitor.apply_capabilities(
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.registry._states["pipe-a"] = _state("pipe-a")
+    ops_instance_monitor.apply_capabilities(
         {
             "pipe-a": capability_probe.CapabilityReport(
                 available=frozenset({"realtime", "asr"}),
@@ -132,7 +132,7 @@ def test_apply_capabilities_writes_into_the_registry():
             )
         }
     )
-    state = instance_monitor.registry.get("pipe-a")
+    state = ops_instance_monitor.registry.get("pipe-a")
     assert state is not None
     assert state.capabilities == frozenset({"realtime", "asr"})
     assert state.capability_issues == {"voiceprint": "misconfigured"}
@@ -141,10 +141,10 @@ def test_apply_capabilities_writes_into_the_registry():
 async def test_the_capability_round_is_separate_from_the_capacity_round(monkeypatch):
     # 能力轮挂在 run_forever 里，但自己是独立的一轮：它慢，它自己超时，
     # 容量探测的节奏不受影响（spec §5.1）。
-    from app.services import instance_monitor
+    from app.services import ops_instance_monitor
 
-    instance_monitor.reset_for_tests()
-    instance_monitor.registry._states["pipe-a"] = _state("pipe-a")
+    ops_instance_monitor.reset_for_tests()
+    ops_instance_monitor.registry._states["pipe-a"] = _state("pipe-a")
     seen: list[tuple] = []
 
     async def fake(base_urls, *, timeout):
@@ -152,11 +152,11 @@ async def test_the_capability_round_is_separate_from_the_capacity_round(monkeypa
         return {"pipe-a": capability_probe.CapabilityReport(available=frozenset({"realtime"}))}
 
     monkeypatch.setattr(capability_probe, "probe_all_capabilities", fake)
-    await instance_monitor.probe_capabilities_round()
+    await ops_instance_monitor.probe_capabilities_round()
     assert seen and seen[0][0] == [("pipe-a", "http://pipe-a:8765")]
 
 
 def _state(instance_id: str):
-    from app.services.instance_registry import RuntimeState
+    from app.services.bas_instance_registry import BasRuntimeState
 
-    return RuntimeState(instance_id=instance_id, base_url=f"http://{instance_id}:8765")
+    return BasRuntimeState(instance_id=instance_id, base_url=f"http://{instance_id}:8765")

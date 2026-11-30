@@ -23,7 +23,7 @@ from fastapi import HTTPException, Response
 from loguru import logger
 
 from app.config import console
-from app.services import allocator, upstream_resolver
+from app.services import ops_allocator, upstream_resolver
 
 
 def handshake_url(realtime_url: str) -> str:
@@ -126,10 +126,10 @@ async def forward_selected(offer: bytes, *, keep_location: bool, request=None) -
     timeout = console.lb_upstream_ready_timeout_s + 10.0
     for _attempt in range(console.lb_failover_attempts + 1):
         ranked = upstream_resolver.rank_session(
-            store=allocator.store,
+            store=ops_allocator.store,
             capability="realtime",
             exclude=frozenset(tried),
-            rng=allocator._rng,
+            rng=ops_allocator._rng,
             routing=decision,
         )
         if not ranked:
@@ -143,10 +143,10 @@ async def forward_selected(offer: bytes, *, keep_location: bool, request=None) -
             logger.warning("sdp handshake unreachable on {}: {}", target.instance_id, exc)
             continue
         if not is_full_response(last):
-            from app.services.route_log_writer import RouteLogEntry, submit  # noqa: PLC0415
+            from app.services.ops_route_log_writer import OpsRouteLogEntry, submit  # noqa: PLC0415
 
             submit(
-                RouteLogEntry(
+                OpsRouteLogEntry(
                     session_key=decision.affinity_key if decision is not None else "anon",
                     rule_id=int(decision.rule_id) if decision is not None and decision.rule_id else None,
                     matched=bool(decision is not None and decision.rule_id is not None),

@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import pytest
 
-from app.models.param_instance import ParamInstance
-from app.models.pipeline_engine_snapshot import ParamPipelineEngineSnapshot
-from app.services import machine_service, pipeline_agent_sync_service as sync
-from app.services.machine_service import MachineCreate
+from app.models.bas_instance import BasInstance
+from app.models.pipe_engine_snapshot import PipeEngineSnapshot
+from app.services import bas_machine_service, pipe_agent_sync_service as sync
+from app.services.bas_machine_service import BasMachineCreate
 
 
 @pytest.fixture
 def wired(db_session):
-    _, code = machine_service.create_machine(
-        db_session, MachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
+    _, code = bas_machine_service.create_bas_machine(
+        db_session, BasMachineCreate(machineId="node-a01", addr="10.0.0.9"), actor="alice"
     )
     db_session.add(
-        ParamInstance(
+        BasInstance(
             instance_id="inst-01", base_url="http://10.0.0.9:8000", machine_id="node-a01"
         )
     )
@@ -36,7 +36,7 @@ def test_handle_report_upserts_snapshot_by_kind(db_session, wired):
     sync.handle_report(db_session, "node-a01", "engine_info", "digest-1", {"pool": {}})
     sync.handle_report(db_session, "node-a01", "catalog", "digest-1", {"generatedAt": "t2", "cards": []})
 
-    rows = db_session.query(ParamPipelineEngineSnapshot).all()
+    rows = db_session.query(PipeEngineSnapshot).all()
     assert len(rows) == 1
     assert first["machine_id"] == "node-a01"
     assert rows[0].catalog["generatedAt"] == "t2"

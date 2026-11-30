@@ -11,7 +11,7 @@ import app.models  # noqa: F401
 from app.db.base import Base
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.user_repository import UserRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services import realtime_ticket
 from app.services.auth_service import hash_password
 
@@ -37,7 +37,7 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     return TestClient(app)
 
 

@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.services import allocator, calls_service, instance_monitor, upstream_resolver
-from app.services.instance_registry import RuntimeState
+from app.services import ops_allocator, calls_service, ops_instance_monitor, upstream_resolver
+from app.services.bas_instance_registry import BasRuntimeState
 from app.services.pool import PoolState
 
 OFFER = b"v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\n"
@@ -27,19 +27,19 @@ def dist(tmp_path, monkeypatch):
 @pytest.fixture
 def lb_proxy(monkeypatch):
     monkeypatch.setattr("app.main.console_settings.lb_mode", "proxy")
-    instance_monitor.reset_for_tests()
-    allocator.store._pending.clear()
-    allocator.store._held.clear()
+    ops_instance_monitor.reset_for_tests()
+    ops_allocator.store._pending.clear()
+    ops_allocator.store._held.clear()
     upstream_resolver.reset_inflight()
 
 
 def _register(instance_id: str, base_url: str, size: int = 4, in_use: int = 0) -> None:
-    instance_monitor.registry._states[instance_id] = RuntimeState(
+    ops_instance_monitor.registry._states[instance_id] = BasRuntimeState(
         instance_id=instance_id,
         base_url=base_url,
         capabilities=frozenset({"realtime"}),
     )
-    instance_monitor.registry.observe_success(
+    ops_instance_monitor.registry.observe_success(
         instance_id, PoolState(reachable=True, size=size, in_use=in_use, units=()), 5
     )
 

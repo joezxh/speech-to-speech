@@ -16,9 +16,9 @@ from sqlalchemy.orm import sessionmaker
 from app.config import store as config_store
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.audit_repository import AuditRepository
-from app.repositories.config_repository import ConfigRepository
-from app.repositories.user_repository import UserRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.repositories.cfg_config_repository import CfgConfigRepository
+from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password
 
 
@@ -35,8 +35,8 @@ def client(db_session, monkeypatch, tmp_path):
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
-    UserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    UserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    BasUserRepository(db_session).create("bob", hash_password("correct-horse"), "operator")
     yield TestClient(app)
     config_store.set_session_factory(None)
     config_store.invalidate()
@@ -89,7 +89,7 @@ def test_an_illegal_value_is_rejected_and_nothing_is_written(client, db_session)
         headers=_auth(client),
     )
     assert response.status_code == 400
-    assert ConfigRepository(db_session).get("console.lb_mode") is None
+    assert CfgConfigRepository(db_session).get("console.lb_mode") is None
 
 
 def test_writing_the_config_takes_effect_and_is_audited(client, db_session):
@@ -101,11 +101,11 @@ def test_writing_the_config_takes_effect_and_is_audited(client, db_session):
     assert "console.lb_mode" in data["updated"]
 
     # 值落库了。
-    row = ConfigRepository(db_session).get("console.lb_mode")
+    row = CfgConfigRepository(db_session).get("console.lb_mode")
     assert row is not None and row.value == "proxy"
 
     # 审计只记字段名，不记值。
-    audits, _total = AuditRepository(db_session).list(action="config.update")
+    audits, _total = OpsAuditRepository(db_session).list(action="cfg_config.update")
     assert audits
     assert "console.lb_mode" in audits[0].fields
     assert "proxy" not in str(audits[0].fields)

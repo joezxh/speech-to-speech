@@ -1,7 +1,7 @@
 """智能设置（原型 smartPanel）：拉取 agent 侧当前参数与日志、AI 分析给出参数推荐。
 
 两步接口共用一个模块：
-* fetch —— 机器实际参数（machine_config_service.config_view）+ 最近日志
+* fetch —— 机器实际参数（cfg_machine_config_service.config_view）+ 最近日志
   （log_service，agent 通过 POST /api/v1/agent/logs 推到 console 日志文件）。
 * analyze —— LLM 优先（loopback /v1/chat/completions，与 logs.analyze 同一通道、
   同一限流与单飞约束、同一脱敏），LLM 不可用/超时/输出不合规时按关键词规则
@@ -25,9 +25,9 @@ from sqlalchemy.orm import Session
 
 from app.config import console as console_settings
 from app.core.errors import ApiError
-from app.repositories.audit_repository import AuditRepository
-from app.services import log_service, log_analysis_service, machine_config_service
-from app.services.machine_service import MachineDetail
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.services import log_service, log_analysis_service, cfg_machine_config_service
+from app.services.bas_machine_service import BasMachineDetail
 
 TIMEOUT_S = 45.0
 MAX_LOG_LINES = 200
@@ -52,7 +52,7 @@ SMART_SYSTEM_PROMPT = (
 
 
 def _machine_summary(db: Session, machine_id: str) -> dict:
-    machine: MachineDetail = machine_config_service_machine(db, machine_id)
+    machine: BasMachineDetail = machine_config_service_machine(db, machine_id)
     return {
         "machineId": machine.machineId,
         "platform": machine.platform,
@@ -65,9 +65,9 @@ def _machine_summary(db: Session, machine_id: str) -> dict:
 
 
 def machine_config_service_machine(db: Session, machine_id: str):
-    from app.services import machine_service  # noqa: PLC0415 - 延迟导入避免环
+    from app.services import bas_machine_service# noqa: PLC0415 - 延迟导入避免环
 
-    return machine_service.get_machine(db, machine_id)
+    return bas_machine_service.get_bas_machine(db, machine_id)
 
 
 def _recent_logs(machine_id: str) -> list[dict[str, str]]:
@@ -98,7 +98,7 @@ def fetch(db: Session, machine_id: str) -> dict:
         raise KeyError(machine_id)
     return {
         "machine": _machine_summary(db, machine_id),
-        "params": machine_config_service.config_view(db, machine_id),
+        "params": cfg_machine_config_service.config_view(db, machine_id),
         "logs": _recent_logs(machine_id),
     }
 
@@ -234,7 +234,7 @@ def analyze(db: Session, payload: Any, *, actor: str) -> dict:
     audit_id = ""
     try:
         audit_id = str(
-            AuditRepository(db)
+            OpsAuditRepository(db)
             .record(
                 actor=actor,
                 role="",
