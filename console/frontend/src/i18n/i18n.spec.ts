@@ -46,6 +46,13 @@ describe('i18n parity', () => {
     }
   })
 
+  it('exposes the services registry copy in both locales', () => {
+    for (const key of ['services.desc', 'services.kpi.services', 'services.col.verify', 'services.form.port', 'services.validation.badPort']) {
+      expect(zh).toHaveProperty(key)
+      expect(en).toHaveProperty(key)
+    }
+  })
+
   it('exposes the front-office template copy in both locales', async () => {
     const { default: zh } = await import('./locales/zh-CN')
     const { default: en } = await import('./locales/en-US')
