@@ -7,11 +7,14 @@ M8 三步注册测试与 M9 自动注册走 console:machine:create（建档动�
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 
 from app.core.errors import ApiError
 from app.core.permissions import require_permission
 from app.core.security import CurrentUser
 from app.deps import DbSession
+from app.models.bas_instance import BasInstance
+from app.models.pipe_engine_snapshot import PipeEngineSnapshot
 from app.repositories.bas_machine_repository import BasMachineRepository
 from app.schemas.common import iso_utc, ok
 from app.schemas.bas_machine import (
@@ -25,7 +28,7 @@ from app.schemas.bas_machine import (
     BasRegisterTestIn,
     BasWorkloadsPut,
 )
-from app.services import machine_command_service, cfg_machine_config_service, bas_machine_service, bas_machine_test_service
+from app.services import machine_command_service, cfg_machine_config_service, bas_machine_service, bas_machine_test_service, command_waiter
 
 
 def _command_out(row: dict) -> dict:
@@ -325,3 +328,71 @@ def auto_register(
         return ok(bas_machine_service.auto_register(db, payload, actor=user.username))
     except ValueError:
         raise ApiError("conflict", f"machine {payload.machineId} is already registered", 409) from None
+
+
+@router.post("/{machine_id}/pipelines/{instance_id}/pull")
+async def pull_pipeline(
+    machine_id: str,
+    instance_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:operate")),
+):
+    """Task 2: 经 agent `machine_diagnose` 命令拉取该机器上指定 pipeline 实例的全量信息。
+
+    agent 采集为机器级，UI 端如实标注为「本机部署快照」，不伪造实例级归属。
+    机器不存在 → 404；实例未绑定该机器 → 404（不泄露其它机器数据）；
+    命令通道/命令下发有终态回执 → 200 聚合；回执超时 → 200 degraded=true。
+    """
+    repo = BasMachineRepository(db)
+    if repo.get(machine_id) is None:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404)
+    inst = db.scalar(select(BasInstance).where(BasInstance.instance_id == instance_id))
+    if inst is None or inst.machine_id != machine_id:
+        raise ApiError(
+            "instance_not_bound_to_machine",
+            f"instance {instance_id} is not bound to machine {machine_id}",
+            404,
+        )
+
+    try:
+        command = machine_command_service.issue(
+            db, machine_id, "machine_diagnose", actor=user.username, ttl_s=45
+        )
+    except ValueError as exc:
+        if "in_flight" in str(exc):
+            raise ApiError("command_in_flight", str(exc), 409) from None
+        raise ApiError("unsupported_command", str(exc), 400) from None
+    except KeyError:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404) from None
+
+    report = await command_waiter.command_waiter.wait(command["command_id"], timeout_s=30)
+
+    snap_row = db.scalar(select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine_id))
+    snapshot = None
+    if snap_row is not None:
+        snapshot = {
+            "pipeline_version": snap_row.pipeline_version,
+            "digest": snap_row.digest,
+            "generated_at": snap_row.generated_at or None,
+            "state": snap_row.state,
+        }
+
+    degraded = False
+    reason = None
+    if report is None:
+        degraded = True
+        reason = "agent_timeout"
+        result = None
+    else:
+        if not report.get("ok", True):
+            degraded = True
+        result = report
+
+    return ok({
+        "ok": True,
+        "degraded": degraded,
+        "reason": reason,
+        "result": result,
+        "snapshot": snapshot,
+        "command_id": command["command_id"],
+    })
