@@ -53,8 +53,16 @@ def _baseline_profile(db: Session, cluster_id: str) -> str:
     return DEFAULT_PROFILE
 
 
-def _resolve_profile(db: Session, machine: BasMachine) -> str:
+def resolve_machine_profile(db: Session, machine: BasMachine) -> str:
+    """机器的生效 profile（回落链 §7.2.3 D1：机器 → 集群基线 → prod）。
+
+    统一管线表（设计 2026-12-01 §5.4）的机器↔管线关联推导与模板引用
+    machine_count 都经此函数计算；保留私有别名兼容既有调用点。
+    """
     return machine.profile or _baseline_profile(db, machine.cluster_id)
+
+
+_resolve_profile = resolve_machine_profile  # 兼容别名
 
 
 def _machine_row(db: Session, machine_id: str) -> BasMachine:

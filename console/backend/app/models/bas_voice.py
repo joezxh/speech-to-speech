@@ -25,6 +25,9 @@ class BasVoice(Base):
     source: Mapped[str] = mapped_column(String(16), nullable=False)
     backend: Mapped[str] = mapped_column(String(16), nullable=False)
     language: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # 关联模型注册表 `mdl_card.model_id`。软关联（不加外键）：模型卡会被 agent
+    # 重新同步/重建，音色不应因此失效；空值表示未绑定具体模型。
+    model_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     # 迁移 0003 建了 ix_voices_status；模型需声明同名索引，避免 alembic check 漂移。
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft", index=True)
 

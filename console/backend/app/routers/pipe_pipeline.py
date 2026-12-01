@@ -16,9 +16,11 @@ import json
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from app.core.errors import ApiError
 from app.core.exposure import validate_profile_name
+from app.core.permissions import require_permission
 from app.core.security import CurrentUser, require_user
 from app.deps import DbSession
 from app.repositories.ops_audit_repository import OpsAuditRepository
@@ -35,6 +37,7 @@ from app.services import (
     pipe_diff_service,
     pipe_document_service,
     pipe_pipeline_service,
+    pipe_template_service,
     pipe_validate_service,
     publish_flow_service,
     renderer_service,
@@ -253,6 +256,38 @@ def get_pipeline_row_detail(
     user: CurrentUser = Depends(require_user),
 ):
     return ok(pipe_pipeline_service.row_detail(db, pipeline_id))
+
+
+class PipeSaveAsTemplateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=128)
+    description: str = ""
+
+
+@router.post("/pipeline/pipelines/{pipeline_id}/save-as-template")
+def save_pipeline_as_template(
+    pipeline_id: int,
+    payload: PipeSaveAsTemplateRequest,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:pipeline-template:write")),
+):
+    """非模板行"另存为模板"（设计 2026-12-01 §5.3）。"""
+    result = pipe_template_service.save_as_template(
+        db,
+        pipeline_id,
+        name=payload.name,
+        description=payload.description,
+        actor=user.username,
+    )
+    OpsAuditRepository(db).record(
+        actor=user.username,
+        role=user.role,
+        action="pipe_pipeline.save_as_template",
+        profile=payload.name,
+        fields=[],
+        request_id=_request_id(request),
+    )
+    return ok(result)
 
 
 @router.get("/pipeline/{profile}/draft")

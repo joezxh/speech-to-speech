@@ -21,11 +21,21 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.models.bas_machine import BasMachine
 from app.models.cfg_version import CfgVersion
 from app.models.pipe_pipeline import PipePipeline
 from app.services import pipe_document_service, pipe_validate_service, renderer_service
 
 DEFAULT_VALIDATE_PROFILE = "prod"
+
+
+def machines_resolving_to_profiles(db: Session, profiles: set[str] | list[str]) -> list[BasMachine]:
+    """经回落链解析到给定 profile 集合的机器（关联展示/引用计数的推导源）。"""
+    from app.services.agent_config_service import resolve_machine_profile  # noqa: PLC0415
+
+    wanted = set(profiles)
+    machines = db.scalars(select(BasMachine).order_by(BasMachine.machine_id)).all()
+    return [m for m in machines if resolve_machine_profile(db, m) in wanted]
 
 
 def _row(db: Session, template_id: int) -> PipePipeline:
@@ -42,11 +52,7 @@ def node_count(document: dict[str, Any] | None) -> int:
 
 
 def usage_summary(db: Session, template_id: int) -> dict[str, Any]:
-    """引用摘要（推导值）：引用的发布版本 → profile → 经回落链反推机器数。
-
-    machine_count 的回落链解析在 ``agent_config_service.resolve_machine_profile``
-    落地后接入（Task 4/6）；本任务先返回 0 占位。
-    """
+    """引用摘要（推导值）：引用的发布版本 → profile → 经回落链反推机器数。"""
     versions = (
         db.scalars(
             select(CfgVersion)
@@ -56,11 +62,12 @@ def usage_summary(db: Session, template_id: int) -> dict[str, Any]:
         .all()
     )
     profiles = sorted({v.profile for v in versions})
+    machines = machines_resolving_to_profiles(db, profiles)
     last = versions[0] if versions else None
     return {
         "referencedVersions": len(versions),
         "profiles": profiles,
-        "machineCount": 0,
+        "machineCount": len(machines),
         "lastPublishedAt": last.created_at.isoformat() if last else None,
     }
 
@@ -194,3 +201,77 @@ def validate_template_document(
     result = pipe_validate_service.validate(DEFAULT_VALIDATE_PROFILE, text)
     result["profileUsed"] = DEFAULT_VALIDATE_PROFILE
     return result
+
+
+def save_as_template(
+    db: Session,
+    pipeline_id: int,
+    *,
+    name: str,
+    description: str,
+    actor: str,
+) -> dict[str, Any]:
+    """非模板行"另存为模板"（§5.3）：复制 document 生成 is_template 新行。
+
+    原行不动（template_id/profile 语义保持）；name 全表唯一，冲突 409。
+    """
+    row = db.get(PipePipeline, pipeline_id)
+    if row is None or row.is_template:
+        raise ApiError("not_found", f"pipeline row {pipeline_id} does not exist", 404)
+    existing = db.scalar(select(PipePipeline).where(PipePipeline.name == name))
+    if existing is not None:
+        raise ApiError("name_conflict", f"pipeline template {name} already exists", 409)
+    tpl = PipePipeline(
+        name=name,
+        description=description or row.name,
+        is_template=True,
+        template_id=None,
+        profile=None,
+        schema_version=row.schema_version,
+        base_version=None,
+        revision=1,
+        document=row.document,
+        created_by=actor,
+        updated_by=actor,
+    )
+    db.add(tpl)
+    db.commit()
+    db.refresh(tpl)
+    return _summary(db, tpl)
+
+
+def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> dict[str, Any]:
+    """模板"用作草稿"：document 写入目标 profile 非模板行并回填 template_id。
+
+    schema 不一致 → 409 ``SCHEMA_MISMATCH``（引导走既有 upgrade/preview lift
+    v1→v2 后再应用），不原样写入。
+    """
+    tpl = _row(db, template_id)
+    row = db.scalar(
+        select(PipePipeline).where(
+            PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+        )
+    )
+    if row is None:
+        raise ApiError("not_found", f"no pipeline row for profile {profile}", 404)
+    if tpl.schema_version != row.schema_version:
+        raise ApiError(
+            "schema_mismatch",
+            f"template is v{tpl.schema_version} but the {profile} draft is v{row.schema_version};"
+            " upgrade the draft schema first (v1 → v2)",
+            409,
+            detail=[{"templateSchema": tpl.schema_version, "draftSchema": row.schema_version}],
+        )
+    row.document = tpl.document
+    row.template_id = tpl.id
+    row.updated_by = actor
+    db.commit()
+    db.refresh(row)
+    return _row_summary(db, row)
+
+
+def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
+    """非模板行的发布态摘要（apply-draft 响应用）。"""
+    from app.services.pipe_pipeline_service import _row_summary  # noqa: PLC0415
+
+    return _row_summary(db, row)

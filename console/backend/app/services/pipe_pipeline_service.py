@@ -18,7 +18,10 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.models.cfg_version import CfgVersion
 from app.models.pipe_pipeline import PipePipeline
-from app.services.pipe_template_service import node_count
+from app.services.pipe_template_service import (
+    machines_resolving_to_profiles,
+    node_count,
+)
 
 
 def get_row(db: Session, pipeline_id: int) -> PipePipeline:
@@ -46,6 +49,7 @@ def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
         .where(CfgVersion.profile == row.profile)
         .order_by(CfgVersion.version.desc())
     ) if row.profile else None
+    machines = machines_resolving_to_profiles(db, {row.profile}) if row.profile else []
     return {
         "id": row.id,
         "name": row.name,
@@ -64,8 +68,7 @@ def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
             if published
             else None
         ),
-        # 回落链解析在 agent_config_service.resolve_machine_profile 落地后接入（Task 4）。
-        "machineCount": 0,
+        "machineCount": len(machines),
         "updatedAt": row.updated_at.isoformat() if row.updated_at else None,
     }
 

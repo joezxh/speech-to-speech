@@ -12,7 +12,7 @@ from app.deps import DbSession
 from app.repositories import mdl_registry_repository as repo
 from app.schemas.common import ok
 from app.schemas.mdl_model import MdlCardUpdate, MdlSyncIn
-from app.services import mdl_registry_sync_service as sync_service
+from app.services import bas_voice_service, mdl_registry_sync_service as sync_service
 
 router = APIRouter(prefix="/api/v1", tags=["models"])
 
@@ -45,9 +45,11 @@ def update_mdl_model(
     model_id: str,
     payload: MdlCardUpdate,
     db: DbSession,
-    _user=Depends(require_permission("console:model:write")),
+    user=Depends(require_permission("console:model:write")),
 ):
     changes: dict[str, Any] = payload.model_dump(exclude_unset=True)
+    default_voices = changes.pop("defaultVoices", None)
+    default_voice_language = changes.pop("defaultVoiceLanguage", None)
     repo.update_card_metadata(db, model_id, changes)
     row = repo.set_managed(
         db,
@@ -57,6 +59,16 @@ def update_mdl_model(
     )
     if row is None:
         raise ApiError("not_found", f"model {model_id} not found", 404)
+    if default_voices is not None:
+        # 语音模型的默认音色落进音色表；同名音色只补 model_id，不覆盖用户改动。
+        bas_voice_service.adopt_default_voices(
+            db,
+            model_id=model_id,
+            backend_name=row.backend_name or "",
+            names=default_voices,
+            language=default_voice_language or "",
+            actor=getattr(user, "username", "") or "",
+        )
     db.commit()
     return ok(repo.card_json(row))
 

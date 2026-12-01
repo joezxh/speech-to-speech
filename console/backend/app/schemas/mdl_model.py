@@ -27,6 +27,9 @@ class MdlCardUpdate(MdlManagedUpdate):
     notes: str | None = Field(default=None, max_length=2048)
     modelNames: str | None = Field(default=None, max_length=2048)
     deployment: str | None = Field(default=None, max_length=16)
+    # 语音模型（kind=tts）的默认音色：写入音色表（source=builtin），便于开箱即用。
+    defaultVoices: list[str] | None = Field(default=None, max_length=64)
+    defaultVoiceLanguage: str | None = Field(default=None, max_length=16)
 
 
 class MdlSyncIn(BaseModel):

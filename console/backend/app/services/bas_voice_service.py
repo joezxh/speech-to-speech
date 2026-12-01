@@ -284,6 +284,7 @@ def create(
     source: str,
     backend: str,
     language: str = "",
+    model_id: str = "",
     ref_text: str = "",
     instruct: str = "",
     audio: bytes | None,
@@ -335,6 +336,7 @@ def create(
         source=source,
         backend=backend,
         language=language or None,
+        model_id=(model_id or "").strip() or None,
         # Only a clone that has to build spk/rvq waits; builtin and design are
         # usable the moment the row exists (§3.11.2 step 5).
         status="precomputing" if needs_precompute(source, backend) else "ready",
@@ -394,6 +396,7 @@ def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
         "source": row.source,
         "backend": row.backend,
         "language": row.language or "",
+        "modelId": row.model_id or "",
         "status": row.status,
         "audioSeconds": row.audio_seconds,
         "hasAudio": bool(row.audio_relpath),
@@ -439,6 +442,77 @@ def get_or_404(db, voice_id: str) -> BasVoice:
     if row is None:
         raise ApiError("voice_not_found", f"no voice {voice_id!r}", 404)
     return row
+
+
+def model_options(db) -> list[dict[str, Any]]:
+    """音色可选的模型：模型注册表里 kind=tts 的卡片（含顺序：按 model_id 排序）。"""
+    from app.repositories import mdl_registry_repository as models_repo  # noqa: PLC0415
+
+    options: list[dict[str, Any]] = []
+    for row in models_repo.list_cards(db, kind="tts"):
+        registry_backend = (row.backend_name or "").split(".")[-1]
+        options.append(
+            {
+                "modelId": row.model_id,
+                "name": row.name or row.model_id,
+                "backend": REGISTRY_TO_CONSOLE.get(registry_backend, registry_backend),
+            }
+        )
+    return options
+
+
+def adopt_default_voices(
+    db,
+    *,
+    model_id: str,
+    backend_name: str,
+    names: Sequence[str],
+    language: str = "",
+    actor: str = "",
+) -> list[BasVoice]:
+    """把语音模型的默认音色写进音色表（source=builtin）。
+
+    同名音色已存在时只补 ``model_id``，不覆盖用户改过的语言/保留期；否则新建。
+    ``backend_name`` 是注册表的 ``tts.qwen3`` 形式，落库前转成 console label。
+    """
+    registry_backend = (backend_name or "").split(".")[-1]
+    backend = REGISTRY_TO_CONSOLE.get(registry_backend, registry_backend)
+    repo = BasVoiceRepository(db)
+    adopted: list[BasVoice] = []
+    for raw in names:
+        clean = raw.strip()
+        if not clean:
+            continue
+        if len(clean) > 64:
+            raise ApiError(
+                "validation_failed",
+                f"default voice {clean!r} is longer than 64 characters",
+                422,
+                detail=[{"field": "defaultVoices"}],
+            )
+        existing = repo.by_name(clean)
+        if existing is not None:
+            if not existing.model_id:
+                existing.model_id = model_id
+                repo.save(existing)
+            adopted.append(existing)
+            continue
+        now = datetime.now(UTC)
+        row = BasVoice(
+            id=ulid(),
+            name=clean,
+            source="builtin",
+            backend=backend,
+            language=(language or "").strip() or None,
+            model_id=model_id,
+            status="ready",
+            created_at=now,
+            created_by=actor or "model-registry",
+            consent_ack_at=now,
+            retention_days=max(1, min(30, console.voice_retention_max_days)),
+        )
+        adopted.append(repo.add(row))
+    return adopted
 
 
 def duplicate(db, voice_id: str, name: str) -> BasVoice:
@@ -503,6 +577,7 @@ def update(
     instruct: str | None = None,
     retention_days: int | None = None,
     language: str | None = None,
+    model_id: str | None = None,
     audio: bytes | None = None,
     trim_start_ms: int = 0,
     trim_end_ms: int | None = None,
@@ -538,6 +613,8 @@ def update(
         row.ref_text = ref_text or None
     if language is not None:
         row.language = language or None
+    if model_id is not None:
+        row.model_id = model_id.strip() or None
     if retention_days is not None:
         row.retention_days = max(1, min(int(retention_days), console.voice_retention_max_days))
 

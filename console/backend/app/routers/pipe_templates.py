@@ -37,6 +37,10 @@ class PipeTemplateValidate(BaseModel):
     document: dict
 
 
+class PipeApplyDraft(BaseModel):
+    profile: str = Field(min_length=1, max_length=64)
+
+
 @router.get("")
 def list_pipe_templates(
     db: DbSession,
@@ -97,6 +101,21 @@ def update_pipe_template(
             document=payload.document,
             revision=payload.revision,
             actor=user.username,
+        )
+    )
+
+
+@router.post("/{template_id}/apply-draft")
+def apply_pipe_template_draft(
+    template_id: int,
+    payload: PipeApplyDraft,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:pipeline-template:write")),
+):
+    """模板"用作草稿"：写入目标 profile 非模板行并回填 template_id。"""
+    return ok(
+        pipe_template_service.apply_draft(
+            db, template_id, profile=payload.profile, actor=user.username
         )
     )
 

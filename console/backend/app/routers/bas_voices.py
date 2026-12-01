@@ -43,6 +43,15 @@ def list_backends(user: CurrentUser = Depends(require_user)):
     return ok(bas_voice_service.backends())
 
 
+@router.get("/voices/models")
+def list_voice_models(db: DbSession, user: CurrentUser = Depends(require_user)):
+    """可选模型（模型注册表 kind=tts），供创建/编辑音色的模型下拉使用。
+
+    同样声明在 `/voices/{voice_id}` 之前，避免 `models` 被当成音色 id。
+    """
+    return ok({"items": bas_voice_service.model_options(db)})
+
+
 @router.get("/voices")
 def list_bas_voices(
     db: DbSession,
@@ -70,6 +79,7 @@ async def create_bas_voice(
     source: str = Form(...),
     backend: str = Form(...),
     language: str = Form(""),
+    modelId: str = Form(""),
     refText: str = Form(""),
     instruct: str = Form(""),
     consent: str = Form(""),
@@ -99,6 +109,7 @@ async def create_bas_voice(
         source=source,
         backend=backend,
         language=language,
+        model_id=modelId,
         ref_text=refText,
         instruct=instruct,
         audio=payload,
@@ -200,6 +211,7 @@ def update_bas_voice(
     instruct: str | None = Form(None),
     retentionDays: int | None = Form(None),
     language: str | None = Form(None),
+    modelId: str | None = Form(None),
     trimStartMs: int = Form(0),
     trimEndMs: int | None = Form(None),
     audio: UploadFile | None = File(None),
@@ -226,6 +238,7 @@ def update_bas_voice(
         instruct=instruct,
         retention_days=retentionDays,
         language=language,
+        model_id=modelId,
         audio=payload,
         trim_start_ms=trimStartMs,
         trim_end_ms=trimEndMs,
