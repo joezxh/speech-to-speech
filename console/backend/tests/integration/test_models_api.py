@@ -117,6 +117,44 @@ def test_model_sync_accepts_machine_ids(db_session, monkeypatch, tmp_path):
     assert captured == {"machine_ids": ["node-1"], "timeout_s": 3}
 
 
+def test_tts_default_voices_are_written_into_the_voice_table(db_session, monkeypatch, tmp_path):
+    client = _client(db_session, monkeypatch, tmp_path)
+    card = db_session.query(MdlCard).filter_by(kind="tts").first()
+    assert card is not None
+    model_id = card.model_id
+
+    from app.models.bas_voice import BasVoice
+
+    # 已存在的同名音色（用户改过语言）只补 model_id，不覆盖。
+    db_session.add(
+        BasVoice(
+            id="01existingvoice0000000000",
+            name="Cherry",
+            source="clone",
+            backend="qwen3",
+            language="en",
+            model_id=None,
+            status="ready",
+            created_by="alice",
+        )
+    )
+    db_session.commit()
+
+    body = {"defaultVoices": ["Aiden", "Cherry"], "defaultVoiceLanguage": "zh"}
+    assert client.put(f"/api/v1/models/{model_id}", json=body, headers=_headers(client)).status_code == 200
+    db_session.expire_all()
+
+    aiden = db_session.query(BasVoice).filter_by(name="Aiden").one()
+    assert (aiden.model_id, aiden.source, aiden.status) == (model_id, "builtin", "ready")
+    cher = db_session.query(BasVoice).filter_by(name="Cherry").one()
+    assert (cher.model_id, cher.language, cher.source) == (model_id, "en", "clone")
+
+    # 幂等：再次保存不重复建行。
+    client.put(f"/api/v1/models/{model_id}", json=body, headers=_headers(client))
+    db_session.expire_all()
+    assert db_session.query(BasVoice).filter_by(name="Aiden").count() == 1
+
+
 def test_service_crud_and_sync_endpoint(db_session, monkeypatch, tmp_path):
     client = _client(db_session, monkeypatch, tmp_path)
     headers = _headers(client)

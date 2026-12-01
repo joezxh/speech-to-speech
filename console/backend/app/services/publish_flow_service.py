@@ -7,6 +7,7 @@ is what keeps the rollback ordering reviewable in one place (A.5/A.6).
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import threading
@@ -393,6 +394,11 @@ def publish_document(
             env_sha256=_sha(""),
             note=note,
             author=actor,
+            # 统一管线表溯源（设计 2026-12-01 §5.6）：来源行/模板 + spec_hash
+            # （对解析后的 document 算 canonical-JSON sha256，与引擎同算法）。
+            source_pipeline_id=getattr(draft, "id", None),
+            source_template_id=getattr(draft, "template_id", None),
+            spec_hash=spec_hash(text),
         )
         rendered = Rendered(
             text=text,
@@ -755,6 +761,24 @@ def recover_pending(db) -> list[dict[str, Any]]:
 def _sha(text: str) -> str:
     """Must match the algorithm `version_repository` uses for `yaml_sha256`."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def spec_hash(yaml_text: str) -> str:
+    """与引擎 ``introspection.spec_hash`` 同算法（对 yaml.safe_load 后的 document）。
+
+    键序无关：内容相同即同哈希。机器 pipeline-overview 用它与
+    ``pipe_engine_snapshot.graph.spec_hash`` 同形比较判漂移（设计 2026-12-01
+    §5.4）——禁止拿 snapshot.digest（混入 engine_version/catalog 的截断哈希）
+    与 yaml_sha256 直接比。
+    """
+    canonical = json.dumps(
+        yaml.safe_load(yaml_text) or {},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        default=str,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _backup_path(profile: str, version: int) -> Path:

@@ -21,7 +21,17 @@ class CfgVersionRepository:
         return int(current or 0) + 1
 
     def create(
-        self, profile: str, *, status: str, yaml_text: str, env_sha256: str, note: str, author: str
+        self,
+        profile: str,
+        *,
+        status: str,
+        yaml_text: str,
+        env_sha256: str,
+        note: str,
+        author: str,
+        source_pipeline_id: int | None = None,
+        source_template_id: int | None = None,
+        spec_hash: str | None = None,
     ) -> CfgVersion:
         row = CfgVersion(
             profile=profile,
@@ -32,6 +42,11 @@ class CfgVersionRepository:
             yaml_text=yaml_text,
             yaml_sha256=_sha(yaml_text),
             env_sha256=env_sha256,
+            # 统一管线表溯源（设计 2026-12-01 §5.3/§5.6）：spec_hash 与引擎
+            # introspection 同算法（canonical-JSON sha256），供机器快照 drift 对比。
+            source_pipeline_id=source_pipeline_id,
+            source_template_id=source_template_id,
+            spec_hash=spec_hash,
         )
         self.session.add(row)
         self.session.commit()

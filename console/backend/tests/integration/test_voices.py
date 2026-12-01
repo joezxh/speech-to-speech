@@ -228,6 +228,42 @@ def test_delete_refuses_a_voice_a_draft_still_uses(client, monkeypatch, db_sessi
     assert still_blocked.json()["detail"][1] == {"field": "versions", "value": 1}
 
 
+def test_model_id_round_trips_and_model_options_come_from_tts_cards(client, db_session):
+    from app.repositories import mdl_registry_repository as models_repo
+
+    models_repo.upsert_card(
+        db_session,
+        {"id": "qwen3-tts-1.7b", "name": "Qwen3 TTS", "kind": "tts", "backendName": "tts.qwen3"},
+    )
+    db_session.commit()
+
+    created = client.post(
+        "/api/v1/voices",
+        data={
+            "name": "Aiden",
+            "source": "builtin",
+            "backend": "qwen3",
+            "modelId": "qwen3-tts-1.7b",
+            "consent": "biometric-ack",
+        },
+        headers=_auth(client),
+    )
+    assert created.status_code == 201
+    voice_id = created.json()["data"]["id"]
+    detail = client.get(f"/api/v1/voices/{voice_id}", headers=_auth(client)).json()["data"]
+    assert detail["modelId"] == "qwen3-tts-1.7b"
+
+    # 编辑可改模型，空串表示解绑。
+    patched = client.patch(
+        f"/api/v1/voices/{voice_id}", data={"modelId": ""}, headers=_auth(client)
+    )
+    assert patched.status_code == 200
+    assert patched.json()["data"]["modelId"] == ""
+
+    items = client.get("/api/v1/voices/models", headers=_auth(client)).json()["data"]["items"]
+    assert {"modelId": "qwen3-tts-1.7b", "name": "Qwen3 TTS", "backend": "qwen3"} in items
+
+
 def test_audition_supports_range_requests(client, monkeypatch):
     response, _ = _upload(client, monkeypatch)
     voice_id = response.json()["data"]["id"]
