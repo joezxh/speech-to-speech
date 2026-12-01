@@ -14,6 +14,7 @@ from app.core.permissions import require_permission
 from app.core.security import CurrentUser
 from app.deps import DbSession
 from app.models.bas_instance import BasInstance
+from app.models.bas_machine import BasMachine
 from app.models.pipe_engine_snapshot import PipeEngineSnapshot
 from app.repositories.bas_machine_repository import BasMachineRepository
 from app.schemas.common import iso_utc, ok
@@ -49,6 +50,34 @@ def _command_out(row: dict) -> dict:
     }
 
 router = APIRouter(prefix="/api/v1/machines", tags=["machines"])
+
+
+# 管线管理（设计 2026-12-01 §5.4）：机器 ↔ 管线关联聚合。
+# 静态路由必须注册在 /{machine_id} 动态段之前。
+@router.get("/pipeline-overview")
+def list_machines_pipeline_overview(
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+):
+    from app.services import machine_pipeline_overview_service  # noqa: PLC0415
+
+    return ok(machine_pipeline_overview_service.list_overviews(db))
+
+
+@router.get("/{machine_id}/pipeline-overview")
+def get_machine_pipeline_overview(
+    machine_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+):
+    from app.services import machine_pipeline_overview_service  # noqa: PLC0415
+
+    machine = db.scalar(
+        select(BasMachine).where(BasMachine.machine_id == machine_id)
+    )
+    if machine is None:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404)
+    return ok(machine_pipeline_overview_service.build_overview(db, machine))
 
 
 @router.get("")
