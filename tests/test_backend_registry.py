@@ -1574,3 +1574,22 @@ def test_voice_capabilities_exposed_and_backed_by_config_fields():
                     f"{name}: {declared_field!r} not in {spec.config_type.__name__}"
                 )
 
+
+def test_session_voice_sources_declared_per_backend():
+    """Which sources a backend can express via the session layer's single
+    ``audio.output.voice`` string (spec §6.4). firered clone is deliberately
+    excluded because its clone quality depends on ``ref_text``, which the
+    session layer cannot carry (spec §6.3 example) — draft binding is the
+    supported path. The capability field is the single source of truth that
+    console ``bind()`` reads for the ``no_session_voice`` ruling."""
+    from speech_to_speech.backend_registry import voice_capabilities
+
+    caps = voice_capabilities()
+    assert set(caps["qwen3"].session_voice_sources) == {"builtin", "clone", "design"}
+    assert set(caps["openai"].session_voice_sources) == {"builtin", "design"}
+    assert set(caps["kokoro"].session_voice_sources) == {"builtin"}
+    assert caps["firered-tts3"].session_voice_sources == ()
+    # A session-expressible source must also be a supported source.
+    for cap in caps.values():
+        assert set(cap.session_voice_sources) <= set(cap.supported_sources)
+

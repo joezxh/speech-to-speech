@@ -19,6 +19,8 @@ from speech_to_speech.arguments_classes.facebookmms_tts_arguments import Faceboo
 from speech_to_speech.arguments_classes.faster_whisper_stt_arguments import (
     FasterWhisperSTTHandlerArguments,
 )
+from speech_to_speech.arguments_classes.firered_asr2_aed_stt_arguments import FireRedASR2AEDSTTHandlerArguments
+from speech_to_speech.arguments_classes.firered_tts3_arguments import FireRedTTS3HandlerArguments
 from speech_to_speech.arguments_classes.irodori_tts_arguments import IrodoriTTSHandlerArguments
 from speech_to_speech.arguments_classes.kitten_tts_arguments import KittenTTSHandlerArguments
 from speech_to_speech.arguments_classes.kokoro_tts_arguments import KokoroTTSHandlerArguments
@@ -52,8 +54,6 @@ from speech_to_speech.arguments_classes.qwen3_tts_arguments import Qwen3TTSHandl
 from speech_to_speech.arguments_classes.responses_api_language_model_arguments import (
     ResponsesApiLanguageModelHandlerArguments,
 )
-from speech_to_speech.arguments_classes.firered_asr2_aed_stt_arguments import FireRedASR2AEDSTTHandlerArguments
-from speech_to_speech.arguments_classes.firered_tts3_arguments import FireRedTTS3HandlerArguments
 from speech_to_speech.arguments_classes.sense_voice_stt_arguments import SenseVoiceSTTHandlerArguments
 from speech_to_speech.arguments_classes.supertonic_tts_arguments import SupertonicTTSHandlerArguments
 from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
@@ -91,12 +91,21 @@ class VoiceCapability:
     to. Console derives its ``/voices/backends`` catalog and the per-source
     config patches from these declarations, so a declared field that does not
     exist on the backend's arguments class is a bug (caught by tests).
+
+    ``session_voice_sources`` lists the sources the session layer can express
+    through its single ``audio.output.voice`` string (spec §6.4). A source
+    absent here cannot be bound per-session (``bind?target=session`` returns
+    ``no_session_voice``); draft binding remains available and writes the
+    full field set. The runtime handler decides whether it accepts the value,
+    so a source listed here must be honoured by the handler's session-voice
+    override — the declaration must not drift from handler behaviour.
     """
 
     supported_sources: tuple[str, ...] = ()
     bindings: dict[str, dict[str, str]] = field(default_factory=dict)
     supports_precompute: bool = False
     clear_speaker_on_clone: str | None = None
+    session_voice_sources: tuple[str, ...] = ()
     notes: str = ""
 
 
@@ -741,6 +750,7 @@ TTS_BACKENDS = build_backend_registry(
                 voice=VoiceCapability(
                     supported_sources=("builtin",),
                     bindings={"builtin": {"speaker": "kokoro_voice", "language": "kokoro_lang_code"}},
+                    session_voice_sources=("builtin",),
                 )
             ),
         ),
@@ -784,6 +794,7 @@ TTS_BACKENDS = build_backend_registry(
                     },
                     supports_precompute=True,
                     clear_speaker_on_clone="qwen3_tts_speaker",
+                    session_voice_sources=("builtin", "clone", "design"),
                     notes="ggml falls back to ref_audio",
                 )
             ),
@@ -804,6 +815,7 @@ TTS_BACKENDS = build_backend_registry(
                             "taskType": "openai_tts_task_type",
                         },
                     },
+                    session_voice_sources=("builtin", "design"),
                     notes="console label: openai_compatible",
                 )
             ),
@@ -895,6 +907,11 @@ TTS_BACKENDS = build_backend_registry(
                             "refText": "firered_tts3_ref_text",
                         },
                     },
+                    # clone is intentionally NOT session-expressible: its quality
+                    # depends on ref_text, which the session layer (single
+                    # audio.output.voice string) cannot carry (spec §6.3). Use
+                    # draft binding, which writes ref_text into the machine config.
+                    session_voice_sources=(),
                     notes="no builtin voices",
                 )
             ),
