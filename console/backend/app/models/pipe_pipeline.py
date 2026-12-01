@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, utcnow
+
+
+class PipePipeline(Base):
+    """统一管线表（设计 2026-12-01 §5.3）：模板与非模板管线同表。
+
+    - 非模板行（``is_template=False``）：每 profile 一行（``profile`` 唯一），
+      是机器经 profile 回落链直接关联的管线——机器直接关联的都不是模板。
+      ``base_version``/``revision`` 沿用原 pipe_draft 的草稿 CAS 语义；
+      ``patch`` 是未提交的 R4 扁平参数补丁。
+    - 模板行（``is_template=True``）：可命名的管线文档快照，``profile`` 恒为空，
+      仅作配置来源；``template_id`` 恒为空。
+    - 非模板行的 ``template_id`` 指向来源模板（可空），发布时透传到
+      ``cfg_version.source_pipeline_id`` / ``source_template_id``。
+    """
+
+    __tablename__ = "pipe_pipeline"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_template: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    template_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    profile: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    base_version: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    document: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=dict)
+    # 原 pipe_draft.patch（R4 扁平参数补丁）随行迁移（2026-12-01）。
+    patch: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )

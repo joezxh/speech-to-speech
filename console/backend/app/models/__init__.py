@@ -27,6 +27,7 @@ from .ops_turn_latency import OpsTurnLatency
 from .ops_allocator_lease import OpsAllocatorLease
 from .pipe_draft import PipeDraft
 from .pipe_engine_snapshot import PipeEngineSnapshot
+from .pipe_pipeline import PipePipeline
 from .pipe_turn_event import PipeTurnEvent
 from .sess_record import SessClip, SessMessage, SessRecord
 from .tool_definition import ToolCalendarEvent, ToolDefinition
@@ -66,6 +67,7 @@ __all__ = [
     "OpsWorkload",
     "PipeDraft",
     "PipeEngineSnapshot",
+    "PipePipeline",
     "PipeTurnEvent",
     "SessClip",
     "SessMessage",
