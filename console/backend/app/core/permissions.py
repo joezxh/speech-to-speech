@@ -47,6 +47,10 @@ PERMISSION_ROLES: dict[str, frozenset[str]] = {
     "console:template:create": frozenset({"admin"}),
     "console:template:update": frozenset({"admin"}),
     "console:template:delete": frozenset({"admin"}),
+    # 管线模板（设计 2026-12-01 §5.3）：统一管线表的 is_template 行 CRUD；
+    # 查询 operator 可看，写仅管理员（对齐参数模板口径）。
+    "console:pipeline-template:query": frozenset({"admin", "operator"}),
+    "console:pipeline-template:write": frozenset({"admin"}),
     # 智能设置（原型 smartPanel）：AI 分析是付费副作用，独立权限码。
     "console:smart:analyze": frozenset({"admin", "operator"}),
     # 会话记录（对话页「会话记录」面板 + 历史页）：查询与写均 operator 可用；

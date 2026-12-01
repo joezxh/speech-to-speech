@@ -26,6 +26,7 @@ def register_api_routers(app: FastAPI) -> None:
         bas_machines,
         mdl_models,
         pipe_pipeline,
+        pipe_templates,
         cfg_profiles,
         realtime,
         runtime,
@@ -48,6 +49,10 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(auth.router)
     app.include_router(catalog.router)
     app.include_router(cfg_profiles.router)
+    # 管线模板（设计 2026-12-01 §5.3）：统一管线表的 is_template 行 CRUD。
+    # 必须先于 pipe_pipeline 注册：否则 POST /pipeline/templates/validate 会被
+    # pipe_pipeline 的 POST /pipeline/{profile}/validate 以 profile="templates" 吃掉。
+    app.include_router(pipe_templates.router)
     # 管线编辑器（spec 2026-11-28 §8）：v2 文档草稿生命周期，发布/丢弃仅管理员。
     app.include_router(pipe_pipeline.router)
     app.include_router(bas_instances.router)

@@ -45,6 +45,8 @@ describe('permission mirror', () => {
       'console:model:query',
       'console:model:sync',
       'console:model:write',
+      'console:pipeline-template:query',
+      'console:pipeline-template:write',
       'console:service:query',
       'console:service:write',
       'console:settings:query',

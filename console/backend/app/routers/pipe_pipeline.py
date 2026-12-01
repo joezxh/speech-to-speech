@@ -34,6 +34,7 @@ from app.schemas.pipe_pipeline import (
 from app.services import (
     pipe_diff_service,
     pipe_document_service,
+    pipe_pipeline_service,
     pipe_validate_service,
     publish_flow_service,
     renderer_service,
@@ -233,6 +234,25 @@ def merge_pipe_draft(
         )
         audit_id = audit.id
     return ok({**result, "auditId": audit_id})
+
+
+@router.get("/pipeline/pipelines")
+def list_pipeline_rows(
+    db: DbSession,
+    is_template: bool = False,
+    user: CurrentUser = Depends(require_user),
+):
+    """统一管线表行列表（设计 2026-12-01 §5.3 管理页数据源）。"""
+    return ok(pipe_pipeline_service.list_rows(db, is_template=is_template))
+
+
+@router.get("/pipeline/pipelines/{pipeline_id}")
+def get_pipeline_row_detail(
+    pipeline_id: int,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    return ok(pipe_pipeline_service.row_detail(db, pipeline_id))
 
 
 @router.get("/pipeline/{profile}/draft")

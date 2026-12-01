@@ -26,6 +26,9 @@ export const PERMISSION_ROLES: Record<string, readonly string[]> = {
   'console:template:create': ['admin'],
   'console:template:update': ['admin'],
   'console:template:delete': ['admin'],
+  // 管线模板（设计 2026-12-01 §5.3）：与后端 PERMISSION_ROLES 同表镜像。
+  'console:pipeline-template:query': ['admin', 'operator'],
+  'console:pipeline-template:write': ['admin'],
   'console:smart:analyze': ['admin', 'operator'],
   'console:tool:query': ['admin', 'operator'],
   'console:tool:create': ['admin', 'operator'],
