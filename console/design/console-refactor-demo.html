@@ -565,7 +565,7 @@ const I18N = {
     'models.col.deployed': 'Deployed on', 'models.detail.deployments': 'Machine links (agent collected) · {n}',
     'models.detail.nodeploy': 'No machine is running this model yet.',
     /* ── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）── */
-    'nav.pipeline': 'Pipeline Editor',
+    'nav.pipeline': 'Pipeline Editor',   /* 编辑页标题：模块入口见 nav.pipelines（管线管理） */
     'pipe.desc': 'Node-based pipeline customization on PipelineSpec v2: the document is the single source of truth, the canvas is its projection. Catalog, runtime graph and engine version come from the target instance via its agent; registered models, templates and schemas drive the node inspector.',
     'pipe.profile': 'Profile', 'pipe.profile.prod': 'prod', 'pipe.profile.legacy': 'legacy',
     'pipe.pipeline': 'Pipeline', 'pipe.instance': 'Instance', 'pipe.instance.none': 'no instance',
@@ -610,6 +610,48 @@ const I18N = {
     'act.pipe.edit': 'pipeline.edit {value}', 'act.pipe.publish': 'pipeline.publish {value}', 'act.pipe.validate': 'pipeline.validate {value}',
     'act.pipe.upgrade': 'pipeline.upgrade {value}', 'act.pipe.refresh': 'pipeline.refresh {value}',
     'audit.cat.pipeline': 'Pipeline editor',
+    /* ── 管线管理（设计 2026-12-01）：统一管线表 / 模板 / 机器快照对比 / 双链路下发 ── */
+    'nav.pipelines': 'Pipeline Management',
+    'plm.desc': 'Templates and per-profile pipelines in one registry. Templates are configuration sources; machine-linked pipelines are live projections. Publishing records the source template so every live config stays traceable.',
+    'plm.tab.pipelines': 'Pipelines', 'plm.tab.templates': 'Templates',
+    'plm.tab.pipe.hint': 'One row per profile — machines resolve to these rows via the profile fallback chain (machine → cluster baseline → prod). Rows are never templates.',
+    'plm.tab.tpl.hint': 'Named pipeline documents. Any pipeline row can be saved as a template; applying a template writes it into a profile draft.',
+    'plm.col.pipeline': 'Pipeline', 'plm.col.profile': 'Profile', 'plm.col.published': 'Published', 'plm.col.rev': 'Draft rev', 'plm.col.nodes': 'Nodes',
+    'plm.col.schema': 'Schema', 'plm.col.machines': 'Machines', 'plm.col.template': 'Source template', 'plm.col.updated': 'Updated',
+    'plm.col.usage': 'Usage', 'plm.col.lastpub': 'Last published', 'plm.col.desc': 'Description', 'plm.col.created': 'Created',
+    'plm.pub.status.live': 'live', 'plm.pub.status.rolled_back': 'rolled back', 'plm.pub.status.publishing': 'publishing', 'plm.pub.none': 'never published',
+    'plm.src.direct': 'Direct edit', 'plm.badge.unreferenced': 'Unreferenced', 'plm.badge.versions': '{v} version(s) · {m} machine(s)',
+    'plm.act.edit': 'Edit', 'plm.act.saveAsTpl': 'Save as template', 'plm.act.applyDraft': 'Use as draft', 'plm.act.newTpl': 'New template',
+    'plm.saveAs.title': 'Save pipeline as template', 'plm.saveAs.name': 'Template name', 'plm.saveAs.desc': 'Description', 'plm.saveAs.cancel': 'Cancel', 'plm.saveAs.confirm': 'Save',
+    'plm.saveAs.ok': 'Saved as template "{name}"', 'plm.toast.nameConflict': 'Template name already exists',
+    'plm.apply.title': 'Use template as draft', 'plm.apply.profile': 'Target profile', 'plm.apply.confirmOverwrite': 'The target profile already has a different draft — applying overwrites it.',
+    'plm.apply.ok': 'Template "{t}" applied to "{p}" draft', 'plm.apply.schema': 'Schema mismatch: template is v{t}, profile draft is v{p}. Upgrade the draft schema first (v1 → v2).',
+    'plm.del.title': 'Delete template', 'plm.del.confirm': 'Delete template "{name}"? This cannot be undone.',
+    'plm.del.inuse': 'This template is referenced by published versions and cannot be deleted.',
+    'plm.del.inuseDetail': 'Referenced by: {detail}', 'plm.del.guide': 'Release new versions from a different source (direct edit or another template); once no version references it, deletion becomes available.',
+    'plm.del.ok': 'Template deleted',
+    'plm.newTpl.title': 'New pipeline template', 'plm.editTpl.title': 'Edit template: {name}',
+    'plm.tplDrawer.name': 'Name', 'plm.tplDrawer.desc': 'Description', 'plm.tplDrawer.doc': 'Pipeline document (JSON)',
+    'plm.tplDrawer.loadFromRow': 'Load from pipeline…', 'plm.tplDrawer.validate': 'Validate', 'plm.tplDrawer.save': 'Save',
+    'plm.tplDrawer.docInvalid': 'Document is not valid JSON: {msg}',
+    'plm.validate.ok': 'Validation passed', 'plm.validate.err': '{n} error(s) · {w} warning(s)',
+    'plm.validate.mode.engine': 'engine', 'plm.validate.mode.runtime': 'runtime', 'plm.validate.mode.structural': 'structural',
+    'plm.validate.structuralNote': 'Structural validation only (engine unreachable) — a pass here is advisory.',
+    'plm.d.err.block': 'block "{b}" is missing required field "{f}"', 'plm.d.warn.settings': 'unknown setting "{k}" on "{b}" (ignored by engine)',
+    'plm.empty.pipelines': 'No pipeline rows', 'plm.empty.templates': 'No templates yet — save a pipeline as a template to start.',
+    'plm.mach.card': 'Machine context', 'plm.mach.profile': 'Resolved profile', 'plm.mach.snapshot': 'Snapshot compare (spec_hash)',
+    'plm.snapshot.match': 'match', 'plm.snapshot.drift': 'drift', 'plm.snapshot.offline': 'offline', 'plm.snapshot.unknown': 'unknown',
+    'plm.mach.lastReport': 'Last agent report', 'plm.mach.lastCommand': 'Last dispatch', 'plm.mach.models': 'Models', 'plm.mach.services': 'Services',
+    'plm.ctx.template': 'Source template: {name}', 'plm.ctx.tplRow': 'Editing template — saving updates the template; publish requires "Use as draft" on a profile first.',
+    'plm.dispatch.btn': 'Dispatch to machine…', 'plm.dispatch.title': 'Dispatch configuration to {machine}',
+    'plm.dispatch.hot': 'Hot-update (effective on live sessions)', 'plm.dispatch.restart': 'Restart required (pipeline restart)',
+    'plm.dispatch.outside': 'Not per-machine dispatchable — publish to the profile instead',
+    'plm.dispatch.warning': 'Restarting interrupts in-flight sessions on this instance.',
+    'plm.dispatch.ok': 'Dispatch accepted — command {id}', 'plm.dispatch.fail': 'Dispatch failed: {reason}',
+    'plm.err.offline': 'instance offline', 'plm.err.queue': 'command queue failure', 'plm.err.agent': 'agent unreachable',
+    'plm.err.validation': 'parameter validation failed', 'plm.err.engine': 'engine error',
+    'plm.pub.affected': 'Affected machines ({n})', 'plm.pub.affectedDetail': 'Machines resolving to this profile via the fallback chain',
+    'plm.pub.sourceTpl': 'Source template: {name}',
     /* ── 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）── */
     'ml.pipe.btn': 'Conversation pipeline', 'ml.pipe.btn.tip': 'Open the Pipeline editor on {inst} (pipeline {pipeline}) — the ok instance with the fewest in-flight sessions',
     'ml.pipe.none': 'No node instance is registered on this machine', 'ml.inst.count': 'node instances', 'ml.inst.open': 'Open {inst} · pipeline {pipeline} in the Pipeline editor',
@@ -973,7 +1015,7 @@ const I18N = {
     'models.col.deployed': '部署机器', 'models.detail.deployments': '机器关联（Agent 采集）· {n}',
     'models.detail.nodeploy': '当前没有机器运行该模型。',
     /* ── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）── */
-    'nav.pipeline': 'Pipeline 编辑器',
+    'nav.pipeline': '管线编辑',
     'pipe.desc': '基于 PipelineSpec v2 的 node 节点 pipeline 定制：文档是单一事实源，画布是文档投影。目录、运行图、引擎版本来自目标实例经 agent 拉取的快照；已注册模型、参数模板与 schema 驱动节点配置面板。',
     'pipe.profile': 'Profile', 'pipe.profile.prod': 'prod', 'pipe.profile.legacy': 'legacy',
     'pipe.pipeline': 'Pipeline', 'pipe.instance': '实例', 'pipe.instance.none': '不选实例',
@@ -1018,6 +1060,48 @@ const I18N = {
     'act.pipe.edit': 'pipeline.edit {value}', 'act.pipe.publish': 'pipeline.publish {value}', 'act.pipe.validate': 'pipeline.validate {value}',
     'act.pipe.upgrade': 'pipeline.upgrade {value}', 'act.pipe.refresh': 'pipeline.refresh {value}',
     'audit.cat.pipeline': 'Pipeline 编辑器',
+    /* ── 管线管理（设计 2026-12-01）：统一管线表 / 模板 / 机器快照对比 / 双链路下发 ── */
+    'nav.pipelines': '管线管理',
+    'plm.desc': '模板与按 profile 的管线同表管理。模板是配置来源，机器直接关联的管线是线上投影；发布记录来源模板，保证线上配置永远可溯源。',
+    'plm.tab.pipelines': '管线', 'plm.tab.templates': '模板',
+    'plm.tab.pipe.hint': '每 profile 一行——机器经回落链（机器 → 集群基线 → prod）解析到这些行。机器直接关联的管线都不是模板。',
+    'plm.tab.tpl.hint': '可命名的管线文档。任何管线行都可"另存为模板"；模板经"用作草稿"落到 profile 草稿后再发布。',
+    'plm.col.pipeline': '管线', 'plm.col.profile': 'Profile', 'plm.col.published': '当前发布', 'plm.col.rev': '草稿版本', 'plm.col.nodes': '节点数',
+    'plm.col.schema': 'Schema', 'plm.col.machines': '关联机器', 'plm.col.template': '来源模板', 'plm.col.updated': '更新时间',
+    'plm.col.usage': '引用状态', 'plm.col.lastpub': '最近发布', 'plm.col.desc': '描述', 'plm.col.created': '创建时间',
+    'plm.pub.status.live': 'live', 'plm.pub.status.rolled_back': '已回滚', 'plm.pub.status.publishing': '发布中', 'plm.pub.none': '从未发布',
+    'plm.src.direct': '直接编辑发布', 'plm.badge.unreferenced': '未被引用', 'plm.badge.versions': '{v} 个版本 · {m} 台机器',
+    'plm.act.edit': '编辑', 'plm.act.saveAsTpl': '另存为模板', 'plm.act.applyDraft': '用作草稿', 'plm.act.newTpl': '新增模板',
+    'plm.saveAs.title': '另存为模板', 'plm.saveAs.name': '模板名称', 'plm.saveAs.desc': '描述', 'plm.saveAs.cancel': '取消', 'plm.saveAs.confirm': '保存',
+    'plm.saveAs.ok': '已另存为模板"{name}"', 'plm.toast.nameConflict': '模板名称已存在',
+    'plm.apply.title': '模板用作草稿', 'plm.apply.profile': '目标 profile', 'plm.apply.confirmOverwrite': '目标 profile 已有不同的草稿，应用将覆盖它。',
+    'plm.apply.ok': '模板"{t}"已写入"{p}"草稿', 'plm.apply.schema': 'Schema 不匹配：模板是 v{t}，profile 草稿是 v{p}。请先升级草稿 schema（v1 → v2）。',
+    'plm.del.title': '删除模板', 'plm.del.confirm': '确认删除模板"{name}"？删除后不可恢复。',
+    'plm.del.inuse': '该模板仍被已发布版本引用，不能删除。',
+    'plm.del.inuseDetail': '引用明细：{detail}', 'plm.del.guide': '请改为从其它来源（直接编辑或其它模板）发布新版本；当没有任何版本再引用它时即可删除。',
+    'plm.del.ok': '模板已删除',
+    'plm.newTpl.title': '新增管线模板', 'plm.editTpl.title': '编辑模板：{name}',
+    'plm.tplDrawer.name': '名称', 'plm.tplDrawer.desc': '描述', 'plm.tplDrawer.doc': '管线文档（JSON）',
+    'plm.tplDrawer.loadFromRow': '从管线载入…', 'plm.tplDrawer.validate': '校验', 'plm.tplDrawer.save': '保存',
+    'plm.tplDrawer.docInvalid': '文档不是合法 JSON：{msg}',
+    'plm.validate.ok': '校验通过', 'plm.validate.err': '{n} 个错误 · {w} 个警告',
+    'plm.validate.mode.engine': 'engine', 'plm.validate.mode.runtime': 'runtime', 'plm.validate.mode.structural': 'structural',
+    'plm.validate.structuralNote': '仅结构级校验（引擎不可达）——通过仅为参考。',
+    'plm.d.err.block': '块"{b}"缺少必填字段"{f}"', 'plm.d.warn.settings': '块"{b}"存在未知参数"{k}"（引擎忽略）',
+    'plm.empty.pipelines': '暂无管线行', 'plm.empty.templates': '暂无模板——先把某个管线"另存为模板"。',
+    'plm.mach.card': '机器上下文', 'plm.mach.profile': '生效 profile（回落链解析）', 'plm.mach.snapshot': '快照对比（spec_hash）',
+    'plm.snapshot.match': '一致', 'plm.snapshot.drift': '漂移', 'plm.snapshot.offline': '离线', 'plm.snapshot.unknown': '未知',
+    'plm.mach.lastReport': '最近上报', 'plm.mach.lastCommand': '最近下发', 'plm.mach.models': '关联模型', 'plm.mach.services': '关联服务',
+    'plm.ctx.template': '来源模板：{name}', 'plm.ctx.tplRow': '正在编辑模板——保存即修改模板；须先"用作草稿"落到 profile 后才能发布。',
+    'plm.dispatch.btn': '下发到机器…', 'plm.dispatch.title': '下发配置到 {machine}',
+    'plm.dispatch.hot': '热更参数（对在途会话即时生效）', 'plm.dispatch.restart': '重启生效（需 pipeline 重启）',
+    'plm.dispatch.outside': '不可逐机下发的变更——请走 profile 发布',
+    'plm.dispatch.warning': '重启会中断该实例的在途会话。',
+    'plm.dispatch.ok': '下发已受理——命令 {id}', 'plm.dispatch.fail': '下发失败：{reason}',
+    'plm.err.offline': '实例离线', 'plm.err.queue': '命令队列失败', 'plm.err.agent': 'Agent 不可达',
+    'plm.err.validation': '参数校验失败', 'plm.err.engine': '引擎错误',
+    'plm.pub.affected': '受影响机器（{n}）', 'plm.pub.affectedDetail': '经回落链解析到该 profile 的机器',
+    'plm.pub.sourceTpl': '来源模板：{name}',
     /* ── 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）── */
     'ml.pipe.btn': '会话 pipeline', 'ml.pipe.btn.tip': '在 Pipeline 编辑器打开 {inst}（pipeline {pipeline}）——默认取 state=ok 且在途会话最少的实例',
     'ml.pipe.none': '该机器尚未注册任何 node 实例', 'ml.inst.count': '个 node 实例', 'ml.inst.open': '在 Pipeline 编辑器打开 {inst} · pipeline {pipeline}',
@@ -2910,7 +2994,7 @@ const NAV = [
     { page: 'deploy', icon: 'cpu', label: 'nav.deploy' },
     { page: 'models', icon: 'cpu', label: 'nav.models' },
     { page: 'services', icon: 'signal', label: 'nav.services' },
-    { page: 'pipeline', icon: 'wave', label: 'nav.pipeline' },
+    { page: 'pipelines', icon: 'wave', label: 'nav.pipelines' },
     { page: 'templates', icon: 'layers', label: 'nav.templates' },
     { page: 'voices', icon: 'wave', label: 'nav.voices' },
     { page: 'release', icon: 'check', label: 'nav.release' },
@@ -2918,7 +3002,7 @@ const NAV = [
   ]},
 ];
 
-const PAGES = { overview: 1, lb: 1, conversation: 1, history: 1, tools: 1, settings: 1, machines: 1, deploy: 1, models: 1, services: 1, pipeline: 1, templates: 1, voices: 1, release: 1, audit: 1 };
+const PAGES = { overview: 1, lb: 1, conversation: 1, history: 1, tools: 1, settings: 1, machines: 1, deploy: 1, models: 1, services: 1, pipelines: 1, pipeline: 1, templates: 1, voices: 1, release: 1, audit: 1 };
 const state = {
   page: 'overview', cluster: 'prod-cluster-cn-east', machine: 'node-a01', group: 'ALL', cat: 'all',
   calling: false, timer: 0, step: 0, instance: null, scene: '', draft: {}, opsOn: {}, diffOn: false,
@@ -2939,7 +3023,9 @@ const state = {
   /* 服务注册页 + agent 通信验证（R2） */
   registry: { svcKind: 'all', checks: {}, lastCollect: '' },
   /* Pipeline 编辑器（node 节点编辑）：所选 pipeline / 实例 / 节点、目录来源、校验与草稿状态 */
-  pipe: { legacy: false, node: 'node-a01', pipeline: 'prod', inst: 's2s-a1-1', sel: 'vad', src: 'instance', refreshedAt: '2026-11-29 10:12', via: '', diag: null, diagOpen: false, rev: 3, dirty: false, sw: null, assocOpen: false },
+  pipe: { legacy: false, node: 'node-a01', pipeline: 'prod', inst: 's2s-a1-1', sel: 'vad', src: 'instance', refreshedAt: '2026-11-29 10:12', via: '', diag: null, diagOpen: false, rev: 3, dirty: false, sw: null, assocOpen: false, rowId: null, tplRow: null, machineId: '', tplSaved: false },
+  /* 管线管理页（设计 2026-12-01 §5.2）：双 Tab（管线 / 模板） */
+  plm: { tab: 'pipelines' },
   /* 部署参数页 Tab（pipeline|services|models|params）+ 服务节点过滤（node_id）+ 上下文（inst / pipeline）——与 hash 查询串同义 */
   deployTab: 'pipeline', deployNode: '', deployInst: '', deployPipeline: '',
   /* 智能设置：agent 拉取 + AI 故障分析（mode=front|deploy） */
@@ -3433,7 +3519,7 @@ function machineSvcRow(m) {
       esc(t('agent.verify')) + '</button></td></tr>';
   }).join('') ||
     '<tr><td colspan="13" style="color:var(--faint)">' + esc(t('wl.svc.empty')) + '</td></tr>';
-  return '<tr class="svcrow"><td colspan="12">' + title + sumline +
+  return '<tr class="svcrow"><td colspan="13">' + title + sumline +
     '<div class="svclist"><div class="tscroll"><table class="tbl"><thead><tr>' +
     '<th>' + esc(t('wl.svc.col')) + '</th><th>' + esc(t('wl.egress.col.kind')) + '</th><th>' + esc(t('wl.engine')) +
     '</th><th>' + esc(t('wl.model')) + '</th><th>' + esc(t('services.col.linkedModel')) + '</th>' +
@@ -3468,6 +3554,12 @@ function machineRows() {
     /* node 实例列：实例数 + 各实例直达「会话 pipeline」（Pipeline 编辑器，带 node/inst/pipeline 上下文）；
        默认实例 = state=ok 且在途会话最少者（defaultInstance），由「会话 pipeline」按钮打开 */
     const defInst = defaultInstance(m.id);
+    /* 管线管理（§5.4）：生效 profile + 快照对比徽标 + 管线来源，点击直达编辑器（带 machine_id 上下文） */
+    const ov = plmOverviewOf(m.id);
+    const pipeCell = ov
+      ? '<a href="' + plmMachinePipeHref(m.id) + '" data-goto-pipe="1" style="text-decoration:none">' + tag(ov.profile, ov.profile === 'prod' ? 'ok' : 'warn') + ' ' + plmSnapshotTag(ov.snapshot) + '</a>' +
+        (ov.template_id && plmTemplateById(ov.template_id) ? faintLine(esc(plmTemplateById(ov.template_id).name)) : faintLine(esc(t('plm.src.direct'))))
+      : '<span style="color:var(--faint)">—</span>';
     const instCell = n
       ? '<span class="mono">' + n + '</span> <span class="muted" style="font-size:11px">' + esc(t('ml.inst.count', { n })) + '</span>' +
         '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">' + instancesOf(m.id).map((i) =>
@@ -3479,7 +3571,7 @@ function machineRows() {
       : '<button class="btn sm" disabled title="' + escq(t('ml.pipe.none')) + '">' + esc(t('ml.pipe.btn')) + '</button>';
     return '<tr class="clickable" data-goto-deploy="' + esc(m.id) + '"><td>' + dotFor(m.state) + esc(m.id) + '</td>' +
       '<td class="mono">' + esc(m.addr) + '</td><td>' + esc(t('role.' + m.role)) + '</td>' +
-      '<td>' + esc(m.gpu) + '</td><td>' + m.util + '%</td><td>' + instCell + '</td>' +
+      '<td>' + esc(m.gpu) + '</td><td>' + m.util + '%</td><td>' + instCell + '</td><td>' + pipeCell + '</td>' +
       '<td>' + wlCell + '</td><td>' + vramCell + '</td>' +
       '<td class="mono">' + esc(m.ver) + '</td>' +
       '<td>' + statusTag(m.state) + '</td><td>' + reg + '</td><td>' + pipeBtn + acts + toggle +
@@ -3488,7 +3580,7 @@ function machineRows() {
       (open ? machineSvcRow(m) : '');
   }).join('');
   if (rows) return rows;
-  return '<tr><td colspan="12" style="color:var(--faint)">' +
+  return '<tr><td colspan="13" style="color:var(--faint)">' +
     esc(q ? t('machine.search.empty') : t('machine.empty')) + '</td></tr>';
 }
 
@@ -3505,7 +3597,7 @@ function renderMachines() {
     '<button class="btn primary sm" data-madd="1">' + esc(t('machine.add')) + '</button></div>' +
     '<div class="card"><div class="tscroll"><table class="tbl mtbl"><thead><tr>' +
     '<th>' + esc(t('machine')) + '</th><th>' + esc(t('addr')) + '</th><th>' + esc(t('role')) + '</th><th>' + esc(t('gpu')) +
-    '</th><th>' + esc(t('util')) + '</th><th>' + esc(t('instances')) + '</th><th>' + esc(t('wl.col')) + '</th><th>' +
+    '</th><th>' + esc(t('util')) + '</th><th>' + esc(t('instances')) + '</th><th>' + esc(t('plm.col.pipeline')) + '</th><th>' + esc(t('wl.col')) + '</th><th>' +
     esc(t('wl.col.vram')) + '</th><th>' + esc(t('version')) + '</th><th>' +
     esc(t('status')) + '</th><th>' + esc(t('machine.reg')) + '</th><th>' + esc(t('actions')) + '</th></tr></thead>' +
     '<tbody id="m-tbody">' + machineRows() + '</tbody></table></div></div>';
@@ -3913,21 +4005,37 @@ function pipeMachineId() {
   const i = INSTANCES.find((x) => x.id === state.pipe.inst);
   return i ? i.node : state.pipe.node;
 }
-/* 路由上下文 → 编辑器状态（显式参数优先；缺省按 node 实例上报的 pipeline/profile） */
+/* 路由上下文 → 编辑器状态（显式参数优先；缺省按 node 实例上报的 pipeline/profile）
+   管线管理扩展：pipeline_id（统一管线表行，模板/非模板均可）与 machine_id（机器上下文，启用"下发到机器"） */
 function pipeApplyContext(q) {
   const st = state.pipe;
   const prevNode = pipeMachineId();
+  st.rowId = null; st.tplRow = null; st.machineId = ''; st.tplSaved = false;
+  if (q.machine_id && machineById(q.machine_id)) st.machineId = q.machine_id;
+  if (q.pipeline_id) {
+    const row = plmRowById(Number(q.pipeline_id));
+    const tpl = plmTemplateById(Number(q.pipeline_id));
+    if (row && !row.is_template) {
+      st.rowId = row.id; st.pipeline = row.profile;
+      st.legacy = row.schema_version === 1;
+      if (row.profile === 'prod' || row.profile === 'canary') st.pipeline = row.profile;
+      if (!PIPE_DOC.pipelines[st.pipeline]) st.pipeline = 'prod';
+    } else if (tpl) {
+      st.tplRow = tpl.id;   /* 模板行：编辑即改模板，发布须先"用作草稿" */
+      st.pipeline = 'prod'; st.legacy = tpl.schema_version === 1;
+    }
+  }
   if (q.node && machineById(q.node)) st.node = q.node;
   if (q.inst !== undefined) {
     st.inst = INSTANCES.some((i) => i.id === q.inst) ? q.inst : '';
     const meta = instMeta(st.inst);
-    st.pipeline = q.pipeline || meta.pipeline;
+    if (!q.pipeline_id) st.pipeline = q.pipeline || meta.pipeline;
     st.legacy = (q.profile || meta.profile) === 'legacy';
   } else {
     /* 未显式给 inst：机器变了则当前实例不属于该机器 → 落到该机器的默认实例 */
     if (q.node && st.node !== prevNode) st.inst = defaultInstance(st.node);
-    if (q.pipeline && PIPE_DOC.pipelines[q.pipeline]) st.pipeline = q.pipeline;
-    st.legacy = q.profile ? q.profile === 'legacy' : instMeta(st.inst).profile === 'legacy';
+    if (!q.pipeline_id && q.pipeline && PIPE_DOC.pipelines[q.pipeline]) st.pipeline = q.pipeline;
+    if (!q.pipeline_id) st.legacy = q.profile ? q.profile === 'legacy' : instMeta(st.inst).profile === 'legacy';
   }
   st.sel = q.sel || 'vad';
   st.assocOpen = false;
@@ -4540,6 +4648,50 @@ const PIPE_RUNTIME = {
     diarization: { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 }, visemes: { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 },
     frame_extractor: { state: 'not_instantiated', qIn: 0, qOut: 0, err: 0 } },
 };
+/* ── 管线管理原型数据（设计 2026-12-01 §5.3/§5.4）：统一管线表 pipe_pipeline 的前端投影 ──
+   非模板行 = 每 profile 一条（机器经 profile 回落链直接关联，天然非模板）；
+   模板行 = is_template=true（profile 为空，仅作配置来源）。cfg_version 发布记录 source_pipeline_id/source_template_id。 */
+const PIPE_PIPELINES = [
+  { id: 101, name: 'prod', profile: 'prod', is_template: false, template_id: 3, schema_version: 2, revision: 7, nodes: 7,
+    published: { version: 12, status: 'live', created_at: '2026-11-28 18:40' }, machine_count: 4, updated_at: '2026-11-28 18:40' },
+  { id: 102, name: 'canary', profile: 'canary', is_template: false, template_id: null, schema_version: 2, revision: 2, nodes: 4,
+    published: { version: 5, status: 'live', created_at: '2026-11-20 09:12' }, machine_count: 1, updated_at: '2026-11-30 11:20' },
+  { id: 103, name: 'legacy', profile: 'legacy', is_template: false, template_id: null, schema_version: 1, revision: 1, nodes: 4,
+    published: { version: 3, status: 'rolled_back', created_at: '2026-10-02 15:00' }, machine_count: 1, updated_at: '2026-10-02 15:00' },
+];
+const PIPE_TEMPLATES = [
+  { id: 3, name: 'Meeting baseline v2', description: 'trunk + diarization + visemes — production baseline', schema_version: 2, nodes: 7,
+    referenced: { versions: 4, profiles: ['prod'], machines: 4 }, last_published_at: '2026-11-28 18:40',
+    created_by: 'admin', created_at: '2026-10-12 09:20', updated_at: '2026-11-28 18:40' },
+  { id: 4, name: 'Latency-first edge', description: 'no diarization, stream_batch_sentences=1', schema_version: 2, nodes: 4,
+    referenced: { versions: 2, profiles: ['canary'], machines: 1 }, last_published_at: '2026-11-20 09:12',
+    created_by: 'admin', created_at: '2026-10-22 10:12', updated_at: '2026-11-20 09:12' },
+  { id: 5, name: 'A100 legacy snapshot', description: 'v1 schema export (upgrade before applying)', schema_version: 1, nodes: 4,
+    referenced: { versions: 1, profiles: ['legacy'], machines: 1 }, last_published_at: '2026-10-02 15:00',
+    created_by: 'ops.zhang', created_at: '2026-09-30 08:00', updated_at: '2026-10-02 15:00' },
+  { id: 6, name: 'Experimental SER hook', description: 'unused draft — safe to delete', schema_version: 2, nodes: 8,
+    referenced: { versions: 0, profiles: [], machines: 0 }, last_published_at: null,
+    created_by: 'ops.liu', created_at: '2026-11-25 14:02', updated_at: '2026-11-25 14:02' },
+];
+/* 机器 ↔ 管线快照对比（§5.4）：spec_hash 同形比较的演示投影（match/drift/offline/unknown，不得伪装正常） */
+const MACHINE_PIPE_OVERVIEW = {
+  'node-a01':  { profile: 'prod',  pipeline_id: 101, template_id: 3,  snapshot: 'match',   lastReport: '2026-11-30 10:02', models: 3, services: 5, lastCommand: { cmd: 'sessions_update',  state: 'succeeded', at: '2026-11-29 16:20' } },
+  'node-a02':  { profile: 'prod',  pipeline_id: 101, template_id: 3,  snapshot: 'match',   lastReport: '2026-11-30 10:01', models: 3, services: 5, lastCommand: { cmd: 'config_restart',   state: 'succeeded', at: '2026-11-28 19:05' } },
+  'node-b01':  { profile: 'prod',  pipeline_id: 101, template_id: 3,  snapshot: 'drift',   lastReport: '2026-11-30 09:47', models: 3, services: 5, lastCommand: { cmd: 'config_restart',   state: 'failed',    at: '2026-11-30 08:15' } },
+  'node-c01':  { profile: 'prod',  pipeline_id: 101, template_id: 3,  snapshot: 'drift',   lastReport: '2026-11-29 22:10', models: 3, services: 5, lastCommand: { cmd: 'sessions_update',  state: 'dispatched', at: '2026-11-29 22:12' } },
+  'node-d01':  { profile: 'prod',  pipeline_id: 101, template_id: 3,  snapshot: 'offline', lastReport: '2026-11-27 18:00', models: null, services: null, lastCommand: { cmd: 'config_restart', state: 'failed', at: '2026-11-27 18:02' } },
+  'stage-x01': { profile: 'canary', pipeline_id: 102, template_id: null, snapshot: 'unknown', lastReport: '—', models: null, services: null, lastCommand: null },
+  'stage-x02': { profile: 'canary', pipeline_id: 102, template_id: null, snapshot: 'unknown', lastReport: '—', models: null, services: null, lastCommand: null },
+};
+const plmTemplateById = (id) => PIPE_TEMPLATES.find((x) => x.id === id) || null;
+const plmRowById = (id) => PIPE_PIPELINES.find((x) => x.id === id) || null;
+const plmOverviewOf = (machineId) => MACHINE_PIPE_OVERVIEW[machineId] || null;
+const plmSnapshotTag = (s) => tag(t('plm.snapshot.' + s), s === 'match' ? 'ok' : s === 'drift' ? 'warn' : 'orange');
+const plmMachinePipeHref = (machineId) => {
+  const ov = plmOverviewOf(machineId);
+  const row = ov ? plmRowById(ov.pipeline_id) : null;
+  return pipeHrefFor(machineId, row ? row.profile : 'prod', defaultInstance(machineId), 'vad') + '&machine_id=' + encodeURIComponent(machineId);
+};
 const pipeBackends = (kind) => PIPE_CATALOG.backends.filter((b) => b.kind === kind);
 const pipeType = (tp) => PIPE_CATALOG.nodeTypes.find((n) => n.type === tp) || null;
 const rawKey = (k) => k.split('.').slice(1).join('.');          /* <config_prefix>.<raw_field> → raw_field */
@@ -4772,6 +4924,16 @@ function pipePublishModal() {
     (items.length ? '<table class="tbl"><thead><tr><th>' + esc(t('models.col.id')) + '</th><th>' + esc(t('models.col.kind')) + '</th><th></th><th></th></tr></thead><tbody>' +
       items.map((i) => '<tr><td class="mono">' + esc(i.nodeId) + '</td><td>' + esc(t('pipe.pub.change.' + i.change)) + '</td><td class="mono">' + esc(i.detail) +
         '</td><td>' + pipeEffectTag(i.effect) + '</td></tr>').join('') + '</tbody></table>' : '<p class="note">' + esc(t('pipe.pub.noDiff')) + '</p>') +
+    /* 管线管理扩展：受影响机器清单（回落链推导）+ 来源模板（§5.6 链路②） */
+    (() => {
+      const affected = Object.keys(MACHINE_PIPE_OVERVIEW).filter((id) => MACHINE_PIPE_OVERVIEW[id].profile === st.pipeline);
+      const srcRow = PIPE_PIPELINES.find((r) => !r.is_template && r.profile === st.pipeline);
+      const srcTpl = srcRow && srcRow.template_id ? plmTemplateById(srcRow.template_id) : null;
+      return '<h4 style="margin-top:12px">' + esc(t('plm.pub.affected', { n: affected.length })) + '</h4>' +
+        '<p class="note">' + esc(t('plm.pub.affectedDetail')) + '</p>' +
+        (affected.length ? '<p>' + affected.map((id) => '<a class="mono" style="font-size:12px" href="' + plmMachinePipeHref(id) + '">' + esc(id) + ' ' + plmSnapshotTag(MACHINE_PIPE_OVERVIEW[id].snapshot) + '</a>').join(' &nbsp; ') + '</p>' : '') +
+        (srcTpl ? '<p class="note">' + esc(t('plm.pub.sourceTpl', { name: srcTpl.name })) + '</p>' : '');
+    })() +
     '<p class="note">' + esc(t('pipe.pub.note')) + '</p>' +
     '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('pipe.pub.cancel')) + '</button>' +
     '<button class="btn primary" data-pipe-confirm-publish="1"' + (can ? '' : ' disabled') + '>' + esc(t('pipe.pub.confirm')) + '</button></div>';
@@ -4783,6 +4945,12 @@ function renderPipeline() {
   const drift = pipeDrift();
   const srcBadge = tag(t('pipe.src.' + st.src), st.src === 'instance' ? 'ok' : 'warn');
   const driftBadge = tag(t('pipe.drift.' + drift), drift === 'ok' ? 'ok' : drift === 'diverge' ? 'accent' : 'warn');
+  /* 管线管理上下文（统一管线表行）：模板行编辑模式 / 来源模板徽标 / 机器上下文（快照对比 + 下发入口） */
+  const tplRow = st.tplRow ? plmTemplateById(st.tplRow) : null;
+  const srcRow = st.rowId ? plmRowById(st.rowId) : null;
+  const tplBadge = (srcRow && srcRow.template_id && plmTemplateById(srcRow.template_id))
+    ? tag(t('plm.ctx.template', { name: plmTemplateById(srcRow.template_id).name }), 'accent') : '';
+  const machOv = st.machineId ? plmOverviewOf(st.machineId) : null;
   const card = (a) => {
     const d = a.def, bad = (st.diag || []).some((x) => x.level === 'error' && x.path[0] === 'nodes' && x.path[1] === a.id);
     const warn = (st.diag || []).some((x) => x.level === 'warning' && x.path[0] === 'nodes' && x.path[1] === a.id);
@@ -4815,9 +4983,21 @@ function renderPipeline() {
     '<span class="spacer"></span>' + driftBadge +
     '<span class="tag">' + esc(t('pipe.rev', { n: st.rev })) + (st.dirty ? ' · ' + esc(t('pipe.dirty')) : '') + '</span>' +
     '<button class="btn sm" data-pipe-validate="1">' + esc(t('pipe.validate')) + '</button>' +
-    '<button class="btn sm primary" data-pipe-publish="1">' + esc(t('pipe.publish')) + '</button></div>' +
-    (st.legacy ? '<div class="rowline" style="margin-top:10px">' + tag('v1', 'warn') + '<span class="muted">' + esc(t('pipe.upgrade.banner')) + '</span>' +
-      '<button class="btn sm" data-pipe-upgrade="1">' + esc(t('pipe.upgrade.btn')) + '</button></div>' : '') + '</div>' +
+    (tplRow ? '<button class="btn sm" data-plm-save-tpl-mode="1">' + esc(t('plm.tplDrawer.save')) + '</button>' +
+      '<button class="btn sm primary" data-plm-apply-open-cur="1">' + esc(t('plm.act.applyDraft')) + '</button>'
+      : '<button class="btn sm primary" data-pipe-publish="1">' + esc(t('pipe.publish')) + '</button>') + '</div>' +
+    (tplRow ? '<div class="rowline" style="margin-top:10px">' + tag(t('plm.ctx.tplRow'), 'accent') + '</div>' : '') +
+    (tplBadge ? '<div class="rowline" style="margin-top:10px">' + tplBadge + '</div>' : '') +
+    (st.legacy && !tplRow ? '<div class="rowline" style="margin-top:10px">' + tag('v1', 'warn') + '<span class="muted">' + esc(t('pipe.upgrade.banner')) + '</span>' +
+      '<button class="btn sm" data-pipe-upgrade="1">' + esc(t('pipe.upgrade.btn')) + '</button></div>' : '') +
+    (machOv ? '<div class="rowline" style="margin-top:10px;flex-wrap:wrap;gap:8px;align-items:center">' + tag(t('plm.mach.card'), '') +
+      '<span class="muted mono" style="font-size:12px">' + esc(st.machineId) + '</span>' +
+      '<span class="muted" style="font-size:12px">' + esc(t('plm.mach.profile')) + '</span>' + tag(machOv.profile, machOv.profile === 'prod' ? 'ok' : 'warn') +
+      '<span class="muted" style="font-size:12px">' + esc(t('plm.mach.snapshot')) + '</span>' + plmSnapshotTag(machOv.snapshot) +
+      '<span class="muted" style="font-size:12px">' + esc(t('plm.mach.lastReport')) + ' ' + esc(machOv.lastReport) + '</span>' +
+      (machOv.lastCommand ? '<span class="muted" style="font-size:12px">' + esc(t('plm.mach.lastCommand')) + ': ' + esc(machOv.lastCommand.cmd) + ' · ' + esc(machOv.lastCommand.state) + '</span>' : '') +
+      '<span class="spacer"></span>' +
+      '<button class="btn sm primary" data-plm-dispatch="1">' + esc(t('plm.dispatch.btn')) + '</button></div>' : '') + '</div>' +
     /* 首个面板只保留工具行：下方不设关联关系图 / 上下文行 / 跳转链路条（经确认不需要）；关联信息见检视器「关联」分区与部署参数页各 Tab */
     '<div class="pipe-wrap"><div class="card pipe-canvas"><div class="pipe-cols">' + cols + '</div>' +
     '<p class="note" style="margin-top:14px">' + esc(t('pipe.legend')) + '</p></div>' +
@@ -4945,6 +5125,280 @@ function pipeDoUpgrade() {
   state.pipe.legacy = false; PIPE_DOC.schemaVersion = 2; state.pipe.dirty = true; state.pipe.rev += 1;
   const dlg = $('#modal'); if (dlg.open) dlg.close();
   audit('pipeline', 'act.pipe.upgrade', 'v1→v2', 'ok'); toast(t('pipe.toast.upgraded')); renderPage();
+}
+
+/* ── 逐机参数下发确认（§5.6 链路①）：参数目录内 key 按 effect 分组 hot/restart，目录外 → 不可逐机下发 ── */
+const plmSchemaKeys = (known) => new Set((known && known.paramSchema
+  ? (Array.isArray(known.paramSchema) ? known.paramSchema.map((f) => f.key || f.patch || '') : Object.keys(known.paramSchema))
+  : []).map((k) => rawKey(k)));
+function plmParamSplit() {
+  const st = state.pipe, hot = [], restart = [], outside = [];
+  Object.entries(PIPE_DOC.blocks).forEach(([bid, blk]) => {
+    const known = pipeBackends(blk.kind).find((x) => x.name === blk.backend);
+    const schemaKeys = plmSchemaKeys(known);
+    Object.keys(blk.settings || {}).forEach((k) => {
+      if (!schemaKeys.has(k)) { outside.push(bid + '.' + k); return; }
+      const eff = (PIPE_DISPLAY[k] || {}).effect === 'hot' ? hot : restart;
+      const item = blk.settings[k], old = (PIPE_PUBLISHED.blocks[bid] || {}).settings || {};
+      if (JSON.stringify(old[k]) !== JSON.stringify(item)) eff.push(bid + '.' + k + ': ' + JSON.stringify(old[k]) + ' → ' + JSON.stringify(item));
+    });
+  });
+  Object.entries(PIPE_DOC.nodes || {}).forEach(([id, nd]) => {
+    const at = (PIPE_CATALOG.nodeTypes.find((x) => x.type === nd.type) || {});
+    const schemaKeys = new Set(Object.keys((at.settingsSchema || {})));
+    Object.keys(nd.settings || {}).forEach((k) => {
+      if (!schemaKeys.has(k)) { outside.push(id + '.' + k); return; }
+      const old = (PIPE_PUBLISHED.nodes[id] || {}).settings || {};
+      if (JSON.stringify(old[k]) !== JSON.stringify(nd.settings[k])) hot.push(id + '.' + k + ': ' + JSON.stringify(old[k]) + ' → ' + JSON.stringify(nd.settings[k]));
+    });
+  });
+  return { hot: hot, restart: restart, outside: outside };
+}
+function plmOpenDispatch() {
+  const st = state.pipe, mach = machineById(st.machineId) || {}, ov = plmOverviewOf(st.machineId) || {};
+  const split = plmParamSplit();
+  const list = (rows, emptyKey) => rows.length ? '<ul style="margin:4px 0 0;padding-left:16px">' + rows.map((r) => '<li class="mono" style="font-size:12px">' + esc(r) + '</li>').join('') + '</ul>' : '<p class="note">—</p>';
+  const srcRow = st.rowId ? plmRowById(st.rowId) : PIPE_PIPELINES.find((r) => !r.is_template && r.profile === st.pipeline);
+  const srcTpl = srcRow && srcRow.template_id ? plmTemplateById(srcRow.template_id) : null;
+  openModal(t('plm.dispatch.title', { machine: st.machineId }),
+    '<dl class="kv">' +
+    '<dt>' + esc(t('plm.col.pipeline')) + '</dt><dd class="mono">' + esc(st.pipeline) + (srcTpl ? ' · ' + esc(t('plm.pub.sourceTpl', { name: srcTpl.name })) : '') + '</dd>' +
+    '<dt>' + esc(t('pipe.instance')) + '</dt><dd class="mono">' + esc(st.inst || t('pipe.instance.none')) + '</dd>' +
+    '<dt>' + esc(t('status')) + '</dt><dd>' + statusTag(mach.state || 'ok') + ' ' + plmSnapshotTag(ov.snapshot || 'unknown') + '</dd></dl>' +
+    '<h4>' + esc(t('plm.dispatch.hot')) + ' (' + split.hot.length + ')</h4>' + list(split.hot) +
+    '<h4 style="margin-top:10px">' + esc(t('plm.dispatch.restart')) + ' (' + split.restart.length + ')</h4>' + list(split.restart) +
+    (split.restart.length ? '<p class="note" style="color:#e53935">⚠ ' + esc(t('plm.dispatch.warning')) + '</p>' : '') +
+    '<h4 style="margin-top:10px">' + esc(t('plm.dispatch.outside')) + ' (' + split.outside.length + ')</h4>' + list(split.outside) +
+    '<div id="plm-dp-result"></div>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('pipe.pub.cancel')) + '</button>' +
+    '<button class="btn primary" data-plm-dispatch-confirm="1"' + (st.inst ? '' : ' disabled') + '>' + esc(t('pipe.pub.confirm')) + '</button></div>');
+}
+function plmDoDispatch() {
+  const st = state.pipe, mach = machineById(st.machineId) || {}, ov = plmOverviewOf(st.machineId) || {};
+  const cmdId = 'cmd-' + Math.random().toString(16).slice(2, 8);
+  /* 结构化失败演示：实例离线 / 快照 offline → agent 不可达，而非静默成功 */
+  if (mach.state === 'bad' || ov.snapshot === 'offline') {
+    const out = $('#plm-dp-result');
+    if (out) out.innerHTML = '<p class="note" style="color:#e53935">✗ ' + esc(t('plm.dispatch.fail', { reason: t('plm.err.offline') })) + '</p>';
+    audit('pipeline', 'act.pipe.publish', 'dispatch_fail:' + st.machineId, 'bad');
+    return;
+  }
+  const dlg = $('#modal'); if (dlg.open) dlg.close();
+  audit('pipeline', 'act.pipe.publish', 'dispatch:' + st.machineId + ':' + cmdId, 'ok');
+  toast(t('plm.dispatch.ok', { id: cmdId })); renderPage();
+}
+/* 模板行编辑模式保存：更新模板行（发布走"用作草稿"） */
+function plmSaveTplMode() {
+  const st = state.pipe, tpl = st.tplRow ? plmTemplateById(st.tplRow) : null;
+  if (!tpl) return;
+  tpl.updated_at = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  st.dirty = false; st.tplSaved = true;
+  audit('pipeline', 'act.pipe.edit', 'save_template:' + tpl.name, 'ok');
+  toast(t('plm.saveAs.ok', { name: tpl.name })); renderPage();
+}
+
+/* ───────────────────────── 管线管理（设计 2026-12-01 §5.2/§5.3）─────────────────────────
+   统一管线表投影：Tab1 管线（非模板行，每 profile 一条）+ Tab2 模板（is_template 行）。
+   另存为模板 / 用作草稿 / 删除守卫（引用即拒） / 校验降级标注（structural）。 */
+function plmTabbar() {
+  return '<div class="tabbar" role="tablist">' + ['pipelines', 'templates'].map((k) =>
+    '<button class="tabbtn' + (state.plm.tab === k ? ' active' : '') + '" role="tab" aria-selected="' + (state.plm.tab === k) +
+    '" data-plm-tab="' + k + '">' + esc(t('plm.tab.' + k)) + '</button>').join('') + '</div>';
+}
+function plmPipelineRows() {
+  const rows = PIPE_PIPELINES.map((r) => {
+    const tpl = r.template_id ? plmTemplateById(r.template_id) : null;
+    const pub = r.published
+      ? '<b class="mono">v' + r.published.version + '</b> ' + tag(t('plm.pub.status.' + r.published.status), r.published.status === 'live' ? 'ok' : 'warn') +
+        faintLine(esc(r.published.created_at))
+      : faintLine(esc(t('plm.pub.none')));
+    return '<tr><td><a href="#/pipeline?pipeline_id=' + r.id + '&profile=' + escq(r.profile) + '&sel=vad"><b class="mono">' + esc(r.name) + '</b></a></td>' +
+      '<td>' + tag(r.profile, r.profile === 'prod' ? 'ok' : 'warn') + '</td>' +
+      '<td>' + pub + '</td>' +
+      '<td class="mono">' + (r.schema_version === 2 ? 'v2' : tag('v1', 'warn')) + '</td>' +
+      '<td class="mono">' + r.nodes + '</td>' +
+      '<td class="mono">' + r.revision + '</td>' +
+      '<td>' + (tpl ? '<a href="#/pipeline?pipeline_id=' + tpl.id + '">' + esc(tpl.name) + '</a>' : tag(t('plm.src.direct'), 'accent')) + '</td>' +
+      '<td class="mono">' + r.machine_count + '</td>' +
+      '<td class="mono">' + esc(r.updated_at) + '</td>' +
+      '<td><a class="btn sm" href="#/pipeline?pipeline_id=' + r.id + '&profile=' + escq(r.profile) + '&sel=vad">' + esc(t('plm.act.edit')) + '</a> ' +
+      '<button class="btn sm" data-plm-save-as-open="' + r.id + '">' + esc(t('plm.act.saveAsTpl')) + '</button></td></tr>';
+  }).join('');
+  return '<p class="note">' + esc(t('plm.tab.pipe.hint')) + '</p>' +
+    '<div class="card"><div class="tscroll"><table class="tbl"><thead><tr>' +
+    ['plm.col.pipeline', 'plm.col.profile', 'plm.col.published', 'plm.col.schema', 'plm.col.nodes', 'plm.col.rev', 'plm.col.template', 'plm.col.machines', 'plm.col.updated', 'actions']
+      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
+    (rows || '<tr><td colspan="10" style="color:var(--faint)">' + esc(t('plm.empty.pipelines')) + '</td></tr>') + '</tbody></table></div></div>';
+}
+function plmTemplateRows() {
+  const rows = PIPE_TEMPLATES.map((tpl) => {
+    const usage = tpl.referenced.versions
+      ? tag(t('plm.badge.versions', { v: tpl.referenced.versions, m: tpl.referenced.machines }), 'accent')
+      : tag(t('plm.badge.unreferenced'), 'orange');
+    const refRows = tpl.referenced.versions
+      ? esc(t('plm.del.inuseDetail', { detail: tpl.referenced.profiles.join(', ') + ' · v' + tpl.referenced.versions }))
+      : '';
+    return '<tr><td><a href="#/pipeline?pipeline_id=' + tpl.id + '"><b>' + esc(tpl.name) + '</b></a>' +
+      (tpl.schema_version !== 2 ? ' ' + tag('v' + tpl.schema_version, 'warn') : '') + '</td>' +
+      '<td>' + esc(tpl.description) + '</td>' +
+      '<td class="mono">' + (tpl.schema_version === 2 ? 'v2' : 'v1') + '</td>' +
+      '<td class="mono">' + tpl.nodes + '</td>' +
+      '<td>' + usage + (refRows ? faintLine(refRows) : '') + '</td>' +
+      '<td class="mono">' + (tpl.last_published_at ? esc(tpl.last_published_at) : '—') + '</td>' +
+      '<td class="mono">' + esc(tpl.updated_at) + '</td>' +
+      '<td><button class="btn sm" data-plm-edit-tpl="' + tpl.id + '">' + esc(t('plm.act.edit')) + '</button> ' +
+      '<button class="btn sm" data-plm-apply-open="' + tpl.id + '">' + esc(t('plm.act.applyDraft')) + '</button> ' +
+      '<button class="btn sm" data-plm-del="' + tpl.id + '">' + esc(t('delete')) + '</button></td></tr>';
+  }).join('');
+  return '<p class="note">' + esc(t('plm.tab.tpl.hint')) + '</p>' +
+    '<div class="card"><div class="rowline" style="gap:10px"><h3 style="margin:0">' + esc(t('plm.tab.templates')) + '</h3><span class="spacer"></span>' +
+    '<button class="btn sm primary" data-plm-new="1">' + esc(t('plm.act.newTpl')) + '</button></div>' +
+    '<div class="tscroll" style="margin-top:10px"><table class="tbl"><thead><tr>' +
+    ['plm.col.pipeline', 'plm.col.desc', 'plm.col.schema', 'plm.col.nodes', 'plm.col.usage', 'plm.col.lastpub', 'plm.col.updated', 'actions']
+      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
+    (rows || '<tr><td colspan="8" style="color:var(--faint)">' + esc(t('plm.empty.templates')) + '</td></tr>') + '</tbody></table></div></div>';
+}
+function renderPipelines() {
+  return head('nav.pipelines', 'plm.desc') + plmTabbar() +
+    '<div style="margin-top:14px">' + (state.plm.tab === 'templates' ? plmTemplateRows() : plmPipelineRows()) + '</div>';
+}
+/* 另存为模板：复制非模板行 document → 新 is_template 行（name 唯一，冲突 409） */
+function plmOpenSaveAs(rowId) {
+  const row = plmRowById(rowId);
+  if (!row) return;
+  openModal(t('plm.saveAs.title'),
+    '<input type="hidden" id="plm-sa-row" value="' + row.id + '">' +
+    '<div class="field"><label>' + esc(t('plm.saveAs.name')) + '</label><input id="plm-sa-name" class="fin" value="' + escq(row.name + ' template') + '"></div>' +
+    '<div class="field"><label>' + esc(t('plm.saveAs.desc')) + '</label><input id="plm-sa-desc" class="fin" value=""></div>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('plm.saveAs.cancel')) + '</button>' +
+    '<button class="btn primary" data-plm-save-as="1">' + esc(t('plm.saveAs.confirm')) + '</button></div>');
+}
+function plmDoSaveAs() {
+  const row = plmRowById(Number(($('#plm-sa-row') || {}).value));
+  const name = (($('#plm-sa-name') || {}).value || '').trim();
+  const desc = (($('#plm-sa-desc') || {}).value || '').trim();
+  if (!row || !name) return;
+  if (PIPE_TEMPLATES.some((x) => x.name === name)) return toast(t('plm.toast.nameConflict'));
+  const now = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  PIPE_TEMPLATES.push({ id: Math.max.apply(null, PIPE_TEMPLATES.map((x) => x.id)) + 1, name: name, description: desc || row.name,
+    schema_version: row.schema_version, nodes: row.nodes, referenced: { versions: 0, profiles: [], machines: 0 },
+    last_published_at: null, created_by: 'admin', created_at: now, updated_at: now });
+  closeModal(); audit('pipeline', 'act.pipe.edit', 'save_as_template:' + row.name, 'ok');
+  toast(t('plm.saveAs.ok', { name: name })); renderPage();
+}
+/* 用作草稿：模板 document 写入目标 profile 非模板行并回填 template_id；schema 不匹配 → 明示引导 upgrade */
+function plmOpenApply(tplId) {
+  const tpl = plmTemplateById(tplId);
+  if (!tpl) return;
+  const profileOpts = PIPE_PIPELINES.filter((r) => !r.is_template).map((r) =>
+    pipeOption(r.profile, r.profile + (r.schema_version === tpl.schema_version ? '' : ' · v' + r.schema_version), ''));
+  openModal(t('plm.apply.title'),
+    '<input type="hidden" id="plm-ap-tpl" value="' + tpl.id + '">' +
+    '<div class="field"><label>' + esc(t('plm.apply.profile')) + '</label><select id="plm-ap-profile" class="fin">' + profileOpts + '</select></div>' +
+    '<p class="note">' + esc(t('plm.apply.confirmOverwrite')) + '</p>' +
+    '<div id="plm-ap-result"></div>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('plm.saveAs.cancel')) + '</button>' +
+    '<button class="btn primary" data-plm-apply="' + tpl.id + '">' + esc(t('plm.act.applyDraft')) + '</button></div>');
+}
+function plmDoApply(tplId) {
+  const tpl = plmTemplateById(Number(tplId) || Number(($('#plm-ap-tpl') || {}).value));
+  const profile = ($('#plm-ap-profile') || {}).value;
+  if (!tpl || !profile) return;
+  const row = PIPE_PIPELINES.find((r) => !r.is_template && r.profile === profile);
+  const out = $('#plm-ap-result');
+  if (!row) return;
+  if (tpl.schema_version !== row.schema_version) {
+    if (out) out.innerHTML = '<p class="note" style="color:#e53935">' + esc(t('plm.apply.schema', { t: tpl.schema_version, p: row.schema_version })) + '</p>';
+    return;
+  }
+  row.template_id = tpl.id; row.updated_at = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  closeModal(); audit('pipeline', 'act.pipe.edit', 'apply_draft:' + tpl.name + '→' + profile, 'ok');
+  toast(t('plm.apply.ok', { t: tpl.name, p: profile })); renderPage();
+}
+/* 删除守卫（从严）：任何状态的 cfg_version 引用都拒绝，返回引用明细与解除指引 */
+async function plmDeleteTemplate(tplId) {
+  const tpl = plmTemplateById(tplId);
+  if (!tpl) return;
+  if (tpl.referenced.versions > 0) {
+    return openModal(t('plm.del.title'),
+      '<p class="note" style="color:#e53935">' + esc(t('plm.del.inuse')) + '</p>' +
+      '<p class="note">' + esc(t('plm.del.inuseDetail', { detail: tpl.referenced.versions + ' · ' + tpl.referenced.profiles.join(', ') + ' · ' + tpl.referenced.machines })) + '</p>' +
+      '<p class="note">' + esc(t('plm.del.guide')) + '</p>' +
+      '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('confirm.cancel')) + '</button></div>');
+  }
+  const ok = await askConfirm({ title: t('plm.del.title'), body: t('plm.del.confirm', { name: tpl.name }), okLabel: t('delete'), danger: true });
+  if (!ok) return;
+  const i = PIPE_TEMPLATES.indexOf(tpl);
+  if (i >= 0) PIPE_TEMPLATES.splice(i, 1);
+  audit('pipeline', 'act.pipe.edit', 'delete_template:' + tpl.name, 'warn'); toast(t('plm.del.ok')); renderPage();
+}
+/* 模板编辑抽屉：document JSON + 保存前必校验；引擎不可达 → structural 降级并标注 */
+function plmValidateDocText(text, schemaVersion) {
+  let doc;
+  try { doc = JSON.parse(text); } catch (err) { return { ok: false, msg: err.message }; }
+  const diags = [];
+  ['vad', 'stt', 'llm', 'tts'].forEach((b) => {
+    if (!doc.blocks || !doc.blocks[b]) diags.push({ level: 'error', msg: t('plm.d.err.block', { b: b, f: 'kind' }) });
+    else {
+      const blk = doc.blocks[b];
+      const known = pipeBackends(blk.kind || b).find((x) => x.name === blk.backend);
+      if (!known) diags.push({ level: 'error', msg: t('plm.d.err.block', { b: b, f: 'backend "' + blk.backend + '"' }) });
+      else if (blk.settings) {
+        const schemaKeys = plmSchemaKeys(known);
+        Object.keys(blk.settings).forEach((k) => { if (!schemaKeys.has(k)) diags.push({ level: 'warning', msg: t('plm.d.warn.settings', { b: b, k: k }) }); });
+      }
+    }
+  });
+  return { ok: true, doc: doc, diags: diags };
+}
+function plmOpenTplForm(tplId) {
+  const tpl = tplId ? plmTemplateById(tplId) : null;
+  state.plm.editId = tplId || null;
+  const docText = tpl ? JSON.stringify({ schemaVersion: tpl.schema_version, blocks: PIPE_DOC.blocks, nodes: PIPE_DOC.nodes }, null, 2) : JSON.stringify({ schemaVersion: 2, blocks: PIPE_DOC.blocks, nodes: PIPE_DOC.nodes }, null, 2);
+  openModal(tpl ? t('plm.editTpl.title', { name: tpl.name }) : t('plm.newTpl.title'),
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.name')) + '</label><input id="plm-tpl-name" class="fin" value="' + escq(tpl ? tpl.name : '') + '"></div>' +
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.desc')) + '</label><input id="plm-tpl-desc" class="fin" value="' + escq(tpl ? tpl.description : '') + '"></div>' +
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.loadFromRow')) + '</label><select id="plm-load-row" class="fin">' +
+      PIPE_PIPELINES.filter((r) => !r.is_template).map((r) => pipeOption(r.id, r.name, '')).join('') + '</select></div>' +
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.doc')) + '</label><textarea id="plm-tpl-doc" class="fin mono" rows="10" style="font-family:var(--mono,monospace)">' + esc(docText) + '</textarea></div>' +
+    '<div id="plm-tpl-check" class="note"></div>' +
+    '<div class="rowline" style="margin-top:12px;justify-content:flex-end;gap:8px">' +
+    '<button class="btn" data-plm-tpl-validate="1">' + esc(t('plm.tplDrawer.validate')) + '</button><span class="spacer"></span>' +
+    '<button class="btn" data-modal-close="1">' + esc(t('plm.saveAs.cancel')) + '</button>' +
+    '<button class="btn primary" data-plm-tpl-save="1">' + esc(t('plm.tplDrawer.save')) + '</button></div>');
+}
+function plmValidateDoc() {
+  const box = $('#plm-tpl-check');
+  const res = plmValidateDocText(($('#plm-tpl-doc') || {}).value || '');
+  if (!res.ok) { if (box) box.innerHTML = '<span style="color:#e53935">✗</span> ' + esc(t('plm.tplDrawer.docInvalid', { msg: res.msg })); return; }
+  const errs = res.diags.filter((d) => d.level === 'error').length, warns = res.diags.length - errs;
+  const mode = tag(t('plm.validate.mode.structural'), 'orange');
+  if (box) box.innerHTML = '<div>' + (errs ? '<span style="color:#e53935">✗</span> ' + esc(t('plm.validate.err', { n: errs, w: warns })) : '<span class="pipe-ok">✓</span> ' + esc(t('plm.validate.ok'))) +
+    ' ' + mode + '<div class="muted" style="font-size:11px">' + esc(t('plm.validate.structuralNote')) + '</div>' +
+    (res.diags.length ? '<ul style="margin:6px 0 0;padding-left:16px">' + res.diags.map((d) =>
+      '<li class="' + (d.level === 'error' ? 'pipe-err' : 'pipe-warn') + '">' + esc(d.msg) + '</li>').join('') + '</ul>' : '') + '</div>';
+}
+function plmSaveTplForm() {
+  const name = (($('#plm-tpl-name') || {}).value || '').trim();
+  if (!name) return toast(t('tplmgr.err.name'));
+  const dup = PIPE_TEMPLATES.some((x) => x.name === name && x.id !== state.plm.editId);
+  if (dup) return toast(t('plm.toast.nameConflict'));
+  const res = plmValidateDocText(($('#plm-tpl-doc') || {}).value || '');
+  if (!res.ok) return toast(t('plm.tplDrawer.docInvalid', { msg: res.msg }));
+  const errs = res.diags.filter((d) => d.level === 'error').length;
+  if (errs) { plmValidateDoc(); return; }
+  const now = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  const schemaVersion = (res.doc && res.doc.schemaVersion) || 2;
+  if (state.plm.editId) {
+    const tpl = plmTemplateById(state.plm.editId);
+    if (tpl) Object.assign(tpl, { name: name, description: ($('#plm-tpl-desc') || {}).value || '', schema_version: schemaVersion, updated_at: now });
+  } else {
+    PIPE_TEMPLATES.push({ id: Math.max.apply(null, PIPE_TEMPLATES.map((x) => x.id)) + 1, name: name,
+      description: ($('#plm-tpl-desc') || {}).value || '', schema_version: schemaVersion, nodes: Object.keys((res.doc || {}).nodes || {}).length + 4,
+      referenced: { versions: 0, profiles: [], machines: 0 }, last_published_at: null, created_by: 'admin', created_at: now, updated_at: now });
+  }
+  closeModal(); audit('pipeline', 'act.pipe.edit', 'template:' + name, 'ok'); toast(t('tplmgr.toast.saved'));
+  state.plm.tab = 'templates'; renderPage();
 }
 
 /* ───────────────────────── 服务注册页（R2：机器 ↔ 服务 ↔ 模型，agent 通信验证）──────── */
@@ -5149,10 +5603,12 @@ function toggleModelManaged(id) {
   renderPage();
 }
 
-const RENDERERS = { overview: renderOverview, lb: renderLb, machines: renderMachines, deploy: renderDeploy, models: renderModels, services: renderServices, pipeline: renderPipeline, templates: renderTemplates, voices: renderVoices, release: renderRelease, audit: renderAudit, conversation: renderConversation, history: renderHistory, tools: renderTools, settings: renderSettings };
+const RENDERERS = { overview: renderOverview, lb: renderLb, machines: renderMachines, deploy: renderDeploy, models: renderModels, services: renderServices, pipelines: renderPipelines, pipeline: renderPipeline, templates: renderTemplates, voices: renderVoices, release: renderRelease, audit: renderAudit, conversation: renderConversation, history: renderHistory, tools: renderTools, settings: renderSettings };
 /* ───────────────────────── chrome ───────────────────────── */
 function groupOf(page) {
   for (const g of NAV) if (g.items.some((i) => i.page === page)) return g;
+  /* pipeline 编辑页不在侧栏（入口在管线管理页），面包屑分组仍归 ops */
+  if (page === 'pipeline') return NAV.find((g) => g.key === 'ops') || NAV[0];
   return NAV[0];
 }
 function labelOf(key) { return t('nav.' + key); }
@@ -6965,6 +7421,27 @@ document.addEventListener('click', (e) => {
   const pDiag = el.closest('[data-pipe-diag]');
   if (pDiag) { state.pipe.sel = pDiag.dataset.pipeDiag; renderPage(); return; }
   if (el.closest('[data-pipe-diag-toggle]')) { state.pipe.diagOpen = !state.pipe.diagOpen; renderPage(); return; }
+  /* ── 管线管理（管线/模板统一表）── */
+  const plmTabEl = el.closest('[data-plm-tab]');
+  if (plmTabEl) { state.plm.tab = plmTabEl.dataset.plmTab; renderPage(); return; }
+  if (el.closest('[data-plm-new]')) return plmOpenTplForm(null);
+  const plmEditTplEl = el.closest('[data-plm-edit-tpl]');
+  if (plmEditTplEl) return plmOpenTplForm(Number(plmEditTplEl.dataset.plmEditTpl));
+  if (el.closest('[data-plm-tpl-validate]')) return plmValidateDoc();
+  if (el.closest('[data-plm-tpl-save]')) return plmSaveTplForm();
+  const plmApplyOpenEl = el.closest('[data-plm-apply-open]');
+  if (plmApplyOpenEl) return plmOpenApply(Number(plmApplyOpenEl.dataset.plmApplyOpen));
+  if (el.closest('[data-plm-apply-open-cur]')) { if (state.pipe.tplRow) return plmOpenApply(state.pipe.tplRow); return; }
+  const plmApplyEl = el.closest('[data-plm-apply]');
+  if (plmApplyEl) return plmDoApply(plmApplyEl.dataset.plmApply);
+  const plmSaveAsEl = el.closest('[data-plm-save-as-open]');
+  if (plmSaveAsEl) return plmOpenSaveAs(Number(plmSaveAsEl.dataset.plmSaveAsOpen));
+  if (el.closest('[data-plm-save-as]')) return plmDoSaveAs();
+  const plmDelEl = el.closest('[data-plm-del]');
+  if (plmDelEl) return plmDeleteTemplate(Number(plmDelEl.dataset.plmDel));
+  if (el.closest('[data-plm-dispatch]')) return plmOpenDispatch();
+  if (el.closest('[data-plm-dispatch-confirm]')) return plmDoDispatch();
+  if (el.closest('[data-plm-save-tpl-mode]')) return plmSaveTplMode();
   /* ── 设置页 · 会话热更新分区（设计 R1-2 / §5.3-4）── */
   const hTgl = el.closest('[data-htoggle]');
   if (hTgl) {
@@ -6996,6 +7473,12 @@ document.addEventListener('change', (e) => {
   if (pAnchor) return pipeSetAttach(pAnchor.value);
   const pFailure = e.target.closest && e.target.closest('[data-pipe-failure]');
   if (pFailure) return pipeSetFailure(pFailure.value);
+  if (e.target.id === 'plm-load-row') {
+    /* 模板抽屉：从既有管线行载入 document（统一管线表投影） */
+    const row = plmRowById(Number(e.target.value)), ta = document.getElementById('plm-tpl-doc');
+    if (row && ta) ta.value = JSON.stringify({ schemaVersion: row.schema_version, blocks: PIPE_DOC.blocks, nodes: PIPE_DOC.nodes }, null, 2);
+    return;
+  }
   if (e.target.id === 'pipe-profile') { state.pipe.legacy = e.target.value === 'legacy'; state.pipe.sel = 'vad'; renderPage(); return; }
   if (e.target.id === 'pipe-pipeline') { state.pipe.pipeline = e.target.value; state.pipe.sel = 'vad'; renderPage(); return; }
   /* 切换 node 实例：profile / 默认 pipeline 随该实例上报的快照（pipeline_engine_snapshot）同步；机器由实例推导 */
