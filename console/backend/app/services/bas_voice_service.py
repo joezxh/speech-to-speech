@@ -20,91 +20,63 @@ from sqlalchemy import select
 from app.config import console
 from app.core.errors import ApiError
 from app.core.ids import ulid
-from app.models.pipe_draft import PipeDraft
-from app.models.cfg_version import CfgVersion
 from app.models.bas_voice import BasVoice
+from app.models.cfg_version import CfgVersion
+from app.models.pipe_draft import PipeDraft
 from app.repositories.bas_voice_repository import BasVoiceRepository
 from app.schemas.common import iso_utc
 from app.services import catalog_service
 
-# §3.11.1 is the only field map. `(source, backend)` → `{role: field name}`.
-BINDINGS: dict[tuple[str, str], dict[str, str]] = {
-    ("builtin", "qwen3"): {"speaker": "qwen3_tts_speaker"},
-    ("builtin", "openai_compatible"): {"speaker": "openai_tts_voice"},
-    ("builtin", "kokoro"): {"speaker": "kokoro_voice", "language": "kokoro_lang_code"},
-    ("clone", "qwen3"): {
-        "refAudio": "qwen3_tts_ref_audio",
-        "refText": "qwen3_tts_ref_text",
-        "refSpk": "qwen3_tts_ref_spk",
-        "refRvq": "qwen3_tts_ref_rvq",
-    },
-    ("design", "qwen3"): {"instruct": "qwen3_tts_instruct"},
-    ("design", "openai_compatible"): {
-        "instruct": "openai_tts_instructions",
-        "taskType": "openai_tts_task_type",
-    },
-    ("clone", "firered-tts3"): {
-        "refAudio": "firered_tts3_ref_audio",
-        "refText": "firered_tts3_ref_text",
-    },
-}
+# Voice sources recognised by the voice library, in display order.
+SOURCES: tuple[str, ...] = ("builtin", "clone", "design")
 
-# The roles each catalogued backend exposes, regardless of source (§3.11.1).
-BACKEND_FIELDS: dict[str, dict[str, str]] = {
-    "qwen3": {
-        "speaker": "qwen3_tts_speaker",
-        "refAudio": "qwen3_tts_ref_audio",
-        "refText": "qwen3_tts_ref_text",
-        "refSpk": "qwen3_tts_ref_spk",
-        "refRvq": "qwen3_tts_ref_rvq",
-        "instruct": "qwen3_tts_instruct",
-    },
-    "openai_compatible": {
-        "speaker": "openai_tts_voice",
-        "instruct": "openai_tts_instructions",
-        "taskType": "openai_tts_task_type",
-    },
-    "kokoro": {"speaker": "kokoro_voice", "language": "kokoro_lang_code"},
-    "firered-tts3": {
-        "refAudio": "firered_tts3_ref_audio",
-        "refText": "firered_tts3_ref_text",
-    },
-}
+# Console ↔ runtime registry label bridge (spec §6.2).
+# The runtime registry registers this backend as "openai" (the OpenAI-compatible
+# TTS path); the console catalogs it as "openai_compatible". Reconcile the
+# naming here so no data migration is needed — they remain distinct services in
+# reality, this only bridges the registry/catalog label divergence.
+REGISTRY_TO_CONSOLE: dict[str, str] = {"openai": "openai_compatible"}
+CONSOLE_TO_REGISTRY: dict[str, str] = {v: k for k, v in REGISTRY_TO_CONSOLE.items()}
 
-# B4 in `docs/parameter-catalog.md`: real backends whose reference-audio fields
-# never made it into the machine catalog. They are listed so the console can say
-# "not here" instead of hiding them (§3.11.1).
-B4_BACKENDS: tuple[tuple[str, str], ...] = (
-    ("stt", "paraformer"),
-    ("stt", "sensevoice"),
-    ("stt", "sense_voice"),
-    ("stt", "whisper"),
-    ("stt", "faster-whisper"),
-    ("stt", "mlx-audio-whisper"),
-    ("stt", "nemotron-streaming"),
-    ("stt", "orukeet"),
-    ("stt", "parakeet-unified"),
-    ("stt", "openai-realtime"),
-    ("stt", "vllm-realtime"),
-    ("tts", "cosyvoice"),
-    ("tts", "minimax"),
-    ("tts", "pocket"),
-    ("tts", "facebookmms"),
-    ("tts", "supertonic"),
-    ("tts", "omnivoice"),
-    ("tts", "drama3"),
-    ("tts", "kitten"),
-    ("tts", "chat-tts"),
-)
+_VOICE_CAPS_CACHE: dict[str, Any] | None = None
 
-SOURCES = ("builtin", "clone", "design")
-PATCH_COMPATIBLE = {"qwen3", "openai_compatible", "kokoro", "firered-tts3"}
+
+def _voice_caps() -> dict[str, Any]:
+    """Return ``{registry_backend_name: VoiceCapability}`` from the runtime registry.
+
+    The runtime ``BackendSpec.capabilities.voice`` declarations are the single
+    source of truth (spec §6.1); console derives its backend catalog and the
+    per-source field maps from them. Import is lazy + process-cached because
+    importing ``speech_to_speech`` pulls in its runtime floor deps
+    (numpy/openai), which the console image provides.
+    """
+    global _VOICE_CAPS_CACHE
+    if _VOICE_CAPS_CACHE is None:
+        from speech_to_speech.backend_registry import voice_capabilities
+
+        _VOICE_CAPS_CACHE = voice_capabilities()
+    return _VOICE_CAPS_CACHE
+
+
+def _console_label(registry_name: str) -> str:
+    return REGISTRY_TO_CONSOLE.get(registry_name, registry_name)
+
+
+def _registry_name(console_label: str) -> str:
+    return CONSOLE_TO_REGISTRY.get(console_label, console_label)
 
 
 def bindings(source: str, backend: str) -> dict[str, str] | None:
-    """`None` means "this source is not supported by this backend" — the table
-    above decides, so neither side ever guesses from a name prefix."""
-    return BINDINGS.get((source, backend))
+    """Return ``{role: config_field}`` for ``(source, backend)``, or ``None``.
+
+    ``backend`` is a console label (e.g. ``openai_compatible``); it is mapped to
+    the runtime registry name before lookup. ``None`` means the source is not
+    supported by this backend — the registry decides, not a name prefix.
+    """
+    cap = _voice_caps().get(_registry_name(backend))
+    if cap is None:
+        return None
+    return cap.bindings.get(source)
 
 
 def conflicts(patch: Mapping[str, Any]) -> list[dict[str, str]]:
@@ -266,7 +238,7 @@ def create(
         raise ApiError("validation_failed", "name is longer than 64 characters", 422, detail=[{"field": "name"}])
     if source not in SOURCES:
         raise ApiError("validation_failed", f"unknown source {source!r}", 422, detail=[{"field": "source"}])
-    if backend not in PATCH_COMPATIBLE:
+    if _registry_name(backend) not in _voice_caps():
         raise ApiError(
             "voice_binding_conflict",
             f"backend {backend!r} has no voice fields in the catalog",
@@ -367,7 +339,7 @@ def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
         "usedBy": used_by(db, row.id),
     }
     if detail:
-        from app.services import bas_voice_precompute# noqa: PLC0415 - progress sidecar only
+        from app.services import bas_voice_precompute  # noqa: PLC0415 - progress sidecar only
 
         stage, progress = bas_voice_precompute.progress(row)
         payload.update(
@@ -459,32 +431,30 @@ def remove(db, voice_id: str) -> dict[str, bool]:
 
 
 def backends() -> dict[str, Any]:
-    """Which sources and fields each TTS backend actually has in the catalog."""
+    """Which sources and fields each TTS backend exposes (registry-derived).
+
+    Every runtime-declared voice-capable TTS backend is listed. ``catalogued``
+    is True when the backend is present in this machine's parameter catalog,
+    False when declared but not present (spec §6.2). Backends the runtime
+    registry does not declare are not shown.
+    """
     loaded = catalog_service.load()
     present = {entry.backend for entry in loaded.entries if entry.stage == "tts" and entry.backend}
-    rows = [
-        {
-            "backend": backend,
-            "stage": "tts",
-            "catalogued": True,
-            "sources": [source for source in SOURCES if (source, backend) in BINDINGS],
-            "fields": BACKEND_FIELDS[backend],
-            "notes": "",
-        }
-        for backend in ("qwen3", "openai_compatible", "kokoro", "firered-tts3")
-        if backend in present
-    ]
-    for stage, backend in B4_BACKENDS:
-        if backend in present:
-            continue
+    rows = []
+    for registry_name, cap in _voice_caps().items():
+        label = _console_label(registry_name)
         rows.append(
             {
-                "backend": backend,
-                "stage": stage,
-                "catalogued": False,
-                "sources": [],
-                "fields": {},
-                "notes": "字段未进机器目录",
+                "backend": label,
+                "stage": "tts",
+                "catalogued": label in present,
+                "sources": [source for source in SOURCES if source in cap.supported_sources],
+                "fields": {
+                    role: field
+                    for source_map in cap.bindings.values()
+                    for role, field in source_map.items()
+                },
+                "notes": getattr(cap, "notes", "") or "",
             }
         )
     return {"list": rows}

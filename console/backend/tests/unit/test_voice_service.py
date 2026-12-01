@@ -79,16 +79,38 @@ def test_validate_wav_rejects_over_thirty_seconds():
     assert caught.value.code == "voice_audio_invalid"
 
 
-def test_backends_lists_the_three_catalogued_ones_and_the_b4_gap():
+def test_backends_lists_declared_backends_and_hides_undeclared(monkeypatch):
+    """backends() is registry-derived: declared backends always appear
+    (catalogued reflects machine presence); undeclared backends are hidden
+    even if the machine catalog lists them (spec §6.2)."""
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        bas_voice_service.catalog_service,
+        "load",
+        lambda: SimpleNamespace(
+            entries=[
+                SimpleNamespace(stage="tts", backend="qwen3"),
+                SimpleNamespace(stage="tts", backend="kokoro"),
+                SimpleNamespace(stage="tts", backend="cosyvoice"),  # not registry-declared
+            ]
+        ),
+    )
     rows = {row["backend"]: row for row in bas_voice_service.backends()["list"]}
+
+    # Declared + present in this machine's catalog.
     assert rows["qwen3"]["catalogued"] is True
     assert rows["qwen3"]["sources"] == ["builtin", "clone", "design"]
+    assert rows["kokoro"]["catalogued"] is True
     assert rows["kokoro"]["sources"] == ["builtin"]
-    # Not in the machine catalog: listed with no sources and no fields.
-    assert rows["cosyvoice"]["catalogued"] is False
-    assert rows["cosyvoice"]["sources"] == []
-    assert rows["cosyvoice"]["fields"] == {}
-    assert rows["cosyvoice"]["notes"] == "字段未进机器目录"
+    # Declared by registry but absent from this machine's catalog.
+    assert rows["openai_compatible"]["catalogued"] is False
+    assert rows["openai_compatible"]["sources"] == ["builtin", "design"]
+    assert rows["firered-tts3"]["catalogued"] is False
+    assert rows["firered-tts3"]["sources"] == ["clone"]
+    # Undeclared backends never appear, even when the catalog lists them.
+    assert "cosyvoice" not in rows
+    assert "minimax" not in rows
 
 
 def test_firered_tts3_is_catalogued_for_clone_only():
@@ -104,3 +126,56 @@ def test_voice_ids_in_reads_only_the_voices_segment():
     assert bas_voice_service.voice_ids_in(
         ["/app/data/voices/01J1/spk.npy", "plain", "/app/data/voices/01J2/rvq.npy"]
     ) == ["01J1", "01J2"]
+
+
+def test_console_label_bridge_reconciles_openai_naming(monkeypatch):
+    """bindings()/backends() accept the console label 'openai_compatible' even
+    though the runtime registry registers the backend as 'openai' (spec §6.2)."""
+    from types import SimpleNamespace
+
+    cap = SimpleNamespace(
+        supported_sources=("builtin",),
+        bindings={"builtin": {"speaker": "openai_tts_voice"}},
+        notes="",
+    )
+    monkeypatch.setattr(bas_voice_service, "_voice_caps", lambda: {"openai": cap})
+
+    assert bas_voice_service.bindings("builtin", "openai_compatible") == {
+        "speaker": "openai_tts_voice"
+    }
+    rows = {row["backend"]: row for row in bas_voice_service.backends()["list"]}
+    assert "openai_compatible" in rows
+    assert "openai" not in rows
+
+
+def test_backends_derived_from_registry_shape(monkeypatch):
+    """backends() aggregates sources/fields from each registry declaration;
+    undeclared backends stay absent (spec §6.1 / §6.2)."""
+    from types import SimpleNamespace
+
+    qwen3 = SimpleNamespace(
+        supported_sources=("builtin", "clone", "design"),
+        bindings={
+            "builtin": {"speaker": "qwen3_tts_speaker"},
+            "clone": {"refAudio": "qwen3_tts_ref_audio", "refSpk": "qwen3_tts_ref_spk"},
+            "design": {"instruct": "qwen3_tts_instruct"},
+        },
+        notes="",
+    )
+    monkeypatch.setattr(bas_voice_service, "_voice_caps", lambda: {"qwen3": qwen3})
+    monkeypatch.setattr(
+        bas_voice_service.catalog_service,
+        "load",
+        lambda: SimpleNamespace(entries=[]),
+    )
+
+    rows = {row["backend"]: row for row in bas_voice_service.backends()["list"]}
+    assert rows["qwen3"]["catalogued"] is False
+    assert rows["qwen3"]["sources"] == ["builtin", "clone", "design"]
+    assert rows["qwen3"]["fields"] == {
+        "speaker": "qwen3_tts_speaker",
+        "refAudio": "qwen3_tts_ref_audio",
+        "refSpk": "qwen3_tts_ref_spk",
+        "instruct": "qwen3_tts_instruct",
+    }
+    assert "minimax" not in rows

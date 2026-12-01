@@ -7,6 +7,11 @@ httpx>=0.28.0
 PyYAML>=6,<7
 pydantic>=2.7.4
 pydantic-settings>=2.1.0
+# Console imports speech_to_speech.backend_registry at runtime (the voice
+# catalog is registry-derived, spec §6). `pip install -e ../.. --no-deps` skips
+# s2s's deps, so declare the floors s2s needs to import in CI.
+numpy>=1.26.0
+openai==3.48.0
 # 13 起才有 `websockets.asyncio.*`（反代用的非弃用 API）。
 websockets>=13.0
 # FastAPI Form()/UploadFile 必需（voices.py 等路由）；此前靠 s2s venv 的传递依赖，
