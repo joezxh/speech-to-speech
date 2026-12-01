@@ -281,3 +281,76 @@ def test_bind_firered_clone_session_returns_no_session_voice(client, monkeypatch
     body = sess.json()["data"]
     assert body["compatible"] is False
     assert body["reason"] == "no_session_voice"
+
+
+def _patch(client, voice_id, *, data=None, audio=None):
+    files = {"audio": ("ref.wav", audio, "audio/wav")} if audio is not None else None
+    return client.patch(f"/api/v1/voices/{voice_id}", data=data or {}, files=files, headers=_auth(client))
+
+
+def test_patch_updates_metadata_and_preserves_immutable_fields(client, monkeypatch):
+    uploaded, _ = _upload(client, monkeypatch, backend="firered-tts3")
+    assert uploaded.status_code == 201
+    voice_id = uploaded.json()["data"]["id"]
+
+    patched = _patch(client, voice_id, data={"name": "新名字", "instruct": "新指令"})
+    assert patched.status_code == 200
+    body = patched.json()["data"]
+    assert body["name"] == "新名字"
+    assert body["instruct"] == "新指令"
+    # source / backend are immutable through an edit
+    assert body["source"] == "clone"
+    assert body["backend"] == "firered-tts3"
+
+    detail = client.get(f"/api/v1/voices/{voice_id}", headers=_auth(client)).json()["data"]
+    assert detail["name"] == "新名字"
+
+
+def test_patch_audio_swaps_file_and_serves_new_content(client, monkeypatch):
+    uploaded, _ = _upload(client, monkeypatch, backend="firered-tts3")
+    voice_id = uploaded.json()["data"]["id"]
+    before = client.get(f"/api/v1/voices/{voice_id}/audio", headers=_auth(client)).content
+
+    new_audio = _wav(4.0)
+    patched = _patch(client, voice_id, audio=new_audio)
+    assert patched.status_code == 200
+    assert patched.json()["data"]["audioSeconds"] == 4.0
+
+    after = client.get(f"/api/v1/voices/{voice_id}/audio", headers=_auth(client)).content
+    assert after == new_audio
+    assert after != before
+
+
+def test_patch_rejects_a_duplicate_name_from_another_voice(client, monkeypatch):
+    first, _ = _upload(client, monkeypatch, backend="firered-tts3", name="First")
+    second, _ = _upload(client, monkeypatch, backend="firered-tts3", name="Second")
+    voice_id = second.json()["data"]["id"]
+
+    conflict = _patch(client, voice_id, data={"name": "First"})
+    assert conflict.status_code == 409
+    assert conflict.json()["code"] == "voice_name_taken"
+
+
+def test_patch_qwen3_clone_audio_recomputes_and_cleans_staging(client, monkeypatch):
+    uploaded, _ = _upload(client, monkeypatch)  # qwen3 clone → ready via faked create precompute
+    voice_id = uploaded.json()["data"]["id"]
+
+    async def fake_run(_voice_id, _ref_wav, out_dir):
+        out = Path(out_dir)
+        (out / "spk.npy").write_bytes(b"spk")
+        (out / "rvq.npy").write_bytes(b"rvq")
+        return (True, None)
+
+    monkeypatch.setattr("app.services.bas_voice_precompute.run", fake_run)
+    patched = _patch(client, voice_id, audio=_wav(6.0))
+    assert patched.status_code == 200
+    body = patched.json()["data"]
+    assert body["status"] == "ready"
+    assert body["audioSeconds"] == 6.0
+
+    voice_dir = Path(console_settings.voice_data_dir) / voice_id
+    assert (voice_dir / "ref.wav").exists()
+    assert (voice_dir / "spk.npy").exists()
+    assert (voice_dir / "rvq.npy").exists()
+    assert not (voice_dir / "_staging").exists()
+    assert not (voice_dir / "ref.wav.new").exists()

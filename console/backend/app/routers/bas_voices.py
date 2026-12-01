@@ -166,6 +166,50 @@ def duplicate_bas_voice(
     return ok({"id": row.id, "name": row.name, "status": row.status})
 
 
+@router.patch("/voices/{voice_id}")
+def update_bas_voice(
+    voice_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+    name: str | None = Form(None),
+    refText: str | None = Form(None),
+    instruct: str | None = Form(None),
+    retentionDays: int | None = Form(None),
+    language: str | None = Form(None),
+    trimStartMs: int = Form(0),
+    trimEndMs: int | None = Form(None),
+    audio: UploadFile | None = File(None),
+):
+    """Edit a voice's metadata and/or reference audio (spec §3.11.2).
+
+    Multipart subset of create: ``source``/``backend``/``consent`` are
+    immutable. When ``audio`` is supplied the reference (and clone vectors,
+    if applicable) is swapped atomically so the old file is preserved on any
+    mid-edit failure (plan Task 4). The route is synchronous on purpose:
+    ``update`` runs precompute via ``asyncio.run``."""
+    payload = audio.file.read() if audio is not None else None
+    if payload is not None and len(payload) > console_settings.voice_max_bytes:
+        raise ApiError(
+            "voice_too_large",
+            f"the audio is larger than {console_settings.voice_max_bytes} bytes",
+            413,
+        )
+    row = bas_voice_service.update(
+        db,
+        voice_id,
+        name=name,
+        ref_text=refText,
+        instruct=instruct,
+        retention_days=retentionDays,
+        language=language,
+        audio=payload,
+        trim_start_ms=trimStartMs,
+        trim_end_ms=trimEndMs,
+        actor=user.username,
+    )
+    return ok(bas_voice_service.row_payload(db, row, detail=True))
+
+
 @router.post("/voices/{voice_id}/bind")
 def bind_bas_voice(
     voice_id: str,

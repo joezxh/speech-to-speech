@@ -7,8 +7,10 @@ therefore either metadata or a reference count — nothing writes `config/`.
 
 from __future__ import annotations
 
+import asyncio
 import io
 import os
+import shutil
 import wave
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
@@ -428,6 +430,130 @@ def remove(db, voice_id: str) -> dict[str, bool]:
             child.unlink(missing_ok=True)
         directory.rmdir()
     return {"deleted": True}
+
+
+def update(
+    db,
+    voice_id: str,
+    *,
+    name: str | None = None,
+    ref_text: str | None = None,
+    instruct: str | None = None,
+    retention_days: int | None = None,
+    language: str | None = None,
+    audio: bytes | None = None,
+    trim_start_ms: int = 0,
+    trim_end_ms: int | None = None,
+    actor: str = "",
+) -> BasVoice:
+    """Edit a voice's metadata and/or reference audio (spec §3.11.2).
+
+    ``source``/``backend``/``consent`` are immutable. Audio edits stage to
+    ``*.new`` and ``os.replace`` into place atomically, so a Windows file-lock
+    failure leaves the old file and the row intact (no half-written state).
+    Editing a clone's audio re-runs precompute into a private ``_staging``
+    directory before the swap, so the live spk/rvq are never touched until the
+    new vectors are ready.
+    """
+    row = get_or_404(db, voice_id)
+
+    # --- metadata -----------------------------------------------------------
+    if name is not None:
+        clean = name.strip()
+        if not clean:
+            raise ApiError("validation_failed", "name is required", 422, detail=[{"field": "name"}])
+        if len(clean) > 64:
+            raise ApiError("validation_failed", "name is longer than 64 characters", 422, detail=[{"field": "name"}])
+        existing = BasVoiceRepository(db).by_name(clean)
+        if existing is not None and existing.id != row.id:
+            raise ApiError("voice_name_taken", f"a voice named {clean!r} already exists", 409)
+        row.name = clean
+    if instruct is not None:
+        if row.source == "design" and not instruct.strip():
+            raise ApiError("validation_failed", "design needs an instruction", 422, detail=[{"field": "instruct"}])
+        row.instruct = instruct or None
+    if ref_text is not None:
+        row.ref_text = ref_text or None
+    if language is not None:
+        row.language = language or None
+    if retention_days is not None:
+        row.retention_days = max(1, min(int(retention_days), console.voice_retention_max_days))
+
+    # --- audio (atomic staging swap) ---------------------------------------
+    if audio is not None:
+        validate_wav(audio)  # raises before any file is touched
+        row.trim_start_ms = max(0, trim_start_ms) if trim_start_ms else row.trim_start_ms
+        row.trim_end_ms = trim_end_ms if trim_end_ms is not None else row.trim_end_ms
+        trimmed = _trim(audio, row.trim_start_ms, row.trim_end_ms)
+
+        vdir = voice_dir(row.id)
+        vdir.mkdir(parents=True, exist_ok=True)
+        tmp_wav = vdir / "ref.wav.new"
+        _write_private(tmp_wav, trimmed)
+        staged: list[Path] = [tmp_wav]
+
+        new_spk = row.spk_relpath
+        new_rvq = row.rvq_relpath
+        new_status = row.status
+        new_error = row.error_code
+        if needs_precompute(row.source, row.backend):
+            from app.services import bas_voice_precompute  # noqa: PLC0415 - avoid import cycle
+
+            staging = vdir / "_staging"
+            shutil.rmtree(staging, ignore_errors=True)
+            staging.mkdir(parents=True, exist_ok=True)
+            ok_run, code = asyncio.run(bas_voice_precompute.run(row.id, tmp_wav, staging))
+            if ok_run:
+                for src_name, rel in (("spk.npy", f"{row.id}/spk.npy"), ("rvq.npy", f"{row.id}/rvq.npy")):
+                    src = staging / src_name
+                    if src.exists():
+                        target = vdir / f"{src_name}.new"
+                        os.replace(src, target)
+                        staged.append(target)
+                        if rel.endswith("spk.npy"):
+                            new_spk = rel
+                        else:
+                            new_rvq = rel
+                new_status = "ready"
+                new_error = None
+            else:
+                # Runtime gap: the upstream encoder isn't exposed, so spk/rvq
+                # can't be produced (mirrors create()'s background path). The
+                # voice stays usable via the ref_audio + ref_text fallback;
+                # clear stale vectors computed from the old audio.
+                new_spk = None
+                new_rvq = None
+                new_status = "failed"
+                new_error = code or "model_not_found"
+            shutil.rmtree(staging, ignore_errors=True)
+        else:
+            new_status = "ready"
+
+        # Atomic swap: ref.wav first, then any staged spk/rvq. os.replace on
+        # Windows raises (without clobbering) if the target is locked; on any
+        # OSError drop the remaining *.new and raise without saving the row, so
+        # the old file and old row state are preserved (plan Task 4).
+        try:
+            os.replace(tmp_wav, vdir / "ref.wav")
+            staged.remove(tmp_wav)
+            for staged_file in list(staged):
+                target = vdir / staged_file.name.removesuffix(".new")
+                os.replace(staged_file, target)
+                staged.remove(staged_file)
+        except OSError as exc:
+            for leftover in staged:
+                leftover.unlink(missing_ok=True)
+            raise ApiError("voice_update_conflict", "the voice audio is in use; retry the edit", 409) from exc
+
+        row.audio_relpath = f"{row.id}/ref.wav"
+        row.audio_bytes = len(trimmed)
+        row.audio_seconds = validate_wav(trimmed)
+        row.spk_relpath = new_spk
+        row.rvq_relpath = new_rvq
+        row.status = new_status
+        row.error_code = new_error
+
+    return BasVoiceRepository(db).save(row)
 
 
 def _bind_result(

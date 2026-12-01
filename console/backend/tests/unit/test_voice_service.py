@@ -279,3 +279,59 @@ def test_bind_firered_clone_draft_works_but_session_returns_no_session_voice(mon
     sess = bas_voice_service.bind(None, "v", backend="firered-tts3", target="session", cache_dir="/x")
     assert sess["compatible"] is False
     assert sess["reason"] == "no_session_voice"
+
+
+def test_update_metadata_partial(db_session):
+    row = bas_voice_service.create(
+        db_session, name="Old", source="design", backend="qwen3", instruct="old inst", audio=None, actor="tester"
+    )
+    updated = bas_voice_service.update(db_session, row.id, name="New", instruct="new inst")
+    assert updated.name == "New"
+    assert updated.instruct == "new inst"
+    # immutable fields are untouched by an edit
+    assert updated.source == "design"
+    assert updated.backend == "qwen3"
+    fresh = bas_voice_service.get_or_404(db_session, row.id)
+    assert fresh.name == "New"
+
+
+def test_update_rejects_a_duplicate_name_from_another_voice(db_session):
+    bas_voice_service.create(db_session, name="Taken", source="builtin", backend="qwen3", audio=None, actor="t")
+    other = bas_voice_service.create(db_session, name="Other", source="builtin", backend="qwen3", audio=None, actor="t")
+    with pytest.raises(ApiError) as exc:
+        bas_voice_service.update(db_session, other.id, name="Taken")
+    assert exc.value.code == "voice_name_taken"
+    # renaming to the same name (self) is allowed — uniqueness excludes the row itself
+    same = bas_voice_service.update(db_session, other.id, name="other")
+    assert same.name == "other"
+
+
+def test_update_invalid_audio_leaves_old_file_and_status_untouched(tmp_path, monkeypatch, db_session):
+    """validate_wav runs before any staging file is written, so a bad upload
+    leaves the old ref.wav byte-for-byte and the row status unchanged (plan
+    Task 4 atomic-swap guarantee)."""
+    monkeypatch.setattr(bas_voice_service.console, "voice_data_dir", str(tmp_path))
+    original = _wav(8.0)
+    row = bas_voice_service.create(
+        db_session,
+        name="C",
+        source="clone",
+        backend="firered-tts3",
+        ref_text="transcript",
+        audio=original,
+        actor="tester",
+    )
+    ref = bas_voice_service.voice_dir(row.id) / "ref.wav"
+    before = ref.read_bytes()
+    assert row.status == "ready"
+
+    with pytest.raises(ApiError) as exc:
+        bas_voice_service.update(db_session, row.id, audio=b"not a wav")
+    assert exc.value.code == "voice_audio_invalid"
+
+    # old file untouched, no staging leftover, row unchanged
+    assert ref.read_bytes() == before
+    assert not (bas_voice_service.voice_dir(row.id) / "ref.wav.new").exists()
+    fresh = bas_voice_service.get_or_404(db_session, row.id)
+    assert fresh.status == "ready"
+    assert fresh.audio_seconds == row.audio_seconds
