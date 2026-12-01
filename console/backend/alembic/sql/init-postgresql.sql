@@ -208,6 +208,8 @@ COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中
 
 COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
 
+COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
+
 COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -353,6 +355,36 @@ COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON
 COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名';
+
+COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）';
+
+COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
+
+COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）；发布时透传 cfg_version.source_template_id';
+
+COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
+
+COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
+
+COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+
+COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）';
+
+COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
 
@@ -881,6 +913,12 @@ COMMENT ON COLUMN "cfg_version"."yaml_text" IS '配置全文快照，用于启�
 COMMENT ON COLUMN "cfg_version"."yaml_sha256" IS '配置全文的摘要';
 
 COMMENT ON COLUMN "cfg_version"."env_sha256" IS '环境变量摘要';
+
+COMMENT ON COLUMN "cfg_version"."source_pipeline_id" IS '本次发布来自的 pipe_pipeline 非模板行 id（可空，2026-12-01 前的发布为空）';
+
+COMMENT ON COLUMN "cfg_version"."source_template_id" IS '来源模板行 id（冗余自非模板行 template_id，可空），保证线上配置可溯源到模板';
+
+COMMENT ON COLUMN "cfg_version"."spec_hash" IS '对 yaml.safe_load(yaml_text) 的 canonical-JSON sha256，与引擎上报 spec_hash 同形比较判漂移';
 
 COMMENT ON COLUMN "cfg_version"."duration_s" IS '发布耗时（秒）';
 
@@ -1588,6 +1626,8 @@ COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中
 
 COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
 
+COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
+
 COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -1733,6 +1773,36 @@ COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON
 COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名';
+
+COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）';
+
+COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
+
+COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）；发布时透传 cfg_version.source_template_id';
+
+COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
+
+COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
+
+COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+
+COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）';
+
+COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
 
@@ -2261,6 +2331,12 @@ COMMENT ON COLUMN "cfg_version"."yaml_text" IS '配置全文快照，用于启�
 COMMENT ON COLUMN "cfg_version"."yaml_sha256" IS '配置全文的摘要';
 
 COMMENT ON COLUMN "cfg_version"."env_sha256" IS '环境变量摘要';
+
+COMMENT ON COLUMN "cfg_version"."source_pipeline_id" IS '本次发布来自的 pipe_pipeline 非模板行 id（可空，2026-12-01 前的发布为空）';
+
+COMMENT ON COLUMN "cfg_version"."source_template_id" IS '来源模板行 id（冗余自非模板行 template_id，可空），保证线上配置可溯源到模板';
+
+COMMENT ON COLUMN "cfg_version"."spec_hash" IS '对 yaml.safe_load(yaml_text) 的 canonical-JSON sha256，与引擎上报 spec_hash 同形比较判漂移';
 
 COMMENT ON COLUMN "cfg_version"."duration_s" IS '发布耗时（秒）';
 
@@ -2862,13 +2938,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T11:38:09.033107+00:00', '2026-12-01T11:38:09.033107+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-01T11:38:09.033107+00:00', '2026-12-01T11:38:09.033107+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-01T11:38:09.033107+00:00', '2026-12-01T11:38:09.033107+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T11:38:09.033107+00:00', '2026-12-01T11:38:09.033107+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -2925,19 +3001,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
-
-CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
-
 CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
-
-CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
 CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
 CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
+
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -3305,6 +3381,8 @@ COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中
 
 COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
 
+COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
+
 COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -3450,6 +3528,36 @@ COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON
 COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人';
 
 COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名';
+
+COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）';
+
+COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
+
+COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）；发布时透传 cfg_version.source_template_id';
+
+COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
+
+COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
+
+COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+
+COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+
+COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）';
+
+COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
+
+COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
 
@@ -3979,6 +4087,12 @@ COMMENT ON COLUMN "cfg_version"."yaml_sha256" IS '配置全文的摘要';
 
 COMMENT ON COLUMN "cfg_version"."env_sha256" IS '环境变量摘要';
 
+COMMENT ON COLUMN "cfg_version"."source_pipeline_id" IS '本次发布来自的 pipe_pipeline 非模板行 id（可空，2026-12-01 前的发布为空）';
+
+COMMENT ON COLUMN "cfg_version"."source_template_id" IS '来源模板行 id（冗余自非模板行 template_id，可空），保证线上配置可溯源到模板';
+
+COMMENT ON COLUMN "cfg_version"."spec_hash" IS '对 yaml.safe_load(yaml_text) 的 canonical-JSON sha256，与引擎上报 spec_hash 同形比较判漂移';
+
 COMMENT ON COLUMN "cfg_version"."duration_s" IS '发布耗时（秒）';
 
 COMMENT ON COLUMN "cfg_version"."rolled_back_to" IS '回滚指向的版本号';
@@ -4404,7 +4518,15 @@ DROP TABLE cfg_release;
 
 UPDATE alembic_version SET version_num='0035_drop_cfg_release' WHERE alembic_version.version_num = '0034_deploy_agent_sync_run';
 
--- Running upgrade 0035_drop_cfg_release -> 0036_pipe_pipeline_and_version_source
+-- Running upgrade 0035_drop_cfg_release -> 0036_voice_model_id
+
+ALTER TABLE bas_voice ADD COLUMN model_id VARCHAR(128);
+
+CREATE INDEX ix_bas_voice_model_id ON bas_voice (model_id);
+
+UPDATE alembic_version SET version_num='0036_voice_model_id' WHERE alembic_version.version_num = '0035_drop_cfg_release';
+
+-- Running upgrade 0036_voice_model_id -> 0036_pipe_pipeline_and_version_source
 
 CREATE TABLE pipe_pipeline (
     id SERIAL NOT NULL,
@@ -4435,7 +4557,7 @@ ALTER TABLE cfg_version ADD COLUMN spec_hash VARCHAR(64);
 INSERT INTO pipe_pipeline (name, description, is_template, profile, schema_version, base_version, revision, document, patch, created_by) SELECT pipe_draft.profile, pipe_draft.profile AS profile__1, false AS anon_1, pipe_draft.profile AS profile__2, pipe_draft.schema_version, pipe_draft.base_version, pipe_draft.revision, pipe_draft.document, pipe_draft.patch, pipe_draft.updated_by
 FROM pipe_draft;
 
-UPDATE alembic_version SET version_num='0036_pipe_pipeline_and_version_source' WHERE alembic_version.version_num = '0035_drop_cfg_release';
+UPDATE alembic_version SET version_num='0036_pipe_pipeline_and_version_source' WHERE alembic_version.version_num = '0036_voice_model_id';
 
 -- Running upgrade 0036_pipe_pipeline_and_version_source -> 0037_pipe_pipeline_updated_by
 

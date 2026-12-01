@@ -476,6 +476,7 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "instruct": "音色描述指令",
         "spk_relpath": "说话人特征相对路径",
         "rvq_relpath": "RVQ 特征相对路径",
+        "model_id": "所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）",
         "error_code": "处理失败时的错误码",
         "created_at": "创建时间（UTC）",
         "created_by": "上传人",
