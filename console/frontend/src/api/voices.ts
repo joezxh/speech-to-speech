@@ -1,9 +1,12 @@
 import { api, client } from './client'
 import type { Page } from '@/types/api'
 import type {
+  BindTarget,
   CreateVoiceForm,
   CreateVoiceResult,
+  UpdateVoiceForm,
   VoiceBackend,
+  VoiceBindResult,
   VoiceFilter,
   VoiceRow
 } from '@/types/voice-library'
@@ -34,6 +37,34 @@ export function createVoice(form: CreateVoiceForm): Promise<CreateVoiceResult> {
   }
   body.append('consent', 'biometric-ack')
   return api.post<CreateVoiceResult>('/voices', body)
+}
+
+/**
+ * `PATCH /voices/{id}`：create 的子集（multipart）。`source` / `backend` /
+ * `consent` 不可变，这里不发；`audio` 缺省时只更新元数据。返回详情行。
+ */
+export function updateVoice(id: string, form: UpdateVoiceForm): Promise<VoiceRow> {
+  const body = new FormData()
+  for (const [key, value] of Object.entries(form)) {
+    if (value === undefined || value === null) continue
+    body.append(key, value instanceof Blob ? value : String(value))
+  }
+  return api.patch<VoiceRow>(`/voices/${id}`, body)
+}
+
+/**
+ * `POST /voices/{id}/bind`：把一个音色解析成草稿 patch 和/或会话参数
+ * （spec §6.3/§6.4）。纯读、幂等；`target` 决定 `compatible` 的判定模式。
+ */
+export function bindVoice(
+  id: string,
+  payload: { backend: string; target?: BindTarget; cacheDir?: string }
+): Promise<VoiceBindResult> {
+  return api.post<VoiceBindResult>(`/voices/${id}/bind`, {
+    backend: payload.backend,
+    target: payload.target ?? 'draft',
+    cacheDir: payload.cacheDir ?? '/app/data/voices'
+  })
 }
 
 export function duplicateVoice(id: string, name?: string): Promise<{ id: string; name: string; status: string }> {

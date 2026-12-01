@@ -76,6 +76,39 @@ export interface CreateVoiceResult {
   jobId: string
 }
 
+/**
+ * `PATCH /voices/{id}` 的表单：`createVoice` 的子集。`source` / `backend` /
+ * `consent` 不可变，编辑时不出现；`audio` 留空表示只改元数据。
+ */
+export interface UpdateVoiceForm {
+  name?: string
+  refText?: string
+  instruct?: string
+  retentionDays?: number
+  language?: string
+  trimStartMs?: number
+  trimEndMs?: number | null
+  audio?: Blob | null
+}
+
+/** `POST /voices/{id}/bind` 的 target：草稿绑定 vs 每会话绑定（spec §6.3/§6.4）。 */
+export type BindTarget = 'draft' | 'session'
+
+/**
+ * `POST /voices/{id}/bind` 的返回。`configPatch` / `sessionParams` 始终给出；
+ * `target` 只决定 `compatible` 按哪种模式判定。`compatible=false` 时 `reason`
+ * 为 `unsupported_source` / `not_ready` / `no_session_voice` 之一。
+ */
+export interface VoiceBindResult {
+  voiceId: string
+  backend: string
+  source: VoiceSource
+  compatible: boolean
+  configPatch: Record<string, unknown>
+  sessionParams: Record<string, unknown>
+  reason: string | null
+}
+
 export interface VoiceFilter {
   backend?: string
   source?: string
