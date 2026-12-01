@@ -1,12 +1,8 @@
 <template>
-  <section class="tab-card">
-    <header>
-      <h2>{{ t('deploy.tab.services') }}</h2>
-      <small class="hint">{{ t('deploy.machineLevel') }} · {{ t('deploy.servicesHint') }}</small>
-    </header>
+  <div class="card">
+    <h3>{{ t('deploy.tab.services') }} <span class="hint">{{ t('deploy.machineLevel') }} · {{ t('deploy.servicesHint') }}</span></h3>
 
-    <!-- 主干 + 挂接行合并表（与原型 assoc.of 同构） -->
-    <div class="table-wrapper">
+    <div class="tscroll">
       <table class="tbl">
         <thead>
           <tr>
@@ -22,37 +18,38 @@
           </tr>
         </thead>
         <tbody>
-          <template v-for="row in rows" :key="row.nodeId">
-            <tr :class="{ attach: row.role === 'attach' }">
-              <td><span class="chip" :class="row.role">{{ row.role === 'trunk' ? t('deploy.trunk') : t('deploy.attach') }}</span></td>
-              <td class="mono">{{ row.nodeId }}</td>
-              <td class="mono">{{ row.backend || DASH }}</td>
-              <td class="mono">{{ row.hook || DASH }}</td>
-              <td class="mono">{{ row.lifecycle || DASH }}</td>
-              <td>{{ row.paramCount ?? DASH }}</td>
-              <td class="mono">{{ row.modelName || DASH }}</td>
-              <td>
-                <span v-if="nodeStates[row.nodeId]" class="tag ok">{{ nodeStates[row.nodeId] }}</span>
-                <span v-else class="hint">{{ t('deploy.runtimeNotInstantiated') }}</span>
-              </td>
-              <td>
-                <button class="link" @click="$emit('gotoEditor', row.nodeId)">{{ t('deploy.openNodeInEditor') }}</button>
-                ·
-                <button class="link" @click="$emit('gotoParams', row.nodeId)">{{ t('deploy.viewParams') }}</button>
-              </td>
-            </tr>
-          </template>
+          <tr
+            v-for="row in rows"
+            :key="row.nodeId"
+            :class="{ attach: row.role === 'attach', sel: selectedId === row.nodeId }"
+            @click="$emit('select', row.nodeId)"
+          >
+            <td><span class="tag" :class="row.role === 'trunk' ? 'accent' : ''">{{ row.role === 'trunk' ? t('deploy.trunk') : t('deploy.attach') }}</span></td>
+            <td class="mono">{{ row.nodeId }}</td>
+            <td class="mono">{{ row.backend || DASH }}</td>
+            <td class="mono">{{ row.hook || DASH }}</td>
+            <td class="mono">{{ row.lifecycle || DASH }}</td>
+            <td>{{ row.paramCount ?? DASH }}</td>
+            <td class="mono">{{ row.modelName || DASH }}</td>
+            <td>
+              <span v-if="nodeStates[row.nodeId]" class="tag ok">{{ nodeStates[row.nodeId] }}</span>
+              <span v-else class="hint">{{ t('deploy.runtimeNotInstantiated') }}</span>
+            </td>
+            <td>
+              <button class="btn sm" @click="$emit('gotoEditor', row.nodeId)">{{ t('deploy.openNodeInEditor') }}</button>
+              <button class="btn sm" @click="$emit('gotoParams', row.nodeId)">{{ t('deploy.viewParams') }}</button>
+            </td>
+          </tr>
           <tr v-if="!rows.length"><td colspan="9" class="hint">{{ DASH }}</td></tr>
         </tbody>
       </table>
     </div>
 
-    <!-- 读写边界图例（与原型一致） -->
-    <div class="legend">
+    <div class="rowline legend">
       <small class="hint">{{ t('deploy.node.levelHint') }}：</small>
-      <span class="chip border" v-for="lvl in levels" :key="lvl.key">{{ t(lvl.labelKey) }}</span>
+      <span class="chip" v-for="lvl in levels" :key="lvl.key">{{ t(lvl.labelKey) }}</span>
     </div>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -73,15 +70,16 @@ export interface ServiceRow {
 const props = defineProps<{
   rows: ServiceRow[]
   nodeStates: Record<string, string>
+  selectedId?: string
 }>()
 defineEmits<{
   (e: 'gotoEditor', nodeId: string): void
   (e: 'gotoParams', nodeId: string): void
+  (e: 'select', nodeId: string): void
 }>()
 const { t } = useI18n()
 void props
 
-// 骨架阶段硬编码；Task 5 viewmodel 接线时替换
 const levels = computed(() => [
   { key: 'read_only', labelKey: 'deploy.level.readOnly' },
   { key: 'configurable', labelKey: 'deploy.level.configurable' },
@@ -91,10 +89,21 @@ const levels = computed(() => [
 </script>
 
 <style scoped lang="less">
-.tab-card { display: grid; gap: 12px; }
-header { display: flex; justify-content: space-between; align-items: baseline; }
-.chip.attach { opacity: .7; }
-tr.attach td { background: var(--surface-muted, transparent); }
-.legend { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.legend .chip.border { border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; background: transparent; font-size: 12px; }
+tr.attach td {
+  background: var(--s2s-color-surface-2);
+}
+tr.sel td {
+  background: color-mix(in srgb, var(--s2s-color-primary) 14%, transparent);
+}
+tbody tr {
+  cursor: pointer;
+}
+.legend {
+  margin-top: 12px;
+}
+.hint {
+  color: var(--s2s-color-faint);
+  font-size: 12px;
+  font-weight: 400;
+}
 </style>

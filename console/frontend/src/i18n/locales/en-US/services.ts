@@ -21,7 +21,17 @@ export default {
   },
   kind: {
     all: 'All', pipeline: 'Conversation pipeline', llm: 'LLM inference',
-    embed: 'Embedding / RAG', jepa: 'JEPA world model', video: 'Video generation'
+    embed: 'Embedding / RAG', jepa: 'JEPA world model', video: 'Video generation',
+    speech: 'Speech', decision: 'Decision', vision: 'Vision',
+    music: 'Music generation', digital_human: 'Digital human', image_gen: 'Image generation',
+    stt: 'Speech recognition', tts: 'Speech synthesis', vad: 'Voice activity detection',
+    ser: 'Speech emotion recognition', voiceprint: 'Voiceprint embedding', endpoint: 'API endpoint'
+  },
+  pager: {
+    range: '{from}-{to} / {total}',
+    size: 'Per page',
+    prev: 'Prev',
+    next: 'Next'
   },
   agent: {
     online: 'online', degraded: 'degraded', draining: 'draining', offline: 'offline', unregistered: 'unregistered',

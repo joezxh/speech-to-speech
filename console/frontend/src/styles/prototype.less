@@ -14,6 +14,7 @@
   h3 {
     margin: 0 0 12px;
     font-size: 14px;
+    font-weight: 700;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -99,6 +100,15 @@ table.tbl {
 .mono {
   font-family: var(--s2s-font-mono);
   font-size: 12px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--s2s-color-muted);
 }
 .reg-cell {
   max-width: 320px;
@@ -322,6 +332,29 @@ td.acts {
 }
 .spacer {
   flex: 1;
+}
+
+/* ---- tab switching (demo L447-449) ---- */
+.tabbar {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--s2s-color-line);
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+.tabbtn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--s2s-color-muted);
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tabbtn.active {
+  color: var(--s2s-color-text);
+  border-bottom-color: var(--s2s-color-primary);
+  font-weight: 600;
 }
 
 /* ---- deploy: parameter table / records / draft rail ---- */
@@ -1239,6 +1272,7 @@ textarea.fin {
   h1 {
     margin: 0 0 6px;
     font-size: 20px;
+    font-weight: 700;
   }
   p {
     margin: 0;

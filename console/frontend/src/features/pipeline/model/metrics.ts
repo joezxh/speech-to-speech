@@ -191,11 +191,11 @@ export function parseFrame(block: SseBlock): PipelineFrame | null {
     const obj = JSON.parse(block.data) as Record<string, unknown>
     // The hub re-emits frames with the engine's native `type` field already set.
     const t = obj.type as string
-    if (t === 'graph') return obj as GraphFrame
-    if (t === 'turn') return obj as TurnFrame
-    if (t === 'stats') return obj as StatsFrame
-    if (t === 'gap') return obj as GapFrame
-    return obj as PipelineFrame
+    if (t === 'graph') return obj as unknown as GraphFrame
+    if (t === 'turn') return obj as unknown as TurnFrame
+    if (t === 'stats') return obj as unknown as StatsFrame
+    if (t === 'gap') return obj as unknown as GapFrame
+    return obj as unknown as PipelineFrame
   } catch { return null }
 }
 

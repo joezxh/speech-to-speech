@@ -21,7 +21,17 @@ export default {
   },
   kind: {
     all: '全部', pipeline: '会话 Pipeline', llm: 'LLM 推理',
-    embed: 'Embedding / RAG', jepa: 'JEPA 世界模型', video: '视频生成'
+    embed: 'Embedding / RAG', jepa: 'JEPA 世界模型', video: '视频生成',
+    speech: '语音类型', decision: '决策类型', vision: '视觉理解',
+    music: '音乐生成', digital_human: '数字人', image_gen: '图片生成',
+    stt: '语音识别', tts: '语音合成', vad: '语音活动检测', ser: '语音情感识别',
+    voiceprint: '声纹嵌入', endpoint: '接口服务'
+  },
+  pager: {
+    range: '{from}-{to} / {total}',
+    size: '每页',
+    prev: '上一页',
+    next: '下一页'
   },
   agent: {
     online: '在线', degraded: '降级', draining: '排空', offline: '离线', unregistered: '未注册',

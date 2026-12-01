@@ -7,6 +7,8 @@ export const shellTokens = {
   colorSurface3: '#212a45',
   colorBorder: '#232b45',
   colorBorderStrong: '#2e3856',
+  colorLine: '#2a2f3a',
+  colorPrimary: '#1677ff',
   colorText: '#e6e8f0',
   colorMuted: '#8b93a7',
   colorFaint: '#5b6478',

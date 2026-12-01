@@ -45,12 +45,14 @@ class ModelCard:
     license: str | None = None
     status: ModelStatus = "available"
     notes: str = ""
+    model_names: str = ""
+    deployment: Literal["local", "cloud"] = "local"
 
 
 class ModelRegistry:
     def __init__(self) -> None:
         self._cards: dict[str, ModelCard] = {}
-        self._backend_index: dict[str, tuple[str, dict[str, Any]]] = {}
+        self._backend_index: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {}
 
     def register(self, card: ModelCard) -> None:
         if card.id in self._cards:
@@ -85,19 +87,19 @@ class ModelRegistry:
         for kind, registry in registries.items():
             for name, spec in registry.items():
                 hints = get_type_hints(spec.config_type)
-                index[name] = (kind, hints)
+                index[(kind, name)] = (kind, hints)
         self._backend_index = index
         self.validate()
 
     def load_param_types(self, model_id: str) -> Mapping[str, Any]:
         card = self.get(model_id)
-        entry = self._backend_index.get(card.backend_name)
+        entry = self._backend_index.get((card.kind, card.backend_name))
         return entry[1] if entry else {}
 
     def validate(self) -> None:
         problems: list[str] = []
         for card in self._cards.values():
-            entry = self._backend_index.get(card.backend_name)
+            entry = self._backend_index.get((card.kind, card.backend_name))
             if entry is None:
                 if card.status == "available":
                     problems.append(f"{card.id}: available card references unregistered backend {card.backend_name!r}.")

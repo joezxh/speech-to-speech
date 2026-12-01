@@ -23,6 +23,16 @@ from app.repositories.ops_audit_repository import OpsAuditRepository
 DEFAULT_SEED_DIR = Path(__file__).resolve().parents[1] / "seed_data"
 SOURCE = "builtin_seed"
 
+# 种子卡元数据字段（camelCase JSON key -> ORM attr）；managed_* / source /
+# synced_at / created_at 不在此列，永不由种子覆盖。
+_CARD_META_FIELDS = {
+    "name": "name", "kind": "kind", "kinds": "kinds", "version": "version", "provider": "provider",
+    "repoId": "repo_id", "backendName": "backend_name", "weightFormat": "weight_format",
+    "defaultLoadParams": "default_load_params", "minVramGb": "min_vram_gb",
+    "license": "license", "status": "status", "notes": "notes",
+    "modelNames": "model_names", "deployment": "deployment",
+}
+
 _SERVICE_TAGS = {
     "stt": ["asr", "transcription"],
     "llm": ["chat", "responses"],
@@ -125,6 +135,8 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                     license=raw.get("license"),
                     status=str(raw.get("status") or "available"),
                     notes=str(raw.get("notes") or ""),
+                    model_names=str(raw.get("modelNames") or ""),
+                    deployment=str(raw.get("deployment") or "local"),
                     service_tags=_service_tags(
                         str(raw.get("kind") or ""),
                         next(
@@ -210,6 +222,8 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
             alerts.append("mdl_service:skipped_nonempty")
 
         if not db.query(MdlDeployment).count():
+            # Flush newly added services so the FK check below sees them.
+            db.flush()
             existing_services = {row.service_id for row in db.query(MdlService).all()}
             for raw in services_payload.get("deployments") or []:
                 service_id = str(raw.get("serviceId") or "")
@@ -276,8 +290,83 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
         profile="model_registry",
         fields=["cards", "backends", "templates", "services", "deployments", "drafts"],
         result="warn" if alerts else "ok",
-        error_code=",".join(alerts[:5]) if alerts else None,
+        # ops_audit.error_code is varchar(48); truncate instead of overflowing
+        # the audit write and aborting the whole seed transaction.
+        error_code=",".join(alerts[:3])[:48] if alerts else None,
     )
     for alert in alerts:
         logger.warning("model registry seed: {}", alert)
     return {**counts, "alerts": alerts}
+
+
+def sync_model_cards_from_seed(
+    db: Session, seed_dir: Path | None = None, *, only_source: str | None = SOURCE
+) -> dict[str, Any]:
+    """以 model_cards.json 为真源增量同步卡片（新增 + 元数据更新）。
+
+    与 apply_seeds 的「空表才写」不同，本函数可反复调用以把扩大的种子卡集
+    同步到已有库。安全边界：
+    - 只新增/更新 ``source == only_source`` 的行（默认 builtin_seed），绝不
+      覆盖 agent 上报或用户手工维护的卡；
+    - managed_* / created_at 保留原值，只同步元数据字段；
+    - backend_name 不存在的卡告警跳过，避免违反 FK。
+    """
+    payload = _load(Path(seed_dir or DEFAULT_SEED_DIR) / "model_cards.json")
+    known_backends = {row.backend_name for row in db.query(MdlBackend).all()}
+    existing = {row.model_id: row for row in db.query(MdlCard).all()}
+
+    added: list[str] = []
+    updated: list[str] = []
+    alerts: list[str] = []
+    for raw in payload.get("cards", []):
+        model_id = str(raw.get("id") or "")
+        if not model_id:
+            alerts.append("card:missing_id")
+            continue
+        backend = str(raw.get("backendName") or "")
+        if backend and "." not in backend:
+            backend = f"{raw.get('kind') or ''}.{backend}"
+        if backend not in known_backends:
+            alerts.append(f"card:unknown_backend:{model_id}:{backend}")
+            continue
+
+        row = existing.get(model_id)
+        if row is not None and only_source is not None and row.source != only_source:
+            continue  # 非种子来源的卡由 agent / 用户独占
+        if row is None:
+            row = MdlCard(model_id=model_id, source=SOURCE, synced_at=None)
+            db.add(row)
+            existing[model_id] = row
+            added.append(model_id)
+        changed = False
+        for key, attr in _CARD_META_FIELDS.items():
+            # backendName is handled below with the qualified (kind.name) form;
+            # writing the raw value here would flip-flop and never converge.
+            if attr == "backend_name":
+                continue
+            if key in raw and getattr(row, attr) != raw[key]:
+                setattr(row, attr, raw[key])
+                changed = True
+        if row.backend_name != backend:
+            row.backend_name = backend
+            changed = True
+        tags = _service_tags(str(raw.get("kind") or ""), {})
+        if row.service_tags != tags:
+            row.service_tags = tags
+            changed = True
+        if changed and model_id not in added:
+            updated.append(model_id)
+
+    if added or updated:
+        OpsAuditRepository(db).record(
+            actor=SOURCE,
+            role="",
+            action="seed.sync_cards",
+            profile="model_registry",
+            fields=["cards"],
+            result="warn" if alerts else "ok",
+            error_code=",".join(alerts[:3])[:48] if alerts else None,
+        )
+    for alert in alerts:
+        logger.warning("model card sync: {}", alert)
+    return {"added": added, "updated": updated, "alerts": alerts}

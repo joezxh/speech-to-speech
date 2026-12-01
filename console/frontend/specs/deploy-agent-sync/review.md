@@ -1,0 +1,31 @@
+# Spec-Adherence Review: deploy-agent-sync
+
+**Verdict: APPROVE WITH NITS** — All AC-1..AC-10 are satisfied by the diff; verification (backend pytest 26 passed, `vue-tsc`/`vite build` clean, vitest no new failures, i18n 5/5, browser smoke) is trusted. Nits below are non-blocking.
+
+> Note: the working tree also carries an unrelated `feat/voice-library-crud` change set; this review is scoped strictly to the deploy-agent-sync files.
+
+## Per-AC evidence
+
+| AC | Status | Evidence |
+|----|--------|----------|
+| AC-1 Agent-sync button + persist | PASS | [DeployView.vue](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/views/DeployView.vue) L462 button → `doAgentSync` L266 → `machineConfigApi.agentSync` POST ([machineConfig.ts](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/api/machineConfig.ts)); service `run_agent_sync` inserts `DeployAgentSyncRun` ([deploy_agent_sync_service.py](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/app/services/deploy_agent_sync_service.py) L350-365) returning associations/missing/summary (`_run_to_dict` L275). IT `test_agent_sync_success_returns_run`. |
+| AC-2 Sync permissions | PASS | Router `require_permission("console:machine:operate")` ([bas_machines.py](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/app/routers/bas_machines.py) L406); IT covers operator→403 and missing→404. Frontend `v-if="canSync"` (DeployView L462), `canSync=auth.hasPermission('console:machine:operate')` L68. |
+| AC-3 Scope resolution | PASS | `resolve_scope` ([cfg_param_scope.py](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/app/services/cfg_param_scope.py) L30); `config_view` applies it ([cfg_machine_config_service.py](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/app/services/cfg_machine_config_service.py) L102). Unit tests assert mapping + fallback; rows return scope ∈ SCOPE_VALUES. |
+| AC-4 Scope sub-tabs | PASS | `activeScope` default `'global'` (DeployView L51); `scopedRows` filters by `scopeOf` (L53-56, L69); sub-tabbar reuses global `.tabbar`/`.tabbtn` (L556-564) with `scopeCount` badges (L57); empty scope → global. |
+| AC-5 Cross-tab drilldown | PASS | [DeployPipelineTab](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/components/deploy/DeployPipelineTab.vue)/[Models](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/components/deploy/DeployModelsTab.vue)/[Services](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/components/deploy/DeployServicesTab.vue) each emit `select` with `selectedId` prop + `.sel` highlight; DeployView `@select`→`selectObject` (L244) sets `selectedObject`+`activeScope`+`tab='params'`; panel shows `paramsFor` / `noObjectParams` empty state (L541-546). |
+| AC-6 Smart settings (no regression) | PASS | `SmartSettingsPanel` retained (DeployView L502); `@apply` → `applyTemplate` writes draft (L195), identical to HEAD. Push is via the main deploy button (pre-existing chain unchanged — out of scope to alter). |
+| AC-7 Template confirm-apply | PASS | [TemplatePanel.vue](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/components/proto/TemplatePanel.vue) adds `confirmApply` emit + 确认应用到机器 button (L191-197), admin-gated; DeployView `confirmApplyTemplate` (L288) writes patch → `deploy('push')` (L291) + success/failure notice. |
+| AC-8 Permission visibility | PASS | Write buttons gated by `canSync`/`hasPermission`; scope sub-tabs and read-only views render regardless. |
+| AC-9 Migration + build no regression | PASS | [0034 migration](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/alembic/versions/0034_deploy_agent_sync_run.py) `down_revision=0033_model_card_kinds` (linear 0031→0032→0033→0034); both [init-postgresql.sql](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/alembic/sql/init-postgresql.sql) and [init-sqlite.sql](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/backend/alembic/sql/init-sqlite.sql) append equivalent DDL. Trusted test/build results green. |
+| AC-10 Visual consistency (≥4) | PASS | New UI reuses global `.tabbar`/`.tabbtn`/`.btn`/`.card`/`.tbl`/`.note` and `--s2s-*` tokens ([prototype.less](file:///d:/work/qwen-audio-agent/speech-to-speech-src/console/frontend/src/styles/prototype.less) L337-359); no raw hex introduced in `src/styles/**` (only exempt `tokens.ts` + `#fff`/`#000` color-mix endpoints); no scoped `.tabbar`/`.tabbtn` duplicates in any `.vue`. |
+
+## Cross-cutting checks
+- **Endpoints sync `def`**: both are `def` (not `async`), correct because the service calls `asyncio.run` inside `_wait` (L38) — an async endpoint would risk a nested event loop. Reuses `console:machine:operate` (write) / `console:machine:query` (read); no new permission codes.
+- **Degradation-only**: every pull path catches exceptions and returns `(None, reason)` (`_pull_*` L45-111); `handle_report` and catalog load are wrapped; status is `ok`/`partial`/`failed`, never raises or fabricates. Only `KeyError` for a non-existent machine is raised, caught by the router → 404.
+- **i18n parity**: `zh-CN`/`en-US` `deploy.ts` new keys (`paramScope`, `paramsFor`, `noObjectParams`, `selectObjectHint`, `agentSync.*`, `template.*`) match exactly; `i18n.spec.ts` 5/5.
+
+## Nits / risks (non-blocking)
+1. `STAGE_SCOPE` finalizes `stt`/`runtime`/`server` rather than the spec's illustrative `asr`/`pipeline`/`flow`/`api`/`endpoint`. Task T2 explicitly defers finalization to real stage values, and tests pass — but confirm against the live catalog that no model/service param falls through to `global`.
+2. Smart-settings `apply` writes draft only (push via the main button) — pre-existing and unchanged; AC-6 text says "write draft 并 push", but altering that chain is out of scope.
+3. Template confirm button is additionally gated by `effect === 'restart' && platformOk`; the admin gate is present, but the button is hidden for non-restart / platform-mismatch templates. Verify this matches product intent.
+4. The branch mixes in the voice-library feature; ensure 0032/0033 (voice) are committed/merged in the same train so 0034's linear chain stays intact.

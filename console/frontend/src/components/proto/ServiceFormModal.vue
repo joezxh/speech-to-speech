@@ -16,7 +16,7 @@
       </div>
       <div class="field">
         <label>{{ t('services.form.kind') }}</label>
-        <select v-model="form.kind" data-field="kind" class="fin">
+        <select v-model="form.kind" data-field="kind" class="fin" @change="onKindChange">
           <option v-for="k in kinds" :key="k" :value="k">{{ t(`services.kind.${k}`) }}</option>
         </select>
       </div>
@@ -97,7 +97,13 @@ import PModal from './PModal.vue'
 import { useServicesStore } from '@/stores/services'
 import type { ServiceRow } from '@/api/services'
 import type { MachineRow } from '@/views/machines.viewmodel'
-import { probeKeyFor, validateServiceForm, type ServiceFormState } from '@/views/services.viewmodel'
+import {
+  SERVICE_KIND_VALUES,
+  enginesForKind,
+  probeKeyFor,
+  validateServiceForm,
+  type ServiceFormState
+} from '@/views/services.viewmodel'
 
 const props = defineProps<{
   open: boolean
@@ -110,14 +116,7 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>()
 const { t } = useI18n()
 const store = useServicesStore()
 
-const kinds = ['pipeline', 'llm', 'embed', 'jepa', 'video']
-const enginePresets: Record<string, string[]> = {
-  pipeline: ['speech-to-speech-pipeline'],
-  llm: ['vllm', 'llama.cpp', 'gpustack'],
-  embed: ['tei'],
-  jepa: ['jepa-infer'],
-  video: ['diffusers']
-}
+const kinds = SERVICE_KIND_VALUES
 const steps = ['services.test.step1', 'services.test.step2', 'services.test.step3']
 const verifyState = ref<'idle' | 'running' | 'ok' | 'fail'>('idle')
 const errorKey = ref('')
@@ -127,7 +126,12 @@ const form = reactive<ServiceFormState>({
   serviceId: '', machineId: '', kind: 'pipeline', engine: '', model: '', portText: '', vram: 0, enabled: true
 })
 
-const engineOptions = computed(() => enginePresets[form.kind] || [])
+const engineOptions = computed(() => enginesForKind(form.kind))
+
+function onKindChange(): void {
+  const options = engineOptions.value
+  if (!options.includes(form.engine)) form.engine = options[0] ?? ''
+}
 
 watch(
   () => [props.open, props.service] as const,
@@ -137,7 +141,7 @@ watch(
     form.serviceId = row?.serviceId ?? ''
     form.machineId = row?.machineId ?? props.machines[0]?.machineId ?? ''
     form.kind = row?.kind ?? 'pipeline'
-    form.engine = row?.engine ?? enginePresets[form.kind]?.[0] ?? ''
+    form.engine = row?.engine ?? engineOptions.value[0] ?? ''
     form.model = row?.modelCardId ?? ''
     form.portText = row?.port == null ? '' : String(row.port)
     form.vram = Number((row?.regInfo as { vramGb?: number } | undefined)?.vramGb ?? 0)

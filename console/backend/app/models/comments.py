@@ -56,6 +56,7 @@ TABLE_COMMENTS: dict[str, str] = {
     "mdl_service": "注册服务与所属机器、关联模型卡片的快照",
     "mdl_deployment": "机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数",
     "pipe_engine_snapshot": "每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照",
+    "deploy_agent_sync_run": "每次 Agent 同步的五实体关联映射与一致性校验结果快照",
 }
 
 #: 列级注释。键必须与 Base.metadata 中对应表的列名一一对应。
@@ -567,7 +568,8 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "id": "主键标识",
         "model_id": "模型卡片唯一标识，来自 pipeline 注册表",
         "name": "模型展示名",
-        "kind": "模型类型：stt、llm 或 tts",
+        "kind": "pipeline 上报的主类型：stt、llm、tts 或 vad",
+        "kinds": "模型支持的全部类别，可多选；默认包含主类型 kind",
         "version": "模型版本标识",
         "provider": "模型提供方",
         "repo_id": "模型仓库标识，可为空",
@@ -578,6 +580,8 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "license": "许可证标识，未核实为空",
         "status": "pipeline 报告的模型状态：available、planned 或 deprecated",
         "notes": "pipeline 侧说明",
+        "model_names": "云端模型可用名列表，分号分隔，取自官网模型清单",
+        "deployment": "模型部署形态：local 本地权重或 cloud 云端 API",
         "managed_status": "控制台管理状态：enabled 或 disabled，同步不覆盖",
         "managed_notes": "控制台管理备注，同步不覆盖",
         "service_tags": "由模型类型与后端能力派生的服务标签",
@@ -623,6 +627,20 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "state": "模型上报状态：ok、stale 或 error",
         "reported_at": "最近上报时间（UTC）",
         "updated_at": "最近更新时间（UTC）",
+    },
+    "deploy_agent_sync_run": {
+        "id": "主键标识",
+        "machine_id": "同步目标机器标识",
+        "status": "同步状态：ok、partial 或 failed",
+        "actor": "触发同步的用户名",
+        "summary": "同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移",
+        "associations": "五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务",
+        "missing": "缺失关联项（JSON）：未注册模型/未注册服务/未映射参数",
+        "degraded": "各路拉取降级原因（JSON）",
+        "errors": "错误信息数组（JSON）",
+        "started_at": "同步开始时间（UTC）",
+        "finished_at": "同步结束时间（UTC）",
+        "created_at": "记录创建时间（UTC）",
     },
 }
 

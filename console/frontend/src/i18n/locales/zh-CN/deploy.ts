@@ -7,7 +7,15 @@ export default {
   rollback: '回滚',
   confirmHint: '非灰度机器请填写机器 ID 确认下发',
   noticeRollback: '已回滚到最近 ack 版本',
-  col: { actual: '实际值' },
+  col: {
+    actual: '实际值',
+    param: '参数',
+    default: '默认值',
+    source: '来源',
+    effect: '生效',
+    exposure: '暴露',
+    risk: '风险'
+  },
   kpi: {
     params: '参数行', drift: '漂移参数', ops: '运维参数', opsHint: '仅运维可见',
     hot: '热更新参数', hotHint: '秒级生效', scene: '当前场景', sceneTitle: '场景顾问'
@@ -35,9 +43,24 @@ export default {
   },
   logs: { title: '容器日志与服务端分析' },
   groups: '参数分组',
+  byGroup: '按组参数',
   groupCount: '参数数',
   groupNote: '当前版本无下发真源，统一显示 —；参数数来自参数目录。',
+  group: { current: '当前值', countHint: '{n} 条' },
+  scene: {
+    none: '无场景',
+    title: '推荐配置',
+    tplNote: '推荐配置已固化为模板，点击上方模板只读查看，本页不展开参数。',
+    draftNote: '当前草稿含 {n} 项覆盖，已在下方参数表标出。'
+  },
   sceneTitle: '场景顾问',
+  acc: {
+    ro: '只读', edit: '可编辑', publish: '校验+发布',
+    roHint: '仅查看', editHint: '编辑写入草稿', publishHint: '需发布后生效',
+    restartHint: '重启生效', hotHint: '热更新'
+  },
+  scope: { profile: '环境', hint: '切换 pipeline 配置形态' },
+  drift: { note: '检测到 {n} 项参数漂移（{machine}）：预期值与实际值不一致，请确认后下发。' },
   paramsTitle: '运行时参数',
   all: '全部',
   exposure: {
@@ -88,7 +111,7 @@ export default {
     clientSide: '属对话页客户端，不在运维面',
     notConfigurable: '不可配置'
   },
-  effect: { hot: '热更新', startup: '启动', startupHot: '启动 + 热更' },
+  effect: { hot: '热更新', startup: '启动', startupHot: '启动 + 热更', legend: '生效：热更秒级生效，启动/重启需重建进程后生效。' },
   effectDowngradeTitle: 'catalog: both；audio.output.voice 只是协议回显',
   runtimeTitle: '模型运行时',
   sampledAt: '采样于 {time} · 窗口 {window}s',
@@ -123,5 +146,46 @@ export default {
   },
   multiInstanceHint: '机器级采集，本机挂 {n} 个 pipeline 实例共享',
   instanceLevel: '实例',
-  machineLevel: '机器'
+  machineLevel: '机器',
+  paramScope: {
+    title: '使用范围',
+    global: '机器全局',
+    pipeline: 'Pipeline',
+    model: '模型',
+    service: '服务',
+    count: '{n} 项'
+  },
+  paramsFor: '{name} 的参数',
+  noObjectParams: '选中对象暂无参数，可先执行 Agent 同步获取关联',
+  selectObjectHint: '在左侧选中 Pipeline / 模型 / 服务查看其对应参数',
+  agentSync: {
+    button: 'Agent 同步',
+    syncing: '正在同步…',
+    title: 'Agent 同步结果',
+    status: { ok: '正常', partial: '部分降级', failed: '同步失败' },
+    started: '开始于 {time}',
+    finished: '完成于 {time}',
+    by: '由 {actor} 触发',
+    summary: { pipelines: 'Pipeline', models: '模型', services: '服务', params: '参数' },
+    missing: {
+      title: '缺失关联',
+      unregisteredModels: '未注册模型',
+      unregisteredServices: '未注册服务',
+      unmappedParams: '未映射参数'
+    },
+    degraded: {
+      title: '降级',
+      pipelineInspect: 'Pipeline 巡检',
+      modelSync: '模型采集',
+      machineDiagnose: '机器诊断'
+    },
+    empty: '暂无同步记录，点击「Agent 同步」开始',
+    failed: '同步失败：{message}',
+    success: '同步完成'
+  },
+  template: {
+    confirmApply: '确认应用到机器',
+    applied: '模板参数已应用并下发到机器',
+    appliedFailed: '应用失败：{message}'
+  }
 }

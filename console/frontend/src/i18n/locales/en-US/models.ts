@@ -1,0 +1,176 @@
+export default {
+  desc: 'Model cards and handler parameter schemas registered from the pipeline (seed data at first boot, refreshed via sync). Single source of truth for template validation, deployment checks and hot-update field declarations.',
+  kpi: {
+    cards: 'Registered models',
+    available: 'Available',
+    backends: 'Handler backends',
+    schemas: 'Param schemas',
+    planned: 'Planned'
+  },
+  sync: 'Sync all',
+  synced: 'Last sync',
+  never: 'never (seed only)',
+  syncHint: 'agent report → console merge',
+  seed: 'Seed data · exported with /internal/model-cards',
+  note: 'managed_status is console-side only: sync refreshes snapshots but never overwrites management fields. Unregistered workload models warn but do not block.',
+  empty: 'No models match the filter.',
+  pager: {
+    range: '{from}–{to} of {total}',
+    size: 'Per page',
+    prev: 'Prev',
+    next: 'Next'
+  },
+  col: {
+    id: 'Model ID',
+    name: 'Name',
+    kind: 'Kind',
+    backend: 'Backend',
+    weight: 'Weights',
+    vram: 'Min VRAM',
+    license: 'License',
+    status: 'Reported status',
+    managed: 'Console managed',
+    repo: 'Repo ID',
+    provider: 'Provider',
+    notes: 'Notes',
+    deployed: 'Deployed on',
+    deployment: 'Deployment',
+    modelNames: 'Model names'
+  },
+  kind: {
+    stt: 'Speech recognition',
+    llm: 'Text LLM',
+    tts: 'Speech synthesis',
+    vad: 'Voice activity detection',
+    vision: 'Vision model',
+    omni: 'Omni-modal model',
+    image: 'Image generation model',
+    video: 'Video generation model',
+    embedding: 'Embedding model',
+    decision: 'Decision model',
+    other: 'Other'
+  },
+  deployment: {
+    cloud: 'Cloud',
+    local: 'Local'
+  },
+  status: {
+    available: 'Available',
+    planned: 'Planned',
+    deprecated: 'Deprecated'
+  },
+  managed: {
+    on: 'Enabled',
+    off: 'Disabled',
+    enable: 'Enable',
+    disable: 'Disable'
+  },
+  detail: {
+    title: 'Model card · {id}',
+    load: 'Default load params',
+    none: 'None',
+    schema: 'Handler param schema · {backend}',
+    caps: 'Capabilities',
+    tags: 'Service tags',
+    vram: 'backend VRAM',
+    readonly: 'Validation prefers this schema snapshot with legacy catalog fallback.',
+    deployments: 'Machine links (agent collected) · {n}',
+    nodeploy: 'No machine is running this model yet.'
+  },
+  schema: {
+    type: 'Type',
+    def: 'Default',
+    choices: 'Choices',
+    help: 'Help'
+  },
+  agent: {
+    online: 'online',
+    degraded: 'degraded',
+    draining: 'draining',
+    offline: 'offline',
+    unregistered: 'unregistered',
+    verified: 'verified',
+    failed: 'failed',
+    unverified: 'unverified',
+    verify: 'Verify via agent',
+    collect: 'Collect from agents',
+    collected: 'Collected startup params for {n} machine-model links via agents'
+  },
+  edit: {
+    open: 'Edit',
+    title: 'Edit model metadata · {id}',
+    save: 'Save metadata',
+    saving: 'Saving…',
+    backend: 'Backend',
+    hint: 'Pick a suggested value or type your own.',
+    locked: 'Reported by pipeline / Agent; read-only in console.',
+    primaryKind: 'Primary kind',
+    kindsHint: 'One model can support multiple kinds; the primary kind is always included on save.',
+    modelNamesHint: 'Cloud API model names, separated by semicolons, e.g. gpt-4o-transcribe;whisper-1',
+    saved: 'Metadata saved for {id}',
+    failed: 'Save failed: {message}'
+  },
+  collect: {
+    title: 'Collect models from agents',
+    desc: 'Select machines in the current cluster and dispatch a collection command. Results upsert by model ID; console edits remain available afterwards.',
+    cluster: 'Current cluster',
+    none: 'No machines in the current cluster.',
+    all: 'Select all',
+    clear: 'Clear',
+    count: '{n} selected',
+    start: 'Start collection',
+    busy: 'Collecting…',
+    result: 'Collection complete · {ok} ok / {bad} degraded · {added} added / {changed} changed',
+    degraded: 'Degraded machines: {ids}',
+    failed: 'Collection failed: {message}'
+  },
+  syncResult: {
+    open: 'Sync result',
+    title: { all: 'Full sync result', agents: 'Agent sync result' },
+    status: { ok: 'Success', partial: 'Partial', failed: 'Failed', empty: 'No result' },
+    statusHint: {
+      ok: 'All machines reported successfully and the data is up to date.',
+      partial: 'Some machines were degraded or reported conflicts — review the details below.',
+      failed: 'No machine reported in time; no data was collected this run.',
+      empty: 'No sync has run yet, or there is nothing to display.'
+    },
+    total: 'Total models',
+    changed: 'Changed records',
+    machines: 'OK / machines',
+    added: 'Added',
+    updated: 'Updated',
+    removed: 'Removed',
+    machineTitle: 'Machine execution details',
+    detailTitle: 'Data change details',
+    col: {
+      machine: 'Machine',
+      state: 'State',
+      cards: 'Cards',
+      time: 'Time',
+      error: 'Error',
+      action: 'Action',
+      modelId: 'Model ID',
+      name: 'Name',
+      version: 'Version',
+      source: 'Source',
+      modelTime: 'Synced at'
+    },
+    action: { added: 'Added', changed: 'Updated', removed: 'Removed', drift: 'Conflict' },
+    machine: { ok: 'Success', degraded: 'Degraded' },
+    emptyMachine: 'No machines took part in this sync.',
+    emptyDetail: 'No models were added, changed or removed in this sync.',
+    error: 'Sync failed: {message}'
+  },
+  toast: {
+    synced: 'Sync complete · added {a} / changed {b} / removed {c}',
+    enabled: '{id} enabled for deployment',
+    disabled: '{id} disabled — deployment will be rejected'
+  },
+  err: {
+    load: 'Failed to load model list: {message}',
+    sync: 'Sync failed: {message}',
+    verify: 'Agent verification failed: {message}',
+    required: 'This field is required',
+    vram: 'Minimum VRAM must be a number greater than or equal to 0'
+  }
+}

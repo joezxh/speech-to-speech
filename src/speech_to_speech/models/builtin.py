@@ -281,4 +281,86 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
                 "不是独立 TTS/STT/LLM 后端，需要 trust_remote_code；本仓仅登记元信息，不提供运行适配。"
             ),
         ),
+        # 云端 API 模型（占位/第三方调用）：model_names 为分号分隔字符串，
+        # 取自 OpenAI 官方模型文档（2026-11-30 核对），供 pipeline 配置直接选择。
+        ModelCard(
+            id="openai-transcription",
+            name="OpenAI Transcription (API)",
+            kind="stt",
+            version="v1",
+            provider="OpenAI",
+            weight_format="remote",
+            backend_name="openai",
+            license="commercial API",
+            status="available",
+            deployment="cloud",
+            model_names=(
+                "gpt-transcribe;whisper-1;gpt-4o-transcribe;gpt-4o-mini-transcribe;gpt-4o-transcribe-diarize"
+            ),
+            notes=(
+                "云端转写 API；模型名来源 https://developers.openai.com/api/docs/guides/speech-to-text 。"
+                "对应 handler：src/speech_to_speech/STT/openai_compatible_handler.py；"
+                "配置 openai_stt_base_url / openai_stt_api_key / openai_stt_model。"
+            ),
+        ),
+        ModelCard(
+            id="openai-speech",
+            name="OpenAI Speech (API)",
+            kind="tts",
+            version="v1",
+            provider="OpenAI",
+            weight_format="remote",
+            backend_name="openai",
+            license="commercial API",
+            status="available",
+            deployment="cloud",
+            model_names="gpt-4o-mini-tts;tts-1;tts-1-hd",
+            notes=(
+                "云端合成 API；模型名来源 https://developers.openai.com/api/docs/guides/text-to-speech 。"
+                "其中 gpt-4o-mini-tts / tts-1 / tts-1-hd 官方标注 2027-01-06 停用，"
+                "迁移路径为 Realtime API 的 gpt-realtime-2.1-mini（非 /v1/audio/speech）。"
+            ),
+        ),
+        ModelCard(
+            id="openai-chat-completions",
+            name="OpenAI Chat Completions (API)",
+            kind="llm",
+            version="v1",
+            provider="OpenAI",
+            weight_format="remote",
+            backend_name="chat-completions",
+            license="commercial API",
+            status="available",
+            deployment="cloud",
+            model_names=(
+                "gpt-6.2-astra;gpt-6.2-sol;gpt-6.1-terra;gpt-6-luna;gpt-6-astra;gpt-6.1-sol;gpt-6-sol;"
+                "gpt-5.6-sol;gpt-5.6-terra;gpt-5.6-luna;gpt-5.5;gpt-5.5-pro;gpt-5.4;gpt-5.4-pro;"
+                "gpt-5.4-mini;gpt-5.2;gpt-5.2-pro;gpt-oss-120b;gpt-oss-20b"
+            ),
+            notes=(
+                "云端 Chat Completions API；模型名来源 https://developers.openai.com/api/docs/models/all 。"
+                "pipeline 配置走 chat-completions 后端（config_prefix=responses_api）。"
+            ),
+        ),
+        ModelCard(
+            id="openai-responses",
+            name="OpenAI Responses (API)",
+            kind="llm",
+            version="v1",
+            provider="OpenAI",
+            weight_format="remote",
+            backend_name="responses-api",
+            license="commercial API",
+            status="available",
+            deployment="cloud",
+            model_names=(
+                "gpt-6.2-astra;gpt-6.2-sol;gpt-6.1-terra;gpt-6-luna;gpt-6-astra;gpt-6.1-sol;gpt-6-sol;"
+                "gpt-5.6-sol;gpt-5.6-terra;gpt-5.6-luna;gpt-5.5;gpt-5.5-pro;gpt-5.4;gpt-5.4-pro;"
+                "gpt-5.4-mini;gpt-5.2;gpt-5.2-pro;gpt-oss-120b;gpt-oss-20b"
+            ),
+            notes=(
+                "云端 Responses API；模型名来源 https://developers.openai.com/api/docs/models/all 。"
+                "pipeline 配置走 responses-api 后端。"
+            ),
+        ),
     )

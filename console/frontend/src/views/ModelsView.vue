@@ -1,97 +1,675 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+// 模型注册页：结构逐块对齐 console/design/console-refactor-demo.html 的 renderModels() / viewModel()。
+// 原型详情弹窗只展示 schema 快照（只读），不提供参数编辑或校验表单。
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import PKpi from '@/components/proto/PKpi.vue'
+import ModelEditForm from '@/components/proto/ModelEditForm.vue'
+import MachineCollectDialog from '@/components/proto/MachineCollectDialog.vue'
+import SyncResultDialog from '@/components/proto/SyncResultDialog.vue'
+import { machineTest } from '@/api/machines'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import { useClusterStore } from '@/stores/cluster'
+import { useMachineStore } from '@/stores/machine'
 import { useModelsStore } from '@/stores/models'
-import { filterModels, syncSummary } from './models.viewmodel'
+import type { ModelCard, ModelMetaUpdatePayload } from '@/api/models'
+import {
+  agentStateOf,
+  agentTagClass,
+  buildDeployments,
+  capabilitiesOf,
+  collectOptionsOf,
+  collectSummaryOf,
+  defaultLoadRows,
+  deploymentTagClass,
+  formatVram,
+  KIND_FILTERS,
+  kindCounts,
+  kindTagClass,
+  kindsOf,
+  managedOf,
+  managedTagClass,
+  schemaRows,
+  statusTagClass
+} from './models.viewmodel'
 
 const { t } = useI18n()
 const toast = useToast()
 const auth = useAuthStore()
 const store = useModelsStore()
+const clusterStore = useClusterStore()
+const machineStore = useMachineStore()
 
-const selected = ref('')
-const managedStatus = ref('auto')
-const managedNotes = ref('')
+const detailDialog = ref<HTMLDialogElement | null>(null)
+const collectDialog = ref<InstanceType<typeof MachineCollectDialog> | null>(null)
+const resultDialog = ref<InstanceType<typeof SyncResultDialog> | null>(null)
+const detailId = ref('')
+const detailMode = ref<'view' | 'edit'>('view')
+const saving = ref(false)
+const collectBusy = ref(false)
+const checks = ref<Record<string, { ok: boolean }>>({})
+const page = ref(1)
+const pageSize = ref(10)
+
 const canWrite = computed(() => auth.hasPermission('console:model:write'))
 const canSync = computed(() => auth.hasPermission('console:model:sync'))
-const visible = computed(() => filterModels(store.rows, store.filter))
-const current = computed(() => store.rows.find((row) => row.modelId === selected.value) ?? null)
-const schemaKeys = computed(() => Object.keys(store.backend?.paramSchema ?? {}))
+const counts = computed(() => kindCounts(store.rows))
+const visibleBackends = computed(() => new Set(store.rows.map((row) => row.backendName).filter(Boolean)).size)
+const schemaBackends = computed(() => Object.values(store.backendByName).filter((item) => Object.keys(item.paramSchema ?? {}).length).length)
+const availableCount = computed(() => store.rows.filter((row) => row.status === 'available').length)
+const plannedCount = computed(() => store.rows.filter((row) => row.status === 'planned').length)
 
-onMounted(async () => {
-  await store.load()
+const current = computed(() => store.rows.find((row) => row.modelId === detailId.value) ?? null)
+const backend = computed(() => (current.value ? store.backendByName[current.value.backendName] ?? null : null))
+const loadRows = computed(() => (current.value ? defaultLoadRows(current.value) : []))
+const schema = computed(() => schemaRows(backend.value))
+const deployments = computed(() => buildDeployments(store.services, detailId.value, store.lastSyncedAt))
+const collectOptions = computed(() => collectOptionsOf(machineStore.machines, clusterStore.current))
+
+const totalPages = computed(() => Math.max(1, Math.ceil(store.visible.length / pageSize.value)))
+const pagedRows = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return store.visible.slice(start, start + pageSize.value)
+})
+const pageFrom = computed(() => (store.visible.length ? (page.value - 1) * pageSize.value + 1 : 0))
+const pageTo = computed(() => Math.min(page.value * pageSize.value, store.visible.length))
+
+watch(
+  () => [store.filter.kind, store.filter.search],
+  () => {
+    page.value = 1
+  }
+)
+watch(totalPages, (value) => {
+  if (page.value > value) page.value = value
 })
 
-async function select(modelId: string): Promise<void> {
-  selected.value = modelId
-  const row = current.value
-  managedStatus.value = row?.managedStatus || 'auto'
-  managedNotes.value = row?.managedNotes || ''
-  if (row?.backendName) await store.loadBackend(row.backendName)
+onMounted(() => {
+  void store.load()
+  void store.collect()
+  void (async () => {
+    await clusterStore.load()
+    await machineStore.fetch(clusterStore.current)
+  })()
+})
+
+function goPage(value: number): void {
+  page.value = Math.min(Math.max(value, 1), totalPages.value)
 }
 
-async function save(): Promise<void> {
-  if (!current.value) return
-  const ok = await store.saveManaged(current.value.modelId, {
-    managedStatus: managedStatus.value,
-    managedNotes: managedNotes.value
+function messageOf(caught: unknown): string {
+  return caught instanceof Error ? caught.message : String(caught)
+}
+
+function deploymentsOf(modelId: string) {
+  return buildDeployments(store.services, modelId, store.lastSyncedAt)
+}
+
+function openDetail(modelId: string): void {
+  detailId.value = modelId
+  detailMode.value = 'view'
+  void nextTick(() => detailDialog.value?.showModal())
+}
+
+function openEdit(modelId: string): void {
+  detailId.value = modelId
+  detailMode.value = 'edit'
+  void nextTick(() => {
+    if (!detailDialog.value?.open) detailDialog.value?.showModal()
   })
-  toast.push(ok ? '已保存受管字段' : store.error, ok ? 'ok' : 'bad')
-  if (ok) await store.load()
+}
+
+function closeDetail(): void {
+  detailDialog.value?.close()
+}
+
+async function saveMetadata(payload: ModelMetaUpdatePayload): Promise<void> {
+  saving.value = true
+  const saved = await store.saveMetadata(detailId.value, payload)
+  saving.value = false
+  if (!saved) {
+    toast.push(t('models.edit.failed', { message: messageOf(store.error) }), 'bad')
+    return
+  }
+  await store.load()
+  detailMode.value = 'view'
+  toast.push(t('models.edit.saved', { id: detailId.value }), 'ok')
+}
+
+function onDialogClick(event: MouseEvent): void {
+  const dialog = detailDialog.value
+  if (!dialog) return
+  const rect = dialog.getBoundingClientRect()
+  const outside =
+    event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+  if (outside) dialog.close()
+}
+
+async function toggleManaged(row: ModelCard): Promise<void> {
+  const next = !managedOf(row)
+  const ok = await store.toggleManaged(row.modelId, next)
+  if (ok) toast.push(t(next ? 'models.toast.enabled' : 'models.toast.disabled', { id: row.modelId }))
+  else toast.push(messageOf(store.error), 'bad')
 }
 
 async function sync(): Promise<void> {
   const result = await store.sync()
-  toast.push(result ? `同步完成：${syncSummary(result)}` : store.error, result ? 'ok' : 'bad')
+  if (result) {
+    toast.push(
+      t('models.toast.synced', {
+        a: result.summary.added.length,
+        b: result.summary.changed.length,
+        c: result.summary.removed.length
+      })
+    )
+  } else {
+    toast.push(t('models.syncResult.error', { message: store.lastSyncError || store.error }), 'bad')
+  }
+  resultDialog.value?.show()
+}
+
+function openSyncResult(): void {
+  resultDialog.value?.show()
+}
+
+async function openCollect(): Promise<void> {
+  await clusterStore.load()
+  await machineStore.fetch(clusterStore.current)
+  collectDialog.value?.show()
+}
+
+async function runCollect(machineIds: string[]): Promise<void> {
+  collectBusy.value = true
+  const result = await store.syncFromMachines(machineIds)
+  collectBusy.value = false
+  if (!result) {
+    toast.push(t('models.collect.failed', { message: store.lastSyncError || store.error }), 'bad')
+    collectDialog.value?.setError(store.lastSyncError || store.error)
+    return
+  }
+  collectDialog.value?.setResult(result)
+  const summary = collectSummaryOf(result, machineIds)
+  toast.push(
+    t('models.collect.result', {
+      ok: summary.ok,
+      bad: summary.degraded.length,
+      added: summary.added,
+      changed: summary.changed
+    }),
+    result.ok ? 'ok' : 'warn'
+  )
+  collectDialog.value?.close()
+  resultDialog.value?.show()
+}
+
+async function verify(machineId: string): Promise<void> {
+  const key = `${detailId.value}|${machineId}`
+  try {
+    await machineTest(machineId)
+    checks.value = { ...checks.value, [key]: { ok: true } }
+  } catch (caught) {
+    checks.value = { ...checks.value, [key]: { ok: false } }
+    toast.push(t('models.err.verify', { message: messageOf(caught) }), 'bad')
+  }
 }
 </script>
 
 <template>
-  <section class="page">
+  <section class="sv-page">
     <header class="page-head">
       <h1>{{ t('nav.models') }}</h1>
-      <button v-if="canSync" class="btn" :disabled="store.loading" @click="sync">从机器同步</button>
+      <p>{{ t('models.desc') }}</p>
     </header>
 
-    <div class="filters">
-      <select v-model="store.filter.kind">
-        <option value="">全部类型</option>
-        <option v-for="kind in store.kinds" :key="kind" :value="kind">{{ kind }}</option>
-      </select>
-      <input v-model="store.filter.search" placeholder="搜索模型 / 标识" @keyup.enter="store.load" />
-      <button class="btn" @click="store.load">查询</button>
+    <div class="grid g4">
+      <PKpi :label="t('models.kpi.cards')" :value="store.rows.length" :sub="`${t('models.kpi.available')}: ${availableCount}`" />
+      <PKpi :label="t('models.kpi.backends')" :value="visibleBackends" :sub="`${t('models.kpi.schemas')}: ${schemaBackends}`" />
+      <PKpi :label="t('models.kpi.planned')" :value="plannedCount" :sub="t('models.status.planned')" />
+      <PKpi :label="t('models.synced')" :value="store.lastSyncedAt || t('models.never')" :sub="t('models.syncHint')" />
     </div>
 
-    <p v-if="store.error" class="error">{{ store.error }}</p>
+    <div class="card" style="margin-top: 16px">
+      <h3>
+        {{ t('nav.models') }}
+        <span class="hint">{{ t('models.seed') }}</span>
+        <span class="spacer"></span>
+        <button
+          v-if="canSync"
+          class="btn sm"
+          type="button"
+          :data-model-collect="clusterStore.current"
+          :disabled="collectBusy || store.loading"
+          @click="openCollect"
+        >
+          {{ t('models.agent.collect') }}
+        </button>
+        <button
+          v-if="canSync"
+          class="btn sm"
+          type="button"
+          data-model-sync-result
+          :disabled="store.loading"
+          @click="openSyncResult"
+        >
+          {{ t('models.syncResult.open') }}
+        </button>
+        <button v-if="canSync" class="btn sm" type="button" :disabled="store.loading" @click="sync">{{ t('models.sync') }}</button>
+      </h3>
 
-    <table class="grid">
-      <thead>
-        <tr><th>模型</th><th>类型</th><th>版本</th><th>后端</th><th>状态</th><th>受管</th><th>来源</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in visible" :key="row.modelId" :class="{ active: row.modelId === selected }" @click="select(row.modelId)">
-          <td>{{ row.name }} <small>{{ row.modelId }}</small></td>
-          <td>{{ row.kind }}</td>
-          <td>{{ row.version }}</td>
-          <td>{{ row.backendName }}</td>
-          <td>{{ row.status }}</td>
-          <td>{{ row.managedStatus }}</td>
-          <td>{{ row.source }}</td>
-        </tr>
-      </tbody>
-    </table>
+      <div class="chips">
+        <button
+          v-for="kind in KIND_FILTERS"
+          :key="kind"
+          class="chip"
+          :class="{ active: store.filter.kind === kind }"
+          type="button"
+          :data-model-kind="kind"
+          @click="store.filter.kind = kind"
+        >
+          {{ kind === 'all' ? t('common.all') : t(`models.kind.${kind}`, kind) }} ({{ counts[kind] ?? 0 }})
+        </button>
+      </div>
 
-    <aside v-if="current" class="detail">
-      <h2>{{ current.name }} · {{ current.version }}</h2>
-      <p>{{ current.notes || '（无备注）' }}</p>
-      <label>受管状态 <select v-model="managedStatus" :disabled="!canWrite"><option value="auto">auto</option><option value="enabled">enabled</option><option value="disabled">disabled</option></select></label>
-      <label>受管备注 <input v-model="managedNotes" :disabled="!canWrite" /></label>
-      <button v-if="canWrite" class="btn" @click="save">保存</button>
-      <h3>后端参数 schema（{{ schemaKeys.length }}）</h3>
-      <p>{{ schemaKeys.join(', ') || '无快照' }}</p>
-    </aside>
+      <div class="tscroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>{{ t('models.col.id') }}</th>
+              <th>{{ t('models.col.name') }}</th>
+              <th>{{ t('models.col.kind') }}</th>
+              <th>{{ t('models.col.deployment') }}</th>
+              <th>{{ t('models.col.backend') }}</th>
+              <th>{{ t('models.col.weight') }}</th>
+              <th>{{ t('models.col.vram') }}</th>
+              <th>{{ t('models.col.license') }}</th>
+              <th>{{ t('models.col.modelNames') }}</th>
+              <th>{{ t('models.col.status') }}</th>
+              <th>{{ t('models.col.managed') }}</th>
+              <th>{{ t('models.col.deployed') }}</th>
+              <th>{{ t('common.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in pagedRows" :key="row.modelId">
+              <td class="mono">{{ row.modelId }}</td>
+              <td>{{ row.name }}</td>
+              <td>
+                <span class="kind-tags">
+                  <span v-for="kind in kindsOf(row)" :key="kind" class="tag" :class="kindTagClass(kind)">{{ t(`models.kind.${kind}`, kind) }}</span>
+                </span>
+              </td>
+              <td><span class="tag" :class="deploymentTagClass(row.deployment)">{{ t(`models.deployment.${row.deployment}`, row.deployment) }}</span></td>
+              <td class="mono">{{ row.backendName }}</td>
+              <td class="mono">{{ row.weightFormat }}</td>
+              <td class="num mono">{{ formatVram(row.minVramGb) }}</td>
+              <td class="mono">{{ row.license || '—' }}</td>
+              <td class="mono model-names-cell" :title="row.modelNames || undefined">{{ row.modelNames || '—' }}</td>
+              <td><span class="tag" :class="statusTagClass(row.status)">{{ t(`models.status.${row.status}`, row.status) }}</span></td>
+              <td><span class="tag" :class="managedTagClass(managedOf(row))">{{ t(managedOf(row) ? 'models.managed.on' : 'models.managed.off') }}</span></td>
+              <td>
+                <template v-if="deploymentsOf(row.modelId).length">
+                  <a v-for="dep in deploymentsOf(row.modelId)" :key="dep.serviceId" href="#/services" class="mono">{{ dep.machineId }}</a>
+                </template>
+                <template v-else>—</template>
+              </td>
+              <td class="acts">
+                <button class="btn sm" type="button" :data-model-view="row.modelId" @click="openDetail(row.modelId)">{{ t('common.detail') }}</button>
+                <button
+                  v-if="canWrite"
+                  class="btn sm"
+                  type="button"
+                  :data-model-edit="row.modelId"
+                  @click="openEdit(row.modelId)"
+                >
+                  {{ t('models.edit.open') }}
+                </button>
+                <button
+                  v-if="canWrite"
+                  class="btn sm"
+                  :class="{ danger: managedOf(row) }"
+                  type="button"
+                  :data-model-toggle="row.modelId"
+                  @click="toggleManaged(row)"
+                >
+                  {{ t(managedOf(row) ? 'models.managed.disable' : 'models.managed.enable') }}
+                </button>
+              </td>
+            </tr>
+            <tr v-if="!store.visible.length">
+              <td colspan="11" class="empty-cell">{{ t('models.empty') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="rowline model-pager">
+        <span class="muted">{{ t('models.pager.range', { from: pageFrom, to: pageTo, total: store.visible.length }) }}</span>
+        <span class="spacer"></span>
+        <label class="muted" for="model-page-size">{{ t('models.pager.size') }}</label>
+        <select id="model-page-size" v-model.number="pageSize" class="fin" style="width: auto">
+          <option :value="10">10</option>
+          <option :value="20">20</option>
+          <option :value="50">50</option>
+        </select>
+        <button class="btn sm" type="button" :disabled="page <= 1" @click="goPage(page - 1)">{{ t('models.pager.prev') }}</button>
+        <span class="muted mono">{{ page }} / {{ totalPages }}</span>
+        <button class="btn sm" type="button" :disabled="page >= totalPages" @click="goPage(page + 1)">{{ t('models.pager.next') }}</button>
+      </div>
+
+      <p class="note">{{ t('models.note') }}</p>
+    </div>
+
+    <dialog
+      ref="detailDialog"
+      class="modal model-dialog"
+      aria-labelledby="model-detail-title"
+      closedby="any"
+      @click="onDialogClick"
+      @close="detailMode = 'view'"
+    >
+      <div class="modal-head">
+        <h1 id="model-detail-title">
+          {{ detailMode === 'edit' ? t('models.edit.title', { id: detailId }) : t('models.detail.title', { id: detailId }) }}
+        </h1>
+        <button class="x-btn" type="button" autofocus aria-label="Close" data-modal-close @click="closeDetail">✕</button>
+      </div>
+      <div v-if="current" class="modal-body">
+        <template v-if="detailMode === 'view'">
+          <div class="rowline" style="gap: 18px; flex-wrap: wrap; margin-bottom: 12px">
+            <span>{{ t('models.col.kind') }} <span class="kind-tags"><span v-for="kind in kindsOf(current)" :key="kind" class="tag" :class="kindTagClass(kind)">{{ t(`models.kind.${kind}`, kind) }}</span></span></span>
+            <span>{{ t('models.col.deployment') }} <span class="tag" :class="deploymentTagClass(current.deployment)">{{ t(`models.deployment.${current.deployment}`, current.deployment) }}</span></span>
+            <span>{{ t('models.col.status') }} <span class="tag" :class="statusTagClass(current.status)">{{ t(`models.status.${current.status}`, current.status) }}</span></span>
+            <span>{{ t('models.col.managed') }} <span class="tag" :class="managedTagClass(managedOf(current))">{{ t(managedOf(current) ? 'models.managed.on' : 'models.managed.off') }}</span></span>
+            <span>{{ t('models.col.license') }} <b class="mono">{{ current.license || '—' }}</b></span>
+            <span>{{ t('models.col.vram') }} <b>{{ formatVram(current.minVramGb) }}</b></span>
+          </div>
+
+          <dl class="kv">
+            <dt>{{ t('models.col.repo') }}</dt>
+            <dd class="mono">{{ current.repoId || '—' }}</dd>
+            <dt>{{ t('models.col.provider') }}</dt>
+            <dd>{{ current.provider || '—' }}</dd>
+            <dt>{{ t('common.version') }}</dt>
+            <dd class="mono">{{ current.version || '—' }}</dd>
+            <dt>{{ t('models.col.backend') }}</dt>
+            <dd class="mono">
+              {{ current.backendName }}<template v-if="backend"> · {{ t('models.detail.vram') }} {{ Math.round((backend.vramMb ?? 0) / 102.4) / 10 }} GB</template>
+            </dd>
+            <dt>{{ t('models.detail.caps') }}</dt>
+            <dd>
+              <span v-for="cap in capabilitiesOf(backend)" :key="cap" class="tag accent">{{ cap }}</span>
+              <template v-if="!capabilitiesOf(backend).length">—</template>
+            </dd>
+            <dt>{{ t('models.detail.tags') }}</dt>
+            <dd>
+              <span v-for="tagName in current.serviceTags ?? []" :key="tagName" class="tag">{{ tagName }}</span>
+              <template v-if="!current.serviceTags?.length">—</template>
+            </dd>
+            <dt v-if="current.modelNames">{{ t('models.col.modelNames') }}</dt>
+            <dd v-if="current.modelNames" class="mono" :title="current.modelNames">{{ current.modelNames }}</dd>
+            <dt v-if="current.notes">{{ t('models.col.notes') }}</dt>
+            <dd v-if="current.notes">{{ current.notes }}</dd>
+          </dl>
+
+          <h3>{{ t('models.detail.load') }}</h3>
+          <div class="tscroll nowrap-scroll" tabindex="0" role="region" :aria-label="t('models.detail.load')">
+            <table class="tbl nowrap-tbl">
+              <thead>
+                <tr>
+                  <th>{{ t('tpl.col.field') }}</th>
+                  <th>{{ t('tpl.live.col.value') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in loadRows" :key="row.field">
+                  <td class="mono">{{ row.field }}</td>
+                  <td class="mono">{{ row.value }}</td>
+                </tr>
+                <tr v-if="!loadRows.length">
+                  <td colspan="2" class="empty-cell">{{ t('models.detail.none') }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top: 14px">{{ t('models.detail.schema', { backend: current.backendName }) }}</h3>
+          <div
+            class="tscroll nowrap-scroll"
+            tabindex="0"
+            role="region"
+            :aria-label="t('models.detail.schema', { backend: current.backendName })"
+          >
+            <table class="tbl nowrap-tbl schema-tbl">
+              <thead>
+                <tr>
+                  <th>{{ t('tpl.col.field') }}</th>
+                  <th>{{ t('models.schema.type') }}</th>
+                  <th>{{ t('models.schema.def') }}</th>
+                  <th>{{ t('models.schema.choices') }}</th>
+                  <th>{{ t('models.schema.help') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in schema" :key="item.field">
+                  <td class="mono">{{ item.field }}</td>
+                  <td class="mono">{{ item.type }}</td>
+                  <td class="mono">{{ item.def }}</td>
+                  <td class="mono">{{ item.choices }}</td>
+                  <td class="muted-cell">{{ item.help }}</td>
+                </tr>
+                <tr v-if="!schema.length">
+                  <td colspan="5" class="empty-cell">{{ t('models.detail.none') }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="margin-top: 14px">{{ t('models.detail.deployments', { n: deployments.length }) }}</h3>
+          <template v-if="deployments.length">
+            <div v-for="dep in deployments" :key="dep.serviceId" style="margin-top: 10px">
+              <div class="rowline" style="gap: 10px; flex-wrap: wrap">
+                <a href="#/machines" class="mono">{{ dep.machineId }}</a>
+                <span class="muted mono">{{ dep.serviceId }}</span>
+                <span class="tag" :class="agentTagClass(agentStateOf(dep.state))">{{ t(`models.agent.${agentStateOf(dep.state)}`) }}</span>
+                <span class="muted" style="font-size: 11px">{{ dep.collectedAt }}</span>
+                <span
+                  v-if="checks[`${detailId}|${dep.machineId}`]"
+                  class="tag"
+                  :class="checks[`${detailId}|${dep.machineId}`].ok ? 'ok' : 'bad'"
+                >
+                  {{ t(checks[`${detailId}|${dep.machineId}`].ok ? 'models.agent.verified' : 'models.agent.failed') }}
+                </span>
+                <span v-else class="tag">{{ t('models.agent.unverified') }}</span>
+                <button class="btn sm" type="button" @click="verify(dep.machineId)">{{ t('models.agent.verify') }}</button>
+              </div>
+              <div class="tscroll nowrap-scroll" tabindex="0" role="region" :aria-label="t('models.detail.deployments', { n: deployments.length })">
+                <table class="tbl nowrap-tbl">
+                  <thead>
+                    <tr>
+                      <th>{{ t('tpl.col.field') }}</th>
+                      <th>{{ t('tpl.live.col.value') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="param in dep.params" :key="param.field">
+                      <td class="mono">{{ param.field }}</td>
+                      <td class="mono">{{ param.value }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </template>
+          <p v-else class="note">{{ t('models.detail.nodeploy') }}</p>
+
+          <p class="note">{{ t('models.detail.readonly') }}</p>
+          <div class="rowline" style="margin-top: 14px; justify-content: flex-end">
+            <button
+              v-if="canWrite"
+              class="btn primary sm"
+              type="button"
+              :data-model-edit="detailId"
+              @click="openEdit(detailId)"
+            >
+              {{ t('models.edit.open') }}
+            </button>
+            <button class="btn" type="button" data-modal-close @click="closeDetail">{{ t('common.cancel') }}</button>
+          </div>
+        </template>
+        <template v-else>
+          <p class="fhint" style="margin: 4px 0 10px">{{ t('models.edit.hint') }}</p>
+          <ModelEditForm
+            :model="current"
+            :saving="saving"
+            @save="saveMetadata"
+            @cancel="closeDetail"
+          />
+        </template>
+      </div>
+    </dialog>
+
+    <MachineCollectDialog
+      ref="collectDialog"
+      :options="collectOptions"
+      :cluster="clusterStore.current"
+      :busy="collectBusy"
+      @collect="runCollect"
+    />
+    <SyncResultDialog
+      ref="resultDialog"
+      :result="store.lastSyncResult"
+      :error="store.lastSyncError"
+      :scope="store.lastSyncScope"
+    />
   </section>
 </template>
+
+<style scoped>
+.sv-page :is(.page-head h1, .card h3) {
+  font-weight: 700;
+}
+.model-pager {
+  margin: 12px 0;
+}
+.model-pager select.fin {
+  min-height: 28px;
+}
+.sv-page .kind-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+}
+.sv-page .model-names-cell {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--s2s-color-text);
+}
+dialog.model-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(1120px, 94vw);
+  max-height: 86vh;
+  margin: 0;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  z-index: auto;
+  color: var(--s2s-color-text);
+  font-family: var(--s2s-font);
+  font-size: 12.5px;
+}
+dialog.model-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.model-dialog::backdrop {
+  background: color-mix(in srgb, #000 60%, transparent);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.model-dialog[open] {
+  animation: model-modal-in 0.18s ease;
+}
+dialog.model-dialog .modal-head {
+  padding: 12px 18px;
+}
+dialog.model-dialog .modal-head h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--s2s-color-text);
+}
+dialog.model-dialog .modal-body {
+  padding: 8px 18px 18px;
+  color: var(--s2s-color-text);
+}
+dialog.model-dialog .modal-body > span,
+dialog.model-dialog .rowline > span {
+  white-space: nowrap;
+}
+dialog.model-dialog .kv {
+  gap: 4px 14px;
+}
+dialog.model-dialog .kv dt,
+dialog.model-dialog .kv dd {
+  white-space: nowrap;
+  color: var(--s2s-color-text);
+}
+dialog.model-dialog .kv dt {
+  color: var(--s2s-color-muted);
+}
+dialog.model-dialog .kv dd.mono {
+  max-width: 640px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+dialog.model-dialog .rowline {
+  gap: 8px 14px;
+}
+.nowrap-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.nowrap-tbl {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+}
+.nowrap-tbl th,
+.nowrap-tbl td {
+  white-space: nowrap;
+  padding: 6px 8px;
+  color: var(--s2s-color-text);
+}
+.nowrap-tbl th {
+  color: var(--s2s-color-faint);
+}
+.nowrap-tbl td.muted-cell {
+  color: var(--s2s-color-muted);
+}
+.empty-cell {
+  color: var(--s2s-color-faint);
+}
+.nowrap-tbl.schema-tbl th:nth-child(1) {
+  min-width: 250px;
+}
+.nowrap-tbl.schema-tbl th:nth-child(5) {
+  min-width: 420px;
+}
+.modal-body h3 {
+  margin: 1em 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--s2s-color-text);
+}
+@keyframes model-modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.985);
+  }
+}
+</style>

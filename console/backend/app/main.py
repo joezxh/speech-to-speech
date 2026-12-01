@@ -126,6 +126,11 @@ async def lifespan(app: FastAPI):
             seeded = seed_service.apply_seeds(session, seed_service.DEFAULT_SEED_DIR)
             if any(seeded[key] for key in ("cards", "backends", "templates", "services", "deployments", "drafts")):
                 logger.info("model registry seeded: {}", seeded)
+            # 增量同步种子卡（新增/状态变更，如 sensevoice-large 标未启用）；
+            # 只作用于 builtin_seed 来源的行，不动 agent / 用户维护的卡。
+            synced = seed_service.sync_model_cards_from_seed(session, seed_service.DEFAULT_SEED_DIR)
+            if synced["added"] or synced["updated"]:
+                logger.info("model cards synced from seed: added={} updated={}", synced["added"], synced["updated"])
         except Exception as exc:  # noqa: BLE001 - a bad seed file must not stop the API
             session.rollback()
             logger.error("model registry seed skipped: {}", exc)

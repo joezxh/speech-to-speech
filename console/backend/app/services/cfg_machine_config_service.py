@@ -18,6 +18,7 @@ from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineValue
 from app.repositories.bas_machine_repository import BasMachineRepository
 from app.services import agent_config_service, layout_service as layout
 from app.services import publish_flow_service, renderer_service
+from app.services.cfg_param_scope import resolve_scope
 
 SOURCE_PROFILE = "profile"
 SOURCE_DEFAULT = "期望默认"
@@ -98,7 +99,7 @@ def config_view(db: Session, machine_id: str) -> list[dict]:
                 "what": entry.what,
                 "type": entry.type,
                 "choices": list(entry.choices),
-                "scope": entry.scope,
+                "scope": resolve_scope(entry),
                 "impact": entry.impact,
                 "changeCost": entry.change_cost,
                 "sourceRef": entry.source_ref,

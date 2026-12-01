@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 原型 templatePanel：机器实际部署参数 × 模板硬件校验，支持应用草稿与保存为模板。
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import TemplateViewModal from './TemplateViewModal.vue'
@@ -23,7 +23,10 @@ const props = defineProps<{
   rows: MachineParamRow[]
   patch: Record<string, string>
 }>()
-const emit = defineEmits<{ apply: [values: Record<string, string>] }>()
+const emit = defineEmits<{
+  apply: [values: Record<string, string>]
+  confirmApply: [values: Record<string, string>]
+}>()
 const { t } = useI18n()
 const toast = useToast()
 const auth = useAuthStore()
@@ -32,6 +35,11 @@ const store = useTemplatesStore()
 const viewOpen = ref(false)
 const viewRow = ref<TemplateRow | null>(null)
 const expanded = ref<number | null>(null)
+
+// 部署页直接挂载本面板时，模板仓库可能尚未拉取；空且未加载则拉一次，保证模板列表与按钮可见。
+onMounted(() => {
+  if (!store.rows.length && !store.loading) void store.load()
+})
 
 // 保存为模板表单（快照预填，键名/取值可改）。
 const saveOpen = ref(false)
@@ -79,6 +87,15 @@ function applyTemplate(template: TemplateRow): void {
   )
   if (!Object.keys(values).length) return
   emit('apply', values)
+}
+
+// 确认应用到机器：与 apply 同源（非热字段全量覆盖），由父组件追加下发 push。
+function confirmApplyTemplate(template: TemplateRow): void {
+  const values = Object.fromEntries(
+    template.fields.filter((field) => !field.hot).map((field) => [field.key, field.value])
+  )
+  if (!Object.keys(values).length) return
+  emit('confirmApply', values)
 }
 
 function openSave(): void {
@@ -170,6 +187,13 @@ const sceneOptions = [{ value: '', label: t('templates.scene.none') }].concat(
             @click="applyTemplate(template)"
           >
             {{ t('templates.panel.apply') }}
+          </button>
+          <button
+            v-if="auth.hasPermission('console:machine:operate') && template.effect === 'restart' && checkOf(template)?.platformOk"
+            class="tp__confirm"
+            @click="confirmApplyTemplate(template)"
+          >
+            {{ t('deploy.template.confirmApply') }}
           </button>
         </div>
         <table v-if="expanded === template.id" class="tp__tbl">
@@ -294,6 +318,15 @@ const sceneOptions = [{ value: '', label: t('templates.scene.none') }].concat(
     &[data-ok='false'] { color: var(--danger-text); }
   }
   &__spacer { flex: 1; }
+  &__confirm {
+    background: var(--accent);
+    color: var(--surface);
+    border: 0;
+    border-radius: 4px;
+    padding: 3px 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
   &__btn {
     background: transparent;
     border: 1px solid var(--border);

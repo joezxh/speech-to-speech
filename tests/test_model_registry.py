@@ -160,12 +160,16 @@ def test_builtin_catalog_status_counts_and_license_gate():
     from speech_to_speech.models.builtin import builtin_model_cards
 
     cards = builtin_model_cards()
-    assert len(cards) == 17
-    assert len({c.id for c in cards}) == 17
+    assert len(cards) == 21
+    assert len({c.id for c in cards}) == 21
     assert sorted(c.id for c in cards if c.status == "available") == [
         "cosyvoice2",
         "fireredasr2-aed",
         "fireredtts3-base",
+        "openai-chat-completions",
+        "openai-responses",
+        "openai-speech",
+        "openai-transcription",
         "qwen3-asr-1.7b-hf",
         "qwen3-tts-1.7b-customvoice",
         "qwen3.5-4b-transformers",
@@ -207,17 +211,23 @@ def test_builtin_cards_bind_without_error():
                 "whisper": FakeSpec("stt"),
                 "sense-voice": FakeSpec("stt"),
                 "firered-asr2-aed": FakeSpec("stt"),
+                "openai": FakeSpec("stt"),
             },
-            "llm": {"transformers": FakeSpec("llm")},
+            "llm": {
+                "transformers": FakeSpec("llm"),
+                "chat-completions": FakeSpec("llm"),
+                "responses-api": FakeSpec("llm"),
+            },
             "tts": {
                 "qwen3": FakeSpec("tts"),
                 "cosyvoice2": FakeSpec("tts"),
                 "voxcpm": FakeSpec("tts", FakeVoxCPMArgs),
                 "firered-tts3": FakeSpec("tts"),
+                "openai": FakeSpec("tts"),
             },
         }
     )
-    assert len(reg.list()) == 17
+    assert len(reg.list()) == 21
 
 
 def test_backend_spec_has_default_models_field():
@@ -233,7 +243,7 @@ def test_importing_backend_registry_populates_global_catalog():
     from speech_to_speech import model_registry as mr
     from speech_to_speech.backend_registry import STT_BACKENDS  # noqa: F401
 
-    assert len(mr.list_models()) == 17
+    assert len(mr.list_models()) == 21
     assert mr.get_model("breeze-tts-2").status == "planned"
 
 
@@ -248,13 +258,19 @@ def _inline_registries(spec):
             "whisper": FakeSpec("stt"),
             "sense-voice": FakeSpec("stt"),
             "firered-asr2-aed": FakeSpec("stt"),
+            "openai": FakeSpec("stt"),
         },
-        "llm": {"transformers": FakeSpec("llm")},
+        "llm": {
+            "transformers": FakeSpec("llm"),
+            "chat-completions": FakeSpec("llm"),
+            "responses-api": FakeSpec("llm"),
+        },
         "tts": {
             "qwen3": spec,
             "cosyvoice2": FakeSpec("tts"),
             "voxcpm": FakeSpec("tts", FakeVoxCPMArgs),
             "firered-tts3": FakeSpec("tts"),
+            "openai": FakeSpec("tts"),
         },
     }
 
@@ -268,7 +284,7 @@ def test_bind_model_cards_registers_inline_cards(monkeypatch):
     mr.bind_model_cards(_inline_registries(tts_spec))
     assert "inline-tts" in {c.id for c in reg.list()}
     assert reg.get("inline-tts") is inline
-    assert len(reg.list()) == 18
+    assert len(reg.list()) == 22
 
 
 def test_bind_model_cards_rejects_inline_duplicate_of_builtin(monkeypatch):

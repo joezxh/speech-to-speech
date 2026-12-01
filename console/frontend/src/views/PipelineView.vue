@@ -44,6 +44,7 @@ const timelineMode = ref<'realtime' | 'replay'>('realtime')
 const replayInstance = ref('')
 const replayTurnId = ref('')
 const replay = usePipelineReplay()
+const replayFrames = computed(() => replay.frames.value)
 
 const catalog = ref<CatalogResponse | null>(null)
 const document = ref<PipelineDocument>({})
@@ -448,7 +449,7 @@ async function discardCanvasDraft() {
           v-if="timelineMode === 'realtime'"
           :instance-id="instanceId || undefined"
         />
-        <TurnSwimlane v-else :frames="replay.frames" />
+        <TurnSwimlane v-else :frames="replayFrames" />
       </a-tab-pane>
     </a-tabs>
 

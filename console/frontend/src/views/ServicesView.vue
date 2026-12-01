@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 服务注册页（原型 console-refactor-demo.html#/services renderServices()）：
 // 4 KPI + 类型筛选 + 10 列表格 + Agent 验证/采集 + 服务信息编辑弹窗。
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ServiceFormModal from '@/components/proto/ServiceFormModal.vue'
@@ -11,9 +11,14 @@ import { useMachineStore } from '@/stores/machine'
 import { useServicesStore } from '@/stores/services'
 import type { ServiceRow } from '@/api/services'
 import {
+  KIND_GROUPS,
   agentStateOf,
   checkKey,
+  countByKind,
   filterByKind,
+  pageRange,
+  pageSlice,
+  SERVICE_KIND_VALUES,
   serviceStatusTag,
   servicesKpi
 } from './services.viewmodel'
@@ -24,16 +29,25 @@ const auth = useAuthStore()
 const machinesStore = useMachineStore()
 const store = useServicesStore()
 
-const kinds = ['all', 'pipeline', 'llm', 'embed', 'jepa', 'video']
-const knownKinds = new Set(kinds.slice(1))
+const kinds = Object.keys(KIND_GROUPS)
+const knownKinds = new Set([...kinds.slice(1), ...SERVICE_KIND_VALUES])
 const selectedKind = ref('all')
+const page = ref(1)
+const pageSize = ref(10)
 const editorOpen = ref(false)
 const editorMode = ref<'create' | 'edit'>('create')
 
 const canWrite = computed(() => auth.hasPermission('console:service:write'))
 const filtered = computed(() => filterByKind(store.rows, selectedKind.value))
+const paged = computed(() => pageSlice(filtered.value, page.value, pageSize.value))
+const range = computed(() => pageRange(page.value, pageSize.value, filtered.value.length))
 const kpi = computed(() => servicesKpi(store.rows, store.deployments, store.checks, machinesStore.machines))
 const editorService = computed(() => store.current)
+
+watch(selectedKind, () => { page.value = 1 })
+watch(() => range.value.totalPages, (value) => {
+  if (page.value > value) page.value = value
+})
 
 const kpiCards = computed(() => [
   { label: t('services.kpi.services'), value: String(kpi.value.services), sub: `${t('services.kpi.nodes')}: ${kpi.value.nodes}` },
@@ -48,7 +62,7 @@ onMounted(() => {
 })
 
 function countOf(kind: string): number {
-  return kind === 'all' ? store.rows.length : store.rows.filter((row) => row.kind === kind).length
+  return countByKind(store.rows, kind)
 }
 
 function kindLabel(kind: string): string {
@@ -178,7 +192,7 @@ function onSaved(): void {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="service in filtered" :key="service.serviceId">
+            <tr v-for="service in paged" :key="service.serviceId">
               <td class="mono">{{ service.serviceId }}</td>
               <td><span class="tag" :class="`wl-${service.kind}`">{{ kindLabel(service.kind) }}</span></td>
               <td><router-link class="mono" to="/console/machines">{{ service.machineId || '—' }}</router-link></td>
@@ -213,6 +227,20 @@ function onSaved(): void {
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="pager">
+        <span class="muted">{{ t('services.pager.range', { ...range, total: filtered.length }) }}</span>
+        <span class="spacer"></span>
+        <label class="muted" for="svc-page-size">{{ t('services.pager.size') }}</label>
+        <select id="svc-page-size" v-model.number="pageSize" class="fin" style="width:auto">
+          <option :value="10">10</option>
+          <option :value="20">20</option>
+          <option :value="50">50</option>
+        </select>
+        <button class="btn sm" type="button" data-act="page-prev" :disabled="page <= 1" @click="page--">{{ t('services.pager.prev') }}</button>
+        <span class="muted mono">{{ page }} / {{ range.totalPages }}</span>
+        <button class="btn sm" type="button" data-act="page-next" :disabled="page >= range.totalPages" @click="page++">{{ t('services.pager.next') }}</button>
       </div>
 
       <p class="note">{{ t('services.note') }} {{ store.lastCollectAt || t('services.never') }}</p>

@@ -12,12 +12,14 @@ from app.db.base import utcnow
 from app.models.mdl_registry import MdlBackend, MdlCard
 
 _META_FIELDS = {
-    "name": "name", "kind": "kind", "version": "version", "provider": "provider",
+    "name": "name", "kind": "kind", "kinds": "kinds", "version": "version", "provider": "provider",
     "repoId": "repo_id", "repo_id": "repo_id", "backendName": "backend_name",
     "backend_name": "backend_name", "weightFormat": "weight_format",
     "weight_format": "weight_format", "defaultLoadParams": "default_load_params",
     "default_load_params": "default_load_params", "minVramGb": "min_vram_gb",
     "min_vram_gb": "min_vram_gb", "license": "license", "status": "status", "notes": "notes",
+    "modelNames": "model_names", "model_names": "model_names",
+    "deployment": "deployment",
 }
 
 
@@ -28,11 +30,13 @@ def _tags(kind: str) -> list[str]:
 
 def _card_out(row: MdlCard) -> dict[str, Any]:
     return {
-        "modelId": row.model_id, "name": row.name, "kind": row.kind, "version": row.version,
+        "modelId": row.model_id, "name": row.name, "kind": row.kind,
+        "kinds": row.kinds or ([row.kind] if row.kind else []), "version": row.version,
         "provider": row.provider, "repoId": row.repo_id, "backendName": row.backend_name,
         "weightFormat": row.weight_format, "defaultLoadParams": row.default_load_params,
         "minVramGb": row.min_vram_gb, "license": row.license, "status": row.status,
-        "notes": row.notes, "managedStatus": row.managed_status, "managedNotes": row.managed_notes,
+        "notes": row.notes, "modelNames": row.model_names, "deployment": row.deployment,
+        "managedStatus": row.managed_status, "managedNotes": row.managed_notes,
         "serviceTags": row.service_tags, "source": row.source,
         "syncedAt": row.synced_at.isoformat() if row.synced_at else None,
     }
@@ -64,9 +68,33 @@ def upsert_card(
             setattr(row, attr, payload[raw_key])
     if row.backend_name and "." not in row.backend_name:
         row.backend_name = f"{row.kind}.{row.backend_name}"
+    current_kinds = row.kinds or []
+    if row.kind and row.kind not in current_kinds:
+        row.kinds = [row.kind, *current_kinds]
     row.service_tags = _tags(row.kind)
     row.source = source
     row.synced_at = synced_at or datetime.now(UTC)
+    return row
+
+
+def update_card_metadata(db: Session, model_id: str, changes: dict[str, Any]) -> MdlCard | None:
+    """控制台白名单更新：只改显式传入的元数据，不动受管/来源/同步/加载参数字段。
+
+    ``status`` 与 ``backend_name`` 是 pipeline/agent 上报字段，控制台只读。
+    """
+    row = get_card(db, model_id)
+    if row is None:
+        return None
+    read_only = {"status", "backend_name"}
+    for raw_key, attr in _META_FIELDS.items():
+        if attr in read_only or attr == "default_load_params" or raw_key not in changes:
+            continue
+        setattr(row, attr, changes[raw_key])
+    if row.backend_name and "." not in row.backend_name and row.kind:
+        row.backend_name = f"{row.kind}.{row.backend_name}"
+    current_kinds = row.kinds or []
+    if row.kind and row.kind not in current_kinds:
+        row.kinds = [row.kind, *current_kinds]
     return row
 
 

@@ -7,11 +7,15 @@ export default {
   statusActive: '活跃',
   statusStuck: '卡住',
   cancel: '取消',
+  close: '关闭',
   confirm: '确认',
   all: '全部',
   edit: '编辑',
   save: '保存',
   delete: '删除',
   search: '查询',
-  refresh: '刷新'
+  refresh: '刷新',
+  detail: '详情',
+  actions: '操作',
+  version: '版本'
 }

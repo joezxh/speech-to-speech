@@ -1,0 +1,388 @@
+"""Deploy 页 Agent 同步：把机器上的 pipeline / 模型 / 服务 / 参数关联落库成快照。
+
+console 绝不直连 agent：三路拉取都走 machine_command 队列，超时/离线只降级，
+不伪造数据。每次同步写一行 deploy_agent_sync_run，供前端结果面板与跨 tab
+下钻读取。
+"""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+from loguru import logger
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.base import utcnow
+from app.models.bas_machine import OpsWorkload
+from app.models.deploy_agent_sync_run import DeployAgentSyncRun
+from app.models.mdl_registry import MdlCard
+from app.models.mdl_service import MdlDeployment, MdlService
+from app.models.pipe_engine_snapshot import PipeEngineSnapshot
+from app.repositories.bas_machine_repository import BasMachineRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.services import (
+    command_waiter,
+    machine_command_service,
+    mdl_registry_sync_service,
+    pipe_agent_sync_service,
+    publish_flow_service,
+)
+from app.services.cfg_param_scope import resolve_scope
+
+PIPELINE_INSPECT_KINDS = ("catalog", "graph", "engine_info")
+
+
+def _wait(command_id: str, timeout_s: float) -> dict | None:
+    return asyncio.run(command_waiter.command_waiter.wait(command_id, timeout_s))
+
+
+def _clamp_timeout(timeout_s: float) -> float:
+    return max(5.0, min(60.0, float(timeout_s)))
+
+
+def _pull_pipeline_inspect(
+    db: Session, machine_id: str, timeout_s: float
+) -> tuple[dict | None, str | None]:
+    """机器级 pipeline_inspect：下发后等回执，成功则把 catalog/graph/engine_info 落快照。"""
+    try:
+        command = machine_command_service.issue(
+            db,
+            machine_id,
+            "pipeline_inspect",
+            actor="deploy-agent-sync",
+            ttl_s=max(10, int(timeout_s) + 2),
+        )
+    except (KeyError, ValueError) as exc:
+        return None, str(exc)
+    report = _wait(command["command_id"], timeout_s)
+    if report is None:
+        return None, "agent_timeout"
+    if not report.get("ok", True):
+        return None, str(report.get("error") or "agent_error")
+    result = report.get("result")
+    result = result if isinstance(result, dict) else {}
+    digest = str(result.get("digest") or result.get("pipeline_digest") or "")
+    for kind in PIPELINE_INSPECT_KINDS:
+        payload = result.get(kind)
+        if isinstance(payload, dict):
+            try:
+                pipe_agent_sync_service.handle_report(db, machine_id, kind, digest, payload)
+            except Exception as exc:  # noqa: BLE001 - 快照落库失败不阻断同步
+                logger.warning("agent sync persist snapshot {} on {} failed: {}", kind, machine_id, exc)
+    return result, None
+
+
+def _pull_model_sync(
+    db: Session, machine_id: str, timeout_s: float
+) -> tuple[dict | None, str | None]:
+    """采集模型卡片（限定本机）；超时/失败降级，不抛异常。"""
+    try:
+        out = mdl_registry_sync_service.sync_all(db, machine_ids=[machine_id], timeout_s=timeout_s)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("agent sync model sync on {} failed: {}", machine_id, exc)
+        return None, str(exc)
+    degraded = out.get("degraded") or []
+    reason: str | None = None
+    if machine_id in degraded:
+        reason = "agent_timeout"
+    elif degraded:
+        reason = "partial:" + ",".join(str(item) for item in degraded)
+    return out, reason
+
+
+def _pull_machine_diagnose(
+    db: Session, machine_id: str, timeout_s: float
+) -> tuple[dict | None, str | None]:
+    """机器级 machine_diagnose：拉取 pipeline 模型/参数/资源与部署信息。"""
+    try:
+        command = machine_command_service.issue(
+            db, machine_id, "machine_diagnose", actor="deploy-agent-sync", ttl_s=45
+        )
+    except (KeyError, ValueError) as exc:
+        return None, str(exc)
+    report = _wait(command["command_id"], timeout_s)
+    if report is None:
+        return None, "agent_timeout"
+    if not report.get("ok", True):
+        return None, str(report.get("error") or "agent_error")
+    result = report.get("result")
+    return (result if isinstance(result, dict) else {}), None
+
+
+def _model_ids_from(value: Any) -> list[str]:
+    out: list[str] = []
+    if isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict):
+                mid = item.get("modelId") or item.get("model") or item.get("id") or item.get("model_id")
+            else:
+                mid = item
+            if mid:
+                out.append(str(mid))
+    return out
+
+
+def _build_associations(
+    db: Session,
+    machine_id: str,
+    pipeline_result: dict | None,
+    diagnose_result: dict | None,
+    model_sync: dict | None,
+) -> tuple[dict, dict]:
+    """纯函数：把 DB 行 + 三路拉取结果拼成 Node→pipeline→[模型/参数/服务] 映射。"""
+    try:
+        catalog = publish_flow_service.entries()
+    except Exception:  # noqa: BLE001 - 目录未挂载时按空目录处理，不阻断关联构建
+        catalog = {}
+    catalog_keys = set(catalog.keys())
+
+    cards = {row.model_id: row for row in db.scalars(select(MdlCard)).all()}
+    services = list(db.scalars(select(MdlService).where(MdlService.machine_id == machine_id)).all())
+    service_ids = {s.service_id for s in services}
+    deployments = list(
+        db.scalars(select(MdlDeployment).where(MdlDeployment.machine_id == machine_id)).all()
+    )
+    snap = db.scalar(select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine_id))
+    workloads = list(
+        db.scalars(
+            select(OpsWorkload).where(
+                OpsWorkload.machine_id == machine_id, OpsWorkload.kind == "pipeline"
+            )
+        ).all()
+    )
+
+    # ---- 模型：workload 声明 + diagnose 上报 ----
+    reported_models: dict[str, str] = {}
+    for w in workloads:
+        model = (w.model or "").strip()
+        if model:
+            reported_models.setdefault(model, "workload")
+    diag = diagnose_result if isinstance(diagnose_result, dict) else {}
+    diag_pipeline = diag.get("pipeline") if isinstance(diag.get("pipeline"), dict) else None
+    if diag_pipeline is not None:
+        for mid in _model_ids_from(diag_pipeline.get("models")):
+            reported_models.setdefault(mid, "diagnose")
+
+    models_out: list[dict] = []
+    unregistered_models: list[str] = []
+    for mid in sorted(reported_models):
+        card = cards.get(mid)
+        in_registry = card is not None
+        if not in_registry:
+            unregistered_models.append(mid)
+        models_out.append(
+            {
+                "modelId": mid,
+                "inRegistry": in_registry,
+                "kind": card.kind if card else "",
+                "name": card.name if card else "",
+                "services": sorted({d.service_id for d in deployments if d.model_card_id == mid}),
+            }
+        )
+
+    # ---- 参数：workload params_json + diagnose pipeline.params ----
+    param_sources: dict[str, set[str]] = {}
+    for w in workloads:
+        pj = w.params_json if isinstance(w.params_json, dict) else {}
+        for key in pj:
+            param_sources.setdefault(str(key), set()).add("workload")
+    if diag_pipeline is not None:
+        dparams = diag_pipeline.get("params")
+        if isinstance(dparams, dict):
+            for key in dparams:
+                param_sources.setdefault(str(key), set()).add("diagnose")
+    unmapped_params = sorted(k for k in param_sources if k not in catalog_keys)
+    params_out: list[dict] = []
+    for key in sorted(param_sources):
+        entry = catalog.get(key)
+        scope = resolve_scope(entry) if entry is not None else "global"
+        params_out.append({"key": key, "inCatalog": key in catalog_keys, "scope": scope})
+
+    # ---- pipeline（workload 行） ----
+    pipelines_out: list[dict] = []
+    for w in workloads:
+        pj = w.params_json if isinstance(w.params_json, dict) else {}
+        pipelines_out.append(
+            {
+                "id": f"pipeline:{w.engine}:{w.port or ''}",
+                "engine": w.engine,
+                "model": w.model,
+                "port": w.port,
+                "state": w.state,
+                "vramGb": w.vram_gb,
+                "params": sorted(pj.keys()),
+            }
+        )
+
+    # ---- 服务：注册表 + 部署三元组里游离的 ----
+    services_out: list[dict] = []
+    seen_services: set[str] = set()
+    for s in services:
+        seen_services.add(s.service_id)
+        services_out.append(
+            {
+                "serviceId": s.service_id,
+                "inRegistry": True,
+                "kind": s.kind,
+                "engine": s.engine,
+                "modelId": s.model_card_id or "",
+                "state": s.state,
+                "port": s.port,
+            }
+        )
+    unregistered_services: list[str] = []
+    for d in deployments:
+        if d.service_id in seen_services:
+            continue
+        seen_services.add(d.service_id)
+        unregistered_services.append(d.service_id)
+        services_out.append(
+            {
+                "serviceId": d.service_id,
+                "inRegistry": False,
+                "modelId": d.model_card_id,
+                "state": d.agent_state,
+            }
+        )
+
+    associations = {
+        "machineId": machine_id,
+        "pipelines": pipelines_out,
+        "models": models_out,
+        "services": services_out,
+        "params": params_out,
+        "snapshot": (
+            {
+                "pipelineVersion": snap.pipeline_version,
+                "digest": snap.digest,
+                "state": snap.state,
+                "generatedAt": snap.generated_at or None,
+            }
+            if snap is not None
+            else None
+        ),
+    }
+    missing = {
+        "unregisteredModels": unregistered_models,
+        "unregisteredServices": sorted(set(unregistered_services)),
+        "unmappedParams": unmapped_params,
+    }
+    return associations, missing
+
+
+def _run_to_dict(row: DeployAgentSyncRun) -> dict:
+    return {
+        "id": row.id,
+        "machineId": row.machine_id,
+        "status": row.status,
+        "actor": row.actor,
+        "summary": row.summary or {},
+        "associations": row.associations or {},
+        "missing": row.missing or {},
+        "degraded": row.degraded or {},
+        "errors": row.errors or [],
+        "startedAt": row.started_at.isoformat() if row.started_at else None,
+        "finishedAt": row.finished_at.isoformat() if row.finished_at else None,
+        "createdAt": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
+def run_agent_sync(
+    db: Session,
+    machine_id: str,
+    *,
+    actor: str,
+    role: str = "",
+    timeout_s: float = 30.0,
+) -> dict:
+    """执行一次 Agent 同步并落库；返回序列化后的运行记录。"""
+    if BasMachineRepository(db).get(machine_id) is None:
+        raise KeyError(machine_id)
+    timeout_s = _clamp_timeout(timeout_s)
+    started_at = utcnow()
+
+    errors: list[str] = []
+    pipeline_result, pipe_degraded = _pull_pipeline_inspect(db, machine_id, timeout_s)
+    if pipe_degraded:
+        errors.append(f"pipeline_inspect: {pipe_degraded}")
+    model_sync, model_degraded = _pull_model_sync(db, machine_id, timeout_s)
+    if model_degraded:
+        errors.append(f"model_sync: {model_degraded}")
+    diagnose_result, diag_degraded = _pull_machine_diagnose(db, machine_id, timeout_s)
+    if diag_degraded:
+        errors.append(f"machine_diagnose: {diag_degraded}")
+
+    associations, missing = _build_associations(
+        db, machine_id, pipeline_result, diagnose_result, model_sync
+    )
+    degraded = {
+        "pipelineInspect": pipe_degraded,
+        "modelSync": model_degraded,
+        "machineDiagnose": diag_degraded,
+    }
+    any_degraded = any(degraded.values())
+    any_missing = any(missing.values())
+    pulls_ok = sum(1 for reason in degraded.values() if not reason)
+    if not any_degraded and not any_missing:
+        status = "ok"
+    elif pulls_ok == 0:
+        status = "failed"
+    else:
+        status = "partial"
+
+    model_summary = ((model_sync or {}).get("summary") or {}) if isinstance(model_sync, dict) else {}
+    summary = {
+        "pipelines": len(associations["pipelines"]),
+        "models": len(associations["models"]),
+        "services": len(associations["services"]),
+        "params": len(associations["params"]),
+        "missing": {key: len(value) for key, value in missing.items()},
+        "modelSync": {
+            "added": list(model_summary.get("added") or []),
+            "changed": list(model_summary.get("changed") or []),
+            "drift": len(model_summary.get("drift") or []),
+        },
+    }
+
+    finished_at = utcnow()
+    row = DeployAgentSyncRun(
+        machine_id=machine_id,
+        status=status,
+        actor=actor,
+        summary=summary,
+        associations=associations,
+        missing=missing,
+        degraded=degraded,
+        errors=errors,
+        started_at=started_at,
+        finished_at=finished_at,
+        created_at=finished_at,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    duration = (finished_at - started_at).total_seconds()
+    OpsAuditRepository(db).record(
+        actor=actor,
+        role=role or "",
+        action="machine.agent_sync",
+        profile=machine_id,
+        fields=["status", "missing"],
+        result=status,
+        duration_s=float(duration),
+    )
+    return _run_to_dict(row)
+
+
+def latest_run(db: Session, machine_id: str) -> dict | None:
+    """最近一次同步记录；没有则返回 None。"""
+    row = db.scalar(
+        select(DeployAgentSyncRun)
+        .where(DeployAgentSyncRun.machine_id == machine_id)
+        .order_by(DeployAgentSyncRun.id.desc())
+        .limit(1)
+    )
+    return _run_to_dict(row) if row is not None else None

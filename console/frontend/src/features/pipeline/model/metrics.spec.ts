@@ -81,7 +81,7 @@ describe('parseFrame', () => {
 
 // ── turnFramesToLanes ───────────────────────────────────────────────────────
 
-function frame(partial: Partial<PipelineFrame> & { type: string; seq: number }): PipelineFrame {
+function frame(partial: Partial<PipelineFrame> & { type: string }): PipelineFrame {
   return partial as PipelineFrame
 }
 
@@ -148,7 +148,7 @@ describe('turnFramesToLanes', () => {
 
 describe('classifyTurnPhase', () => {
   const tf = (kind: string, partial: Record<string, unknown> = {}) =>
-    ({ kind, ...partial }) as import('./model/metrics').TurnFrame
+    ({ kind, ...partial }) as import('./metrics').TurnFrame
 
   it('FAILED on response_failed', () => {
     expect(classifyTurnPhase([tf('response_failed'), tf('speech_started')])).toBe('FAILED')

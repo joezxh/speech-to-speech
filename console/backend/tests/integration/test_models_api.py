@@ -58,6 +58,65 @@ def test_model_managed_fields_are_admin_only(db_session, monkeypatch, tmp_path):
     assert db_session.query(MdlCard).filter_by(model_id=model_id).one().managed_notes == "hold"
 
 
+def test_model_metadata_edit_persists_all_fields_without_touching_source(db_session, monkeypatch, tmp_path):
+    client = _client(db_session, monkeypatch, tmp_path)
+    card = db_session.query(MdlCard).first()
+    model_id = card.model_id
+    original_source = card.source
+    original_params = dict(card.default_load_params or {})
+    original_tags = list(card.service_tags or [])
+    original_backend = card.backend_name
+    original_status = card.status
+
+    body = {
+        "name": "Renamed model", "kind": "tts", "kinds": ["vision"], "version": "9", "provider": "Vendor",
+        "repoId": "vendor/repo", "backendName": "tts.vendor", "weightFormat": "gguf",
+        "minVramGb": 12.5, "license": "MIT", "status": "planned",
+        "notes": "edited by console", "modelNames": "m1;m2", "deployment": "cloud"
+    }
+    updated = client.put(f"/api/v1/models/{model_id}", json=body, headers=_headers(client)).json()["data"]
+    assert updated["name"] == "Renamed model"
+    assert updated["deployment"] == "cloud"
+    assert updated["modelNames"] == "m1;m2"
+    assert updated["minVramGb"] == 12.5
+    assert updated["kinds"] == ["tts", "vision"]
+
+    stored = db_session.query(MdlCard).filter_by(model_id=model_id).one()
+    assert stored.name == "Renamed model"
+    assert stored.kinds == ["tts", "vision"]
+    assert stored.backend_name == original_backend
+    assert stored.status == original_status
+    assert stored.source == original_source
+    assert stored.default_load_params == original_params
+    assert stored.service_tags == original_tags
+    assert stored.managed_status == card.managed_status
+
+
+def test_model_sync_accepts_machine_ids(db_session, monkeypatch, tmp_path):
+    client = _client(db_session, monkeypatch, tmp_path)
+    captured: dict = {}
+
+    from app.routers import mdl_models as models_router
+
+    def fake_sync(db, **kwargs):
+        captured.update(kwargs)
+        return {"ok": True, "degraded": [], "summary": {}}
+
+    monkeypatch.setattr(models_router.sync_service, "sync_all", fake_sync)
+    denied = client.post(
+        "/api/v1/models/sync", json={"machineIds": ["node-1"]}, headers=_headers(client, "op")
+    )
+    assert denied.status_code == 403
+
+    synced = client.post(
+        "/api/v1/models/sync",
+        json={"machineIds": ["node-1"], "timeoutSec": 3},
+        headers=_headers(client),
+    )
+    assert synced.status_code == 200
+    assert captured == {"machine_ids": ["node-1"], "timeout_s": 3}
+
+
 def test_service_crud_and_sync_endpoint(db_session, monkeypatch, tmp_path):
     client = _client(db_session, monkeypatch, tmp_path)
     headers = _headers(client)

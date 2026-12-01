@@ -3,28 +3,22 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-import LogAnalysisCard from '@/components/LogAnalysisCard.vue'
-import LogPanel from '@/components/LogPanel.vue'
 import MachinePager from '@/components/deploy/MachinePager.vue'
 import DeployPipelineTab from '@/components/deploy/DeployPipelineTab.vue'
 import DeployServicesTab from '@/components/deploy/DeployServicesTab.vue'
 import DeployModelsTab from '@/components/deploy/DeployModelsTab.vue'
 import SmartSettingsPanel from '@/components/proto/SmartSettingsPanel.vue'
 import TemplatePanel from '@/components/proto/TemplatePanel.vue'
-import TemplateSelectBar from '@/components/proto/TemplateSelectBar.vue'
-import { machineConfigApi, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
-import { useLogsStore } from '@/stores/logs'
+import { machineConfigApi, type AgentSyncRun, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
 import { useMachineStore as useMachinesStore } from '@/stores/machine'
-import { useModelsStore } from '@/stores/models'
+import { useAuthStore } from '@/stores/auth'
 import { DASH } from '@/utils/format'
 import { SCENES } from './scenes'
-import { modelOptions } from './models.viewmodel'
 import {
   deployDetailRows,
   deployKpis,
   deployStack,
   groupChips,
-  groupRows,
   rowTone,
   serviceRows as serviceRowsVm,
   modelRowsFromPull,
@@ -34,66 +28,70 @@ import {
   type ServiceRow,
 } from './deploy.viewmodel'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const machinesStore = useMachinesStore()
-const logsStore = useLogsStore()
-const modelsStore = useModelsStore()
+const auth = useAuthStore()
 
 // ===== 基础状态 =====
-const modelChoices = computed(() => modelOptions(modelsStore.rows))
-const selectedModelId = ref('')
 const selectedMachine = ref(String(route.query.machine ?? ''))
 const tab = ref<string>(String(route.query.tab ?? 'pipeline'))
 const profile = ref<string>(String(route.query.pipeline ?? 'prod'))
-const paramSource = ref<'runtime' | 'declared'>('runtime')
 const rows = ref<MachineParamRow[]>([])
 const driftCount = ref(0)
 const patch = ref<Record<string, string>>({})
 const draftVersion = ref(0)
-const confirmWord = ref('')
 const notice = ref('')
 const scenes = SCENES
 const selectedScene = ref('')
 const group = ref('ALL')
 
-// ===== Task 2/6: agent 拉取状态（骨架，接线见 Task 6） =====
+// ===== 参数作用域（默认 global） =====
+const activeScope = ref<'global' | 'pipeline' | 'model' | 'service'>('global')
+const PARAM_SCOPES = ['global', 'pipeline', 'model', 'service'] as const
+const scopeOf = (row: MachineParamRow): 'global' | 'pipeline' | 'model' | 'service' =>
+  (PARAM_SCOPES as readonly string[]).includes(row.scope ?? '')
+    ? (row.scope as 'global' | 'pipeline' | 'model' | 'service')
+    : 'global'
+const scopeCount = (s: string) => rows.value.filter((r) => scopeOf(r) === s).length
+
+// ===== agent 拉取状态 =====
 const pulling = ref(false)
 const pullResult = ref<PullPipelineResult | null>(null)
 const pulledAt = ref<string | null>(null)
 
-// ===== 分页（骨架） =====
+// ===== 跨 tab 参数下钻 + Agent 同步 =====
+const selectedObject = ref<{ type: 'pipeline' | 'model' | 'service'; id: string; name: string } | null>(null)
+const syncing = ref(false)
+const syncResult = ref<AgentSyncRun | null>(null)
+const canSync = computed(() => auth.hasPermission('console:machine:operate'))
+const scopedRows = computed(() => rows.value.filter((r) => scopeOf(r) === activeScope.value))
+
+// ===== 分页 =====
 const currentPage = ref<number>(machinesStore.page || 1)
 const currentPageSize = ref<number>(machinesStore.pageSize || 0)
-const pagerSelectedId = computed({
-  get: () => selectedMachine.value,
-  set: (v: string) => {
-    selectedMachine.value = v
-    void router.push({ query: { ...route.query, machine: v } })
-    void machinesStore.fetch({ page: currentPage.value, pageSize: currentPageSize.value })
-    void load()
-  }
-})
 
 const machine = computed(() =>
   machinesStore.machines.find((m) => m.machineId === selectedMachine.value) ?? null
 )
 
-// ===== KPI =====
+// ===== 数据派生 =====
 const grouped = computed(() => {
   const map = new Map<string, ParamRow[]>()
-  for (const row of rows.value) {
+  for (const row of scopedRows.value) {
     const stage = row.key.split('.')[0] || 'other'
     if (!map.has(stage)) map.set(stage, [])
     map.get(stage)!.push(row)
   }
   return [...map.entries()]
 })
+const visibleGroups = computed(() =>
+  group.value === 'ALL' ? grouped.value : grouped.value.filter(([stage]) => stage === group.value)
+)
 const kpis = computed(() => deployKpis(rows.value, driftCount.value, selectedScene.value))
-const chips = computed(() => groupChips(rows.value))
-const stack = computed(() => deployStack(rows.value))
-const visibleRows = computed(() => groupRows(rows.value, group.value))
+const chips = computed(() => groupChips(scopedRows.value))
+const stack = computed(() => deployStack(scopedRows.value))
 const detailRows = computed(() =>
   deployDetailRows({
     machineId: machine.value?.machineId ?? '',
@@ -108,22 +106,9 @@ const detailRows = computed(() =>
     lastPushBy: machine.value?.lastPushBy ?? '',
   })
 )
-const nodeMetrics = computed(() => [
-  { label: t('deploy.node.cpu'), value: machine.value?.cpuPct == null ? DASH : `${machine.value.cpuPct}%` },
-  { label: t('deploy.node.load'), value: machine.value?.loadAvg?.length ? machine.value.loadAvg.join(' / ') : DASH },
-  { label: t('deploy.node.mem'), value: machine.value?.memUsedGb == null ? DASH : `${machine.value.memUsedGb} / ${machine.value.memTotalGb ?? DASH} GB (${machine.value.memPct ?? DASH}%)` },
-  { label: t('deploy.node.gpuMem'), value: machine.value?.gpuMemUsedGb == null ? DASH : `${machine.value.gpuMemUsedGb} / ${machine.value.gpuMemTotalGb ?? DASH} GB` },
-  { label: t('deploy.node.pipelineVram'), value: machine.value?.pipelineVramGb == null ? DASH : `${machine.value.pipelineVramGb} GB` },
-  { label: t('deploy.node.collectedAt'), value: machine.value?.collectedAt ?? DASH },
-])
-const deploymentEntries = computed(() =>
-  Object.entries(machine.value?.deployment?.[paramSource.value] ?? {}).map(([key, value]) => ({
-    key,
-    value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value),
-  }))
-)
+const draftKeyCount = computed(() => Object.keys(patch.value).length)
 
-// ===== 四 Tab 数据（Task 6 接 viewmodel + 真实 API） =====
+// ===== 四 Tab 数据 =====
 const pipelineInstances = computed(() =>
   ((machine.value?.runtime as any)?.pipeline_instances ?? []).map((i: any) => ({
     instanceId: i.instance_id ?? i.machineId,
@@ -134,16 +119,13 @@ const pipelineInstances = computed(() =>
 )
 const multiInstanceHint = computed(() => pullMultiInstanceHint(pipelineInstances.value))
 const pipelineSnapshot = computed(() => pullResult.value?.snapshot ?? null)
-
-// 服务 Tab：trunk/attach 占位空数组（pipeline 文档数据源在 Task 7 补齐，此处先用 viewmodel 保持结构）
 const serviceRows = computed<ServiceRow[]>(() => serviceRowsVm([], [], {}))
 
-// 模型 Tab：初始 workloads + pull 后 agent 覆盖
 const modelWorkloads = ref<ModelRow[]>([])
 async function loadWorkloadsFor(machineId: string): Promise<void> {
   try {
-    const rows = await machinesStore.loadWorkloads(machineId)
-    modelWorkloads.value = rows.map((w) => ({
+    const ws = await machinesStore.loadWorkloads(machineId)
+    modelWorkloads.value = ws.map((w) => ({
       serviceId: w.kind,
       modelId: w.model,
       modelType: w.engine,
@@ -171,11 +153,11 @@ async function load(): Promise<void> {
     selectedMachine.value = machinesStore.machines[0].machineId
   }
   if (!selectedMachine.value) return
-  logsStore.filters.process = ['pipeline']
-  logsStore.filters.q = selectedMachine.value
-  void logsStore.reload()
-  // 同时加载参数与 workloads（模型 Tab 初始数据）
+  activeScope.value = 'global'
+  selectedObject.value = null
+  syncResult.value = null
   void loadWorkloadsFor(selectedMachine.value)
+  void loadSyncLatest()
   const [view, drift, draft] = await Promise.all([
     machineConfigApi.view(selectedMachine.value),
     machineConfigApi.drift(selectedMachine.value),
@@ -206,30 +188,29 @@ watch(
   () => route.query.pipeline,
   (v) => { if (v) profile.value = String(v) }
 )
-
-async function saveDraft(): Promise<void> {
-  if (!selectedMachine.value) return
-  await machineConfigApi.putDraft(selectedMachine.value, patch.value, draftVersion.value)
-  notice.value = t('deploy.noticeSaved', { version: draftVersion.value + 1 })
-  await load()
-}
-
-async function deploy(mode: 'push' | 'rollback'): Promise<void> {
-  if (!selectedMachine.value) return
-  await machineConfigApi.deploy(selectedMachine.value, mode, confirmWord.value)
-  notice.value = mode === 'push' ? t('deploy.noticePublished') : t('deploy.noticeRollback')
-  confirmWord.value = ''
-}
+watch(profile, (v) => {
+  if (route.query.pipeline !== v) void router.push({ query: { ...route.query, pipeline: v } })
+})
 
 function applyTemplate(values: Record<string, string>): void {
   Object.assign(patch.value, values)
   notice.value = t('templates.panel.applyNote')
 }
 
-// Task 6: 原型偏差——编辑器不支持 node 深链，行内跳转降级为无操作（Plan Task 6 约定）。
+async function deploy(mode: 'push' | 'rollback'): Promise<void> {
+  if (!selectedMachine.value) return
+  // 下发前先把当前草稿（含 SmartSettings / 模板 / 行内编辑）持久化，与原型「写入草稿即生效」一致
+  if (mode === 'push') {
+    await machineConfigApi.putDraft(selectedMachine.value, patch.value, draftVersion.value)
+  }
+  await machineConfigApi.deploy(selectedMachine.value, mode)
+  notice.value = mode === 'push' ? t('deploy.noticePublished') : t('deploy.noticeRollback')
+  await load()
+}
+
+// 编辑器不支持 node 深链，行内跳转降级为无操作
 function goEditor(_nodeId: string, _profile?: string): void { /* no-op */ }
 
-// Task 6: Pull 按钮真实实现——调用后端 pull 端点，覆盖结果到模型/参数 Tab。
 async function doPull(instanceId: string): Promise<void> {
   if (!selectedMachine.value) return
   pulling.value = true
@@ -243,7 +224,6 @@ async function doPull(instanceId: string): Promise<void> {
     } else if (result.degraded) {
       notice.value = t('agent.degraded', { reason: result.reason ?? 'unknown' })
     }
-    // 刷新 params Tab 的实际参数（pull 也会改变 pipeline/runtime 参数）
     const [view, drift] = await Promise.all([
       machineConfigApi.view(selectedMachine.value),
       machineConfigApi.drift(selectedMachine.value),
@@ -252,6 +232,66 @@ async function doPull(instanceId: string): Promise<void> {
     driftCount.value = drift.drift_count
   } finally {
     pulling.value = false
+  }
+}
+
+// ===== 跨 tab 下钻：选中 pipeline/model/service 后跳到 params 对应作用域 =====
+const SCOPE_BY_OBJECT: Record<string, 'global' | 'pipeline' | 'model' | 'service'> = {
+  pipeline: 'pipeline',
+  model: 'model',
+  service: 'service',
+}
+function selectObject(type: 'pipeline' | 'model' | 'service', id: string, name?: string): void {
+  selectedObject.value = { type, id, name: name || id }
+  activeScope.value = SCOPE_BY_OBJECT[type]
+  group.value = 'ALL'
+  tab.value = 'params'
+}
+function clearSelectedObject(): void {
+  selectedObject.value = null
+}
+
+// ===== Agent 同步 =====
+async function loadSyncLatest(): Promise<void> {
+  if (!selectedMachine.value) {
+    syncResult.value = null
+    return
+  }
+  try {
+    syncResult.value = await machineConfigApi.agentSyncLatest(selectedMachine.value)
+  } catch {
+    syncResult.value = null
+  }
+}
+async function doAgentSync(): Promise<void> {
+  if (!selectedMachine.value || !canSync.value) return
+  syncing.value = true
+  notice.value = ''
+  try {
+    const run = await machineConfigApi.agentSync(selectedMachine.value, 30)
+    syncResult.value = run
+    notice.value = t('deploy.agentSync.success')
+    const [view, drift] = await Promise.all([
+      machineConfigApi.view(selectedMachine.value),
+      machineConfigApi.drift(selectedMachine.value),
+    ])
+    rows.value = view.rows
+    driftCount.value = drift.drift_count
+  } catch (e: any) {
+    notice.value = t('deploy.agentSync.failed', { message: e?.message ?? 'unknown' })
+  } finally {
+    syncing.value = false
+  }
+}
+
+// ===== 模板确认应用到机器（应用草稿 + 下发 push） =====
+async function confirmApplyTemplate(values: Record<string, string>): Promise<void> {
+  Object.assign(patch.value, values)
+  try {
+    await deploy('push')
+    notice.value = t('deploy.template.applied')
+  } catch (e: any) {
+    notice.value = t('deploy.template.appliedFailed', { message: e?.message ?? 'unknown' })
   }
 }
 
@@ -265,20 +305,59 @@ function onPagerPageSizeChange(v: number): void {
   void machinesStore.fetch({ page: 1, pageSize: v })
 }
 
+// ===== 参数表辅助 =====
+function onParamInput(key: string, value: string): void {
+  patch.value = { ...patch.value, [key]: value }
+}
+function resetParam(row: ParamRow): void {
+  patch.value = { ...patch.value, [row.key]: row.expected ?? '' }
+}
+function rowToneClass(row: ParamRow): string {
+  const tone = rowTone({ ...row, draft: patch.value[row.key] })
+  if (tone === 'ops') return 'opsrow'
+  return tone ?? ''
+}
+function rowTitle(row: ParamRow): string {
+  return [row.what, row.impact, row.changeCost, row.sourceRef].filter(Boolean).join(' · ')
+}
+function effectTagClass(eff: string): string {
+  if (eff === 'hot') return 'ok'
+  if (eff === 'both') return 'accent'
+  return eff ? 'warn' : ''
+}
+function effectLabel(eff: string): string {
+  if (eff === 'hot') return t('deploy.effect.hot')
+  if (eff === 'both') return t('deploy.effect.startupHot')
+  if (eff === 'startup' || eff === 'restart') return t('deploy.effect.startup')
+  return ''
+}
+function exposureLabel(exp: string): string {
+  const key = `deploy.exposure.${exp}`
+  return te(key) ? t(key) : exp
+}
+function riskLabel(rk: string): string {
+  const key = `deploy.risk.${rk}`
+  return te(key) ? t(key) : rk
+}
+function sceneLabel(name: string): string {
+  const found = scenes.find((s) => s.name === name)
+  return found ? found.note : ''
+}
+
 onMounted(() => {
   void load()
-  void modelsStore.load()
 })
 </script>
 
 <template>
   <section class="deploy-page">
-    <header class="card">
+    <!-- 页首 -->
+    <div class="page-head">
       <h1>{{ t('deploy.pageTitle') }}</h1>
-      <p class="hint">{{ t('deploy.pageDesc') }}</p>
-    </header>
+      <p>{{ t('deploy.pageDesc') }}</p>
+    </div>
 
-    <!-- Task 1: 带分页的机器选择条 -->
+    <!-- 机器选择条 -->
     <MachinePager
       :items="machinesStore.machines.map((m) => ({
         machineId: m.machineId,
@@ -288,89 +367,229 @@ onMounted(() => {
       :total="machinesStore.total"
       :page="machinesStore.page || currentPage"
       :page-size="machinesStore.pageSize || currentPageSize"
-      :selected-id="pagerSelectedId"
+      :selected-id="selectedMachine"
       @update:selected-id="(v) => { selectedMachine = v; void machinesStore.fetch({ page: currentPage, pageSize: currentPageSize }); void load() }"
       @update:page="onPagerPageChange"
       @update:page-size="onPagerPageSizeChange"
     />
 
-    <TemplateSelectBar />
-
-    <div class="filters">
-      <label>模型快照
-        <select v-model="selectedModelId">
-          <option value="">未选择</option>
-          <option v-for="item in modelChoices" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
-      </label>
-      <small v-if="!modelChoices.length">尚无模型快照，请先在模型注册页同步</small>
-    </div>
-
-    <p v-if="driftCount" class="alert">{{ t('deploy.driftAlert') }}: {{ driftCount }}</p>
-    <p v-if="machine && machine.state !== 'ok'" class="alert">{{ t('deploy.offline', { machine: machine.machineId }) }}</p>
-    <div v-if="notice" class="notice">{{ notice }}</div>
+    <!-- 离线提示 -->
+    <p v-if="machine && machine.state === 'bad'" class="note">
+      {{ t('deploy.offline', { machine: machine.machineId }) }}
+    </p>
+    <p v-if="notice" class="note">{{ notice }}</p>
 
     <!-- 4 KPI 网格 -->
-    <div class="kpi-grid">
-      <div class="kpi"><span>{{ t('deploy.kpi.params') }}</span><strong>{{ kpis.params }}</strong><small>{{ t('deploy.kpi.drift') }}: {{ kpis.drift }}</small></div>
-      <div class="kpi"><span>{{ t('deploy.kpi.ops') }}</span><strong>{{ kpis.ops }}</strong><small>{{ t('deploy.kpi.opsHint') }}</small></div>
-      <div class="kpi"><span>{{ t('deploy.kpi.hot') }}</span><strong>{{ kpis.hot }}</strong><small>{{ t('deploy.kpi.hotHint') }}</small></div>
-      <div class="kpi"><span>{{ t('deploy.kpi.scene') }}</span><strong>{{ kpis.scene || DASH }}</strong><small>{{ t('deploy.kpi.sceneTitle') }}</small></div>
+    <div class="grid g4">
+      <div class="kpi">
+        <div class="label">{{ t('deploy.paramsTitle') }}</div>
+        <div class="value" :style="kpis.drift ? { color: 'var(--s2s-color-warning)' } : {}">{{ kpis.params }}</div>
+        <div class="sub">{{ t('deploy.kpi.drift') }}: {{ kpis.drift }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ t('deploy.kpi.ops') }}</div>
+        <div class="value" style="color: var(--s2s-color-danger)">{{ kpis.ops }}</div>
+        <div class="sub">{{ t('deploy.kpi.opsHint') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ t('deploy.kpi.hot') }}</div>
+        <div class="value" style="color: var(--s2s-color-cyan)">{{ kpis.hot }}</div>
+        <div class="sub">{{ t('deploy.kpi.hotHint') }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">{{ t('deploy.kpi.scene') }}</div>
+        <div class="value">{{ kpis.scene ? sceneLabel(kpis.scene) : t('deploy.scene.none') }}</div>
+        <div class="sub">{{ t('deploy.scene.title') }}</div>
+      </div>
     </div>
 
     <!-- 四 Tab 切换条 -->
-    <nav class="tabbar">
-      <button class="tab" :class="{ active: tab === 'pipeline' }" @click="tab = 'pipeline'">{{ t('deploy.tab.pipeline') }}</button>
-      <button class="tab" :class="{ active: tab === 'services' }" @click="tab = 'services'">{{ t('deploy.tab.services') }}</button>
-      <button class="tab" :class="{ active: tab === 'models' }" @click="tab = 'models'">{{ t('deploy.tab.models') }}</button>
-      <button class="tab" :class="{ active: tab === 'params' }" @click="tab = 'params'">{{ t('deploy.tab.params') }}</button>
-    </nav>
+    <div class="tabbar" role="tablist">
+      <button class="tabbtn" :class="{ active: tab === 'pipeline' }" role="tab" @click="tab = 'pipeline'">{{ t('deploy.tab.pipeline') }}</button>
+      <button class="tabbtn" :class="{ active: tab === 'services' }" role="tab" @click="tab = 'services'">{{ t('deploy.tab.services') }}</button>
+      <button class="tabbtn" :class="{ active: tab === 'models' }" role="tab" @click="tab = 'models'">{{ t('deploy.tab.models') }}</button>
+      <button class="tabbtn" :class="{ active: tab === 'params' }" role="tab" @click="tab = 'params'">{{ t('deploy.tab.params') }}</button>
+    </div>
 
     <!-- Pipeline Tab -->
-    <div v-if="tab === 'pipeline'" class="card">
+    <template v-if="tab === 'pipeline'">
       <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployPipelineTab
         :machine-id="machine?.machineId ?? ''"
         :profile="profile"
         :instances="pipelineInstances"
         :snapshot="pipelineSnapshot"
+        :selected-id="selectedObject?.type === 'pipeline' ? selectedObject.id : ''"
         @goto-editor="(inst, p) => goEditor(inst, p)"
         @goto-params="() => { tab = 'params' }"
+        @select="(id) => selectObject('pipeline', id, id)"
       />
-    </div>
+    </template>
 
     <!-- Services Tab -->
-    <div v-if="tab === 'services'" class="card">
+    <template v-if="tab === 'services'">
       <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployServicesTab
         :rows="serviceRows"
         :node-states="{}"
+        :selected-id="selectedObject?.type === 'service' ? selectedObject.id : ''"
         @goto-editor="(node) => goEditor(node)"
         @goto-params="() => { tab = 'params' }"
+        @select="(id) => selectObject('service', id, id)"
       />
-    </div>
+    </template>
 
     <!-- Models Tab -->
-    <div v-if="tab === 'models'" class="card">
+    <template v-if="tab === 'models'">
       <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployModelsTab
         :workloads="displayedModels"
         :pull-result="pullResult"
         :pulling="pulling"
         :pulled-at="pulledAt"
-        @pull="() => selectedMachine && doPull(selectedMachine)">
-      </DeployModelsTab>
-    </div>
+        :selected-id="selectedObject?.type === 'model' ? selectedObject.id : ''"
+        @pull="() => selectedMachine && doPull(selectedMachine)"
+        @select="(id) => selectObject('model', id, id)"
+      />
+    </template>
 
-    <!-- Params Tab (复用现有组件 + 四 Tab 切换) -->
-    <div v-if="tab === 'params'">
-      <div class="deploy-grid">
+    <!-- Params Tab -->
+    <template v-if="tab === 'params'">
+      <!-- 0. Agent 同步 -->
+      <div class="card" v-if="machine">
+        <div class="rowline" style="justify-content: space-between; align-items: center; margin-bottom: 8px">
+          <h3 style="margin: 0">{{ t('deploy.agentSync.title') }}</h3>
+          <button v-if="canSync" class="btn primary" :disabled="syncing" @click="doAgentSync">
+            {{ syncing ? t('deploy.agentSync.syncing') : t('deploy.agentSync.button') }}
+          </button>
+        </div>
+        <template v-if="syncResult">
+          <div class="rowline" style="gap: 12px; flex-wrap: wrap">
+            <span class="tag" :class="syncResult.status === 'ok' ? 'ok' : syncResult.status === 'partial' ? 'accent' : 'warn'">
+              {{ t(`deploy.agentSync.status.${syncResult.status}`) }}
+            </span>
+            <span class="hint">{{ t('deploy.agentSync.started', { time: syncResult.startedAt || DASH }) }}</span>
+            <span v-if="syncResult.finishedAt" class="hint">{{ t('deploy.agentSync.finished', { time: syncResult.finishedAt }) }}</span>
+            <span v-if="syncResult.actor" class="hint">{{ t('deploy.agentSync.by', { actor: syncResult.actor }) }}</span>
+          </div>
+          <div class="rowline" style="gap: 16px; margin-top: 6px; flex-wrap: wrap">
+            <span>{{ t('deploy.agentSync.summary.pipelines') }}: <b>{{ syncResult.summary?.pipelines ?? 0 }}</b></span>
+            <span>{{ t('deploy.agentSync.summary.models') }}: <b>{{ syncResult.summary?.models ?? 0 }}</b></span>
+            <span>{{ t('deploy.agentSync.summary.services') }}: <b>{{ syncResult.summary?.services ?? 0 }}</b></span>
+            <span>{{ t('deploy.agentSync.summary.params') }}: <b>{{ syncResult.summary?.params ?? 0 }}</b></span>
+          </div>
+          <template v-if="syncResult.missing && (syncResult.missing.unregisteredModels?.length || syncResult.missing.unregisteredServices?.length || syncResult.missing.unmappedParams?.length)">
+            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.missing.title') }}</b></p>
+            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
+              <li v-if="syncResult.missing.unregisteredModels?.length">{{ t('deploy.agentSync.missing.unregisteredModels') }}: {{ syncResult.missing.unregisteredModels.join(', ') }}</li>
+              <li v-if="syncResult.missing.unregisteredServices?.length">{{ t('deploy.agentSync.missing.unregisteredServices') }}: {{ syncResult.missing.unregisteredServices.join(', ') }}</li>
+              <li v-if="syncResult.missing.unmappedParams?.length">{{ t('deploy.agentSync.missing.unmappedParams') }}: {{ syncResult.missing.unmappedParams.join(', ') }}</li>
+            </ul>
+          </template>
+          <template v-if="syncResult.degraded && (syncResult.degraded.pipelineInspect || syncResult.degraded.modelSync || syncResult.degraded.machineDiagnose)">
+            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.degraded.title') }}</b></p>
+            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
+              <li v-if="syncResult.degraded.pipelineInspect">{{ t('deploy.agentSync.degraded.pipelineInspect') }}: {{ syncResult.degraded.pipelineInspect }}</li>
+              <li v-if="syncResult.degraded.modelSync">{{ t('deploy.agentSync.degraded.modelSync') }}: {{ syncResult.degraded.modelSync }}</li>
+              <li v-if="syncResult.degraded.machineDiagnose">{{ t('deploy.agentSync.degraded.machineDiagnose') }}: {{ syncResult.degraded.machineDiagnose }}</li>
+            </ul>
+          </template>
+        </template>
+        <p v-else class="hint" style="margin: 0">{{ t('deploy.agentSync.empty') }}</p>
+      </div>
+
+      <!-- 1. 智能设置 -->
+      <SmartSettingsPanel
+        v-if="machine"
+        :machine-id="machine.machineId"
+        mode="deploy"
+        @apply="(key, value) => applyTemplate({ [key]: value })"
+      />
+
+      <!-- 2. 模板 -->
+      <TemplatePanel
+        v-if="machine"
+        :machine="{ machineId: machine.machineId, platform: machine.platform || 'gpu', driver: machine.driver || '', gpuTotalGb: machine.gpuTotalGb }"
+        :rows="rows"
+        :patch="patch"
+        @apply="applyTemplate"
+        @confirm-apply="confirmApplyTemplate"
+      />
+
+      <!-- 3. 场景（简洁卡片） -->
+      <div class="card">
+        <h3>{{ t('deploy.scene.title') }} <span class="hint">{{ t('deploy.kpi.scene') }}: {{ kpis.scene ? sceneLabel(kpis.scene) : t('deploy.scene.none') }}</span></h3>
+        <div class="scenebar">
+          <button class="chip" :class="{ active: selectedScene === '' }" @click="selectedScene = ''">{{ t('deploy.scene.none') }}</button>
+          <button
+            v-for="s in scenes"
+            :key="s.name"
+            class="chip"
+            :class="{ active: selectedScene === s.name }"
+            @click="selectedScene = s.name"
+          >{{ s.note }}</button>
+        </div>
+        <p class="note">{{ t('deploy.scene.tplNote') }}</p>
+        <div v-if="draftKeyCount" class="draftbar" style="margin-top: 12px">
+          {{ t('deploy.scene.draftNote', { n: draftKeyCount, machine: selectedMachine }) }}
+        </div>
+      </div>
+
+      <!-- 4. 参数标题卡 -->
+      <div class="card">
+        <h3>{{ t('deploy.paramsTitle') }} <span class="hint">{{ t('deploy.col.actual') }} · {{ selectedMachine || DASH }}</span></h3>
+        <div v-if="selectedObject" class="rowline" style="margin-bottom: 8px; gap: 8px; flex-wrap: wrap; align-items: center">
+          <span class="tag accent">{{ t('deploy.paramsFor', { name: selectedObject.name }) }}</span>
+          <button class="btn sm" @click="clearSelectedObject">{{ t('common.cancel') }}</button>
+          <span v-if="!scopedRows.length" class="hint">{{ t('deploy.noObjectParams') }}</span>
+        </div>
+        <div v-else class="hint" style="margin-bottom: 8px">{{ t('deploy.selectObjectHint') }}</div>
+        <div class="rowline" style="margin-bottom: 10px; gap: 8px; flex-wrap: wrap">
+          <span class="tag accent">{{ t('deploy.scope.profile') }}: {{ profile }}</span>
+          <select v-model="profile" class="pv">
+            <option value="prod">prod</option>
+            <option value="canary">canary</option>
+          </select>
+          <span class="muted" style="font-size: 12px">{{ t('deploy.scope.hint') }}</span>
+        </div>
+        <!-- 参数作用域子 tab：默认 global，点击切换过滤范围 -->
+        <div class="tabbar" role="tablist" style="margin-bottom: 8px">
+          <button
+            v-for="s in PARAM_SCOPES"
+            :key="s"
+            class="tabbtn"
+            :class="{ active: activeScope === s }"
+            role="tab"
+            @click="activeScope = s"
+          >{{ t(`deploy.paramScope.${s}`) }} · {{ t('deploy.paramScope.count', { n: scopeCount(s) }) }}</button>
+        </div>
+        <p v-if="!scopedRows.length && !selectedObject" class="hint">{{ t('deploy.paramScope.count', { n: 0 }) }}</p>
+        <div class="chips">
+          <button
+            v-for="item in chips"
+            :key="item.group"
+            class="chip"
+            :class="{ active: group === item.group }"
+            @click="group = item.group"
+          >{{ item.group === 'ALL' ? t('deploy.all') : item.group }} ({{ item.count }})</button>
+        </div>
+        <p class="note">
+          <span class="tag orange">{{ t('deploy.acc.ro') }}</span> {{ t('deploy.acc.roHint') }}
+          &nbsp; <span class="tag accent">{{ t('deploy.acc.edit') }}</span> {{ t('deploy.acc.editHint') }}
+          &nbsp; <span class="tag warn">{{ t('deploy.acc.publish') }}</span> {{ t('deploy.acc.publishHint') }}
+          &nbsp; <span class="tag warn">{{ t('deploy.effect.startup') }}</span> {{ t('deploy.acc.restartHint') }}
+          &nbsp; <span class="tag ok">{{ t('deploy.effect.hot') }}</span> {{ t('deploy.acc.hotHint') }}
+        </p>
+      </div>
+
+      <!-- 5. 部署栈 + 按组参数 -->
+      <div class="grid g2">
         <div class="card">
-          <h2>{{ t('deploy.stack') }}</h2>
+          <h3>{{ t('deploy.stack') }}</h3>
           <dl class="kv">
             <template v-for="row in detailRows" :key="row.labelKey">
               <dt>{{ t(row.labelKey) }}</dt>
-              <dd :class="{ mono: row.mono }" :data-detail="row.labelKey">
+              <dd :class="{ mono: row.mono }">
                 <span v-if="row.tagClass" class="tag" :class="row.tagClass">{{ row.value || DASH }}</span>
                 <span v-else-if="row.statusRow && row.value">{{ t(`machines.status.${row.value}`) }}</span>
                 <span v-else-if="row.valueKey && row.params">{{ t(row.valueKey, row.params) }}</span>
@@ -380,170 +599,110 @@ onMounted(() => {
             </template>
           </dl>
           <div class="rowline">
-            <input v-model="confirmWord" class="confirm" :placeholder="t('deploy.confirmHint')" />
-            <button class="action" @click="deploy('push')">{{ t('deploy.push') }}</button>
-            <button class="action ghost" @click="deploy('rollback')">{{ t('deploy.rollback') }}</button>
-            <button class="action ghost" @click="saveDraft">{{ t('deploy.saveDraft') }}</button>
+            <button class="btn primary" @click="deploy('push')">{{ t('deploy.push') }}</button>
+            <button class="btn" @click="deploy('rollback')">{{ t('deploy.rollback') }}</button>
           </div>
         </div>
 
         <div class="card">
-          <h2>{{ t('deploy.groups') }} <span class="hint">{{ t('deploy.groupCount') }}</span></h2>
+          <h3>{{ t('deploy.byGroup') }} <span class="hint">{{ t('deploy.groupCount') }}</span></h3>
           <p class="note">{{ t('deploy.groupNote') }}</p>
           <table class="tbl">
-            <thead><tr>
-              <th>{{ t('deploy.groups') }}</th><th>{{ t('deploy.field.version') }}</th><th>{{ t('deploy.groupCount') }}</th>
-            </tr></thead>
+            <thead>
+              <tr>
+                <th>{{ t('deploy.byGroup') }}</th>
+                <th>{{ t('deploy.group.current') }}</th>
+                <th>{{ t('deploy.groupCount') }}</th>
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="item in stack" :key="item.group">
-                <td>{{ item.group }}</td><td>{{ DASH }}</td><td>{{ item.count }}</td>
+                <td>{{ item.group }}</td>
+                <td class="mono">{{ DASH }}</td>
+                <td class="mono">{{ item.count }}</td>
               </tr>
+              <tr v-if="!stack.length"><td colspan="3" class="hint">{{ DASH }}</td></tr>
+            </tbody>
+          </table>
+          <p class="note">{{ t('deploy.effect.legend') }}</p>
+        </div>
+      </div>
+
+      <!-- 6. 漂移提示 -->
+      <p v-if="driftCount" class="note warn">
+        {{ t('deploy.drift.note', { n: driftCount, machine: selectedMachine }) }}
+      </p>
+
+      <!-- 7. 每个参数分组一张卡 -->
+      <div v-for="[stage, stageRows] in visibleGroups" :key="stage" class="card">
+        <h3>{{ stage }} <span class="hint">{{ t('deploy.group.countHint', { n: stageRows.length }) }}</span></h3>
+        <div class="tscroll">
+          <table class="tbl ptbl">
+            <thead>
+              <tr>
+                <th class="c-param">{{ t('deploy.col.param') }}</th>
+                <th class="c-exp2">{{ t('deploy.group.current') }}</th>
+                <th class="c-def">{{ t('deploy.col.default') }}</th>
+                <th class="c-src">{{ t('deploy.col.source') }}</th>
+                <th class="c-eff">{{ t('deploy.col.effect') }}</th>
+                <th class="c-exp">{{ t('deploy.col.exposure') }}</th>
+                <th class="c-risk">{{ t('deploy.col.risk') }}</th>
+                <th class="c-act">{{ t('common.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in stageRows"
+                :key="row.key"
+                :class="rowToneClass(row)"
+                :title="rowTitle(row)"
+              >
+                <td class="c-param">
+                  <div class="mono">{{ row.key }}</div>
+                  <div v-if="row.what" class="p-what">{{ row.what }}</div>
+                </td>
+                <td class="c-exp2">
+                  <input
+                    class="pv"
+                    :class="{ isdrift: row.drift }"
+                    :value="patch[row.key] ?? row.actual ?? ''"
+                    @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)"
+                  />
+                </td>
+                <td class="c-def"><span class="mono">{{ row.expected ?? DASH }}</span></td>
+                <td class="c-src">{{ row.source || DASH }}</td>
+                <td class="c-eff">
+                  <span v-if="row.effect" class="tag" :class="effectTagClass(row.effect)">{{ effectLabel(row.effect) }}</span>
+                  <span v-else class="muted">{{ DASH }}</span>
+                </td>
+                <td class="c-exp">
+                  <span v-if="row.exposure" class="badge exp" :class="row.exposure">{{ exposureLabel(row.exposure) }}</span>
+                  <span v-else class="muted">{{ DASH }}</span>
+                </td>
+                <td class="c-risk">
+                  <span v-if="row.risk" class="badge risk">{{ riskLabel(row.risk) }}</span>
+                  <span v-else class="muted">{{ DASH }}</span>
+                </td>
+                <td class="c-act">
+                  <button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button>
+                </td>
+              </tr>
+              <tr v-if="!stageRows.length"><td colspan="8" class="hint">{{ DASH }}</td></tr>
             </tbody>
           </table>
         </div>
       </div>
-
-      <div class="deploy-grid">
-        <div class="card">
-          <h2>{{ t('deploy.node.title') }}</h2>
-          <div class="metric-grid">
-            <div v-for="item in nodeMetrics" :key="item.label" class="metric">
-              <span>{{ item.label }}</span><strong>{{ item.value }}</strong>
-            </div>
-          </div>
-        </div>
-        <div class="card">
-          <h2>{{ t('deploy.params.title') }}</h2>
-          <div class="machine-chips">
-            <button class="chip" :class="{ active: paramSource === 'runtime' }" @click="paramSource = 'runtime'">{{ t('deploy.params.runtime') }}</button>
-            <button class="chip" :class="{ active: paramSource === 'declared' }" @click="paramSource = 'declared'">{{ t('deploy.params.declared') }}</button>
-          </div>
-          <div class="table-wrapper" role="region" :aria-label="t('deploy.params.title')" tabindex="0">
-            <table class="tbl">
-              <thead><tr><th>{{ t('deploy.params.key') }}</th><th>{{ t('deploy.params.value') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="entry in deploymentEntries" :key="entry.key">
-                  <td class="mono">{{ entry.key }}</td><td class="mono wrap">{{ entry.value }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p v-if="!deploymentEntries.length" class="note">{{ DASH }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>{{ t('deploy.logs.title') }}</h2>
-        <LogPanel :live="logsStore.live" @follow="logsStore.setLive($event)" @refresh="logsStore.reload()" @analyze="logsStore.analyze()" />
-        <LogAnalysisCard :analysis="logsStore.analysis" :pending="logsStore.pending" :error="logsStore.analysisError" @retry="logsStore.analyze()" />
-      </div>
-
-      <div class="card">
-        <h2>{{ t('deploy.sceneTitle') }}</h2>
-        <div class="scene-list">
-          <button v-for="scene in scenes" :key="scene.name" class="chip" :class="{ active: selectedScene === scene.name }" @click="selectedScene = scene.name">
-            {{ scene.note }}
-          </button>
-        </div>
-        <p class="note">{{ t('templates.sceneCollapsed') }}</p>
-      </div>
-
-      <div class="card">
-        <TemplatePanel
-          v-if="machine"
-          :machine="{ machineId: machine.machineId, platform: machine.platform || 'gpu', driver: machine.driver || '', gpuTotalGb: machine.gpuTotalGb }"
-          :rows="rows"
-          :patch="patch"
-          @apply="applyTemplate"
-        />
-      </div>
-
-      <div v-if="machine" class="card">
-        <SmartSettingsPanel
-          :machine-id="machine.machineId"
-          mode="deploy"
-          @apply="(key, value) => applyTemplate({ [key]: value })"
-        />
-      </div>
-
-      <div class="card">
-        <h2>{{ t('deploy.paramsTitle') }} <span class="hint">{{ selectedMachine || DASH }}</span></h2>
-        <div class="machine-chips">
-          <button v-for="item in chips" :key="item.group" class="chip" :class="{ active: group === item.group }" @click="group = item.group">
-            {{ item.group === 'ALL' ? t('deploy.all') : item.group }} ({{ item.count }})
-          </button>
-        </div>
-      </div>
-
-      <div v-for="[stage] in grouped" :key="stage" class="card">
-        <h2>{{ stage }} <span class="hint">{{ t('deploy.col.actual') }} · {{ selectedMachine || DASH }}</span></h2>
-        <div v-if="group === 'ALL' || group === stage" class="table-scroll">
-          <table class="tbl"><thead><tr>
-            <th v-for="col in ['key','what','expected','actual','drift','source','effect','exposure','risk','anchor','draft','action']" :key="col">{{ col }}</th>
-          </tr></thead><tbody>
-            <tr
-              v-for="row in visibleRows.filter((r) => r.key.split('.')[0] === stage)"
-              :key="row.key"
-              :class="rowTone({ ...row, draft: patch[row.key] }) ?? ''"
-              :title="[row.what, row.impact, row.changeCost, row.sourceRef].filter(Boolean).join(' · ')"
-            >
-              <td>{{ row.key }}</td>
-              <td class="wrap-what">{{ row.what || DASH }}</td>
-              <td>{{ row.expected ?? DASH }}</td>
-              <td>{{ row.actual ?? DASH }}</td>
-              <td>{{ row.drift ? '⚠' : DASH }}</td>
-              <td>{{ row.source }}</td><td>{{ row.effect }}</td><td>{{ row.exposure }}</td>
-              <td>{{ row.risk || DASH }}</td><td>{{ row.anchor || DASH }}</td>
-              <td><input v-model="patch[row.key]" class="cell-input" /></td>
-              <td><button class="link" @click="patch[row.key] = row.expected ?? ''">reset</button></td>
-            </tr>
-          </tbody></table>
-        </div>
-      </div>
-    </div>
+    </template>
   </section>
 </template>
 
 <style scoped lang="less">
-.deploy-page { display: grid; gap: 16px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
-.hint { color: var(--muted); font-size: 12px; }
-.note { color: var(--muted); font-size: 12px; }
-.machine-chips, .scene-list { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.chip { border: 1px solid var(--border); background: transparent; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
-.chip.active { background: var(--accent); color: var(--surface); }
-.alert { background: var(--danger-soft); color: var(--danger-text); padding: 8px; border-radius: 4px; }
-.notice { background: var(--ok-soft); color: var(--ok-text); padding: 8px; border-radius: 4px; }
-.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.kpi { display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
-.kpi strong { font-size: 22px; }
-.kpi small { color: var(--muted); }
-.deploy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.metric { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
-.metric span { color: var(--muted); font-size: 12px; }
-.table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(420px, 70vh); container-type: inline-size; }
-.table-wrapper thead { position: sticky; inset-block-start: 0; background: var(--surface); z-index: 1; }
-.wrap { white-space: normal; word-break: break-all; }
-.kv { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; }
-.kv dt { color: var(--muted); }
-.kv dd { margin: 0; }
-.rowline { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
-.confirm, .cell-input { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 4px 8px; border-radius: 4px; }
-.action { background: var(--accent); color: var(--surface); border: 0; border-radius: 4px; padding: 6px 14px; cursor: pointer; }
-.action.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-.table-scroll { overflow-x: auto; }
-.tbl { width: 100%; border-collapse: collapse; }
-.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.wrap-what { max-width: 260px; white-space: normal; word-break: break-word; font-size: 12px; color: var(--muted); }
-tr.drift { background: var(--danger-soft); }
-tr.ops { background: var(--warn-soft); }
-tr.ro { color: var(--muted); }
-tr.draft { background: var(--accent-soft); }
-.link { background: none; border: 0; color: var(--accent); cursor: pointer; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-
-.tabbar { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
-.tab { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 10px 18px; cursor: pointer; color: var(--muted); font-size: 14px; }
-.tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.deploy-page {
+  display: block;
+}
+.hint {
+  color: var(--s2s-color-faint);
+  font-size: 12px;
+  font-weight: 400;
+}
 </style>

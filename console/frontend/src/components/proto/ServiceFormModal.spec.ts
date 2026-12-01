@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import i18n from '@/i18n'
+import type { ServiceRow } from '@/api/services'
 import type { MachineRow } from '@/views/machines.viewmodel'
 import ServiceFormModal from './ServiceFormModal.vue'
 
@@ -20,12 +21,12 @@ const machines = [
 
 const emitted: Record<string, unknown[]> = {}
 
-function mount(mode: 'create' | 'edit' = 'create'): HTMLElement {
+function mount(mode: 'create' | 'edit' = 'create', service: ServiceRow | null = null): HTMLElement {
   const root = document.createElement('div')
   document.body.appendChild(root)
   const app = createApp(defineComponent({
     render: () => h(ServiceFormModal, {
-      open: true, mode, service: null,
+      open: true, mode, service,
       machines, rows: [],
       onClose: () => { (emitted.close ||= []).push(true) },
       onSaved: () => { (emitted.saved ||= []).push(true) }
@@ -104,5 +105,34 @@ describe('service form modal', () => {
       expect.objectContaining({ regInfo: expect.objectContaining({ probeKey: 'llm:8040' }) }),
       'create'
     )
+  })
+
+  it('offers every category, legacy kind and the three new kinds in the dropdown', () => {
+    const root = mount()
+    const options = [...root.querySelectorAll('[data-field="kind"] option')].map((el) => (el as HTMLOptionElement).value)
+    expect(options).toHaveLength(17)
+    for (const kind of [
+      'speech', 'decision', 'vision', 'music', 'digital_human', 'image_gen',
+      'stt', 'tts', 'vad', 'ser', 'voiceprint', 'endpoint'
+    ]) expect(options).toContain(kind)
+  })
+
+  it('fills the engine dropdown when a new kind is selected', async () => {
+    const root = mount()
+    const kind = root.querySelector('[data-field="kind"]') as HTMLSelectElement
+    kind.value = 'music'
+    kind.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    const options = [...root.querySelectorAll('[data-field="engine"] option')].map((el) => (el as HTMLOptionElement).value)
+    expect(options.length).toBeGreaterThan(0)
+    expect((root.querySelector('[data-field="engine"]') as HTMLSelectElement).value).toBe(options[0])
+  })
+
+  it('restores a legacy concrete kind when editing an existing service', () => {
+    const root = mount('edit', {
+      serviceId: 'component.stt.sense-voice', machineId: 'node-a01', kind: 'stt', port: 8765,
+      engine: 'sensevoice', endpoint: '', state: 'registered', regInfo: {}, modelCardId: null
+    })
+    expect((root.querySelector('[data-field="kind"]') as HTMLSelectElement).value).toBe('stt')
   })
 })

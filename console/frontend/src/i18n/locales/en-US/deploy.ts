@@ -7,7 +7,15 @@ export default {
   rollback: 'Rollback',
   confirmHint: 'Enter the machine ID to confirm a push on non-canary machines',
   noticeRollback: 'Rolled back to the last acknowledged version',
-  col: { actual: 'Actual' },
+  col: {
+    actual: 'Actual',
+    param: 'Parameter',
+    default: 'Default',
+    source: 'Source',
+    effect: 'Effect',
+    exposure: 'Exposure',
+    risk: 'Risk'
+  },
   kpi: {
     params: 'Parameters', drift: 'Drifted', ops: 'Ops-only', opsHint: 'ops-visible only',
     hot: 'Hot parameters', hotHint: 'effective in seconds', scene: 'Current scene', sceneTitle: 'Scenario advisor'
@@ -35,9 +43,24 @@ export default {
   },
   logs: { title: 'Container logs & server analysis' },
   groups: 'Parameter groups',
+  byGroup: 'By group',
   groupCount: 'Parameters',
   groupNote: 'No version source for group pushes yet — shown as —; counts come from the parameter catalog.',
+  group: { current: 'Current', countHint: '{n} items' },
+  scene: {
+    none: 'No scene',
+    title: 'Recommended config',
+    tplNote: 'Recommended presets are baked into templates — open a template above in read-only mode; presets are not expanded here.',
+    draftNote: 'The current draft has {n} overrides, highlighted in the parameter tables below.'
+  },
   sceneTitle: 'Scenario advisor',
+  acc: {
+    ro: 'Read-only', edit: 'Editable', publish: 'Validate + publish',
+    roHint: 'view only', editHint: 'edits go to draft', publishHint: 'takes effect after publish',
+    restartHint: 'effective after restart', hotHint: 'hot update'
+  },
+  scope: { profile: 'Environment', hint: 'Switch pipeline configuration profile' },
+  drift: { note: '{n} drifted parameters detected on {machine}: expected and actual values differ — review before pushing.' },
   paramsTitle: 'Runtime parameters',
   all: 'All',
   exposure: {
@@ -88,7 +111,7 @@ export default {
     clientSide: 'Belongs to the conversation client, not the ops console',
     notConfigurable: 'Not configurable'
   },
-  effect: { hot: 'Hot update', startup: 'Startup', startupHot: 'Startup + hot' },
+  effect: { hot: 'Hot update', startup: 'Startup', startupHot: 'Startup + hot', legend: 'Effect: hot updates take effect in seconds; startup/restart require a process restart.' },
   effectDowngradeTitle: 'catalog: both; audio.output.voice is a protocol echo only',
   runtimeTitle: 'Model runtime',
   sampledAt: 'Sampled at {time} · window {window}s',
@@ -122,5 +145,46 @@ export default {
   },
   multiInstanceHint: 'Machine-level collection — this machine hosts {n} pipeline instances sharing the same report',
   instanceLevel: 'Instance',
-  machineLevel: 'Machine'
+  machineLevel: 'Machine',
+  paramScope: {
+    title: 'Usage scope',
+    global: 'Node global',
+    pipeline: 'Pipeline',
+    model: 'Model',
+    service: 'Service',
+    count: '{n} items'
+  },
+  paramsFor: 'Params of {name}',
+  noObjectParams: 'No params for the selected object — run Agent sync first to fetch associations',
+  selectObjectHint: 'Select a Pipeline / model / service on the left to see its params',
+  agentSync: {
+    button: 'Agent sync',
+    syncing: 'Syncing…',
+    title: 'Agent sync result',
+    status: { ok: 'OK', partial: 'Partial', failed: 'Failed' },
+    started: 'Started {time}',
+    finished: 'Finished {time}',
+    by: 'Triggered by {actor}',
+    summary: { pipelines: 'Pipelines', models: 'Models', services: 'Services', params: 'Params' },
+    missing: {
+      title: 'Missing associations',
+      unregisteredModels: 'Unregistered models',
+      unregisteredServices: 'Unregistered services',
+      unmappedParams: 'Unmapped params'
+    },
+    degraded: {
+      title: 'Degraded',
+      pipelineInspect: 'Pipeline inspect',
+      modelSync: 'Model sync',
+      machineDiagnose: 'Machine diagnose'
+    },
+    empty: 'No sync record yet — click “Agent sync” to start',
+    failed: 'Sync failed: {message}',
+    success: 'Sync complete'
+  },
+  template: {
+    confirmApply: 'Apply to machine',
+    applied: 'Template params applied and pushed to the machine',
+    appliedFailed: 'Apply failed: {message}'
+  }
 }

@@ -119,6 +119,8 @@ def _card_dict(card: Any) -> dict[str, Any]:
         "license": card.license,
         "status": card.status,
         "notes": card.notes,
+        "modelNames": card.model_names,
+        "deployment": card.deployment,
     }
 
 

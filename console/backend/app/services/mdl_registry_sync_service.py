@@ -13,10 +13,32 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.base import utcnow
 from app.models.bas_machine import BasMachine
 from app.models.mdl_service import MdlDeployment, MdlService
 from app.repositories import mdl_registry_repository as repo
 from app.services import command_waiter, machine_command_service
+
+
+def _dict_list(value: Any) -> list[dict]:
+    """容忍 agent 把数量（int）当结果字段上报，避免误当成可迭代对象。"""
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, dict)]
+
+
+def _row_snapshot(row: Any) -> dict[str, Any]:
+    """把 ORM 行转成可安全序列化、且不受后续 commit 过期影响的快照。"""
+    stamp = getattr(row, "synced_at", None)
+    return {
+        "modelId": row.model_id,
+        "name": row.name,
+        "version": row.version,
+        "kind": row.kind,
+        "kinds": list(row.kinds or ([row.kind] if row.kind else [])),
+        "source": row.source,
+        "syncedAt": stamp.isoformat() if stamp else None,
+    }
 
 
 def merge_from_reports(
@@ -26,7 +48,7 @@ def merge_from_reports(
     ok_reports = [item for item in reports if item.get("ok")]
     observed: dict[str, set[str]] = {}
     for report in ok_reports:
-        for card in report.get("cards") or []:
+        for card in _dict_list(report.get("cards")):
             model_id = str(card.get("id") or card.get("modelId") or "")
             if model_id:
                 observed.setdefault(model_id, set()).add(str(card.get("version") or ""))
@@ -55,23 +77,21 @@ def merge_from_reports(
 
 
 def handle_agent_cards(db: Session, machine_id: str, payload: dict) -> dict[str, Any]:
-    cards = [item for item in (payload or {}).get("cards") or [] if isinstance(item, dict)]
+    body = payload if isinstance(payload, dict) else {}
+    cards = _dict_list(body.get("cards"))
     upserted: list[str] = []
     for card in cards:
         row = repo.upsert_card(db, card, source=f"agent:{machine_id}")
         upserted.append(row.model_id)
-    for backend in (payload or {}).get("backends") or []:
-        if isinstance(backend, dict):
-            repo.upsert_backend(db, backend)
+    for backend in _dict_list(body.get("backends")):
+        repo.upsert_backend(db, backend)
     db.commit()
     return {"machine_id": machine_id, "upserted": upserted}
 
 
 def handle_agent_deployments(db: Session, machine_id: str, payload: dict) -> dict[str, Any]:
-    from app.db.base import utcnow
-
     count = 0
-    for raw in (payload or {}).get("deployments") or []:
+    for raw in _dict_list((payload if isinstance(payload, dict) else {}).get("deployments")):
         if not isinstance(raw, dict):
             continue
         service_id = str(raw.get("service_id") or raw.get("serviceId") or "")
@@ -118,16 +138,25 @@ def handle_agent_deployments(db: Session, machine_id: str, payload: dict) -> dic
     return {"machine_id": machine_id, "upserted": count}
 
 
-def sync_all(db: Session, *, timeout_s: float = 10.0) -> dict[str, Any]:
-    """广播 refresh_model_cards，合并各机快照；单机失败不回滚其他机器。"""
+def sync_all(
+    db: Session, *, timeout_s: float = 10.0, machine_ids: list[str] | None = None
+) -> dict[str, Any]:
+    """采集模型卡片：可限定机器，按 model_id 幂等覆盖，单机失败降级。"""
     machines = list(db.scalars(select(BasMachine)).all())
-    local = {
-        row.model_id: {"version": row.version}
-        for row in repo.list_cards(db)
-    }
+    scoped = bool(machine_ids)
+    missing: list[str] = []
+    if scoped:
+        wanted = set(machine_ids or [])
+        machines = [machine for machine in machines if machine.machine_id in wanted]
+        missing = sorted(wanted - {machine.machine_id for machine in machines})
+    started_at = utcnow()
+    before_rows = {row.model_id: _row_snapshot(row) for row in repo.list_cards(db)}
+    local = {key: {"version": row["version"]} for key, row in before_rows.items()}
     reports: list[dict] = []
-    degraded: list[str] = []
+    degraded: list[str] = list(missing)
     for machine in machines:
+        reported_at = utcnow().isoformat()
+        cards_reported = 0
         try:
             command = machine_command_service.issue(
                 db, machine.machine_id, "refresh_model_cards", actor="system-sync"
@@ -138,14 +167,78 @@ def sync_all(db: Session, *, timeout_s: float = 10.0) -> dict[str, Any]:
             logger.warning("model card sync skipped on {}: {}", machine.machine_id, exc)
         if report is None:
             degraded.append(machine.machine_id)
-            reports.append({"machine_id": machine.machine_id, "ok": False, "cards": []})
+            reports.append({
+                "machine_id": machine.machine_id, "ok": False,
+                "cards": [], "cards_reported": 0, "reported_at": reported_at,
+            })
         else:
-            reports.append(
-                {
-                    "machine_id": machine.machine_id,
-                    "ok": bool(report.get("ok")),
-                    "cards": (report.get("result") or {}).get("cards", []),
-                }
-            )
+            result = report.get("result")
+            result = result if isinstance(result, dict) else {}
+            cards = _dict_list(result.get("cards"))
+            raw_count = result.get("cards")
+            cards_reported = raw_count if isinstance(raw_count, int) else len(cards)
+            # 真实 agent 的 refresh_model_cards 回执只有数量：卡片已由
+            # POST /ops/agent/model-cards 直接落库；列表型回执仅用于兼容旧调用方。
+            if report.get("ok") and cards:
+                handle_agent_cards(db, machine.machine_id, result)
+            reports.append({
+                "machine_id": machine.machine_id,
+                "ok": bool(report.get("ok")),
+                "cards": cards,
+                "cards_reported": cards_reported,
+                "reported_at": reported_at,
+            })
+    after_rows = {row.model_id: _row_snapshot(row) for row in repo.list_cards(db)}
     summary = merge_from_reports("console", local, reports)
-    return {"ok": not degraded and not summary["drift"], "degraded": degraded, "summary": summary}
+    # 差异以数据库最终快照为准，兼容「agent 直接上报、回执只带数量」的路径。
+    added = sorted(set(after_rows) - set(before_rows))
+    changed = sorted(
+        model_id for model_id in set(after_rows) & set(before_rows)
+        if after_rows[model_id]["version"] != before_rows[model_id]["version"]
+    )
+    summary["added"] = added
+    summary["changed"] = changed
+    # 子集采集不能以未上报的机器为依据判定模型被移除。
+    removed = [] if scoped else sorted(set(before_rows) - set(after_rows))
+    summary["removed"] = removed
+
+    details: list[dict[str, Any]] = []
+    for model_id in added:
+        details.append({"action": "added", **after_rows[model_id]})
+    for model_id in changed:
+        details.append({"action": "changed", **after_rows[model_id]})
+    for model_id in removed:
+        details.append({"action": "removed", **before_rows[model_id]})
+    for item in summary["drift"]:
+        snapshot = after_rows.get(item["model_id"]) or before_rows.get(item["model_id"]) or {}
+        details.append({"action": "drift", **snapshot, "versions": item["versions"]})
+
+    machines_out = [
+        {
+            "machineId": item["machine_id"],
+            "state": "ok" if item["ok"] else "degraded",
+            "cards": item["cards_reported"],
+            "reportedAt": item["reported_at"],
+            "error": "" if item["ok"] else "agent did not report in time",
+        }
+        for item in reports
+    ] + [
+        {"machineId": machine_id, "state": "degraded", "cards": 0,
+         "reportedAt": started_at.isoformat(), "error": "machine not found"}
+        for machine_id in missing
+    ]
+    ok = not degraded and not summary["drift"]
+    status = "ok" if ok else ("failed" if not [m for m in machines_out if m["state"] == "ok"] else "partial")
+    return {
+        "ok": ok,
+        "status": status,
+        "scope": "agents" if scoped else "all",
+        "startedAt": started_at.isoformat(),
+        "finishedAt": utcnow().isoformat(),
+        "degraded": degraded,
+        "summary": summary,
+        "total": len(after_rows),
+        "changedTotal": len(details),
+        "details": details,
+        "machines": machines_out,
+    }

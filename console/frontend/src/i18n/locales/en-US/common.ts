@@ -7,11 +7,15 @@ export default {
   statusActive: 'Active',
   statusStuck: 'Stuck',
   cancel: 'Cancel',
+  close: 'Close',
   confirm: 'Confirm',
   all: 'All',
   edit: 'Edit',
   save: 'Save',
   delete: 'Delete',
   search: 'Search',
-  refresh: 'Refresh'
+  refresh: 'Refresh',
+  detail: 'Detail',
+  actions: 'Actions',
+  version: 'Version'
 }

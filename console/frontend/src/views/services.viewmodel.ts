@@ -73,8 +73,72 @@ export function validateServiceForm(
   return ''
 }
 
+/** 服务类型单一事实源：下拉、引擎预设与表格文案均由此派生。 */
+export interface ServiceKindDef {
+  value: string
+  engines: string[]
+}
+
+export const SERVICE_KINDS: ServiceKindDef[] = [
+  { value: 'pipeline', engines: ['speech-to-speech-pipeline'] },
+  { value: 'llm', engines: ['vllm', 'llama.cpp', 'gpustack'] },
+  { value: 'embed', engines: ['tei'] },
+  { value: 'jepa', engines: ['jepa-infer'] },
+  { value: 'video', engines: ['diffusers'] },
+  { value: 'speech', engines: ['speech-to-speech-pipeline'] },
+  { value: 'decision', engines: ['vllm', 'gpustack'] },
+  { value: 'vision', engines: ['vision-infer'] },
+  { value: 'music', engines: ['musicgen'] },
+  { value: 'digital_human', engines: ['wav2lip'] },
+  { value: 'image_gen', engines: ['diffusers'] },
+  { value: 'stt', engines: ['sensevoice'] },
+  { value: 'tts', engines: ['qwen3-tts'] },
+  { value: 'vad', engines: ['silero-vad'] },
+  { value: 'ser', engines: ['sensevoice'] },
+  { value: 'voiceprint', engines: ['speaker-encoder'] },
+  { value: 'endpoint', engines: ['http-endpoint'] }
+]
+
+export const SERVICE_KIND_VALUES: string[] = SERVICE_KINDS.map((kind) => kind.value)
+
+export function enginesForKind(kind: string): string[] {
+  return SERVICE_KINDS.find((def) => def.value === kind)?.engines ?? []
+}
+
+/** 类别筛选口径：all 放行全部；分类组含自身与所属具体 kind（视角可重叠）。 */
+export const KIND_GROUPS: Record<string, string[]> = {
+  all: [],
+  pipeline: ['pipeline'],
+  llm: ['llm'],
+  embed: ['embed'],
+  jepa: ['jepa'],
+  video: ['video'],
+  speech: ['speech', 'stt', 'tts', 'vad', 'ser', 'voiceprint'],
+  decision: ['decision', 'llm', 'endpoint'],
+  vision: ['vision', 'vlm', 'omni', 'image'],
+  music: ['music'],
+  digital_human: ['digital_human'],
+  image_gen: ['image_gen']
+}
+
 export function filterByKind(rows: ServiceRow[], kind: string): ServiceRow[] {
-  return kind === 'all' ? rows : rows.filter((row) => row.kind === kind)
+  return kind === 'all' ? rows : rows.filter((row) => (KIND_GROUPS[kind] ?? [kind]).includes(row.kind))
+}
+
+export function countByKind(rows: ServiceRow[], kind: string): number {
+  return filterByKind(rows, kind).length
+}
+
+export function pageSlice<T>(rows: T[], page: number, pageSize: number): T[] {
+  return rows.slice((page - 1) * pageSize, page * pageSize)
+}
+
+export function pageRange(page: number, pageSize: number, total: number): { from: number; to: number; totalPages: number } {
+  return {
+    from: total ? (page - 1) * pageSize + 1 : 0,
+    to: total ? Math.min(page * pageSize, total) : 0,
+    totalPages: Math.max(1, Math.ceil(total / pageSize))
+  }
 }
 
 export type { ServiceDeploymentRow, ServiceCheck } from '@/api/services'

@@ -11,6 +11,7 @@ from .cfg_front_setting import CfgFrontSetting
 from .cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachineValue
 from .cfg_release import CfgRelease
 from .cfg_template import CfgTemplate
+from .deploy_agent_sync_run import DeployAgentSyncRun
 from .cfg_version import CfgVersion
 from .comments import apply_comments
 from .mdl_registry import MdlBackend, MdlCard
@@ -47,6 +48,7 @@ __all__ = [
     "CfgRelease",
     "CfgTemplate",
     "CfgVersion",
+    "DeployAgentSyncRun",
     "MdlBackend",
     "MdlCard",
     "MdlDeployment",

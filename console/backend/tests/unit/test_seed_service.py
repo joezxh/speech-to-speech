@@ -15,7 +15,7 @@ from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.ops_audit import OpsAudit
 from app.models.cfg_template import CfgTemplate
 from app.models.pipe_draft import PipeDraft
-from app.services.seed_service import apply_seeds
+from app.services.seed_service import SOURCE, apply_seeds, sync_model_cards_from_seed
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 REAL_SEED_DIR = BACKEND_ROOT / "app" / "seed_data"
@@ -336,3 +336,60 @@ def test_real_service_and_draft_seed_files_are_complete():
         "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts"
     }
     assert doc["runtime"]["server"]["port"] == 8765
+
+
+def test_sync_model_cards_adds_new_updates_status_and_is_idempotent(db_session, tmp_path):
+    seed_dir = _write_seeds(tmp_path / "seeds")  # creates stt.demo backend/card set
+    apply_seeds(db_session, seed_dir)  # seed initial cards (source=builtin_seed)
+
+    # Build a sync dir with stt.demo backend + a new parakeet backend.
+    sync_dir = tmp_path / "sync"
+    sync_dir.mkdir()
+    payload = {
+        "backends": [
+            {"backendKey": "stt.demo", "kind": "stt", "configPrefix": "demo", "capabilities": {}, "paramSchema": {}},
+            {"backendKey": "stt.parakeet-tdt", "kind": "stt", "configPrefix": "parakeet_tdt",
+             "capabilities": {}, "paramSchema": {}},
+        ],
+        "cards": [
+            {"id": "demo-asr", "name": "Demo ASR", "kind": "stt", "version": "1",
+             "provider": "demo", "backendName": "stt.demo", "weightFormat": "safetensors",
+             "status": "deprecated", "notes": "marked not enabled"},
+            {"id": "parakeet-tdt-0.6b-v3", "name": "Parakeet", "kind": "stt", "version": "0.6b-v3",
+             "provider": "NVIDIA", "repoId": "nvidia/parakeet-tdt-0.6b-v3",
+             "backendName": "parakeet-tdt", "weightFormat": "torch-archive", "status": "available",
+             "notes": "new card"},
+        ],
+    }
+    (sync_dir / "model_cards.json").write_text(json.dumps(payload), encoding="utf-8")
+    db_session.add(MdlBackend(backend_name="stt.parakeet-tdt", kind="stt", config_prefix="parakeet_tdt"))
+    db_session.commit()
+
+    result = sync_model_cards_from_seed(db_session, sync_dir)
+
+    assert result["added"] == ["parakeet-tdt-0.6b-v3"]
+    assert "demo-asr" in result["updated"]
+    cards = {c.model_id: c for c in db_session.scalars(select(MdlCard)).all()}
+    assert cards["demo-asr"].status == "deprecated"  # status updated from seed
+    assert cards["parakeet-tdt-0.6b-v3"].backend_name == "stt.parakeet-tdt"
+
+    # Idempotent: no new adds, backend already-known.
+    again = sync_model_cards_from_seed(db_session, sync_dir)
+    assert again["added"] == []
+    assert len(db_session.scalars(select(MdlCard)).all()) == 2
+
+
+def test_card_sync_never_touches_agent_sourced_cards(db_session, tmp_path):
+    seed_dir = _write_seeds(tmp_path / "seeds")
+    apply_seeds(db_session, seed_dir)
+    # Mark demo-asr as agent-sourced with a managed note.
+    card = db_session.scalar(select(MdlCard).where(MdlCard.model_id == "demo-asr"))
+    card.source = "agent:machine-1"
+    card.managed_notes = "operator override"
+    db_session.commit()
+
+    sync_model_cards_from_seed(db_session, tmp_path / "seeds", only_source=SOURCE)
+
+    card = db_session.scalar(select(MdlCard).where(MdlCard.model_id == "demo-asr"))
+    assert card.managed_notes == "operator override"
+    assert card.source == "agent:machine-1"  # untouched

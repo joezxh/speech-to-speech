@@ -18,7 +18,7 @@
  *     frames only hurt the timeline; turning off the component reconnects
  *     cleanly.
  */
-import { computed, onBeforeUnmount, reactive } from 'vue'
+import { computed, onBeforeUnmount, reactive, type ComputedRef } from 'vue'
 
 import { readToken } from '@/utils/storage'
 
@@ -48,7 +48,7 @@ export interface UsePipelineEventsReturn {
   subscribe: (instanceId: string, opts?: { profile?: string }) => Promise<void>
   unsubscribe: () => void
   /** Projection of the current frame log → swimlane viewmodel data. */
-  timeline: ReturnType<typeof import('../model/metrics').turnFramesToLanes>
+  timeline: ComputedRef<ReturnType<typeof import('../model/metrics').turnFramesToLanes>>
 }
 
 export function usePipelineEvents(): UsePipelineEventsReturn {

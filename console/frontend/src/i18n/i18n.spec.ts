@@ -51,6 +51,16 @@ describe('i18n parity', () => {
       expect(zh).toHaveProperty(key)
       expect(en).toHaveProperty(key)
     }
+    for (const key of [
+      'services.kind.speech', 'services.kind.decision', 'services.kind.vision',
+      'services.kind.music', 'services.kind.digital_human', 'services.kind.image_gen',
+      'services.kind.stt', 'services.kind.tts', 'services.kind.vad', 'services.kind.ser',
+      'services.kind.voiceprint', 'services.kind.endpoint',
+      'services.pager.range', 'services.pager.size', 'services.pager.prev', 'services.pager.next'
+    ]) {
+      expect(zh).toHaveProperty(key)
+      expect(en).toHaveProperty(key)
+    }
   })
 
   it('exposes the front-office template copy in both locales', async () => {

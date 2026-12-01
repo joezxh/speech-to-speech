@@ -6,23 +6,21 @@ export interface TabItem {
   title: string
   closable: boolean
   face?: 'console' | 'voice'
+  navKey?: string
 }
 
-export const OVERVIEW_TAB: TabItem = {
-  name: 'overview',
-  title: '集群总览',
-  closable: false,
-  face: 'console'
-}
+const OVERVIEW_NAME = 'overview'
 
 export const useTabsStore = defineStore('tabs', () => {
-  const tabs = ref<TabItem[]>([OVERVIEW_TAB])
-  const activeTab = ref<string>('overview')
+  const tabs = ref<TabItem[]>([])
+  const activeTab = ref<string>(OVERVIEW_NAME)
 
   function openTab(tab: Omit<TabItem, 'closable'> & { closable?: boolean }): void {
     const existing = tabs.value.find((t) => t.name === tab.name)
     if (!existing) {
       tabs.value.push({ closable: true, ...tab })
+    } else {
+      existing.title = tab.title
     }
     activeTab.value = tab.name
   }
@@ -35,8 +33,8 @@ export const useTabsStore = defineStore('tabs', () => {
     tabs.value.splice(idx, 1)
 
     if (activeTab.value === name) {
-      const next = tabs.value[Math.max(0, idx - 1)]
-      activeTab.value = next.name
+      const fallback = tabs.value.find((t) => t.name === OVERVIEW_NAME) ?? tabs.value[Math.max(0, idx - 1)]
+      activeTab.value = fallback?.name ?? OVERVIEW_NAME
     }
   }
 
@@ -47,7 +45,7 @@ export const useTabsStore = defineStore('tabs', () => {
 
   function closeAllTabs(): void {
     tabs.value = tabs.value.filter((t) => !t.closable)
-    activeTab.value = tabs.value[0]?.name ?? 'overview'
+    activeTab.value = tabs.value[0]?.name ?? OVERVIEW_NAME
   }
 
   function setActive(name: string): void {
@@ -60,5 +58,10 @@ export const useTabsStore = defineStore('tabs', () => {
     return tabs.value.some((t) => t.name === name)
   }
 
-  return { tabs, activeTab, openTab, closeTab, closeOtherTabs, closeAllTabs, setActive, hasTab }
+  function setTabTitle(name: string, title: string): void {
+    const tab = tabs.value.find((t) => t.name === name)
+    if (tab) tab.title = title
+  }
+
+  return { tabs, activeTab, openTab, closeTab, closeOtherTabs, closeAllTabs, setActive, hasTab, setTabTitle }
 })

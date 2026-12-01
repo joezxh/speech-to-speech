@@ -1,6 +1,8 @@
-"""模型注册读与受管字段写：元数据来自 agent，用户只改 managed_*。"""
+"""模型注册读写：控制台可编辑元数据与受管字段，按机器从 agent 采集。"""
 
 from __future__ import annotations
+
+from typing import Any
 
 from fastapi import APIRouter, Depends
 
@@ -9,7 +11,7 @@ from app.core.permissions import require_permission
 from app.deps import DbSession
 from app.repositories import mdl_registry_repository as repo
 from app.schemas.common import ok
-from app.schemas.mdl_model import MdlManagedUpdate
+from app.schemas.mdl_model import MdlCardUpdate, MdlSyncIn
 from app.services import mdl_registry_sync_service as sync_service
 
 router = APIRouter(prefix="/api/v1", tags=["models"])
@@ -41,15 +43,17 @@ def get_mdl_backend(
 @router.put("/models/{model_id}")
 def update_mdl_model(
     model_id: str,
-    payload: MdlManagedUpdate,
+    payload: MdlCardUpdate,
     db: DbSession,
     _user=Depends(require_permission("console:model:write")),
 ):
+    changes: dict[str, Any] = payload.model_dump(exclude_unset=True)
+    repo.update_card_metadata(db, model_id, changes)
     row = repo.set_managed(
         db,
         model_id,
-        managed_status=payload.managedStatus,
-        managed_notes=payload.managedNotes,
+        managed_status=changes.get("managedStatus"),
+        managed_notes=changes.get("managedNotes"),
     )
     if row is None:
         raise ApiError("not_found", f"model {model_id} not found", 404)
@@ -60,6 +64,13 @@ def update_mdl_model(
 @router.post("/models/sync")
 def sync_mdl_models(
     db: DbSession,
+    payload: MdlSyncIn | None = None,
     _user=Depends(require_permission("console:model:sync")),
 ):
-    return ok(sync_service.sync_all(db))
+    payload = payload or MdlSyncIn()
+    kwargs: dict[str, Any] = {}
+    if payload.machineIds:
+        kwargs["machine_ids"] = payload.machineIds
+    if payload.timeoutSec is not None:
+        kwargs["timeout_s"] = payload.timeoutSec
+    return ok(sync_service.sync_all(db, **kwargs))

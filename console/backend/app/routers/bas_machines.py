@@ -29,6 +29,7 @@ from app.schemas.bas_machine import (
     BasWorkloadsPut,
 )
 from app.services import machine_command_service, cfg_machine_config_service, bas_machine_service, bas_machine_test_service, command_waiter
+from app.services import deploy_agent_sync_service
 
 
 def _command_out(row: dict) -> dict:
@@ -396,3 +397,41 @@ async def pull_pipeline(
         "snapshot": snapshot,
         "command_id": command["command_id"],
     })
+
+
+@router.post("/{machine_id}/agent-sync")
+def agent_sync(
+    machine_id: str,
+    db: DbSession,
+    timeoutSec: int = 30,
+    user: CurrentUser = Depends(require_permission("console:machine:operate")),
+):
+    """Deploy 页 Agent 同步：拉取本机 pipeline/模型/服务/参数关联并落库快照。
+
+    机器不存在 → 404；无 operate 权限 → 403；同步结果落 deploy_agent_sync_run 并返回。
+    """
+    if BasMachineRepository(db).get(machine_id) is None:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404)
+    try:
+        run = deploy_agent_sync_service.run_agent_sync(
+            db,
+            machine_id,
+            actor=user.username,
+            role=user.role or "",
+            timeout_s=float(timeoutSec),
+        )
+    except KeyError:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404) from None
+    return ok(run)
+
+
+@router.get("/{machine_id}/agent-sync/latest")
+def get_agent_sync_latest(
+    machine_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+):
+    """最近一次 Agent 同步记录；无记录返回 data=null。"""
+    if BasMachineRepository(db).get(machine_id) is None:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404)
+    return ok(deploy_agent_sync_service.latest_run(db, machine_id))
