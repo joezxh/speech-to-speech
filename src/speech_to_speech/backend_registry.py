@@ -83,6 +83,24 @@ class EmptyBackendArguments:
 
 
 @dataclass(frozen=True)
+class VoiceCapability:
+    """Voice-source support declared by a TTS backend.
+
+    This is the single source of truth for which voice sources (builtin /
+    clone / design) a backend accepts and which config field each role maps
+    to. Console derives its ``/voices/backends`` catalog and the per-source
+    config patches from these declarations, so a declared field that does not
+    exist on the backend's arguments class is a bug (caught by tests).
+    """
+
+    supported_sources: tuple[str, ...] = ()
+    bindings: dict[str, dict[str, str]] = field(default_factory=dict)
+    supports_precompute: bool = False
+    clear_speaker_on_clone: str | None = None
+    notes: str = ""
+
+
+@dataclass(frozen=True)
 class BackendCapabilities:
     """Construction details that affect stage composition, not backend selection."""
 
@@ -90,6 +108,7 @@ class BackendCapabilities:
     supports_audio_input: bool = False
     supports_llm_proxy: bool = False
     streams_audio_chunks: bool = False
+    voice: VoiceCapability = field(default_factory=VoiceCapability)
 
 
 @dataclass(frozen=True)
@@ -718,6 +737,12 @@ TTS_BACKENDS = build_backend_registry(
             ),
             config_prefix="kokoro",
             required_extra="kokoro",
+            capabilities=BackendCapabilities(
+                voice=VoiceCapability(
+                    supported_sources=("builtin",),
+                    bindings={"builtin": {"speaker": "kokoro_voice", "language": "kokoro_lang_code"}},
+                )
+            ),
         ),
         BackendSpec(
             "kitten",
@@ -744,6 +769,24 @@ TTS_BACKENDS = build_backend_registry(
                 pass_assistant_language_flag=True,
             ),
             config_prefix="qwen3_tts",
+            capabilities=BackendCapabilities(
+                voice=VoiceCapability(
+                    supported_sources=("builtin", "clone", "design"),
+                    bindings={
+                        "builtin": {"speaker": "qwen3_tts_speaker"},
+                        "clone": {
+                            "refAudio": "qwen3_tts_ref_audio",
+                            "refText": "qwen3_tts_ref_text",
+                            "refSpk": "qwen3_tts_ref_spk",
+                            "refRvq": "qwen3_tts_ref_rvq",
+                        },
+                        "design": {"instruct": "qwen3_tts_instruct"},
+                    },
+                    supports_precompute=True,
+                    clear_speaker_on_clone="qwen3_tts_speaker",
+                    notes="ggml falls back to ref_audio",
+                )
+            ),
         ),
         BackendSpec(
             "openai",
@@ -751,6 +794,19 @@ TTS_BACKENDS = build_backend_registry(
             OpenAICompatibleTTSHandlerArguments,
             _create_openai_tts,
             config_prefix="openai_tts",
+            capabilities=BackendCapabilities(
+                voice=VoiceCapability(
+                    supported_sources=("builtin", "design"),
+                    bindings={
+                        "builtin": {"speaker": "openai_tts_voice"},
+                        "design": {
+                            "instruct": "openai_tts_instructions",
+                            "taskType": "openai_tts_task_type",
+                        },
+                    },
+                    notes="console label: openai_compatible",
+                )
+            ),
         ),
         BackendSpec(
             "drama3",
@@ -830,9 +886,41 @@ TTS_BACKENDS = build_backend_registry(
             # 2026-11-29 实测（RTX 5070 Ti 12GB Laptop，bf16 权重）：
             # torch.cuda.memory_allocated 稳态 5863 MiB，合成中峰值逼近整卡。
             vram_mb=5863,
+            capabilities=BackendCapabilities(
+                voice=VoiceCapability(
+                    supported_sources=("clone",),
+                    bindings={
+                        "clone": {
+                            "refAudio": "firered_tts3_ref_audio",
+                            "refText": "firered_tts3_ref_text",
+                        },
+                    },
+                    notes="no builtin voices",
+                )
+            ),
         ),
     ],
 )
+
+_VOICE_CAPS_CACHE: dict[str, VoiceCapability] | None = None
+
+
+def voice_capabilities() -> dict[str, VoiceCapability]:
+    """Return ``{backend_name: VoiceCapability}`` for TTS backends that declare voice support.
+
+    Backends without a ``VoiceCapability`` declaration (empty ``supported_sources``)
+    are omitted, so callers can treat the result as the catalogued voice-capable set.
+    The mapping is computed once and cached for the process lifetime.
+    """
+    global _VOICE_CAPS_CACHE
+    if _VOICE_CAPS_CACHE is None:
+        _VOICE_CAPS_CACHE = {
+            name: spec.capabilities.voice
+            for name, spec in TTS_BACKENDS.items()
+            if spec.capabilities.voice.supported_sources
+        }
+    return _VOICE_CAPS_CACHE
+
 
 def _create_vad(name: str) -> HandlerFactory:
     """Mirror the startup construction in ``s2s_pipeline._build_handlers``.

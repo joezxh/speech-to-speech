@@ -1548,3 +1548,29 @@ def test_firered_tts3_cli_config_is_normalized_for_the_handler():
         "gen_kwargs": {},
     }
 
+
+def test_voice_capabilities_exposed_and_backed_by_config_fields():
+    from speech_to_speech.backend_registry import voice_capabilities
+
+    caps = voice_capabilities()
+    # At least the four catalogued TTS backends are declared.
+    for backend in ("qwen3", "openai", "kokoro", "firered-tts3"):
+        assert backend in caps, backend
+    # qwen3 must declare clone + precompute.
+    q = caps["qwen3"]
+    assert "clone" in q.supported_sources
+    assert q.supports_precompute is True
+    assert q.bindings["clone"]["refSpk"] == "qwen3_tts_ref_spk"
+    # openai has no clone source.
+    assert "clone" not in caps["openai"].supported_sources
+    # Every declared field must really exist on the corresponding arguments
+    # class — capability declarations must not drift from handler configs.
+    for name, cap in caps.items():
+        spec = TTS_BACKENDS[name]
+        config_fields = {f.name for f in fields(spec.config_type)}
+        for source_map in cap.bindings.values():
+            for declared_field in source_map.values():
+                assert declared_field in config_fields, (
+                    f"{name}: {declared_field!r} not in {spec.config_type.__name__}"
+                )
+
