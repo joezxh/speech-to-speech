@@ -49,7 +49,7 @@ export interface VoiceRow {
 export interface VoiceBackend {
   backend: string
   stage: string
-  /** `false` = B4 目录化后端：列表里可见，但不可绑定、无字段（§3.11.1）。 */
+  /** 本机参数目录是否包含该后端（spec §6.2）：注册表已声明但本机未目录化时为 false。 */
   catalogued: boolean
   sources: VoiceSource[]
   /** 扁平 role→后端参数字段（历史兼容）；新代码请用 `bindings` 取按来源分组。 */

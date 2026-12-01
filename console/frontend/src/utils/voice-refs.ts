@@ -65,22 +65,26 @@ export function bindPatch(voice: VoiceRow, fields: Record<string, string>, cache
     case 'builtin':
       return { [fields.speaker]: voice.name }
     case 'clone': {
-      // 预计算完成才有 spk / rvq；否则退回 refAudio。克隆与内置互斥：speaker
-      // 必须显式置空，不然旧 speaker 会留着一起下发（§3.11.4 的 4 键形状）。
+      // 克隆与内置互斥：speaker 必须显式置空，不然旧 speaker 会留着一起下发
+      // （§3.11.4 的 4 键形状）。与后端 `_build_config_patch` 同口径：仅当
+      // 后端为该来源声明了 refSpk（如 qwen3）且预计算完成时才走 spk/rvq；
+      // firered 等只声明 refAudio 的后端即便 ready 也必须退回 refAudio，否则
+      // 会发出 `{undefined: ...}` 并漏设 ref_audio，运行时抛 ModelWeightsMissingError。
       const speaker = backendRow(voice.backend)?.clearSpeakerOnClone ?? null
       const cleared = speaker ? { [speaker]: null } : {}
-      return voice.status === 'ready'
-        ? {
-            ...cleared,
-            [fields.refSpk]: `${base}/spk.npy`,
-            [fields.refRvq]: `${base}/rvq.npy`,
-            [fields.refText]: voice.refText ?? ''
-          }
-        : {
-            ...cleared,
-            [fields.refAudio]: `${base}/ref.wav`,
-            [fields.refText]: voice.refText ?? ''
-          }
+      if (voice.status === 'ready' && Object.prototype.hasOwnProperty.call(fields, 'refSpk')) {
+        return {
+          ...cleared,
+          [fields.refSpk]: `${base}/spk.npy`,
+          [fields.refRvq]: `${base}/rvq.npy`,
+          [fields.refText]: voice.refText ?? ''
+        }
+      }
+      return {
+        ...cleared,
+        [fields.refAudio]: `${base}/ref.wav`,
+        [fields.refText]: voice.refText ?? ''
+      }
     }
     case 'design':
       return { [fields.instruct]: voice.instruct ?? '' }

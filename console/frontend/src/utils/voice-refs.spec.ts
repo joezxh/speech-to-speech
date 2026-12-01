@@ -77,6 +77,24 @@ const fixture: VoiceBackend[] = [
     bindings: { builtin: { speaker: 'kokoro_voice', language: 'kokoro_lang_code' } },
     clearSpeakerOnClone: null,
     notes: ''
+  },
+  {
+    backend: 'firered-tts3',
+    stage: 'tts',
+    catalogued: true,
+    sources: ['clone'],
+    fields: {
+      refAudio: 'firered_tts3_ref_audio',
+      refText: 'firered_tts3_ref_text'
+    },
+    bindings: {
+      clone: {
+        refAudio: 'firered_tts3_ref_audio',
+        refText: 'firered_tts3_ref_text'
+      }
+    },
+    clearSpeakerOnClone: null,
+    notes: 'no builtin voices'
   }
 ]
 
@@ -114,6 +132,17 @@ describe('bindPatch', () => {
       qwen3_tts_ref_text: ''
     })
     expect(pending).not.toHaveProperty('qwen3_tts_ref_spk')
+  })
+
+  it('falls back to refAudio for a ready clone whose backend declares no refSpk (firered)', () => {
+    const fields = bindings('clone', 'firered-tts3')!
+    // firered only exposes refAudio/refText — a ready clone must NOT emit
+    // {undefined: ...}/spk/rvq; it must write firered_tts3_ref_audio.
+    expect(fields).not.toHaveProperty('refSpk')
+    expect(bindPatch(voice({ backend: 'firered-tts3', refText: '你好' }), fields, CACHE)).toEqual({
+      firered_tts3_ref_audio: '/app/data/voices/01JABCDEFG/ref.wav',
+      firered_tts3_ref_text: '你好'
+    })
   })
 
   it('binds a builtin by name and a design by instruction', () => {
