@@ -695,6 +695,19 @@ def backends() -> dict[str, Any]:
                     for source_map in cap.bindings.values()
                     for role, field in source_map.items()
                 },
+                # Per-source role→backend-arg map. Lets the frontend reconstruct
+                # `bindings(source, backend)` and `voiceSlot(field)` from a single
+                # registry-derived response instead of a hardcoded table
+                # (spec §6 / requirement #4 — standardized client interface).
+                "bindings": {
+                    source: dict(source_map)
+                    for source, source_map in cap.bindings.items()
+                    if source in cap.supported_sources
+                },
+                # When switching to a clone, this builtin-speaker field must be
+                # cleared (mirrors `_build_config_patch`). Exposed so the client
+                # can build the same 4-key patch shape as the server.
+                "clearSpeakerOnClone": getattr(cap, "clear_speaker_on_clone", None) or None,
                 "notes": getattr(cap, "notes", "") or "",
             }
         )

@@ -52,7 +52,12 @@ export interface VoiceBackend {
   /** `false` = B4 目录化后端：列表里可见，但不可绑定、无字段（§3.11.1）。 */
   catalogued: boolean
   sources: VoiceSource[]
+  /** 扁平 role→后端参数字段（历史兼容）；新代码请用 `bindings` 取按来源分组。 */
   fields: Record<string, string>
+  /** 按来源分组的 role→后端参数字段（registry 派生，spec §6）。 */
+  bindings?: Record<string, Record<string, string>>
+  /** 切到 clone 时需清空的内置 speaker 字段（registry 派生）。 */
+  clearSpeakerOnClone?: string | null
   notes: string
 }
 

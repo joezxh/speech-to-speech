@@ -178,6 +178,14 @@ def test_backends_derived_from_registry_shape(monkeypatch):
         "refSpk": "qwen3_tts_ref_spk",
         "instruct": "qwen3_tts_instruct",
     }
+    # Per-source bindings + clear-speaker are exposed so the client can rebuild
+    # its patch tables from this single response (spec §6 / requirement #4).
+    assert rows["qwen3"]["bindings"] == {
+        "builtin": {"speaker": "qwen3_tts_speaker"},
+        "clone": {"refAudio": "qwen3_tts_ref_audio", "refSpk": "qwen3_tts_ref_spk"},
+        "design": {"instruct": "qwen3_tts_instruct"},
+    }
+    assert rows["qwen3"]["clearSpeakerOnClone"] is None
     assert "minimax" not in rows
 
 

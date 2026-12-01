@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { bindPatch, bindings, conflicts, selectable, voiceIdIn, voiceSlot } from './voice-refs'
-import type { VoiceRow } from '@/types/voice-library'
+import { listVoiceBackends } from '@/api/voices'
+import type { VoiceBackend, VoiceRow } from '@/types/voice-library'
+import { bindPatch, bindings, conflicts, ensureBackends, selectable, voiceIdIn, voiceSlot } from './voice-refs'
+
+vi.mock('@/api/voices', () => ({ listVoiceBackends: vi.fn() }))
 
 function voice(overrides: Partial<VoiceRow> = {}): VoiceRow {
   return {
@@ -20,10 +23,72 @@ function voice(overrides: Partial<VoiceRow> = {}): VoiceRow {
   }
 }
 
+/** Mirrors the registry-derived `/voices/backends` payload (spec §6). */
+const fixture: VoiceBackend[] = [
+  {
+    backend: 'qwen3',
+    stage: 'tts',
+    catalogued: true,
+    sources: ['builtin', 'clone', 'design'],
+    fields: {
+      speaker: 'qwen3_tts_speaker',
+      refAudio: 'qwen3_tts_ref_audio',
+      refText: 'qwen3_tts_ref_text',
+      refSpk: 'qwen3_tts_ref_spk',
+      refRvq: 'qwen3_tts_ref_rvq',
+      instruct: 'qwen3_tts_instruct'
+    },
+    bindings: {
+      builtin: { speaker: 'qwen3_tts_speaker' },
+      clone: {
+        refAudio: 'qwen3_tts_ref_audio',
+        refText: 'qwen3_tts_ref_text',
+        refSpk: 'qwen3_tts_ref_spk',
+        refRvq: 'qwen3_tts_ref_rvq'
+      },
+      design: { instruct: 'qwen3_tts_instruct' }
+    },
+    clearSpeakerOnClone: 'qwen3_tts_speaker',
+    notes: ''
+  },
+  {
+    backend: 'openai_compatible',
+    stage: 'tts',
+    catalogued: true,
+    sources: ['builtin', 'design'],
+    fields: {
+      speaker: 'openai_tts_voice',
+      instruct: 'openai_tts_instructions',
+      taskType: 'openai_tts_task_type'
+    },
+    bindings: {
+      builtin: { speaker: 'openai_tts_voice' },
+      design: { instruct: 'openai_tts_instructions', taskType: 'openai_tts_task_type' }
+    },
+    clearSpeakerOnClone: null,
+    notes: ''
+  },
+  {
+    backend: 'kokoro',
+    stage: 'tts',
+    catalogued: true,
+    sources: ['builtin'],
+    fields: { speaker: 'kokoro_voice', language: 'kokoro_lang_code' },
+    bindings: { builtin: { speaker: 'kokoro_voice', language: 'kokoro_lang_code' } },
+    clearSpeakerOnClone: null,
+    notes: ''
+  }
+]
+
 const CACHE = '/app/data/voices/'
 
+beforeEach(async () => {
+  vi.mocked(listVoiceBackends).mockResolvedValue({ list: fixture })
+  await ensureBackends(true)
+})
+
 describe('bindings', () => {
-  it('is the same table as the backend, so clone on kokoro is simply absent', () => {
+  it('is registry-derived, so clone on kokoro/openai is simply absent', () => {
     expect(bindings('builtin', 'qwen3')).toEqual({ speaker: 'qwen3_tts_speaker' })
     expect(bindings('clone', 'kokoro')).toBeNull()
     expect(bindings('clone', 'openai_compatible')).toBeNull()
@@ -109,5 +174,16 @@ describe('voiceIdIn', () => {
     expect(voiceIdIn('D:\\data\\voices\\X1\\ref.wav')).toBe('X1')
     expect(voiceIdIn('Aiden')).toBeNull()
     expect(voiceIdIn(null)).toBeNull()
+  })
+})
+
+describe('cache not loaded', () => {
+  it('returns null / empty without throwing when the backend list is empty', async () => {
+    vi.mocked(listVoiceBackends).mockResolvedValue({ list: [] })
+    await ensureBackends(true)
+    expect(bindings('builtin', 'qwen3')).toBeNull()
+    expect(voiceSlot('qwen3_tts_speaker')).toBeNull()
+    // bindPatch still runs off the passed fields; clone clear simply no-ops.
+    expect(bindPatch(voice({ source: 'builtin', name: 'A' }), { speaker: 'x' }, CACHE)).toEqual({ x: 'A' })
   })
 })
