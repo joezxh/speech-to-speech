@@ -379,8 +379,8 @@ onMounted(() => {
     </p>
     <p v-if="notice" class="note">{{ notice }}</p>
 
-    <!-- 4 KPI 网格 -->
-    <div class="grid g4">
+    <!-- 统计行：4 个统计 + AI 故障分析 + Agent 同步，共 6 个圆角面板 -->
+    <div class="grid top-stats-grid">
       <div class="kpi">
         <div class="label">{{ t('deploy.paramsTitle') }}</div>
         <div class="value" :style="kpis.drift ? { color: 'var(--s2s-color-warning)' } : {}">{{ kpis.params }}</div>
@@ -400,6 +400,53 @@ onMounted(() => {
         <div class="label">{{ t('deploy.kpi.scene') }}</div>
         <div class="value">{{ kpis.scene ? sceneLabel(kpis.scene) : t('deploy.scene.none') }}</div>
         <div class="sub">{{ t('deploy.scene.title') }}</div>
+      </div>
+      <SmartSettingsPanel
+        v-if="machine"
+        :machine-id="machine.machineId"
+        mode="deploy"
+        @apply="(key, value) => applyTemplate({ [key]: value })"
+      />
+      <div class="card sync-card" v-if="machine">
+        <div class="rowline" style="justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px">
+          <h3 style="margin: 0">{{ t('deploy.agentSync.title') }}</h3>
+          <button v-if="canSync" class="btn primary btn--sized" :disabled="syncing" @click="doAgentSync">
+            {{ syncing ? t('deploy.agentSync.syncing') : t('deploy.agentSync.button') }}
+          </button>
+        </div>
+        <template v-if="syncResult">
+          <div class="rowline" style="gap: 12px; flex-wrap: wrap">
+            <span class="tag" :class="syncResult.status === 'ok' ? 'ok' : syncResult.status === 'partial' ? 'accent' : 'warn'">
+              {{ t(`deploy.agentSync.status.${syncResult.status}`) }}
+            </span>
+            <span class="hint">{{ t('deploy.agentSync.started', { time: syncResult.startedAt || DASH }) }}</span>
+            <span v-if="syncResult.finishedAt" class="hint">{{ t('deploy.agentSync.finished', { time: syncResult.finishedAt }) }}</span>
+            <span v-if="syncResult.actor" class="hint">{{ t('deploy.agentSync.by', { actor: syncResult.actor }) }}</span>
+          </div>
+          <div class="rowline" style="gap: 16px; margin-top: 6px; flex-wrap: wrap">
+            <span>{{ t('deploy.agentSync.summary.pipelines') }}: <b>{{ syncResult.summary?.pipelines ?? 0 }}</b></span>
+            <span>{{ t('deploy.agentSync.summary.models') }}: <b>{{ syncResult.summary?.models ?? 0 }}</b></span>
+            <span>{{ t('deploy.agentSync.summary.services') }}: <b>{{ syncResult.summary?.services ?? 0 }}</b></span>
+            <span>{{ t('deploy.agentSync.summary.params') }}: <b>{{ syncResult.summary?.params ?? 0 }}</b></span>
+          </div>
+          <template v-if="syncResult.missing && (syncResult.missing.unregisteredModels?.length || syncResult.missing.unregisteredServices?.length || syncResult.missing.unmappedParams?.length)">
+            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.missing.title') }}</b></p>
+            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
+              <li v-if="syncResult.missing.unregisteredModels?.length">{{ t('deploy.agentSync.missing.unregisteredModels') }}: {{ syncResult.missing.unregisteredModels.join(', ') }}</li>
+              <li v-if="syncResult.missing.unregisteredServices?.length">{{ t('deploy.agentSync.missing.unregisteredServices') }}: {{ syncResult.missing.unregisteredServices.join(', ') }}</li>
+              <li v-if="syncResult.missing.unmappedParams?.length">{{ t('deploy.agentSync.missing.unmappedParams') }}: {{ syncResult.missing.unmappedParams.join(', ') }}</li>
+            </ul>
+          </template>
+          <template v-if="syncResult.degraded && (syncResult.degraded.pipelineInspect || syncResult.degraded.modelSync || syncResult.degraded.machineDiagnose)">
+            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.degraded.title') }}</b></p>
+            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
+              <li v-if="syncResult.degraded.pipelineInspect">{{ t('deploy.agentSync.degraded.pipelineInspect') }}: {{ syncResult.degraded.pipelineInspect }}</li>
+              <li v-if="syncResult.degraded.modelSync">{{ t('deploy.agentSync.degraded.modelSync') }}: {{ syncResult.degraded.modelSync }}</li>
+              <li v-if="syncResult.degraded.machineDiagnose">{{ t('deploy.agentSync.degraded.machineDiagnose') }}: {{ syncResult.degraded.machineDiagnose }}</li>
+            </ul>
+          </template>
+        </template>
+        <p v-else class="hint" style="margin: 0">{{ t('deploy.agentSync.empty') }}</p>
       </div>
     </div>
 
@@ -455,58 +502,7 @@ onMounted(() => {
 
     <!-- Params Tab -->
     <template v-if="tab === 'params'">
-      <!-- 0. Agent 同步 -->
-      <div class="card" v-if="machine">
-        <div class="rowline" style="justify-content: space-between; align-items: center; margin-bottom: 8px">
-          <h3 style="margin: 0">{{ t('deploy.agentSync.title') }}</h3>
-          <button v-if="canSync" class="btn primary" :disabled="syncing" @click="doAgentSync">
-            {{ syncing ? t('deploy.agentSync.syncing') : t('deploy.agentSync.button') }}
-          </button>
-        </div>
-        <template v-if="syncResult">
-          <div class="rowline" style="gap: 12px; flex-wrap: wrap">
-            <span class="tag" :class="syncResult.status === 'ok' ? 'ok' : syncResult.status === 'partial' ? 'accent' : 'warn'">
-              {{ t(`deploy.agentSync.status.${syncResult.status}`) }}
-            </span>
-            <span class="hint">{{ t('deploy.agentSync.started', { time: syncResult.startedAt || DASH }) }}</span>
-            <span v-if="syncResult.finishedAt" class="hint">{{ t('deploy.agentSync.finished', { time: syncResult.finishedAt }) }}</span>
-            <span v-if="syncResult.actor" class="hint">{{ t('deploy.agentSync.by', { actor: syncResult.actor }) }}</span>
-          </div>
-          <div class="rowline" style="gap: 16px; margin-top: 6px; flex-wrap: wrap">
-            <span>{{ t('deploy.agentSync.summary.pipelines') }}: <b>{{ syncResult.summary?.pipelines ?? 0 }}</b></span>
-            <span>{{ t('deploy.agentSync.summary.models') }}: <b>{{ syncResult.summary?.models ?? 0 }}</b></span>
-            <span>{{ t('deploy.agentSync.summary.services') }}: <b>{{ syncResult.summary?.services ?? 0 }}</b></span>
-            <span>{{ t('deploy.agentSync.summary.params') }}: <b>{{ syncResult.summary?.params ?? 0 }}</b></span>
-          </div>
-          <template v-if="syncResult.missing && (syncResult.missing.unregisteredModels?.length || syncResult.missing.unregisteredServices?.length || syncResult.missing.unmappedParams?.length)">
-            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.missing.title') }}</b></p>
-            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
-              <li v-if="syncResult.missing.unregisteredModels?.length">{{ t('deploy.agentSync.missing.unregisteredModels') }}: {{ syncResult.missing.unregisteredModels.join(', ') }}</li>
-              <li v-if="syncResult.missing.unregisteredServices?.length">{{ t('deploy.agentSync.missing.unregisteredServices') }}: {{ syncResult.missing.unregisteredServices.join(', ') }}</li>
-              <li v-if="syncResult.missing.unmappedParams?.length">{{ t('deploy.agentSync.missing.unmappedParams') }}: {{ syncResult.missing.unmappedParams.join(', ') }}</li>
-            </ul>
-          </template>
-          <template v-if="syncResult.degraded && (syncResult.degraded.pipelineInspect || syncResult.degraded.modelSync || syncResult.degraded.machineDiagnose)">
-            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.degraded.title') }}</b></p>
-            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
-              <li v-if="syncResult.degraded.pipelineInspect">{{ t('deploy.agentSync.degraded.pipelineInspect') }}: {{ syncResult.degraded.pipelineInspect }}</li>
-              <li v-if="syncResult.degraded.modelSync">{{ t('deploy.agentSync.degraded.modelSync') }}: {{ syncResult.degraded.modelSync }}</li>
-              <li v-if="syncResult.degraded.machineDiagnose">{{ t('deploy.agentSync.degraded.machineDiagnose') }}: {{ syncResult.degraded.machineDiagnose }}</li>
-            </ul>
-          </template>
-        </template>
-        <p v-else class="hint" style="margin: 0">{{ t('deploy.agentSync.empty') }}</p>
-      </div>
-
-      <!-- 1. 智能设置 -->
-      <SmartSettingsPanel
-        v-if="machine"
-        :machine-id="machine.machineId"
-        mode="deploy"
-        @apply="(key, value) => applyTemplate({ [key]: value })"
-      />
-
-      <!-- 2. 模板 -->
+      <!-- 1. 模板 -->
       <TemplatePanel
         v-if="machine"
         :machine="{ machineId: machine.machineId, platform: machine.platform || 'gpu', driver: machine.driver || '', gpuTotalGb: machine.gpuTotalGb }"
@@ -535,55 +531,8 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- 4. 参数标题卡 -->
-      <div class="card">
-        <h3>{{ t('deploy.paramsTitle') }} <span class="hint">{{ t('deploy.col.actual') }} · {{ selectedMachine || DASH }}</span></h3>
-        <div v-if="selectedObject" class="rowline" style="margin-bottom: 8px; gap: 8px; flex-wrap: wrap; align-items: center">
-          <span class="tag accent">{{ t('deploy.paramsFor', { name: selectedObject.name }) }}</span>
-          <button class="btn sm" @click="clearSelectedObject">{{ t('common.cancel') }}</button>
-          <span v-if="!scopedRows.length" class="hint">{{ t('deploy.noObjectParams') }}</span>
-        </div>
-        <div v-else class="hint" style="margin-bottom: 8px">{{ t('deploy.selectObjectHint') }}</div>
-        <div class="rowline" style="margin-bottom: 10px; gap: 8px; flex-wrap: wrap">
-          <span class="tag accent">{{ t('deploy.scope.profile') }}: {{ profile }}</span>
-          <select v-model="profile" class="pv">
-            <option value="prod">prod</option>
-            <option value="canary">canary</option>
-          </select>
-          <span class="muted" style="font-size: 12px">{{ t('deploy.scope.hint') }}</span>
-        </div>
-        <!-- 参数作用域子 tab：默认 global，点击切换过滤范围 -->
-        <div class="tabbar" role="tablist" style="margin-bottom: 8px">
-          <button
-            v-for="s in PARAM_SCOPES"
-            :key="s"
-            class="tabbtn"
-            :class="{ active: activeScope === s }"
-            role="tab"
-            @click="activeScope = s"
-          >{{ t(`deploy.paramScope.${s}`) }} · {{ t('deploy.paramScope.count', { n: scopeCount(s) }) }}</button>
-        </div>
-        <p v-if="!scopedRows.length && !selectedObject" class="hint">{{ t('deploy.paramScope.count', { n: 0 }) }}</p>
-        <div class="chips">
-          <button
-            v-for="item in chips"
-            :key="item.group"
-            class="chip"
-            :class="{ active: group === item.group }"
-            @click="group = item.group"
-          >{{ item.group === 'ALL' ? t('deploy.all') : item.group }} ({{ item.count }})</button>
-        </div>
-        <p class="note">
-          <span class="tag orange">{{ t('deploy.acc.ro') }}</span> {{ t('deploy.acc.roHint') }}
-          &nbsp; <span class="tag accent">{{ t('deploy.acc.edit') }}</span> {{ t('deploy.acc.editHint') }}
-          &nbsp; <span class="tag warn">{{ t('deploy.acc.publish') }}</span> {{ t('deploy.acc.publishHint') }}
-          &nbsp; <span class="tag warn">{{ t('deploy.effect.startup') }}</span> {{ t('deploy.acc.restartHint') }}
-          &nbsp; <span class="tag ok">{{ t('deploy.effect.hot') }}</span> {{ t('deploy.acc.hotHint') }}
-        </p>
-      </div>
-
-      <!-- 5. 部署栈 + 按组参数 -->
-      <div class="grid g2">
+      <!-- 4. 部署栈 + 按组统计 + 运行时参数（同一行均分） -->
+      <div class="grid g3">
         <div class="card">
           <h3>{{ t('deploy.stack') }}</h3>
           <dl class="kv">
@@ -626,6 +575,53 @@ onMounted(() => {
           </table>
           <p class="note">{{ t('deploy.effect.legend') }}</p>
         </div>
+
+        <div class="card">
+          <h3>{{ t('deploy.paramsTitle') }} <span class="hint">{{ t('deploy.col.actual') }} · {{ selectedMachine || DASH }}</span></h3>
+          <div v-if="selectedObject" class="rowline" style="margin-bottom: 8px; gap: 8px; flex-wrap: wrap; align-items: center">
+            <span class="tag accent">{{ t('deploy.paramsFor', { name: selectedObject.name }) }}</span>
+            <button class="btn sm" @click="clearSelectedObject">{{ t('common.cancel') }}</button>
+            <span v-if="!scopedRows.length" class="hint">{{ t('deploy.noObjectParams') }}</span>
+          </div>
+          <div v-else class="hint" style="margin-bottom: 8px">{{ t('deploy.selectObjectHint') }}</div>
+          <div class="rowline" style="margin-bottom: 10px; gap: 8px; flex-wrap: wrap">
+            <span class="tag accent">{{ t('deploy.scope.profile') }}: {{ profile }}</span>
+            <select v-model="profile" class="pv">
+              <option value="prod">prod</option>
+              <option value="canary">canary</option>
+            </select>
+            <span class="muted" style="font-size: 12px">{{ t('deploy.scope.hint') }}</span>
+          </div>
+          <!-- 参数作用域子 tab：默认 global，点击切换过滤范围 -->
+          <div class="tabbar" role="tablist" style="margin-bottom: 8px">
+            <button
+              v-for="s in PARAM_SCOPES"
+              :key="s"
+              class="tabbtn"
+              :class="{ active: activeScope === s }"
+              role="tab"
+              @click="activeScope = s"
+            >{{ t(`deploy.paramScope.${s}`) }} · {{ t('deploy.paramScope.count', { n: scopeCount(s) }) }}</button>
+          </div>
+          <p v-if="!scopedRows.length && !selectedObject" class="hint">{{ t('deploy.paramScope.count', { n: 0 }) }}</p>
+          <div class="chips">
+            <button
+              v-for="item in chips"
+              :key="item.group"
+              class="chip"
+              :class="{ active: group === item.group }"
+              @click="group = item.group"
+            >{{ item.group === 'ALL' ? t('deploy.all') : item.group }} ({{ item.count }})</button>
+          </div>
+          <p class="note">
+            <span class="tag orange">{{ t('deploy.acc.ro') }}</span> {{ t('deploy.acc.roHint') }}
+            &nbsp; <span class="tag accent">{{ t('deploy.acc.edit') }}</span> {{ t('deploy.acc.editHint') }}
+            &nbsp; <span class="tag warn">{{ t('deploy.acc.publish') }}</span> {{ t('deploy.acc.publishHint') }}
+            &nbsp; <span class="tag warn">{{ t('deploy.effect.startup') }}</span> {{ t('deploy.acc.restartHint') }}
+            &nbsp; <span class="tag ok">{{ t('deploy.effect.hot') }}</span> {{ t('deploy.acc.hotHint') }}
+          </p>
+        </div>
+
       </div>
 
       <!-- 6. 漂移提示 -->
@@ -704,5 +700,26 @@ onMounted(() => {
   color: var(--s2s-color-faint);
   font-size: 12px;
   font-weight: 400;
+}
+.top-stats-grid {
+  inline-size: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr) minmax(0, 1.6fr);
+  align-items: stretch;
+  > * {
+    min-inline-size: 0;
+    min-block-size: 112px;
+    margin-block-end: 0;
+    box-sizing: border-box;
+  }
+  .kpi .label {
+    font-size: 14px;
+    color: var(--s2s-color-text);
+    font-weight: 700;
+  }
+}
+.sync-card {
+  ul {
+    overflow-wrap: anywhere;
+  }
 }
 </style>
