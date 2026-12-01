@@ -11,9 +11,9 @@ from sqlalchemy.orm import sessionmaker
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.repositories.draft_repository import CfgDraftRepository
 from app.repositories.bas_user_repository import BasUserRepository
 from app.repositories.cfg_version_repository import CfgVersionRepository
+from app.repositories.draft_repository import CfgDraftRepository
 from app.services.auth_service import hash_password
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -221,3 +221,63 @@ def test_operator_may_not_delete(client, monkeypatch):
     voice_id = response.json()["data"]["id"]
     denied = client.delete(f"/api/v1/voices/{voice_id}", headers=_auth(client, "bob"))
     assert denied.status_code == 403
+
+
+def test_bind_builtin_resolves_to_session_voice_equal_to_name(client, monkeypatch):
+    """POST /voices/{id}/bind: a builtin qwen3 voice binds per-session to its
+    name (spec §6.4) and to a speaker patch in draft mode (spec §6.3)."""
+    response = client.post(
+        "/api/v1/voices",
+        data={"name": "Tara", "source": "builtin", "backend": "qwen3", "consent": "biometric-ack"},
+        headers=_auth(client),
+    )
+    assert response.status_code == 201
+    voice_id = response.json()["data"]["id"]
+
+    draft = client.post(
+        f"/api/v1/voices/{voice_id}/bind",
+        json={"backend": "qwen3", "target": "draft"},
+        headers=_auth(client),
+    )
+    assert draft.status_code == 200
+    draft_data = draft.json()["data"]
+    assert draft_data["compatible"] is True
+    assert draft_data["configPatch"] == {"qwen3_tts_speaker": "Tara"}
+
+    sess = client.post(
+        f"/api/v1/voices/{voice_id}/bind",
+        json={"backend": "qwen3", "target": "session"},
+        headers=_auth(client),
+    )
+    assert sess.status_code == 200
+    sess_data = sess.json()["data"]
+    assert sess_data["compatible"] is True
+    assert sess_data["source"] == "builtin"
+    assert sess_data["sessionParams"] == {"audio": {"output": {"voice": "Tara"}}}
+
+
+def test_bind_firered_clone_session_returns_no_session_voice(client, monkeypatch):
+    """firered clone quality depends on ref_text, which the session layer
+    cannot carry (spec §6.3): per-session binding returns no_session_voice
+    while draft binding (which writes ref_text) stays compatible."""
+    uploaded, _ = _upload(client, monkeypatch, backend="firered-tts3")
+    assert uploaded.status_code == 201
+    voice_id = uploaded.json()["data"]["id"]
+
+    draft = client.post(
+        f"/api/v1/voices/{voice_id}/bind",
+        json={"backend": "firered-tts3", "target": "draft"},
+        headers=_auth(client),
+    )
+    assert draft.status_code == 200
+    assert draft.json()["data"]["compatible"] is True
+
+    sess = client.post(
+        f"/api/v1/voices/{voice_id}/bind",
+        json={"backend": "firered-tts3", "target": "session"},
+        headers=_auth(client),
+    )
+    assert sess.status_code == 200
+    body = sess.json()["data"]
+    assert body["compatible"] is False
+    assert body["reason"] == "no_session_voice"

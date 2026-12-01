@@ -179,3 +179,103 @@ def test_backends_derived_from_registry_shape(monkeypatch):
         "instruct": "qwen3_tts_instruct",
     }
     assert "minimax" not in rows
+
+
+def test_bind_returns_config_patch_and_session_params(monkeypatch):
+    from types import SimpleNamespace
+
+    voice = SimpleNamespace(
+        id="v1", name="Ada", source="clone", backend="qwen3",
+        status="ready", ref_text="hi", instruct="",
+    )
+    monkeypatch.setattr(bas_voice_service, "get_or_404", lambda db, vid: voice)
+    fake = {
+        "qwen3": SimpleNamespace(
+            supported_sources=("builtin", "clone"),
+            bindings={
+                "clone": {
+                    "refAudio": "qwen3_tts_ref_audio",
+                    "refText": "qwen3_tts_ref_text",
+                    "refSpk": "qwen3_tts_ref_spk",
+                    "refRvq": "qwen3_tts_ref_rvq",
+                }
+            },
+            clear_speaker_on_clone="qwen3_tts_speaker",
+            supports_precompute=True,
+            session_voice_sources=("builtin", "clone", "design"),
+        )
+    }
+    monkeypatch.setattr(bas_voice_service, "_voice_caps", lambda: fake)
+
+    res = bas_voice_service.bind(None, "v1", backend="qwen3", target="draft", cache_dir="/app/data/voices")
+    assert res["compatible"] is True
+    assert res["configPatch"]["qwen3_tts_ref_spk"].endswith("/v1/spk.npy")
+    assert res["configPatch"]["qwen3_tts_speaker"] is None  # 切 clone 清 speaker
+
+    sess = bas_voice_service.bind(None, "v1", backend="qwen3", target="session", cache_dir="/app/data/voices")
+    assert sess["sessionParams"]["audio"]["output"]["voice"].endswith("/v1/ref.wav")
+
+
+def test_bind_rejects_unsupported_and_not_ready(monkeypatch):
+    from types import SimpleNamespace
+
+    # 不支持的 source×backend
+    v = SimpleNamespace(id="v", name="x", source="clone", backend="kokoro", status="ready", ref_text="", instruct="")
+    monkeypatch.setattr(bas_voice_service, "get_or_404", lambda db, vid: v)
+    monkeypatch.setattr(
+        bas_voice_service,
+        "_voice_caps",
+        lambda: {
+            "kokoro": SimpleNamespace(
+                supported_sources=("builtin",), bindings={}, session_voice_sources=("builtin",)
+            )
+        },
+    )
+    result = bas_voice_service.bind(None, "v", backend="kokoro", target="draft", cache_dir="/x")
+    assert result["reason"] == "unsupported_source"
+
+    # 未 ready 的 clone → not_ready (takes precedence over the session check)
+    v.status = "precomputing"
+    v.backend = "qwen3"
+    monkeypatch.setattr(
+        bas_voice_service, "_voice_caps",
+        lambda: {"qwen3": SimpleNamespace(
+            supported_sources=("clone",), bindings={"clone": {"refAudio": "a"}},
+            supports_precompute=True, clear_speaker_on_clone=None,
+            session_voice_sources=("clone",),
+        )},
+    )
+    assert bas_voice_service.bind(None, "v", backend="qwen3", target="session", cache_dir="/x")["reason"] == "not_ready"
+
+
+def test_bind_firered_clone_draft_works_but_session_returns_no_session_voice(monkeypatch):
+    """firered clone quality depends on ref_text, which the session layer's
+    single audio.output.voice string cannot carry (spec §6.3). Draft binding
+    writes ref_text and is compatible; per-session binding returns
+    no_session_voice. The ruling is driven by VoiceCapability.session_voice_sources=()."""
+    from types import SimpleNamespace
+
+    voice = SimpleNamespace(
+        id="v", name="F", source="clone", backend="firered-tts3",
+        status="ready", ref_text="hi", instruct="",
+    )
+    monkeypatch.setattr(bas_voice_service, "get_or_404", lambda db, vid: voice)
+    monkeypatch.setattr(
+        bas_voice_service, "_voice_caps",
+        lambda: {"firered-tts3": SimpleNamespace(
+            supported_sources=("clone",),
+            bindings={"clone": {"refAudio": "firered_tts3_ref_audio", "refText": "firered_tts3_ref_text"}},
+            clear_speaker_on_clone=None,
+            supports_precompute=False,
+            session_voice_sources=(),
+        )},
+    )
+    # draft writes the full field set (ref_text included) — compatible.
+    draft = bas_voice_service.bind(None, "v", backend="firered-tts3", target="draft", cache_dir="/x")
+    assert draft["compatible"] is True
+    assert draft["configPatch"]["firered_tts3_ref_audio"].endswith("/v/ref.wav")
+    assert draft["configPatch"]["firered_tts3_ref_text"] == "hi"
+    # session cannot carry ref_text → no_session_voice.
+    sess = bas_voice_service.bind(None, "v", backend="firered-tts3", target="session", cache_dir="/x")
+    assert sess["compatible"] is False
+    assert sess["reason"] == "no_session_voice"

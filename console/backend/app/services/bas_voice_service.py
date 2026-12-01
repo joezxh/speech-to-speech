@@ -430,6 +430,121 @@ def remove(db, voice_id: str) -> dict[str, bool]:
     return {"deleted": True}
 
 
+def _bind_result(
+    row: BasVoice,
+    backend: str,
+    *,
+    compatible: bool,
+    config_patch: Mapping[str, Any] | None = None,
+    session_params: Mapping[str, Any] | None = None,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "voiceId": row.id,
+        "backend": backend,
+        "source": row.source,
+        "compatible": compatible,
+        "configPatch": dict(config_patch or {}),
+        "sessionParams": dict(session_params or {}),
+        "reason": reason,
+    }
+
+
+def _build_config_patch(row: BasVoice, fields: Mapping[str, str], cap: Any, cache_dir: str) -> dict[str, Any]:
+    """Draft config patch applying ``row`` to a machine profile (spec §6.3).
+
+    Mirrors the frontend ``voice-refs.bindPatch`` shape so the two sides agree
+    without trusting each other: builtin writes the speaker name; clone writes
+    either the precomputed spk/rvq (when ready + precomputed) or the ref audio,
+    plus ref_text, and clears the builtin speaker field; design writes the
+    instruction. Paths are prefixed with ``cache_dir`` (the pipeline worker's
+    view of the voice directory).
+    """
+    base = f"{cache_dir.rstrip('/')}/{row.id}"
+    if row.source == "builtin":
+        return {fields["speaker"]: row.name}
+    if row.source == "clone":
+        cleared = {cap.clear_speaker_on_clone: None} if getattr(cap, "clear_speaker_on_clone", None) else {}
+        if row.status == "ready" and "refSpk" in fields:
+            return {
+                **cleared,
+                fields["refSpk"]: f"{base}/spk.npy",
+                fields["refRvq"]: f"{base}/rvq.npy",
+                fields["refText"]: row.ref_text or "",
+            }
+        return {
+            **cleared,
+            fields["refAudio"]: f"{base}/ref.wav",
+            fields["refText"]: row.ref_text or "",
+        }
+    if row.source == "design":
+        return {fields["instruct"]: row.instruct or ""}
+    return {}
+
+
+def _session_params(row: BasVoice, cache_dir: str) -> dict[str, Any]:
+    """Per-session voice form (spec §6.4): the session layer carries a single
+    ``audio.output.voice`` string. builtin/design → the voice name; clone →
+    the ref.wav path the handler re-clones from (precomputed spk/rvq are not
+    read by the session). Whether this is acceptable for the (source, backend)
+    is decided by ``cap.session_voice_sources`` in :func:`bind`."""
+    if row.source in ("builtin", "design"):
+        voice = row.name
+    elif row.source == "clone":
+        voice = f"{cache_dir.rstrip('/')}/{row.id}/ref.wav"
+    else:
+        return {}
+    return {"audio": {"output": {"voice": voice}}}
+
+
+def bind(
+    db,
+    voice_id: str,
+    *,
+    backend: str,
+    target: str = "draft",
+    cache_dir: str = "/app/data/voices",
+) -> dict[str, Any]:
+    """Resolve a voice to a draft config patch and/or session voice params.
+
+    Pure — no DB writes, idempotent. Both ``configPatch`` and ``sessionParams``
+    are always returned; ``target`` selects which mode ``compatible`` is
+    evaluated against. ``compatible`` is False with a ``reason`` when the pair
+    cannot be bound in the requested mode (spec §6.3):
+
+    * ``unsupported_source`` — backend/source not declared by the registry.
+    * ``not_ready`` — a clone still precomputing (builtin/design are always
+      immediately usable).
+    * ``no_session_voice`` — only for ``target=session``; the source cannot be
+      expressed through the session layer's single ``audio.output.voice``
+      string (e.g. firered clone needs ref_text). Draft binding still works.
+    """
+    row = get_or_404(db, voice_id)
+    cap = _voice_caps().get(_registry_name(backend))
+    if cap is None or row.source not in getattr(cap, "supported_sources", ()):
+        return _bind_result(row, backend, compatible=False, reason="unsupported_source")
+    if row.source == "clone" and row.status != "ready":
+        return _bind_result(row, backend, compatible=False, reason="not_ready")
+
+    fields = cap.bindings.get(row.source, {})
+    config_patch = _build_config_patch(row, fields, cap, cache_dir)
+    session_params = _session_params(row, cache_dir)
+
+    compatible = True
+    reason: str | None = None
+    if target == "session" and row.source not in getattr(cap, "session_voice_sources", ()):
+        compatible = False
+        reason = "no_session_voice"
+    return _bind_result(
+        row,
+        backend,
+        compatible=compatible,
+        config_patch=config_patch,
+        session_params=session_params,
+        reason=reason,
+    )
+
+
 def backends() -> dict[str, Any]:
     """Which sources and fields each TTS backend exposes (registry-derived).
 

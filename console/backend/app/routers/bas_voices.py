@@ -8,8 +8,8 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser, require_user
 from app.deps import DbSession
 from app.repositories.bas_voice_repository import BasVoiceRepository
+from app.schemas.bas_voice import BasVoiceBindRequest, BasVoiceDuplicateRequest
 from app.schemas.common import ok
-from app.schemas.bas_voice import BasVoiceDuplicateRequest
 from app.services import bas_voice_precompute, bas_voice_service
 
 router = APIRouter(prefix="/api/v1", tags=["voices"])
@@ -164,6 +164,24 @@ def duplicate_bas_voice(
 ):
     row = bas_voice_service.duplicate(db, voice_id, payload.name or "")
     return ok({"id": row.id, "name": row.name, "status": row.status})
+
+
+@router.post("/voices/{voice_id}/bind")
+def bind_bas_voice(
+    voice_id: str,
+    payload: BasVoiceBindRequest,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """Resolve a voice to a draft patch and/or session voice params (spec §6.3).
+
+    Pure read — no DB writes, idempotent. ``target`` selects whether
+    ``compatible`` is evaluated for draft binding or per-session binding."""
+    return ok(
+        bas_voice_service.bind(
+            db, voice_id, backend=payload.backend, target=payload.target, cache_dir=payload.cacheDir
+        )
+    )
 
 
 @router.delete("/voices/{voice_id}")
