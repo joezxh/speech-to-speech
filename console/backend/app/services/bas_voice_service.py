@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 from sqlalchemy import select
 
 from app.config import console
@@ -24,7 +25,7 @@ from app.core.errors import ApiError
 from app.core.ids import ulid
 from app.models.bas_voice import BasVoice
 from app.models.cfg_version import CfgVersion
-from app.models.pipe_draft import PipeDraft
+from app.models.pipe_pipeline import PipePipeline
 from app.repositories.bas_voice_repository import BasVoiceRepository
 from app.schemas.common import iso_utc
 from app.services import catalog_service
@@ -113,10 +114,12 @@ def count_references(
 
 
 def references(db, voice_id: str) -> dict[str, list]:
+    # 草稿落库已统一到 `pipe_pipeline` 的 profile 行（`profile` 非空），
+    # 继续读旧的 `pipe_draft` 会让「草稿仍引用某音色」被漏判、删除后草稿失效。
     drafts = {
         row.profile: dict(row.patch or {})
-        for row in db.scalars(select(PipeDraft)).all()
-        if row.patch
+        for row in db.scalars(select(PipePipeline)).all()
+        if row.profile and row.patch
     }
     versions = [(row.profile, row.version, row.yaml_text or "") for row in db.scalars(select(CfgVersion)).all()]
     return count_references(voice_id, drafts=drafts, versions=versions)
@@ -130,6 +133,58 @@ def audio_path(row: BasVoice) -> Path:
     if not row.audio_relpath:
         raise ApiError("voice_not_found", "this voice has no audio", 404)
     return Path(console.voice_data_dir) / row.audio_relpath
+
+
+def existing_audio_path(row: BasVoice) -> Path | None:
+    """磁盘上真实的参考音频；内置音色（从未上传）或已被保留策略清理时为 None。"""
+    if not row.audio_relpath:
+        return None
+    path = Path(console.voice_data_dir) / row.audio_relpath
+    return path if path.is_file() else None
+
+
+# 内置音色没有参考音频，试听时用固定示例文本现场合成。
+PREVIEW_TEXT = {
+    "zh": "你好，这是这个音色的试听示例。你现在听到的声音，就是这个音色合成出来的效果。",
+    "en": "Hello, this is a short preview of this voice. What you hear now is how it sounds.",
+}
+
+
+async def synthesize_preview(row: BasVoice) -> bytes:
+    """走 console 的 TTS 反代，用内置音色名现场合成一段示例语音。"""
+    from app.services import ops_allocator, upstream_resolver  # noqa: PLC0415 - 避免循环导入
+
+    ranked = upstream_resolver.rank_stateless(
+        store=ops_allocator.store, capability="tts", rng=ops_allocator._rng
+    )
+    if not ranked:
+        raise ApiError(
+            "no_available_instance",
+            "no speech instance can synthesize a preview right now",
+            503,
+        )
+    target = ranked[0]
+    language = row.language or "zh"
+    payload = {
+        "input": PREVIEW_TEXT.get(language.lower(), PREVIEW_TEXT["zh"]),
+        "voice": row.name,
+        "language": language,
+    }
+    url = target.base_url.rstrip("/") + "/v1/audio/speech"
+    try:
+        async with httpx.AsyncClient(timeout=float(console.lb_tts_timeout_s)) as client:
+            response = await client.post(url, json=payload)
+    except httpx.HTTPError as exc:
+        raise ApiError(
+            "voice_preview_failed", "the speech instance is unreachable", 502
+        ) from exc
+    if response.status_code >= 400:
+        raise ApiError(
+            "voice_preview_unsupported",
+            "this backend cannot synthesize a preview for the selected voice",
+            502,
+        )
+    return response.content
 
 
 def validate_wav(data: bytes) -> float:
@@ -341,6 +396,7 @@ def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
         "language": row.language or "",
         "status": row.status,
         "audioSeconds": row.audio_seconds,
+        "hasAudio": bool(row.audio_relpath),
         "createdAt": iso_utc(row.created_at),
         "createdBy": row.created_by,
         "refCount": len(references(db, row.id)["profiles"]),

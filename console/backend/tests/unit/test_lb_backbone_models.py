@@ -57,7 +57,7 @@ def test_ten_backbone_tables_are_registered():
 
 
 def test_head_is_0031():
-    assert _head().startswith("0036")
+    assert _head().startswith("0037")
 
 
 def test_bas_machine_state_defaults_to_pending_register():

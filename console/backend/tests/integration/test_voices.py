@@ -14,6 +14,7 @@ from app.main import create_app
 from app.repositories.bas_user_repository import BasUserRepository
 from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.repositories.draft_repository import CfgDraftRepository
+from app.services import bas_voice_service
 from app.services.auth_service import hash_password
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -114,6 +115,44 @@ def test_missing_consent_is_refused_before_anything_else(client, monkeypatch):
     response, _ = _upload(client, monkeypatch, consent="")
     assert response.status_code == 400
     assert response.json()["code"] == "voice_consent_required"
+
+
+def test_preview_replays_reference_audio_when_present(client, monkeypatch):
+    """克隆音色（含 failed）试听 = 回放参考音频。"""
+    uploaded, _ = _upload(client, monkeypatch, backend="firered-tts3")
+    voice_id = uploaded.json()["data"]["id"]
+    response = client.get(f"/api/v1/voices/{voice_id}/preview", headers=_auth(client))
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("audio/wav")
+    assert response.content[:4] == b"RIFF"
+
+
+def test_preview_synthesizes_fixed_text_for_builtin(client, monkeypatch):
+    """内置音色没有参考音频，试听走固定示例文本的现场合成。"""
+    synthesized: list[str] = []
+
+    async def fake_preview(row):
+        synthesized.append(row.name)
+        return b"RIFFfake"
+
+    monkeypatch.setattr(bas_voice_service, "synthesize_preview", fake_preview)
+    created = client.post(
+        "/api/v1/voices",
+        data={
+            "name": "Aiden",
+            "source": "builtin",
+            "backend": "qwen3",
+            "language": "zh",
+            "consent": "biometric-ack",
+        },
+        headers=_auth(client),
+    )
+    assert created.status_code == 201
+    voice_id = created.json()["data"]["id"]
+    response = client.get(f"/api/v1/voices/{voice_id}/preview", headers=_auth(client))
+    assert response.status_code == 200
+    assert response.content == b"RIFFfake"
+    assert synthesized == ["Aiden"]
 
 
 def test_oversized_audio_is_413_with_the_voice_code(client, monkeypatch):

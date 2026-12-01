@@ -1,23 +1,35 @@
 from __future__ import annotations
 
+
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models.pipe_draft import PipeDraft
+from app.models.pipe_pipeline import PipePipeline
 
 
 class PipeDraftRepository:
     """One draft row per profile: full v2 document + flat param patch (R3).
 
-    Both payloads share the same row since the 2026-11-29 schema merge; the
-    ``*_patch`` methods are the former `param_draft` table's operations.
+    统一管线表迁移（设计 2026-12-01 §5.3）：草稿行改存 ``pipe_pipeline`` 的
+    非模板 profile 行（每 profile 一行，机器直接关联的管线都不是模板）；
+    ``pipe_draft`` 表停用保留。本类方法面与原 pipe_draft 仓储完全一致，
+    上游（pipe_document_service / publish_flow_service / cfg_draft_service
+    经 ``CfgDraftRepository`` facade / voice 适配层）无感。
     """
 
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def get(self, profile: str) -> PipeDraft | None:
-        return self.session.scalar(select(PipeDraft).where(PipeDraft.profile == profile))
+    def _row(self, profile: str) -> PipePipeline | None:
+        return self.session.scalar(
+            select(PipePipeline).where(
+                PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+            )
+        )
+
+    # 统一管线表下 get 的别名语义不变：返回该 profile 的非模板行。
+    def get(self, profile: str) -> PipePipeline | None:
+        return self._row(profile)
 
     # ── full-document v2 draft ──────────────────────────────────────────
     def create(
@@ -28,13 +40,16 @@ class PipeDraftRepository:
         schema_version: int,
         document: dict,
         actor: str,
-    ) -> PipeDraft:
-        row = PipeDraft(
+    ) -> PipePipeline:
+        row = PipePipeline(
+            name=profile,
             profile=profile,
+            is_template=False,
             base_version=base_version,
             revision=1,
             schema_version=schema_version,
             document=document,
+            created_by=actor,
             updated_by=actor,
         )
         self.session.add(row)
@@ -51,7 +66,7 @@ class PipeDraftRepository:
         schema_version: int,
         document: dict,
         actor: str,
-    ) -> PipeDraft | None:
+    ) -> PipePipeline | None:
         """Atomically bump the draft only when ``expected_revision`` still matches.
 
         Returns the refreshed row on success, or ``None`` when the stored
@@ -60,11 +75,15 @@ class PipeDraftRepository:
         two workers writing the same profile concurrently.
         """
         result = self.session.execute(
-            update(PipeDraft)
-            .where(PipeDraft.profile == profile, PipeDraft.revision == expected_revision)
+            update(PipePipeline)
+            .where(
+                PipePipeline.profile == profile,
+                PipePipeline.is_template.is_(False),
+                PipePipeline.revision == expected_revision,
+            )
             .values(
                 base_version=base_version,
-                revision=PipeDraft.revision + 1,
+                revision=PipePipeline.revision + 1,
                 schema_version=schema_version,
                 document=document,
                 updated_by=actor,
@@ -77,22 +96,25 @@ class PipeDraftRepository:
         return self.get(profile)
 
     # ── flat param patch (merged from `param_draft`) ────────────────────
-    def get_patch(self, profile: str) -> PipeDraft | None:
+    def get_patch(self, profile: str) -> PipePipeline | None:
         row = self.get(profile)
         return row if row is not None and row.patch else None
 
     def put_patch(
         self, profile: str, *, base_version: int, patch: dict, actor: str
-    ) -> PipeDraft:
+    ) -> PipePipeline:
         row = self.get(profile)
         if row is None:
-            row = PipeDraft(
+            row = PipePipeline(
+                name=profile,
                 profile=profile,
+                is_template=False,
                 base_version=base_version,
                 revision=1,
                 schema_version=1,
                 document={},
                 patch=patch,
+                created_by=actor,
                 updated_by=actor,
             )
             self.session.add(row)

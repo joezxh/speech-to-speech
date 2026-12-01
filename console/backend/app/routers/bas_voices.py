@@ -155,6 +155,30 @@ def get_bas_voice_audio(
     return Response(content=data, media_type="audio/wav", headers=headers)
 
 
+@router.get("/voices/{voice_id}/preview")
+async def get_bas_voice_preview(
+    voice_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """试听统一入口：有参考音频就回放它（clone / design / 任何状态的既有音频），
+    没有音频（内置音色）就用固定示例文本现场合成一段。失败状态也能试听。"""
+    row = bas_voice_service.get_or_404(db, voice_id)
+    path = bas_voice_service.existing_audio_path(row)
+    if path is not None:
+        return Response(
+            content=path.read_bytes(),
+            media_type="audio/wav",
+            headers={"Cache-Control": "no-store", "Content-Disposition": "inline"},
+        )
+    data = await bas_voice_service.synthesize_preview(row)
+    return Response(
+        content=data,
+        media_type="audio/wav",
+        headers={"Cache-Control": "no-store", "Content-Disposition": "inline"},
+    )
+
+
 @router.post("/voices/{voice_id}/duplicate")
 def duplicate_bas_voice(
     voice_id: str,

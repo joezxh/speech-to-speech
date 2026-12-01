@@ -195,6 +195,7 @@ def test_bind_returns_config_patch_and_session_params(monkeypatch):
     voice = SimpleNamespace(
         id="v1", name="Ada", source="clone", backend="qwen3",
         status="ready", ref_text="hi", instruct="",
+        spk_relpath="spk.npy", rvq_relpath="rvq.npy",
     )
     monkeypatch.setattr(bas_voice_service, "get_or_404", lambda db, vid: voice)
     fake = {
@@ -222,6 +223,46 @@ def test_bind_returns_config_patch_and_session_params(monkeypatch):
 
     sess = bas_voice_service.bind(None, "v1", backend="qwen3", target="session", cache_dir="/app/data/voices")
     assert sess["sessionParams"]["audio"]["output"]["voice"].endswith("/v1/ref.wav")
+
+
+def test_bind_ready_clone_without_precompute_falls_back_to_ref_audio(monkeypatch):
+    """`voice_precompute_enabled=false` 时克隆是 ready 但没有 spk/rvq；
+    绑定必须走 ref_audio 回退，而不是指向不存在的文件。"""
+    from types import SimpleNamespace
+
+    voice = SimpleNamespace(
+        id="v1", name="Ada", source="clone", backend="qwen3",
+        status="ready", ref_text="hi", instruct="",
+        spk_relpath=None, rvq_relpath=None,
+    )
+    monkeypatch.setattr(bas_voice_service, "get_or_404", lambda db, vid: voice)
+    monkeypatch.setattr(
+        bas_voice_service,
+        "_voice_caps",
+        lambda: {
+            "qwen3": SimpleNamespace(
+                supported_sources=("builtin", "clone"),
+                bindings={
+                    "clone": {
+                        "refAudio": "qwen3_tts_ref_audio",
+                        "refText": "qwen3_tts_ref_text",
+                        "refSpk": "qwen3_tts_ref_spk",
+                        "refRvq": "qwen3_tts_ref_rvq",
+                    }
+                },
+                clear_speaker_on_clone="qwen3_tts_speaker",
+                supports_precompute=True,
+                session_voice_sources=("builtin", "clone", "design"),
+            )
+        },
+    )
+
+    res = bas_voice_service.bind(None, "v1", backend="qwen3", target="draft", cache_dir="/app/data/voices")
+    assert res["compatible"] is True
+    assert res["configPatch"]["qwen3_tts_ref_audio"].endswith("/v1/ref.wav")
+    assert res["configPatch"]["qwen3_tts_ref_text"] == "hi"
+    assert "qwen3_tts_ref_spk" not in res["configPatch"]
+    assert "qwen3_tts_ref_rvq" not in res["configPatch"]
 
 
 def test_bind_rejects_unsupported_and_not_ready(monkeypatch):

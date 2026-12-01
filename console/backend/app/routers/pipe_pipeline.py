@@ -247,6 +247,10 @@ def get_pipeline_draft(profile: str, db: DbSession, user: CurrentUser = Depends(
             "draftRevision": existing.revision if existing else None,
             "schemaVersion": existing.schema_version if existing else int(document.get("schema_version", 1)),
             "fromDraft": from_draft,
+            # 统一管线表（设计 2026-12-01）：行定位与来源模板（前端编辑器上下文）。
+            "pipelineId": existing.id if existing else None,
+            "templateId": existing.template_id if existing else None,
+            "isTemplate": False,
         }
     )
 

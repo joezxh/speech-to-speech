@@ -36,6 +36,8 @@ class PipePipeline(Base):
     # 原 pipe_draft.patch（R4 扁平参数补丁）随行迁移（2026-12-01）。
     patch: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     created_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    # 末次编辑者：merge_pipe_draft / put_patch / update_if_revision 都会刷新（0037 补列）。
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
