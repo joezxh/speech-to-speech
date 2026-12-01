@@ -211,6 +211,12 @@ def ggml_configured() -> bool:
 
 
 def needs_precompute(source: str, backend: str) -> bool:
+    """Only a qwen3 clone on a non-ggml backend would use spk/rvq — and only when
+    the operator turned precompute on. The runtime has no speaker encoder today,
+    so the default is off and clones take the ``ref_audio`` + ``ref_text``
+    fallback, which is immediately usable (no ``model_not_found`` dead end)."""
+    if not console.voice_precompute_enabled:
+        return False
     if source != "clone" or backend != "qwen3":
         return False
     return not ggml_configured()
@@ -594,7 +600,10 @@ def _build_config_patch(row: BasVoice, fields: Mapping[str, str], cap: Any, cach
         return {fields["speaker"]: row.name}
     if row.source == "clone":
         cleared = {cap.clear_speaker_on_clone: None} if getattr(cap, "clear_speaker_on_clone", None) else {}
-        if row.status == "ready" and "refSpk" in fields:
+        # Only use the precomputed vectors when they really exist: a clone created
+        # with `voice_precompute_enabled=false` is `ready` but has no spk.npy /
+        # rvq.npy, and pointing the handler at missing files breaks synthesis.
+        if row.status == "ready" and "refSpk" in fields and row.spk_relpath and row.rvq_relpath:
             return {
                 **cleared,
                 fields["refSpk"]: f"{base}/spk.npy",
@@ -712,6 +721,8 @@ def backends() -> dict[str, Any]:
                 # can build the same 4-key patch shape as the server.
                 "clearSpeakerOnClone": getattr(cap, "clear_speaker_on_clone", None) or None,
                 "notes": getattr(cap, "notes", "") or "",
+                "builtinVoices": list(getattr(cap, "builtin_voices", ()) or ()),
+                "builtinVoiceHint": getattr(cap, "builtin_voice_hint", "") or "",
             }
         )
     return {"list": rows}

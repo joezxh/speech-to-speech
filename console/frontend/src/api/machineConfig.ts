@@ -123,6 +123,28 @@ export interface AgentSyncRun {
   createdAt: string | null
 }
 
+export type AgentSyncStage = 'pipeline_inspect' | 'model_sync' | 'machine_diagnose' | 'persist'
+
+export interface AgentSyncProgressItem {
+  stage: AgentSyncStage
+  ok: boolean
+  at: string
+  data: Record<string, unknown>
+}
+
+export interface AgentSyncProgress {
+  machineId: string
+  status: 'running' | 'done' | 'failed'
+  stage: string | null
+  percent: number
+  startedAt: string | null
+  updatedAt: string | null
+  stages: Record<string, 'pending' | 'running' | 'done' | 'failed'>
+  items: AgentSyncProgressItem[]
+  error: { stage: string; message: string } | null
+  runId: number | null
+}
+
 export const machineConfigApi = {
   view: (machineId: string) => api.get<{ rows: MachineParamRow[] }>(`/machines/${machineId}/config`),
   drift: (machineId: string) => api.get<{ drift_count: number; rows: MachineParamRow[] }>(`/machines/${machineId}/drift`),
@@ -134,8 +156,13 @@ export const machineConfigApi = {
     api.post(`/machines/${machineId}/deploy`, { mode, rows, confirm_word: confirmWord }),
   pullPipeline: (machineId: string, instanceId: string) =>
     api.post<PullPipelineResult>(`/machines/${machineId}/pipelines/${instanceId}/pull`),
-  agentSync: (machineId: string, timeoutSec = 30) =>
-    api.post<AgentSyncRun>(`/machines/${machineId}/agent-sync?timeoutSec=${timeoutSec}`),
+  // 采集为长请求（三段拉取各最长 timeoutSec），需覆盖默认 30s 的 axios 超时。
+  agentSync: (machineId: string, timeoutSec = 45) =>
+    api.post<AgentSyncRun>(`/machines/${machineId}/agent-sync?timeoutSec=${timeoutSec}`, undefined, {
+      timeout: 180_000
+    }),
   agentSyncLatest: (machineId: string) =>
     api.get<AgentSyncRun | null>(`/machines/${machineId}/agent-sync/latest`),
+  agentSyncProgress: (machineId: string) =>
+    api.get<AgentSyncProgress | null>(`/machines/${machineId}/agent-sync/progress`),
 }

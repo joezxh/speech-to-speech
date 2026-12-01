@@ -9,7 +9,6 @@ from .cb_callback import CbDeliveryLog, CbTarget
 from .cfg_config import CfgConfig
 from .cfg_front_setting import CfgFrontSetting
 from .cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachineValue
-from .cfg_release import CfgRelease
 from .cfg_template import CfgTemplate
 from .deploy_agent_sync_run import DeployAgentSyncRun
 from .cfg_version import CfgVersion
@@ -45,7 +44,6 @@ __all__ = [
     "CfgFrontSetting",
     "CfgMachineDraft",
     "CfgMachineValue",
-    "CfgRelease",
     "CfgTemplate",
     "CfgVersion",
     "DeployAgentSyncRun",

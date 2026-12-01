@@ -28,7 +28,6 @@ def register_api_routers(app: FastAPI) -> None:
         pipe_pipeline,
         cfg_profiles,
         realtime,
-        cfg_releases,
         runtime,
         sessions,
         sess_records,
@@ -92,8 +91,6 @@ def register_api_routers(app: FastAPI) -> None:
     # Token 观测（T1–T5）与 LB 策略/规则（L1–L6）：SPA catch-all 之前（C11）。
     app.include_router(ops_tokens.router)
     app.include_router(ops_lb.router)
-    # 发布台账（R1–R4，Task 24）：console 只记账，CI 回填走 stage-result。
-    app.include_router(cfg_releases.router)
     # 全局审计（R5/R6，Task 25）：查询分页 + CSV 导出。
     app.include_router(ops_audit.router)
     # 回调配置面（spec 2026-11-25 §8.4）：查询 operator 可看，写仅管理员。

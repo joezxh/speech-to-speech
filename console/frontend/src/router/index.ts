@@ -76,8 +76,6 @@ export const routes: RouteRecordRaw[] = [
           { path: 'session-update', redirect: (to) => ({ name: 'settings', query: to.query }) },
           { path: 'voices', name: 'voices', component: () => import('@/views/VoicesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.voices', navIcon: 'wave', navOrder: 40 } },
-          { path: 'release', name: 'release', component: () => import('@/views/VersionsView.vue'),
-            meta: { navGroup: 'ops', navKey: 'nav.release', navIcon: 'check', navOrder: 50 } },
           { path: 'audit', name: 'audit', component: () => import('@/views/AuditView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.audit', navIcon: 'history', navOrder: 60 } },
           { path: 'callbacks', name: 'callbacks', component: () => import('@/views/CallbacksView.vue'),
@@ -86,7 +84,6 @@ export const routes: RouteRecordRaw[] = [
           { path: 'params', redirect: { name: 'deploy' } },
           { path: 'instances', redirect: { name: 'machines' } },
           { path: 'instances/trends', redirect: { name: 'traffic' } },
-          { path: 'versions', redirect: { name: 'release' } },
           { path: 'sessions', redirect: (to) => ({ name: 'settings', query: to.query }) }
         ]
       }

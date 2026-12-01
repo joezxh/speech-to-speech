@@ -14,7 +14,6 @@ const ServicesView = () => import('@/views/ServicesView.vue')
 const PipelineView = () => import('@/views/PipelineView.vue')
 const DeployProfileView = () => import('@/views/ParamsView.vue')
 const VoicesView = () => import('@/views/VoicesView.vue')
-const ReleaseView = () => import('@/views/VersionsView.vue')
 const AuditView = () => import('@/views/AuditView.vue')
 const CallbacksView = () => import('@/views/CallbacksView.vue')
 
@@ -33,7 +32,6 @@ const viewMap: Record<string, () => Promise<Component>> = {
   pipeline: PipelineView,
   'deploy-profile': DeployProfileView,
   voices: VoicesView,
-  release: ReleaseView,
   audit: AuditView,
   callbacks: CallbacksView
 }

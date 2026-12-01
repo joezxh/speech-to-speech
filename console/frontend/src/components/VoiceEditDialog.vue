@@ -47,6 +47,25 @@ const backend = computed(() => props.voice?.backend ?? '')
 const isClone = computed(() => source.value === 'clone')
 const isDesign = computed(() => source.value === 'design')
 
+/** 内置音色的可选模型（= 该后端注册的内置音色名）；默认前 10 个，输入即过滤。 */
+const builtinVoices = computed(
+  () => store.catalogued.find((item) => item.backend === backend.value)?.builtinVoices ?? []
+)
+const modelQuery = ref('')
+const builtinOptions = computed(() => {
+  const keyword = modelQuery.value.trim().toLowerCase()
+  const list = keyword
+    ? builtinVoices.value.filter((voice) => voice.toLowerCase().includes(keyword))
+    : builtinVoices.value.slice(0, 10)
+  return list.map((voice) => ({ value: voice, label: voice }))
+})
+
+/** 音色语言，落库到 `language`。 */
+const language = ref('auto')
+const languageOptions = computed(() =>
+  ['auto', 'zh', 'en', 'ja', 'ko'].map((code) => ({ value: code, label: t(`voices.language.${code}`) }))
+)
+
 const canSave = computed(() => {
   if (!detail.value) return false
   if (name.value.trim().length === 0) return false
@@ -70,6 +89,8 @@ watch(
       const row = await getVoice(props.voice.id)
       detail.value = row
       name.value = row.name
+      language.value = row.language || 'auto'
+      modelQuery.value = ''
       refText.value = row.refText ?? ''
       instruct.value = row.instruct ?? ''
       retentionDays.value = row.retentionDays ?? 30
@@ -145,6 +166,7 @@ async function submit(): Promise<void> {
   error.value = null
   const form: UpdateVoiceForm = {
     name: name.value.trim(),
+    language: language.value,
     retentionDays: retentionDays.value,
   }
   if (isClone.value) {
@@ -182,8 +204,27 @@ function close(): void {
           <a-tag>{{ backend }}</a-tag>
         </div>
 
-        <label class="voice-edit__label">{{ t('voices.edit.namePlaceholder') }}</label>
-        <a-input v-model:value="name" :maxlength="64" />
+        <template v-if="source === 'builtin'">
+          <label class="voice-edit__label">{{ t('voices.edit.model') }}</label>
+          <a-select
+            v-if="builtinVoices.length > 0"
+            :value="name"
+            :options="builtinOptions"
+            :filter-option="false"
+            allow-clear
+            show-search
+            @search="(value: string) => (modelQuery = value)"
+            @change="(value: unknown) => { name = value ? String(value) : ''; modelQuery = '' }"
+          />
+          <a-input v-else v-model:value="name" :maxlength="64" />
+        </template>
+        <template v-else>
+          <label class="voice-edit__label">{{ t('voices.edit.namePlaceholder') }}</label>
+          <a-input v-model:value="name" :maxlength="64" />
+        </template>
+
+        <label class="voice-edit__label">{{ t('voices.edit.language') }}</label>
+        <a-select v-model:value="language" :options="languageOptions" class="voice-edit__language" />
 
         <label class="voice-edit__label">{{ t('voices.edit.retentionDays') }}</label>
         <a-input-number v-model:value="retentionDays" :min="1" :max="180" />
@@ -275,6 +316,10 @@ function close(): void {
   &__picked {
     color: #8b93a7;
     font-size: 12px;
+  }
+
+  &__language {
+    width: 180px;
   }
 
   &__hint {

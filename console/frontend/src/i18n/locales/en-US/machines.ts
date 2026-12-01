@@ -33,7 +33,21 @@ export default {
     alertStale: 'Heartbeat stale (>60s): {ids}',
     searchPlaceholder: 'Search machine ID / address',
     newMachine: 'New machine',
-    autoRegister: 'Auto register',
+    view: 'View',
+    opsTitle: 'Machine operations',
+    collect: {
+      button: 'Collect',
+      busy: 'Collecting',
+      success: 'Collection completed',
+      partial: 'Collection partially succeeded',
+      failed: 'Collection failed',
+      unknown: 'unknown error',
+      counts: 'pipelines {pipelines} · models {models} · services {services} · params {params}',
+      modelSync: 'models added {added} · changed {changed}',
+      missing: 'unregistered: models {models} · services {services} · params {params}',
+      lastTitle: 'Last collection',
+      status: { ok: 'success', partial: 'partial', failed: 'failed' }
+    },
     columns: {
       machine: 'Machine',
       role: 'Role',

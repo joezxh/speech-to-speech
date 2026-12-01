@@ -104,7 +104,8 @@ def test_machine_out_derives_deploy_fields_from_audit_and_config_snapshot(client
         )
     )
     db_session.commit()
-    out = bas_machine_service.list_bas_machines(db_session)[0]
+    machines, _total = bas_machine_service.list_bas_machines(db_session)
+    out = machines[0]
     assert out.lastPushBy == "alice"
     assert out.lastPushAt is not None
     assert out.deployedAt == out.lastPushAt
@@ -168,7 +169,8 @@ def test_heartbeat_persists_node_metrics_and_deployment_params(client, db_sessio
     assert row.gpu_util_pct == 64
     assert row.cpu_pct == 12.5
     assert row.deployment_json["runtime"]["stt.backend"] == "qwen3-asr"
-    out = bas_machine_service.list_bas_machines(db_session)[0]
+    machines, _total = bas_machine_service.list_bas_machines(db_session)
+    out = machines[0]
     assert out.version == "1.1.0"
     assert out.gpuUtilPct == 64
     assert out.cpuPct == 12.5

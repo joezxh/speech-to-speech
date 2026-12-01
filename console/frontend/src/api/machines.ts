@@ -95,10 +95,3 @@ export const machineTest = (
   payload: { simulate?: boolean; timeoutMs?: number } = {}
 ): Promise<MachineTestResult> =>
   api.post<MachineTestResult>(`/machines/${machineId}/test`, payload)
-
-export const autoRegister = (payload: {
-  clusterId?: string
-  addr?: string
-  machineId?: string | null
-}): Promise<{ machineId: string; registerCode: string; state: string }> =>
-  api.post<{ machineId: string; registerCode: string; state: string }>('/machines/auto-register', payload)

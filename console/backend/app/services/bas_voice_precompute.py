@@ -70,6 +70,7 @@ async def run(voice_id: str, ref_wav: Path, out_dir: Path) -> tuple[bool, str | 
         )
         PROGRESS[voice_id] = ("loading", 5)
         assert process.stdout is not None
+        last_error: str | None = None
         try:
             async with asyncio.timeout(console.voice_precompute_timeout_s):
                 while True:
@@ -77,6 +78,9 @@ async def run(voice_id: str, ref_wav: Path, out_dir: Path) -> tuple[bool, str | 
                     if not raw:
                         break
                     line = raw.decode("utf-8", "replace").strip()
+                    if line.startswith("error="):
+                        last_error = line.split("=", 1)[1].strip() or None
+                        continue
                     if not line.startswith("stage="):
                         continue
                     parts = dict(part.split("=", 1) for part in line.split() if "=" in part)
@@ -87,7 +91,7 @@ async def run(voice_id: str, ref_wav: Path, out_dir: Path) -> tuple[bool, str | 
                         percent = 0
                     if stage == "failed":
                         PROGRESS[voice_id] = ("failed", 100)
-                        return (False, parts.get("error", "model_not_found"))
+                        return (False, parts.get("error") or last_error or "precompute_failed")
                     PROGRESS[voice_id] = (stage, percent)
                 await process.wait()
         except TimeoutError:
@@ -97,7 +101,7 @@ async def run(voice_id: str, ref_wav: Path, out_dir: Path) -> tuple[bool, str | 
             return (False, "timeout")
         if process.returncode != 0:
             PROGRESS[voice_id] = ("failed", 100)
-            return (False, "model_not_found")
+            return (False, last_error or "precompute_failed")
         PROGRESS[voice_id] = ("done", 100)
         return (True, None)
 
@@ -131,7 +135,7 @@ def _main(argv: list[str]) -> int:
     _stage("spk", 40)
     _stage("rvq", 80)
     _stage("failed", 100)
-    print("error=model_not_found", flush=True)
+    print("error=spk_encoder_unavailable", flush=True)
     return 1
 
 

@@ -19,8 +19,6 @@ from speech_to_speech.arguments_classes.facebookmms_tts_arguments import Faceboo
 from speech_to_speech.arguments_classes.faster_whisper_stt_arguments import (
     FasterWhisperSTTHandlerArguments,
 )
-from speech_to_speech.arguments_classes.firered_asr2_aed_stt_arguments import FireRedASR2AEDSTTHandlerArguments
-from speech_to_speech.arguments_classes.firered_tts3_arguments import FireRedTTS3HandlerArguments
 from speech_to_speech.arguments_classes.irodori_tts_arguments import IrodoriTTSHandlerArguments
 from speech_to_speech.arguments_classes.kitten_tts_arguments import KittenTTSHandlerArguments
 from speech_to_speech.arguments_classes.kokoro_tts_arguments import KokoroTTSHandlerArguments
@@ -54,6 +52,8 @@ from speech_to_speech.arguments_classes.qwen3_tts_arguments import Qwen3TTSHandl
 from speech_to_speech.arguments_classes.responses_api_language_model_arguments import (
     ResponsesApiLanguageModelHandlerArguments,
 )
+from speech_to_speech.arguments_classes.firered_asr2_aed_stt_arguments import FireRedASR2AEDSTTHandlerArguments
+from speech_to_speech.arguments_classes.firered_tts3_arguments import FireRedTTS3HandlerArguments
 from speech_to_speech.arguments_classes.sense_voice_stt_arguments import SenseVoiceSTTHandlerArguments
 from speech_to_speech.arguments_classes.supertonic_tts_arguments import SupertonicTTSHandlerArguments
 from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
@@ -99,6 +99,14 @@ class VoiceCapability:
     full field set. The runtime handler decides whether it accepts the value,
     so a source listed here must be honoured by the handler's session-voice
     override — the declaration must not drift from handler behaviour.
+
+    ``builtin_voices`` is a best-effort hint list for backends with a stable
+    set of built-in voice names (qwen3, kokoro). It is informational only —
+    the runtime handler always validates the name against its own checkpoint.
+    An empty tuple means "unknown at registry-import time; the console
+    should show a free-text input instead of a dropdown".
+    ``builtin_voice_hint`` is a human-readable note shown in the console UI
+    to guide free-text input when no list is available.
     """
 
     supported_sources: tuple[str, ...] = ()
@@ -107,6 +115,8 @@ class VoiceCapability:
     clear_speaker_on_clone: str | None = None
     session_voice_sources: tuple[str, ...] = ()
     notes: str = ""
+    builtin_voices: tuple[str, ...] = ()
+    builtin_voice_hint: str = ""
 
 
 @dataclass(frozen=True)
@@ -751,6 +761,12 @@ TTS_BACKENDS = build_backend_registry(
                     supported_sources=("builtin",),
                     bindings={"builtin": {"speaker": "kokoro_voice", "language": "kokoro_lang_code"}},
                     session_voice_sources=("builtin",),
+                    builtin_voices=(
+                        "af_sky", "af_bella", "af_nicole", "af_sarah", "af_adams",
+                        "am_michael", "am_fenrir", "am_liam", "am_onyx", "am_puck",
+                        "bf_emma", "bf_isabella", "bm_george", "bm_lewis", "bm_daniel",
+                    ),
+                    builtin_voice_hint="Pick one of Kokoro's checkpoint voices (af_* / am_* / bf_* / bm_*).",
                 )
             ),
         ),
@@ -796,6 +812,8 @@ TTS_BACKENDS = build_backend_registry(
                     clear_speaker_on_clone="qwen3_tts_speaker",
                     session_voice_sources=("builtin", "clone", "design"),
                     notes="ggml falls back to ref_audio",
+                    builtin_voices=("Aiden", "Cherry", "Ethan", "Fiona"),
+                    builtin_voice_hint="Qwen3-TTS built-in voices come from the checkpoint; these 4 are present in the default ggml bundle.",
                 )
             ),
         ),
@@ -817,6 +835,8 @@ TTS_BACKENDS = build_backend_registry(
                     },
                     session_voice_sources=("builtin", "design"),
                     notes="console label: openai_compatible",
+                    builtin_voices=("alloy", "echo", "fable", "onyx", "nova", "shimmer"),
+                    builtin_voice_hint="Standard OpenAI TTS voices. Other providers (ElevenLabs, MiniMax, etc.) may accept arbitrary strings — use free-text when needed.",
                 )
             ),
         ),

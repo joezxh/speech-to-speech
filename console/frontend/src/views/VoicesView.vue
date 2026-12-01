@@ -44,13 +44,25 @@ const createSources = computed<VoiceSource[]>(
 
 const filterCount = computed(() => Object.values(filter.value).filter((value) => value).length)
 
+/** pickable = ready + backend 在 catalogued 里（原型 deploy.pick.voice 的语义）。 */
+const pickableCount = computed(() => store.ready.filter((r) => store.catalogued.some((b) => b.backend === r.backend)).length)
+const hasExternal = computed(() => store.kpis.external > 0)
+
 async function reload(): Promise<void> {
   await store.load({ ...filter.value })
 }
 
+/** 默认优先选第一个支持「克隆」的后端，否则退回第一个目录化后端。
+ *  否则（如 kokoro 排第一）弹窗里只会出现「内置」一个来源。 */
+function defaultCreateBackend(): string {
+  const list = store.catalogued
+  const cloneable = list.find((item) => item.sources.includes('clone'))
+  return cloneable?.backend ?? list[0]?.backend ?? ''
+}
+
 onMounted(async () => {
   await Promise.all([store.loadBackends(), store.load({})])
-  createBackend.value = store.catalogued[0]?.backend ?? ''
+  createBackend.value = defaultCreateBackend()
 })
 
 function applyFilter(patch: Partial<VoiceFilter>): void {
@@ -127,73 +139,116 @@ function onUpdated(voice: VoiceRow): void {
 
 <template>
   <div class="voices">
-    <div class="voices__toolbar">
-      <a-select
-        :value="filter.backend ?? undefined"
-        :options="backendOptions"
-        :placeholder="t('voices.filters.backend')"
-        allow-clear
-        class="voices__filter"
-        @change="(value: unknown) => applyFilter({ backend: value ? String(value) : undefined })"
-      />
-      <a-select
-        :value="filter.source ?? undefined"
-        :options="(['builtin', 'clone', 'design'] as VoiceSource[]).map((value) => ({ value, label: sourceLabel(value) }))"
-        :placeholder="t('voices.filters.source')"
-        allow-clear
-        class="voices__filter"
-        @change="(value: unknown) => applyFilter({ source: value ? String(value) : undefined })"
-      />
-      <a-select
-        :value="filter.status ?? undefined"
-        :options="[
-          { value: 'ready', label: t('voices.status.ready') },
-          { value: 'precomputing', label: t('voices.status.precomputing') },
-          { value: 'failed', label: t('voices.status.failed') },
-          { value: 'draft', label: t('voices.status.draft') }
-        ]"
-        :placeholder="t('voices.filters.status')"
-        allow-clear
-        class="voices__filter"
-        @change="(value: unknown) => applyFilter({ status: value ? String(value) : undefined })"
-      />
-      <a-input-search
-        :value="filter.q ?? ''"
-        :placeholder="t('voices.filters.search')"
-        allow-clear
-        class="voices__search"
-        @search="(value: string) => applyFilter({ q: value || undefined })"
-      />
-      <a-button v-if="filterCount > 0" type="link" @click="clearFilter">{{ t('voices.filters.clear') }}</a-button>
-
-      <span class="voices__spacer" />
-
-      <a-select
-        v-model:value="createBackend"
-        :options="backendOptions"
-        :placeholder="t('voices.filters.backend')"
-        class="voices__filter"
-      />
-      <a-button type="primary" :disabled="!createBackend" @click="dialogOpen = true">{{ t('voices.list.create') }}</a-button>
+    <!-- 顶部标题 + 描述（原型 head 函数） -->
+    <div class="voices__head">
+      <h2>{{ t('nav.voices') }}</h2>
+      <p class="voices__head-desc">{{ t('voices.desc') }}</p>
     </div>
 
-    <a-alert v-if="notice" type="success" show-icon :message="notice" />
-    <ErrorBanner :error="deleteError" />
-    <ErrorBanner :error="store.error?.code === 'voice_in_use' ? null : store.error" />
+    <!-- 原型 note：外部后端提示 -->
+    <p v-if="hasExternal" class="voices__note">{{ t('voices.noteExternal') }}</p>
 
-    <VoiceLibraryTable
-      :rows="store.rows"
-      :loading="store.loading"
-      @audition="audition"
-      @edit="edit"
-      @duplicate="duplicate"
-      @remove="remove"
-    />
+    <!-- 原型 4 个 KPI 卡片 -->
+    <div class="voices__kpis">
+      <div class="voices__kpi">
+        <div class="voices__kpi-label">{{ t('voices.kpi.total') }}</div>
+        <div class="voices__kpi-value">{{ store.kpis.total }}</div>
+        <div class="voices__kpi-sub">{{ t('voices.kpi.ready') }}: {{ store.kpis.ready }}</div>
+      </div>
+      <div class="voices__kpi">
+        <div class="voices__kpi-label">{{ t('voices.kpi.external') }}</div>
+        <div class="voices__kpi-value">{{ store.kpis.external }}</div>
+        <div class="voices__kpi-sub">PocketTTS</div>
+      </div>
+      <div class="voices__kpi">
+        <div class="voices__kpi-label">{{ t('voices.kpi.training') }}</div>
+        <div class="voices__kpi-value">{{ store.kpis.training }}</div>
+        <div class="voices__kpi-sub">aria</div>
+      </div>
+      <div class="voices__kpi">
+        <div class="voices__kpi-label">{{ t('voices.kpi.sessions') }}</div>
+        <div class="voices__kpi-value">{{ store.kpis.sessions }}</div>
+        <div class="voices__kpi-sub">{{ t('voices.kpi.usage') }}</div>
+      </div>
+    </div>
 
-    <a-empty
-      v-if="!store.loading && store.rows.length === 0"
-      :description="t('voices.list.empty')"
-    />
+    <!-- 卡片：工具栏 + 表格 -->
+    <div class="voices__card">
+      <div class="voices__card-head">
+        <h3>{{ t('nav.voices') }}
+          <span class="voices__pickable">{{ t('voices.pickVoice') }} · {{ pickableCount }}</span>
+        </h3>
+        <span class="voices__spacer" />
+        <a-select
+          v-model:value="createBackend"
+          :options="backendOptions"
+          :placeholder="t('voices.filters.backend')"
+          class="voices__filter"
+        />
+        <a-button size="small" :disabled="!createBackend">{{ t('voices.actions.import') }}</a-button>
+        <a-button size="small" type="primary" @click="dialogOpen = true">{{ t('voices.actions.new') }}</a-button>
+      </div>
+      <p class="voices__hint">{{ t('voices.qwen3Note') }}</p>
+
+      <!-- 筛选工具栏（原型没有显式 chips，保留现有筛选增强） -->
+      <div class="voices__toolbar">
+        <a-select
+          :value="filter.backend ?? undefined"
+          :options="backendOptions"
+          :placeholder="t('voices.filters.backend')"
+          allow-clear
+          class="voices__filter"
+          @change="(value: unknown) => applyFilter({ backend: value ? String(value) : undefined })"
+        />
+        <a-select
+          :value="filter.source ?? undefined"
+          :options="(['builtin', 'clone', 'design'] as VoiceSource[]).map((value) => ({ value, label: sourceLabel(value) }))"
+          :placeholder="t('voices.filters.source')"
+          allow-clear
+          class="voices__filter"
+          @change="(value: unknown) => applyFilter({ source: value ? String(value) : undefined })"
+        />
+        <a-select
+          :value="filter.status ?? undefined"
+          :options="[
+            { value: 'ready', label: t('voices.status.ready') },
+            { value: 'precomputing', label: t('voices.status.precomputing') },
+            { value: 'failed', label: t('voices.status.failed') },
+            { value: 'draft', label: t('voices.status.draft') }
+          ]"
+          :placeholder="t('voices.filters.status')"
+          allow-clear
+          class="voices__filter"
+          @change="(value: unknown) => applyFilter({ status: value ? String(value) : undefined })"
+        />
+        <a-input-search
+          :value="filter.q ?? ''"
+          :placeholder="t('voices.filters.search')"
+          allow-clear
+          class="voices__search"
+          @search="(value: string) => applyFilter({ q: value || undefined })"
+        />
+        <a-button v-if="filterCount > 0" type="link" @click="clearFilter">{{ t('voices.filters.clear') }}</a-button>
+      </div>
+
+      <a-alert v-if="notice" type="success" show-icon :message="notice" />
+      <ErrorBanner :error="deleteError" />
+      <ErrorBanner :error="store.error?.code === 'voice_in_use' ? null : store.error" />
+
+      <VoiceLibraryTable
+        :rows="store.enrichedRows"
+        :loading="store.loading"
+        @audition="audition"
+        @edit="edit"
+        @duplicate="duplicate"
+        @remove="remove"
+      />
+
+      <a-empty
+        v-if="!store.loading && store.rows.length === 0"
+        :description="t('voices.list.empty')"
+      />
+    </div>
 
     <VoiceCreateDialog
       :open="dialogOpen"
@@ -219,7 +274,7 @@ function onUpdated(voice: VoiceRow): void {
     >
       <ErrorBanner :error="auditionError" />
       <audio v-if="auditionUrl" :src="auditionUrl" controls preload="auto" class="voices__player" />
-      <p class="voices__hint">
+      <p class="voices__player-hint">
         {{ t('voices.list.auditionHint') }}
       </p>
     </a-modal>
@@ -238,35 +293,63 @@ function onUpdated(voice: VoiceRow): void {
 .voices {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+
+  &__head {
+    h2 { margin: 0; font-size: 18px; font-weight: 600; }
+    &-desc { margin: 4px 0 0; font-size: 13px; color: var(--s2s-color-faint, rgba(245,246,250,0.42)); }
+  }
+
+  &__note {
+    margin: 0; padding: 8px 12px; border-radius: 6px;
+    background: rgba(250, 140, 22, 0.12); border: 1px solid rgba(250, 140, 22, 0.35);
+    color: var(--s2s-color-text); font-size: 12.5px; line-height: 1.5;
+  }
+
+  /* 原型 grid g4 四栏 KPI 卡片 */
+  &__kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  &__kpi {
+    background: var(--s2s-color-bg-elevated, rgba(255,255,255,0.04));
+    border: 1px solid var(--s2s-color-border-subtle, rgba(255,255,255,0.08));
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  &__kpi-label { font-size: 12px; color: var(--s2s-color-faint, rgba(245,246,250,0.42)); }
+  &__kpi-value { font-size: 24px; font-weight: 680; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  &__kpi-sub { font-size: 11px; color: var(--s2s-color-faint, rgba(245,246,250,0.42)); margin-top: 4px; }
+
+  &__card {
+    background: var(--s2s-color-bg-elevated, rgba(255,255,255,0.04));
+    border: 1px solid var(--s2s-color-border-subtle, rgba(255,255,255,0.08));
+    border-radius: 8px;
+    padding: 16px;
+  }
+  &__card-head {
+    display: flex; align-items: center; gap: 12px;
+    h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  }
+  &__pickable {
+    margin-left: 10px; font-size: 12px; font-weight: 400;
+    color: var(--s2s-color-faint, rgba(245,246,250,0.42));
+  }
+  &__spacer { flex: 1; }
+  &__hint {
+    margin: 8px 0 12px; font-size: 12px;
+    color: var(--s2s-color-faint, rgba(245,246,250,0.42));
+  }
 
   &__toolbar {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; margin-bottom: 12px;
   }
+  &__filter { width: 140px; }
+  &__search { width: 200px; }
 
-  &__filter {
-    width: 140px;
-  }
-
-  &__search {
-    width: 200px;
-  }
-
-  &__spacer {
-    flex: 1;
-  }
-
-  &__player {
-    width: 100%;
-  }
-
-  &__hint {
-    color: #6f7891;
-    font-size: 12px;
-    margin: 8px 0 0;
-  }
+  &__player { width: 100%; }
+  &__player-hint { color: var(--s2s-color-faint, rgba(245,246,250,0.42)); font-size: 12px; margin: 8px 0 0; }
 }
 </style>

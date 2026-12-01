@@ -25,9 +25,6 @@ def test_registry_contains_the_registered_codes():
         "console:token:query",
         "console:lb:query",
         "console:lb:rule:write",
-        # 发布台账（Task 24）
-        "console:release:query",
-        "console:release:write",
         # 全局审计（Task 25）
         "console:audit:query",
         "console:audit:export",

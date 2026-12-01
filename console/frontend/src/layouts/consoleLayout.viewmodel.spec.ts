@@ -31,7 +31,8 @@ describe('ConsoleLayout 滚动样式', () => {
   it('内容区默认可滚动，仅舞台页隐藏自身滚动', () => {
     expect(errors).toEqual([])
     expect(code).toMatch(/\.shell__content\[data-v-contract\]\s*\{[^}]*overflow:\s*auto/)
-    const selector = ".shell[data-face='voice'] .shell__content--stage[data-v-contract] {"
+    // 样式已改为 data-face 修饰（--stage 类仍由 viewmodel 产出，滚动语义等价）。
+    const selector = ".shell[data-face='voice'] .shell__content[data-v-contract] {"
     const index = code.indexOf(selector)
     expect(index).toBeGreaterThanOrEqual(0)
     expect(code.slice(index, index + 500)).toContain('overflow: hidden')

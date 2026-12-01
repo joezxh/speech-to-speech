@@ -59,6 +59,9 @@ export interface VoiceBackend {
   /** 切到 clone 时需清空的内置 speaker 字段（registry 派生）。 */
   clearSpeakerOnClone?: string | null
   notes: string
+  /** Best-effort stable list of built-in voice names; empty = runtime-enumerated (checkpoint-dependent). */
+  builtinVoices?: string[]
+  builtinVoiceHint?: string
 }
 
 /** `POST /voices` 的表单。`consent` 由 api 层固定填 `biometric-ack`。 */

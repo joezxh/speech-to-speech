@@ -435,3 +435,18 @@ def get_agent_sync_latest(
     if BasMachineRepository(db).get(machine_id) is None:
         raise ApiError("not_found", f"machine {machine_id} does not exist", 404)
     return ok(deploy_agent_sync_service.latest_run(db, machine_id))
+
+
+@router.get("/{machine_id}/agent-sync/progress")
+def get_agent_sync_progress(
+    machine_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+):
+    """采集进度：当前/最近一次 agent-sync 的阶段、百分比与已采条目。
+
+    进程内状态（单进程部署），服务重启后为空；无采集记录返回 data=null。
+    """
+    if BasMachineRepository(db).get(machine_id) is None:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404)
+    return ok(deploy_agent_sync_service.progress_of(machine_id))

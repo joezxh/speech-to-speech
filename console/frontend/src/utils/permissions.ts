@@ -17,8 +17,6 @@ export const PERMISSION_ROLES: Record<string, readonly string[]> = {
   'console:token:query': ['admin', 'operator'],
   'console:lb:query': ['admin', 'operator'],
   'console:lb:rule:write': ['admin'],
-  'console:release:query': ['admin', 'operator'],
-  'console:release:write': ['admin'],
   'console:audit:query': ['admin', 'operator'],
   'console:audit:export': ['admin'],
   'console:agent:enroll': ['admin', 'operator'],

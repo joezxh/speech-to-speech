@@ -2,7 +2,6 @@
 import { defineStore } from 'pinia'
 
 import {
-  autoRegister,
   createMachine,
   deleteMachine,
   getWorkloads,
@@ -104,14 +103,6 @@ export const useMachineStore = defineStore('machine', {
       this.lastTest = result
       await this.fetch()
       return result
-    },
-    async acceptAutoRegister(payload: {
-      clusterId?: string
-      addr?: string
-    }): Promise<{ machineId: string; registerCode: string }> {
-      const accepted = await autoRegister(payload)
-      await this.fetch()
-      return accepted
     }
   }
 })

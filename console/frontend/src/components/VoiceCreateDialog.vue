@@ -30,6 +30,24 @@ const store = useVoicesStore()
 const { t } = useI18n()
 
 const STEPS = computed(() => stepsFor(source.value))
+
+/** 当前 backend 的完整 catalog 项（含 builtinVoices 等 registry 派生字段）。 */
+const builtinBackend = computed(() => store.catalogued.find((b) => b.backend === props.backend))
+
+/** builtin 音色名下拉：默认只列前 10 个，输入关键字后按子串过滤全量。 */
+const modelQuery = ref('')
+const builtinOptions = computed(() => {
+  const all = builtinBackend.value?.builtinVoices ?? []
+  const keyword = modelQuery.value.trim().toLowerCase()
+  const list = keyword ? all.filter((v) => v.toLowerCase().includes(keyword)) : all.slice(0, 10)
+  return list.map((v) => ({ value: v, label: v }))
+})
+
+/** 音色语言：落库到 `language`，绑定时按后端映射（kokoro_lang_code 等）。 */
+const language = ref('auto')
+const languageOptions = computed(() =>
+  ['auto', 'zh', 'en', 'ja', 'ko'].map((code) => ({ value: code, label: t(`voices.language.${code}`) }))
+)
 const pipeSteps = computed(() =>
   STEPS.value.map((key, index) => ({
     key,
@@ -52,19 +70,25 @@ const name = ref('')
 const refText = ref('')
 const instruct = ref('')
 const retentionDays = ref(30)
-const consent = ref(false)
 const audio = ref<Blob | null>(null)
 const audioUrl = ref('')
 const durationMs = ref(0)
 const trimStartMs = ref(0)
 const trimEndMs = ref(0)
 const recording = ref(false)
+/** 第二步的两个选项卡：上传 WAV / 录音。 */
+const audioMode = ref<'upload' | 'record'>('upload')
+const waveCanvas = ref<HTMLCanvasElement | null>(null)
 const error = ref<AppError | null>(null)
 const createdId = ref('')
 const precompute = ref<{ stage: string; progress: number; errorCode: string | null } | null>(null)
 let recorder: MediaRecorder | null = null
 let recorderChunks: Blob[] = []
 let poller: number | null = null
+let micStream: MediaStream | null = null
+let audioCtx: AudioContext | null = null
+let analyser: AnalyserNode | null = null
+let rafId = 0
 
 watch(
   () => props.open,
@@ -90,12 +114,16 @@ function reset(): void {
   refText.value = ''
   instruct.value = ''
   retentionDays.value = 30
-  consent.value = false
+  audioMode.value = 'upload'
+  recording.value = false
+  modelQuery.value = ''
+  language.value = 'auto'
   error.value = null
   createdId.value = ''
   precompute.value = null
   clearAudio()
   stopPolling()
+  stopVisualization()
 }
 
 function clearAudio(): void {
@@ -125,18 +153,27 @@ function probeDuration(url: string): void {
   element.src = url
 }
 
+/** 点「开始录音」时补一段满足 16 kHz / mono / PCM16、1–30 s 的参考文本，
+ *  避免录完因为转写为空被保存拦下。 */
+function ensureRefText(): void {
+  if (refText.value.trim().length > 0) return
+  refText.value = t('voices.create.refTextDefault')
+}
+
 async function startRecording(): Promise<void> {
   error.value = null
+  audioMode.value = 'record'
+  ensureRefText()
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } })
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } })
     recorderChunks = []
-    recorder = new MediaRecorder(stream)
+    recorder = new MediaRecorder(micStream)
     recorder.ondataavailable = (event: BlobEvent) => {
       if (event.data.size > 0) recorderChunks.push(event.data)
     }
     recorder.onstop = async () => {
-      stream.getTracks().forEach((track) => track.stop())
       recording.value = false
+      stopVisualization()
       // MediaRecorder 给的是 webm/opus，后端只收 PCM16 WAV，所以这里必须转一遍。
       const wav = await toWav(new Blob(recorderChunks, { type: recorder?.mimeType ?? 'audio/webm' }))
       clearAudio()
@@ -146,13 +183,86 @@ async function startRecording(): Promise<void> {
     }
     recorder.start()
     recording.value = true
+    startVisualization(micStream)
   } catch (caught) {
+    recording.value = false
+    stopVisualization()
     error.value = caught instanceof AppError ? caught : new AppError('voice_audio_invalid', t('voices.create.micDenied'))
   }
 }
 
 function stopRecording(): void {
   recorder?.stop()
+}
+
+/** 切选项卡；录音中切走先收尾，避免麦克风轨道泄漏。 */
+function switchAudioMode(mode: 'upload' | 'record'): void {
+  if (mode === audioMode.value) return
+  if (recording.value) stopRecording()
+  audioMode.value = mode
+}
+
+/** 只拆音频图，不动麦克风轨道（录音起点会复用同一条流）。 */
+function teardownGraph(): void {
+  if (rafId) {
+    window.cancelAnimationFrame(rafId)
+    rafId = 0
+  }
+  analyser?.disconnect()
+  analyser = null
+  if (audioCtx) {
+    void audioCtx.close()
+    audioCtx = null
+  }
+}
+
+/** 实时波形：AnalyserNode 取频谱，逐帧画柱状图。 */
+function startVisualization(stream: MediaStream): void {
+  teardownGraph()
+  const Ctor = window.AudioContext
+    ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!Ctor) return
+  audioCtx = new Ctor()
+  const source = audioCtx.createMediaStreamSource(stream)
+  analyser = audioCtx.createAnalyser()
+  analyser.fftSize = 1024
+  analyser.smoothingTimeConstant = 0.75
+  source.connect(analyser)
+  drawWave()
+}
+
+function drawWave(): void {
+  const canvas = waveCanvas.value
+  if (!canvas || !analyser) return
+  const dpr = window.devicePixelRatio || 1
+  const width = canvas.clientWidth || 480
+  const height = canvas.clientHeight || 64
+  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
+  }
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const data = new Uint8Array(analyser.frequencyBinCount)
+  analyser.getByteFrequencyData(data)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--accent').trim() || '#4d7cff'
+  const bars = 56
+  const step = width / bars
+  const barWidth = Math.max(2, step * 0.55)
+  for (let i = 0; i < bars; i += 1) {
+    const value = data[Math.floor((i / bars) * data.length)] / 255
+    const barHeight = Math.max(2, value * height * 0.9)
+    ctx.fillRect(i * step + (step - barWidth) / 2, (height - barHeight) / 2, barWidth, barHeight)
+  }
+  rafId = window.requestAnimationFrame(drawWave)
+}
+
+function stopVisualization(): void {
+  teardownGraph()
+  micStream?.getTracks().forEach((track) => track.stop())
+  micStream = null
 }
 
 const isClone = computed(() => source.value === 'clone')
@@ -164,12 +274,11 @@ const audioMissing = computed(() => needsAudio.value && audio.value === null)
 const instructMissing = computed(() => source.value === 'design' && instruct.value.trim().length === 0)
 
 /**
- * 计划原文的 gate 是 `precompute.stage === 'done'`——那是「先算后命名」的顺序。
- * A.18 只有一个 `POST /voices`，预计算在创建之后才跑，所以等价的 gate 是
- * 「必填项齐 + 已勾选生物特征授权」，预计算进度在提交后单独呈现。
+ * A.18 只有一个 `POST /voices`，预计算在创建之后才跑。保存门禁只看必填项：
+ * 生物特征授权由 api 层固定写入 `consent=biometric-ack`，不再作为界面前置勾选。
  */
 const canSave = computed(
-  () => name.value.trim().length > 0 && consent.value && !refTextMissing.value && !audioMissing.value && !instructMissing.value
+  () => name.value.trim().length > 0 && !refTextMissing.value && !audioMissing.value && !instructMissing.value
 )
 
 function next(): void {
@@ -193,6 +302,7 @@ async function save(): Promise<void> {
     name: name.value.trim(),
     source: source.value,
     backend: props.backend,
+    language: language.value,
     refText: isClone.value ? refText.value.trim() : undefined,
     instruct: source.value === 'design' ? instruct.value.trim() : undefined,
     retentionDays: retentionDays.value,
@@ -239,7 +349,10 @@ const errorText = computed(() => precomputeText(precompute.value?.errorCode as P
 const canRetry = computed(() => precompute.value?.errorCode === 'timeout' || precompute.value?.errorCode === 'oom_cpu')
 
 function close(): void {
+  if (recording.value) recorder?.stop()
+  recording.value = false
   stopPolling()
+  stopVisualization()
   emit('update:open', false)
 }
 </script>
@@ -277,14 +390,47 @@ function close(): void {
 
       <section v-else-if="currentStep === 'record'" class="voice-create__body">
         <template v-if="isClone">
-          <div class="voice-create__row">
+          <div class="voice-create__tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="voice-create__tab"
+              :class="{ 'is-active': audioMode === 'upload' }"
+              :aria-selected="audioMode === 'upload'"
+              @click="switchAudioMode('upload')"
+            >
+              {{ t('voices.create.uploadWav') }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="voice-create__tab"
+              :class="{ 'is-active': audioMode === 'record' }"
+              :aria-selected="audioMode === 'record'"
+              @click="switchAudioMode('record')"
+            >
+              {{ t('voices.create.record') }}
+            </button>
+          </div>
+
+          <div v-if="audioMode === 'upload'" class="voice-create__row">
             <a-upload :before-upload="onPick" :show-upload-list="false" accept="audio/wav,.wav">
-              <button type="button" class="btn">{{ t('voices.create.uploadWav') }}</button>
+              <button type="button" class="btn primary">{{ t('voices.create.chooseFile') }}</button>
             </a-upload>
-            <button v-if="!recording" type="button" class="btn" @click="startRecording">{{ t('voices.create.record') }}</button>
-            <button v-else type="button" class="btn danger" @click="stopRecording">{{ t('voices.create.stopRecord') }}</button>
             <span v-if="audio" class="voice-create__picked">{{ t('voices.create.selected', { sec: (durationMs / 1000).toFixed(2) }) }}</span>
           </div>
+
+          <div v-else class="voice-create__row">
+            <button v-if="!recording" type="button" class="btn primary" @click="startRecording">{{ t('voices.create.startRecord') }}</button>
+            <button v-else type="button" class="btn danger" @click="stopRecording">{{ t('voices.create.stopRecord') }}</button>
+            <span v-if="audio && !recording" class="voice-create__picked">{{ t('voices.create.selected', { sec: (durationMs / 1000).toFixed(2) }) }}</span>
+          </div>
+
+          <canvas v-show="recording" ref="waveCanvas" class="voice-create__wave" aria-hidden="true" />
+          <p v-if="recording" class="voice-create__hint voice-create__hint--live">
+            <span class="voice-create__dot" />{{ t('voices.create.recording') }}
+          </p>
+
           <p class="voice-create__hint">
             {{ t('voices.create.audioFormatHint') }}
           </p>
@@ -305,7 +451,10 @@ function close(): void {
           <a-alert v-if="instructMissing" type="warning" show-icon :message="t('voices.create.instructRequired')" />
         </template>
 
-        <p v-else class="voice-create__hint">{{ t('voices.create.builtinHint') }}</p>
+        <template v-else>
+          <!-- builtin source 只在 source 步骤显示提示（内置音色名选择在 naming 步骤） -->
+          <p class="voice-create__hint">{{ t('voices.create.builtinHint') }}</p>
+        </template>
       </section>
 
       <section v-else-if="currentStep === 'trim'" class="voice-create__body">
@@ -325,15 +474,41 @@ function close(): void {
       </section>
 
       <section v-else class="voice-create__body">
-        <a-input v-model:value="name" :placeholder="t('voices.create.namePlaceholder')" :maxlength="64" />
+        <!-- builtin 分支：从注册的内置音色名下单选，默认前 10 个，输入即过滤 -->
+        <template v-if="source === 'builtin'">
+          <label class="voice-create__label">{{ t('voices.create.modelLabel') }}</label>
+          <a-select
+            v-if="(builtinBackend?.builtinVoices?.length ?? 0) > 0"
+            :value="name"
+            :options="builtinOptions"
+            :filter-option="false"
+            :placeholder="t('voices.create.namePlaceholder')"
+            allow-clear
+            show-search
+            @search="(value: string) => (modelQuery = value)"
+            @change="(value: unknown) => { name = value ? String(value) : ''; modelQuery = '' }"
+          />
+          <a-input
+            v-else
+            v-model:value="name"
+            :placeholder="builtinBackend?.builtinVoiceHint || t('voices.create.namePlaceholder')"
+          />
+          <p v-if="builtinBackend?.builtinVoiceHint" class="voice-create__hint">
+            {{ builtinBackend.builtinVoiceHint }}
+          </p>
+        </template>
+        <template v-else>
+          <label class="voice-create__label">{{ t('voices.create.nameLabel') }}</label>
+          <a-input v-model:value="name" :placeholder="t('voices.create.namePlaceholder')" :maxlength="64" />
+        </template>
+
+        <label class="voice-create__label">{{ t('voices.create.languageLabel') }}</label>
+        <a-select v-model:value="language" :options="languageOptions" class="voice-create__language" />
+
         <label class="voice-create__row">
           <span class="voice-create__hint">{{ t('voices.create.retentionDays') }}</span>
           <a-input-number v-model:value="retentionDays" :min="1" :max="180" />
         </label>
-        <a-checkbox v-model:checked="consent">
-          {{ t('voices.create.consent') }}
-        </a-checkbox>
-        <a-alert v-if="!consent" type="warning" show-icon :message="t('voices.create.consentRequired')" />
       </section>
 
       <div class="voice-create__actions">
@@ -375,9 +550,84 @@ function close(): void {
     gap: 8px;
   }
 
+  &__label {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  &__language {
+    width: 180px;
+  }
+
   &__picked {
     color: #8b93a7;
     font-size: 12px;
+  }
+
+  /* 上传 / 录音 分段选项卡 */
+  &__tabs {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    width: fit-content;
+  }
+
+  &__tab {
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.62;
+    padding: 8px 18px;
+    transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+      opacity: 0.9;
+    }
+
+    &.is-active {
+      background: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      color: var(--surface);
+      font-weight: 600;
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__wave {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 64px;
+    width: 100%;
+  }
+
+  &__hint--live {
+    align-items: center;
+    color: var(--danger-text);
+    display: flex;
+    gap: 6px;
+  }
+
+  &__dot {
+    animation: voice-create-pulse 1s ease-in-out infinite;
+    background: var(--danger-text);
+    border-radius: 50%;
+    height: 8px;
+    width: 8px;
   }
 
   &__hint {
@@ -401,6 +651,18 @@ function close(): void {
     color: #8b93a7;
     font-size: 12px;
     margin: 4px 0 8px;
+  }
+}
+
+@keyframes voice-create-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
   }
 }
 </style>

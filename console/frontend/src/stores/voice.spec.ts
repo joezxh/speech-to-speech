@@ -65,7 +65,9 @@ describe('voice store', () => {
     store.saveSettings({ ...DEFAULT_SETTINGS, voice: 'Serena', noiseGateDb: -42 })
 
     const raw = (globalThis as any).localStorage.getItem(SETTINGS_KEY) ?? ''
-    expect(JSON.parse(raw).voice).toBe('Serena')
+    // voice/instructions 的真源已迁到 /settings/front——本地记录里是空占位，不再回灌。
+    expect(JSON.parse(raw).voice).toBe('')
+    expect(store.settings.noiseGateDb).toBe(-42)
     expect(raw).not.toContain('searchKey')
   })
 
@@ -75,7 +77,8 @@ describe('voice store', () => {
     const store = useVoiceStore()
     store.loadSettings()
 
-    expect(store.settings.voice).toBe('Vivian')
+    // 旧 localStorage 里的 voice 不再回灌（真源在 /settings/front），其余字段正常兜底。
+    expect(store.settings.voice).toBe('')
     expect(store.settings.playbackBufferMs).toBe(DEFAULT_SETTINGS.playbackBufferMs)
     expect(store.settings.tools.camera).toBe(false)
   })

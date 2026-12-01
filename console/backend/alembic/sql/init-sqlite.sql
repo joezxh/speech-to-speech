@@ -746,13 +746,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-30T07:04:05.743650+00:00', '2026-11-30T07:04:05.743650+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T10:51:35.617384+00:00', '2026-12-01T10:51:35.617384+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-30T07:04:05.743650+00:00', '2026-11-30T07:04:05.743650+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-01T10:51:35.617384+00:00', '2026-12-01T10:51:35.617384+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-30T07:04:05.743650+00:00', '2026-11-30T07:04:05.743650+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-01T10:51:35.617384+00:00', '2026-12-01T10:51:35.617384+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-30T07:04:05.743650+00:00', '2026-11-30T07:04:05.743650+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T10:51:35.617384+00:00', '2026-12-01T10:51:35.617384+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -811,17 +811,17 @@ CREATE TABLE pipeline_turn_event (
 
 CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
 
 CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
-CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
-
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
-
 CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
+CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -1121,16 +1121,14 @@ UPDATE alembic_version SET version_num='0032_model_card_cloud_fields' WHERE alem
 
 -- Running upgrade 0032_model_card_cloud_fields -> 0033_model_card_kinds
 
-ALTER TABLE mdl_card ADD COLUMN kinds JSON NOT NULL DEFAULT '[]';
-
-UPDATE mdl_card SET kinds = json_array(kind) WHERE kind IS NOT NULL AND kind <> '';
+ALTER TABLE mdl_card ADD COLUMN kinds JSON DEFAULT '[]' NOT NULL;
 
 UPDATE alembic_version SET version_num='0033_model_card_kinds' WHERE alembic_version.version_num = '0032_model_card_cloud_fields';
 
 -- Running upgrade 0033_model_card_kinds -> 0034_deploy_agent_sync_run
 
 CREATE TABLE deploy_agent_sync_run (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER NOT NULL,
     machine_id VARCHAR(64) NOT NULL,
     status VARCHAR(16) DEFAULT 'ok' NOT NULL,
     actor VARCHAR(64) DEFAULT '' NOT NULL,
@@ -1142,10 +1140,17 @@ CREATE TABLE deploy_agent_sync_run (
     started_at DATETIME NOT NULL,
     finished_at DATETIME NOT NULL,
     created_at DATETIME NOT NULL,
-    CONSTRAINT fk_deploy_agent_sync_run_machine_id_bas_machine FOREIGN KEY (machine_id) REFERENCES bas_machine (machine_id) ON DELETE CASCADE
+    CONSTRAINT pk_deploy_agent_sync_run PRIMARY KEY (id),
+    CONSTRAINT fk_deploy_agent_sync_run_machine_id_bas_machine FOREIGN KEY(machine_id) REFERENCES bas_machine (machine_id) ON DELETE CASCADE
 );
 
 CREATE INDEX ix_deploy_agent_sync_run_machine_id ON deploy_agent_sync_run (machine_id);
 
 UPDATE alembic_version SET version_num='0034_deploy_agent_sync_run' WHERE alembic_version.version_num = '0033_model_card_kinds';
+
+-- Running upgrade 0034_deploy_agent_sync_run -> 0035_drop_cfg_release
+
+DROP TABLE cfg_release;
+
+UPDATE alembic_version SET version_num='0035_drop_cfg_release' WHERE alembic_version.version_num = '0034_deploy_agent_sync_run';
 

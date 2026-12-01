@@ -8,6 +8,8 @@ console 绝不直连 agent：三路拉取都走 machine_command 队列，超时/
 from __future__ import annotations
 
 import asyncio
+import copy
+import threading
 from typing import Any
 
 from loguru import logger
@@ -32,6 +34,99 @@ from app.services import (
 from app.services.cfg_param_scope import resolve_scope
 
 PIPELINE_INSPECT_KINDS = ("catalog", "graph", "engine_info")
+
+# ---------------------------------------------------------------------------
+# 采集进度（进程内注册表）：后端单进程部署（SQLite），按 machine_id 记录当前
+# 一次 agent-sync 的阶段推进、百分比与已成功采集条目，供前端 1Hz 轮询渲染。
+# 阶段失败不中断流程（沿用已批准的 partial 语义），但会在 stages 中如实标记。
+# ---------------------------------------------------------------------------
+_PROGRESS_LOCK = threading.Lock()
+_PROGRESS: dict[str, dict] = {}
+
+_STAGE_WEIGHTS: dict[str, int] = {
+    "pipeline_inspect": 30,
+    "model_sync": 30,
+    "machine_diagnose": 25,
+    "persist": 15,
+}
+
+
+def _percent_of(stages: dict[str, str]) -> int:
+    return sum(weight for key, weight in _STAGE_WEIGHTS.items() if stages.get(key) == "done")
+
+
+def _next_stage(state: dict, stage: str) -> str:
+    keys = list(_STAGE_WEIGHTS)
+    try:
+        index = keys.index(stage)
+    except ValueError:
+        return state["stage"]
+    for key in keys[index + 1 :]:
+        if state["stages"].get(key) == "pending":
+            return key
+    return stage
+
+
+def _init_progress(machine_id: str) -> None:
+    now = utcnow().isoformat()
+    with _PROGRESS_LOCK:
+        _PROGRESS[machine_id] = {
+            "machineId": machine_id,
+            "status": "running",
+            "stage": "pipeline_inspect",
+            "percent": 0,
+            "startedAt": now,
+            "updatedAt": now,
+            "stages": {key: "pending" for key in _STAGE_WEIGHTS},
+            "items": [],
+            "error": None,
+            "runId": None,
+        }
+
+
+def _advance_progress(
+    machine_id: str,
+    stage: str,
+    stage_status: str,
+    *,
+    item: dict | None = None,
+    error: dict | None = None,
+    status: str | None = None,
+    run_id: int | None = None,
+) -> None:
+    """推进一个阶段：done/failed 后阶段指针移到下一个 pending 阶段。"""
+
+    def mutate(state: dict) -> None:
+        state["stages"][stage] = stage_status
+        if status is not None:
+            state["status"] = status
+        if item is not None:
+            state["items"] = [*state["items"], item]
+        if error is not None:
+            state["error"] = error
+        if run_id is not None:
+            state["runId"] = run_id
+
+    with _PROGRESS_LOCK:
+        state = _PROGRESS.get(machine_id)
+        if state is None:
+            return
+        mutate(state)
+        if stage_status in ("done", "failed"):
+            state["stage"] = _next_stage(state, stage)
+        state["percent"] = _percent_of(state["stages"])
+        state["updatedAt"] = utcnow().isoformat()
+
+
+def _stage_item(stage: str, data: dict) -> dict:
+    return {"stage": stage, "ok": True, "at": utcnow().isoformat(), "data": data}
+
+
+def progress_of(machine_id: str) -> dict | None:
+    """当前/最近一次同步的进度快照；无记录返回 None（进程重启后为空）。"""
+    with _PROGRESS_LOCK:
+        state = _PROGRESS.get(machine_id)
+        return copy.deepcopy(state) if state is not None else None
 
 
 def _wait(command_id: str, timeout_s: float) -> dict | None:
@@ -297,72 +392,176 @@ def run_agent_sync(
     role: str = "",
     timeout_s: float = 30.0,
 ) -> dict:
-    """执行一次 Agent 同步并落库；返回序列化后的运行记录。"""
+    """执行一次 Agent 同步并落库；返回序列化后的运行记录。
+
+    各阶段推进同步写入进程内进度注册表（`progress_of` 读取），供前端轮询。
+    阶段失败沿用 partial 语义继续执行，但在进度 stages 中如实标记 failed。
+    """
     if BasMachineRepository(db).get(machine_id) is None:
         raise KeyError(machine_id)
     timeout_s = _clamp_timeout(timeout_s)
     started_at = utcnow()
+    _init_progress(machine_id)
 
-    errors: list[str] = []
-    pipeline_result, pipe_degraded = _pull_pipeline_inspect(db, machine_id, timeout_s)
-    if pipe_degraded:
-        errors.append(f"pipeline_inspect: {pipe_degraded}")
-    model_sync, model_degraded = _pull_model_sync(db, machine_id, timeout_s)
-    if model_degraded:
-        errors.append(f"model_sync: {model_degraded}")
-    diagnose_result, diag_degraded = _pull_machine_diagnose(db, machine_id, timeout_s)
-    if diag_degraded:
-        errors.append(f"machine_diagnose: {diag_degraded}")
+    current_stage = "pipeline_inspect"
+    try:
+        errors: list[str] = []
+        _advance_progress(machine_id, "pipeline_inspect", "running")
+        pipeline_result, pipe_degraded = _pull_pipeline_inspect(db, machine_id, timeout_s)
+        if pipe_degraded:
+            errors.append(f"pipeline_inspect: {pipe_degraded}")
+            _advance_progress(machine_id, "pipeline_inspect", "failed")
+        else:
+            digest = str(
+                (pipeline_result or {}).get("digest")
+                or (pipeline_result or {}).get("pipeline_digest")
+                or ""
+            )
+            _advance_progress(
+                machine_id,
+                "pipeline_inspect",
+                "done",
+                item=_stage_item("pipeline_inspect", {"digest": digest[:12] or "-"}),
+            )
 
-    associations, missing = _build_associations(
-        db, machine_id, pipeline_result, diagnose_result, model_sync
+        current_stage = "model_sync"
+        _advance_progress(machine_id, "model_sync", "running")
+        model_sync, model_degraded = _pull_model_sync(db, machine_id, timeout_s)
+        if model_degraded:
+            errors.append(f"model_sync: {model_degraded}")
+            _advance_progress(machine_id, "model_sync", "failed")
+        else:
+            model_summary = (
+                ((model_sync or {}).get("summary") or {}) if isinstance(model_sync, dict) else {}
+            )
+            _advance_progress(
+                machine_id,
+                "model_sync",
+                "done",
+                item=_stage_item(
+                    "model_sync",
+                    {
+                        "added": list(model_summary.get("added") or []),
+                        "changed": list(model_summary.get("changed") or []),
+                    },
+                ),
+            )
+
+        current_stage = "machine_diagnose"
+        _advance_progress(machine_id, "machine_diagnose", "running")
+        diagnose_result, diag_degraded = _pull_machine_diagnose(db, machine_id, timeout_s)
+        if diag_degraded:
+            errors.append(f"machine_diagnose: {diag_degraded}")
+            _advance_progress(machine_id, "machine_diagnose", "failed")
+        else:
+            diag = diagnose_result if isinstance(diagnose_result, dict) else {}
+            diag_pipeline = diag.get("pipeline") if isinstance(diag.get("pipeline"), dict) else None
+            diag_models = len(_model_ids_from(diag_pipeline.get("models"))) if diag_pipeline else 0
+            diag_raw_params = diag_pipeline.get("params") if diag_pipeline else None
+            diag_params = len(diag_raw_params) if isinstance(diag_raw_params, dict) else 0
+            _advance_progress(
+                machine_id,
+                "machine_diagnose",
+                "done",
+                item=_stage_item("machine_diagnose", {"models": diag_models, "params": diag_params}),
+            )
+
+        current_stage = "persist"
+        _advance_progress(machine_id, "persist", "running")
+        associations, missing = _build_associations(
+            db, machine_id, pipeline_result, diagnose_result, model_sync
+        )
+        degraded = {
+            "pipelineInspect": pipe_degraded,
+            "modelSync": model_degraded,
+            "machineDiagnose": diag_degraded,
+        }
+        any_degraded = any(degraded.values())
+        any_missing = any(missing.values())
+        pulls_ok = sum(1 for reason in degraded.values() if not reason)
+        if not any_degraded and not any_missing:
+            status = "ok"
+        elif pulls_ok == 0:
+            status = "failed"
+        else:
+            status = "partial"
+
+        model_summary = (
+            ((model_sync or {}).get("summary") or {}) if isinstance(model_sync, dict) else {}
+        )
+        summary = {
+            "pipelines": len(associations["pipelines"]),
+            "models": len(associations["models"]),
+            "services": len(associations["services"]),
+            "params": len(associations["params"]),
+            "missing": {key: len(value) for key, value in missing.items()},
+            "modelSync": {
+                "added": list(model_summary.get("added") or []),
+                "changed": list(model_summary.get("changed") or []),
+                "drift": len(model_summary.get("drift") or []),
+            },
+        }
+
+        finished_at = utcnow()
+        row = DeployAgentSyncRun(
+            machine_id=machine_id,
+            status=status,
+            actor=actor,
+            summary=summary,
+            associations=associations,
+            missing=missing,
+            degraded=degraded,
+            errors=errors,
+            started_at=started_at,
+            finished_at=finished_at,
+            created_at=finished_at,
+        )
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+    except Exception as exc:  # noqa: BLE001 - 兜底：把失败环节写进进度后原样上抛
+        _advance_progress(
+            machine_id,
+            current_stage,
+            "failed",
+            error={"stage": current_stage, "message": str(exc)},
+            status="failed",
+        )
+        raise
+
+    first_failed_stage = next(
+        (
+            key
+            for key, reason in (
+                ("pipeline_inspect", pipe_degraded),
+                ("model_sync", model_degraded),
+                ("machine_diagnose", diag_degraded),
+            )
+            if reason
+        ),
+        None,
     )
-    degraded = {
-        "pipelineInspect": pipe_degraded,
-        "modelSync": model_degraded,
-        "machineDiagnose": diag_degraded,
-    }
-    any_degraded = any(degraded.values())
-    any_missing = any(missing.values())
-    pulls_ok = sum(1 for reason in degraded.values() if not reason)
-    if not any_degraded and not any_missing:
-        status = "ok"
-    elif pulls_ok == 0:
-        status = "failed"
-    else:
-        status = "partial"
-
-    model_summary = ((model_sync or {}).get("summary") or {}) if isinstance(model_sync, dict) else {}
-    summary = {
-        "pipelines": len(associations["pipelines"]),
-        "models": len(associations["models"]),
-        "services": len(associations["services"]),
-        "params": len(associations["params"]),
-        "missing": {key: len(value) for key, value in missing.items()},
-        "modelSync": {
-            "added": list(model_summary.get("added") or []),
-            "changed": list(model_summary.get("changed") or []),
-            "drift": len(model_summary.get("drift") or []),
-        },
-    }
-
-    finished_at = utcnow()
-    row = DeployAgentSyncRun(
-        machine_id=machine_id,
-        status=status,
-        actor=actor,
-        summary=summary,
-        associations=associations,
-        missing=missing,
-        degraded=degraded,
-        errors=errors,
-        started_at=started_at,
-        finished_at=finished_at,
-        created_at=finished_at,
+    _advance_progress(
+        machine_id,
+        "persist",
+        "done",
+        item=_stage_item(
+            "persist",
+            {
+                "pipelines": summary["pipelines"],
+                "models": summary["models"],
+                "services": summary["services"],
+                "params": summary["params"],
+            },
+        ),
+        error=(
+            {"stage": first_failed_stage or "persist", "message": "; ".join(errors)}
+            if status == "failed"
+            else None
+        ),
+        status="done" if status != "failed" else "failed",
+        run_id=row.id,
     )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
 
     duration = (finished_at - started_at).total_seconds()
     OpsAuditRepository(db).record(

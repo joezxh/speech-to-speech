@@ -33,7 +33,21 @@ export default {
     alertStale: '心跳超时（>60s）：{ids}',
     searchPlaceholder: '搜索机器 ID / 地址',
     newMachine: '新增机器',
-    autoRegister: '自动注册',
+    view: '查看',
+    opsTitle: '机器操作',
+    collect: {
+      button: '采集',
+      busy: '采集中',
+      success: '采集完成',
+      partial: '采集部分成功',
+      failed: '采集失败',
+      unknown: '未知错误',
+      counts: 'pipeline {pipelines} · 模型 {models} · 服务 {services} · 参数 {params}',
+      modelSync: '模型新增 {added} · 变更 {changed}',
+      missing: '未登记：模型 {models} · 服务 {services} · 参数 {params}',
+      lastTitle: '最近采集',
+      status: { ok: '成功', partial: '部分成功', failed: '失败' }
+    },
     columns: {
       machine: '机器',
       role: '角色',

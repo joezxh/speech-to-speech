@@ -94,6 +94,9 @@ def _upload(client, monkeypatch, **overrides):
 
 
 def test_upload_runs_precompute_and_becomes_ready(client, monkeypatch):
+    # Precompute is opt-in (`voice_precompute_enabled`, default off because the
+    # runtime has no speaker encoder). This test exercises the opt-in path.
+    monkeypatch.setattr(console_settings, "voice_precompute_enabled", True)
     response, calls = _upload(client, monkeypatch)
     assert response.status_code == 201
     data = response.json()["data"]
@@ -332,6 +335,7 @@ def test_patch_rejects_a_duplicate_name_from_another_voice(client, monkeypatch):
 
 
 def test_patch_qwen3_clone_audio_recomputes_and_cleans_staging(client, monkeypatch):
+    monkeypatch.setattr(console_settings, "voice_precompute_enabled", True)
     uploaded, _ = _upload(client, monkeypatch)  # qwen3 clone → ready via faked create precompute
     voice_id = uploaded.json()["data"]["id"]
 

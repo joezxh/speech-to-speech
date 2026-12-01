@@ -34,9 +34,6 @@ PERMISSION_ROLES: dict[str, frozenset[str]] = {
     # LB 策略/规则（L1–L6）：规则写只给 admin。
     "console:lb:query": frozenset({"admin", "operator"}),
     "console:lb:rule:write": frozenset({"admin"}),
-    # 发布台账（Task 24）：记账写只给 admin；CI 回填走同一权限（服务凭据是 admin 角色）。
-    "console:release:query": frozenset({"admin", "operator"}),
-    "console:release:write": frozenset({"admin"}),
     # 全局审计（Task 25）：查询 operator 可看；导出（含全部字段行）只给 admin。
     "console:audit:query": frozenset({"admin", "operator"}),
     "console:audit:export": frozenset({"admin"}),

@@ -244,8 +244,6 @@ COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则�
 
 COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计';
 
-COMMENT ON TABLE "cfg_release" IS '发布流水线台账：外部 CI 执行构建与验证，控制台只记录过程';
-
 COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源';
 
 COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要';
@@ -279,6 +277,8 @@ COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡
 COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
 
 COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照';
+
+COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照';
 
 COMMENT ON COLUMN "bas_user"."id" IS '主键标识';
 
@@ -864,28 +864,6 @@ COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
 
 COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
 
-COMMENT ON COLUMN "cfg_release"."id" IS '主键标识';
-
-COMMENT ON COLUMN "cfg_release"."version" IS '发布版本名';
-
-COMMENT ON COLUMN "cfg_release"."profile_version" IS '关联的配置版本号，软关联 cfg_version.version，未产出时为空';
-
-COMMENT ON COLUMN "cfg_release"."cluster_id" IS '目标集群名，软关联 bas_cluster.name';
-
-COMMENT ON COLUMN "cfg_release"."status" IS '发布状态：draft、building、staging、canary、rolling、current 或 rolled_back';
-
-COMMENT ON COLUMN "cfg_release"."stage" IS '当前阶段说明';
-
-COMMENT ON COLUMN "cfg_release"."rollout_pct" IS '灰度百分比';
-
-COMMENT ON COLUMN "cfg_release"."nodes" IS '涉及节点清单（JSON 数组）';
-
-COMMENT ON COLUMN "cfg_release"."changes" IS '变更清单（JSON 数组）';
-
-COMMENT ON COLUMN "cfg_release"."created_by" IS '创建人';
-
-COMMENT ON COLUMN "cfg_release"."created_at" IS '创建时间（UTC）';
-
 COMMENT ON COLUMN "cfg_version"."id" IS '主键标识';
 
 COMMENT ON COLUMN "cfg_version"."profile" IS '配置档名';
@@ -1148,7 +1126,9 @@ COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pi
 
 COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名';
 
-COMMENT ON COLUMN "mdl_card"."kind" IS '模型类型：stt、llm 或 tts';
+COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad';
+
+COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
 
 COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识';
 
@@ -1251,6 +1231,30 @@ COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、s
 COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）';
 
 COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）';
 
 UPDATE alembic_version SET version_num='0007_comments' WHERE alembic_version.version_num = '0006_clusters';
 
@@ -1620,8 +1624,6 @@ COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则�
 
 COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计';
 
-COMMENT ON TABLE "cfg_release" IS '发布流水线台账：外部 CI 执行构建与验证，控制台只记录过程';
-
 COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源';
 
 COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要';
@@ -1655,6 +1657,8 @@ COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡
 COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
 
 COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照';
+
+COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照';
 
 COMMENT ON COLUMN "bas_user"."id" IS '主键标识';
 
@@ -2240,28 +2244,6 @@ COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
 
 COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
 
-COMMENT ON COLUMN "cfg_release"."id" IS '主键标识';
-
-COMMENT ON COLUMN "cfg_release"."version" IS '发布版本名';
-
-COMMENT ON COLUMN "cfg_release"."profile_version" IS '关联的配置版本号，软关联 cfg_version.version，未产出时为空';
-
-COMMENT ON COLUMN "cfg_release"."cluster_id" IS '目标集群名，软关联 bas_cluster.name';
-
-COMMENT ON COLUMN "cfg_release"."status" IS '发布状态：draft、building、staging、canary、rolling、current 或 rolled_back';
-
-COMMENT ON COLUMN "cfg_release"."stage" IS '当前阶段说明';
-
-COMMENT ON COLUMN "cfg_release"."rollout_pct" IS '灰度百分比';
-
-COMMENT ON COLUMN "cfg_release"."nodes" IS '涉及节点清单（JSON 数组）';
-
-COMMENT ON COLUMN "cfg_release"."changes" IS '变更清单（JSON 数组）';
-
-COMMENT ON COLUMN "cfg_release"."created_by" IS '创建人';
-
-COMMENT ON COLUMN "cfg_release"."created_at" IS '创建时间（UTC）';
-
 COMMENT ON COLUMN "cfg_version"."id" IS '主键标识';
 
 COMMENT ON COLUMN "cfg_version"."profile" IS '配置档名';
@@ -2524,7 +2506,9 @@ COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pi
 
 COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名';
 
-COMMENT ON COLUMN "mdl_card"."kind" IS '模型类型：stt、llm 或 tts';
+COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad';
+
+COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
 
 COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识';
 
@@ -2627,6 +2611,30 @@ COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、s
 COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）';
 
 COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）';
 
 UPDATE alembic_version SET version_num='0014_comments_backfill' WHERE alembic_version.version_num = '0013_machine_deploy_details';
 
@@ -2854,13 +2862,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-30T07:04:08.261988+00:00', '2026-11-30T07:04:08.261988+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T10:51:38.212259+00:00', '2026-12-01T10:51:38.212259+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-11-30T07:04:08.261988+00:00', '2026-11-30T07:04:08.261988+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-01T10:51:38.212259+00:00', '2026-12-01T10:51:38.212259+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-11-30T07:04:08.261988+00:00', '2026-11-30T07:04:08.261988+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-01T10:51:38.212259+00:00', '2026-12-01T10:51:38.212259+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-11-30T07:04:08.261988+00:00', '2026-11-30T07:04:08.261988+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T10:51:38.212259+00:00', '2026-12-01T10:51:38.212259+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -2917,19 +2925,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
 CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
 
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
-
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
-
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
+
 CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -3333,8 +3341,6 @@ COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则�
 
 COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计';
 
-COMMENT ON TABLE "cfg_release" IS '发布流水线台账：外部 CI 执行构建与验证，控制台只记录过程';
-
 COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源';
 
 COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要';
@@ -3368,6 +3374,8 @@ COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡
 COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
 
 COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照';
+
+COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照';
 
 COMMENT ON COLUMN "bas_user"."id" IS '主键标识';
 
@@ -3953,28 +3961,6 @@ COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
 
 COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
 
-COMMENT ON COLUMN "cfg_release"."id" IS '主键标识';
-
-COMMENT ON COLUMN "cfg_release"."version" IS '发布版本名';
-
-COMMENT ON COLUMN "cfg_release"."profile_version" IS '关联的配置版本号，软关联 cfg_version.version，未产出时为空';
-
-COMMENT ON COLUMN "cfg_release"."cluster_id" IS '目标集群名，软关联 bas_cluster.name';
-
-COMMENT ON COLUMN "cfg_release"."status" IS '发布状态：draft、building、staging、canary、rolling、current 或 rolled_back';
-
-COMMENT ON COLUMN "cfg_release"."stage" IS '当前阶段说明';
-
-COMMENT ON COLUMN "cfg_release"."rollout_pct" IS '灰度百分比';
-
-COMMENT ON COLUMN "cfg_release"."nodes" IS '涉及节点清单（JSON 数组）';
-
-COMMENT ON COLUMN "cfg_release"."changes" IS '变更清单（JSON 数组）';
-
-COMMENT ON COLUMN "cfg_release"."created_by" IS '创建人';
-
-COMMENT ON COLUMN "cfg_release"."created_at" IS '创建时间（UTC）';
-
 COMMENT ON COLUMN "cfg_version"."id" IS '主键标识';
 
 COMMENT ON COLUMN "cfg_version"."profile" IS '配置档名';
@@ -4237,7 +4223,9 @@ COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pi
 
 COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名';
 
-COMMENT ON COLUMN "mdl_card"."kind" IS '模型类型：stt、llm 或 tts';
+COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad';
+
+COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
 
 COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识';
 
@@ -4341,6 +4329,30 @@ COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（
 
 COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）';
 
+COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）';
+
+COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）';
+
 UPDATE alembic_version SET version_num='0031_refresh_comments' WHERE alembic_version.version_num = '0030_normalize_schema';
 
 -- Running upgrade 0031_refresh_comments -> 0032_model_card_cloud_fields
@@ -4357,9 +4369,7 @@ UPDATE alembic_version SET version_num='0032_model_card_cloud_fields' WHERE alem
 
 -- Running upgrade 0032_model_card_cloud_fields -> 0033_model_card_kinds
 
-ALTER TABLE mdl_card ADD COLUMN kinds JSON NOT NULL DEFAULT '[]';
-
-UPDATE mdl_card SET kinds = json_build_array(kind) WHERE kind IS NOT NULL AND kind <> '';
+ALTER TABLE mdl_card ADD COLUMN kinds JSON DEFAULT '[]' NOT NULL;
 
 COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
 
@@ -4368,7 +4378,7 @@ UPDATE alembic_version SET version_num='0033_model_card_kinds' WHERE alembic_ver
 -- Running upgrade 0033_model_card_kinds -> 0034_deploy_agent_sync_run
 
 CREATE TABLE deploy_agent_sync_run (
-    id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    id SERIAL NOT NULL,
     machine_id VARCHAR(64) NOT NULL,
     status VARCHAR(16) DEFAULT 'ok' NOT NULL,
     actor VARCHAR(64) DEFAULT '' NOT NULL,
@@ -4379,14 +4389,20 @@ CREATE TABLE deploy_agent_sync_run (
     errors JSON NOT NULL,
     started_at TIMESTAMP WITH TIME ZONE NOT NULL,
     finished_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT pk_deploy_agent_sync_run PRIMARY KEY (id),
+    CONSTRAINT fk_deploy_agent_sync_run_machine_id_bas_machine FOREIGN KEY(machine_id) REFERENCES bas_machine (machine_id) ON DELETE CASCADE
 );
 
 CREATE INDEX ix_deploy_agent_sync_run_machine_id ON deploy_agent_sync_run (machine_id);
 
-ALTER TABLE deploy_agent_sync_run ADD CONSTRAINT fk_deploy_agent_sync_run_machine_id_bas_machine FOREIGN KEY (machine_id) REFERENCES bas_machine (machine_id) ON DELETE CASCADE;
-
 UPDATE alembic_version SET version_num='0034_deploy_agent_sync_run' WHERE alembic_version.version_num = '0033_model_card_kinds';
+
+-- Running upgrade 0034_deploy_agent_sync_run -> 0035_drop_cfg_release
+
+DROP TABLE cfg_release;
+
+UPDATE alembic_version SET version_num='0035_drop_cfg_release' WHERE alembic_version.version_num = '0034_deploy_agent_sync_run';
 
 COMMIT;
 

@@ -6,6 +6,22 @@ import * as voicesApi from '@/api/voices'
 import i18n from '@/i18n'
 import type { CreateVoiceForm, UpdateVoiceForm, VoiceBackend, VoiceFilter, VoiceRow } from '@/types/voice-library'
 
+/** 从 backends 注册表派生每个 backend 对应的“模型名”。后端没存更细粒度的模型版本，
+ *  这里用 backend 名本身作为展示原型列「模型」的近似值。 */
+function _modelOf(backends: VoiceBackend[], backend: string): string {
+  const hit = backends.find((b) => b.backend === backend)
+  if (!hit) return backend
+  // 如果后端 notes 里带模型版本号，优先用它（例如 qwen3-tts-1.7b）
+  const m = hit.notes?.match(/\b([a-z0-9][\w.-]*)\b/i)?.[0]
+  return m || backend
+}
+
+/** 非 catalogued 的 backend 视为 external（原型 PocketTTS 即此类）。 */
+function _isExternal(backends: VoiceBackend[], backend: string): boolean {
+  const hit = backends.find((b) => b.backend === backend)
+  return hit ? !hit.catalogued : false
+}
+
 export const useVoicesStore = defineStore('voices', () => {
   const rows = ref<VoiceRow[]>([])
   const backends = ref<VoiceBackend[]>([])
@@ -20,6 +36,25 @@ export const useVoicesStore = defineStore('voices', () => {
   const ready = computed(() => rows.value.filter((row) => row.status === 'ready'))
   const catalogued = computed(() => backends.value.filter((item) => item.catalogued))
   const uncatalogued = computed(() => backends.value.filter((item) => !item.catalogued))
+
+  /** 带原型派生字段的增强行：model + external。 */
+  const enrichedRows = computed(() =>
+    rows.value.map((row) => ({
+      ...row,
+      model: _modelOf(backends.value, row.backend),
+      external: _isExternal(backends.value, row.backend)
+    }))
+  )
+
+  /** 原型 KPI 4 指标。 */
+  const kpis = computed(() => {
+    const all = rows.value
+    const readyCount = all.filter((r) => r.status === 'ready').length
+    const externalCount = all.filter((r) => _isExternal(backends.value, r.backend)).length
+    const trainingCount = all.filter((r) => r.status === 'precomputing' || r.status === 'draft').length
+    const sessions = all.reduce((acc, r) => acc + (r.refCount || 0), 0)
+    return { total: all.length, ready: readyCount, external: externalCount, training: trainingCount, sessions }
+  })
 
   async function load(next: VoiceFilter = filter.value): Promise<void> {
     filter.value = next
@@ -132,6 +167,8 @@ export const useVoicesStore = defineStore('voices', () => {
     ready,
     catalogued,
     uncatalogued,
+    enrichedRows,
+    kpis,
     load,
     loadBackends,
     create,

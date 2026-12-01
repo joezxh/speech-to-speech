@@ -165,9 +165,12 @@ def test_list_machines_filters_by_cluster(db_session):
     bas_machine_service.create_bas_machine(db_session, _create_payload("m-01", clusterId="alpha"), actor="a")
     bas_machine_service.create_bas_machine(db_session, _create_payload("m-02", clusterId="beta"), actor="a")
 
-    ids = [m.machineId for m in bas_machine_service.list_bas_machines(db_session, cluster="alpha")]
+    alpha_machines, _alpha_total = bas_machine_service.list_bas_machines(db_session, cluster="alpha")
+    ids = [m.machineId for m in alpha_machines]
     assert ids == ["m-01"]
-    assert len(bas_machine_service.list_bas_machines(db_session)) == 2
+    all_machines, all_total = bas_machine_service.list_bas_machines(db_session)
+    assert len(all_machines) == 2
+    assert all_total == 2
 
 
 def test_get_machine_returns_workloads_and_state(db_session):

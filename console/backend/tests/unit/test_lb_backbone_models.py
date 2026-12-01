@@ -20,7 +20,6 @@ from alembic.script import ScriptDirectory
 from app.db.base import Base
 from app.models.ops_lb import OpsLbAffinity, OpsLbRouteLog
 from app.models.bas_machine import BasMachine
-from app.models.cfg_release import CfgRelease
 
 BACKEND = Path(__file__).resolve().parents[2]
 
@@ -34,7 +33,6 @@ NEW_TABLES = {
     "ops_lb_rule",
     "ops_lb_affinity",
     "ops_lb_route_log",
-    "cfg_release",
 }
 
 
@@ -59,7 +57,7 @@ def test_ten_backbone_tables_are_registered():
 
 
 def test_head_is_0031():
-    assert _head().startswith("0031")
+    assert _head().startswith("0035")
 
 
 def test_bas_machine_state_defaults_to_pending_register():
@@ -82,10 +80,6 @@ def test_ops_lb_affinity_key_is_the_primary_key():
 def test_ops_lb_route_log_at_defaults_to_now():
     column = OpsLbRouteLog.__table__.c.at
     assert column.default is not None and callable(column.default.arg)
-
-
-def test_cfg_release_profile_version_is_nullable():
-    assert CfgRelease.__table__.c.profile_version.nullable
 
 
 def test_ops_turn_latency_widened_columns_are_nullable():

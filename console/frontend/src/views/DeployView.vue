@@ -423,28 +423,47 @@ onMounted(() => {
             <span v-if="syncResult.finishedAt" class="hint">{{ t('deploy.agentSync.finished', { time: syncResult.finishedAt }) }}</span>
             <span v-if="syncResult.actor" class="hint">{{ t('deploy.agentSync.by', { actor: syncResult.actor }) }}</span>
           </div>
-          <div class="rowline" style="gap: 16px; margin-top: 6px; flex-wrap: wrap">
-            <span>{{ t('deploy.agentSync.summary.pipelines') }}: <b>{{ syncResult.summary?.pipelines ?? 0 }}</b></span>
-            <span>{{ t('deploy.agentSync.summary.models') }}: <b>{{ syncResult.summary?.models ?? 0 }}</b></span>
-            <span>{{ t('deploy.agentSync.summary.services') }}: <b>{{ syncResult.summary?.services ?? 0 }}</b></span>
-            <span>{{ t('deploy.agentSync.summary.params') }}: <b>{{ syncResult.summary?.params ?? 0 }}</b></span>
+          <div class="rowline sync-row" style="gap: 12px; margin-top: 6px; flex-wrap: wrap; align-items: center">
+            <!-- Summary 紧凑预览 + tooltip -->
+            <span class="hint">{{ t('deploy.agentSync.summary.pipelines') }} <b>{{ syncResult.summary?.pipelines ?? 0 }}</b> · {{ t('deploy.agentSync.summary.models') }} <b>{{ syncResult.summary?.models ?? 0 }}</b> · {{ t('deploy.agentSync.summary.services') }} <b>{{ syncResult.summary?.services ?? 0 }}</b> · {{ t('deploy.agentSync.summary.params') }} <b>{{ syncResult.summary?.params ?? 0 }}</b></span>
+            <span class="tip" tabindex="0" role="tooltip">ⓘ
+              <span class="tip-box">
+                <b>{{ t('deploy.agentSync.title') }}</b>
+                <br/>{{ t('deploy.agentSync.summary.pipelines') }}: <b>{{ syncResult.summary?.pipelines ?? 0 }}</b>
+                <br/>{{ t('deploy.agentSync.summary.models') }}: <b>{{ syncResult.summary?.models ?? 0 }}</b>
+                <br/>{{ t('deploy.agentSync.summary.services') }}: <b>{{ syncResult.summary?.services ?? 0 }}</b>
+                <br/>{{ t('deploy.agentSync.summary.params') }}: <b>{{ syncResult.summary?.params ?? 0 }}</b>
+              </span>
+            </span>
+            <!-- Missing tooltip -->
+            <template v-if="syncResult.missing && (syncResult.missing.unregisteredModels?.length || syncResult.missing.unregisteredServices?.length || syncResult.missing.unmappedParams?.length)">
+              <span class="tag warn" style="margin-left: auto">{{ t('deploy.agentSync.missing.title') }}</span>
+              <span class="tip tip-warn" tabindex="0" role="tooltip">ⓘ
+                <span class="tip-box">
+                  <b>{{ t('deploy.agentSync.missing.title') }}</b>
+                  <ul>
+                    <li v-if="syncResult.missing.unregisteredModels?.length">{{ t('deploy.agentSync.missing.unregisteredModels') }}: {{ syncResult.missing.unregisteredModels.join(', ') }}</li>
+                    <li v-if="syncResult.missing.unregisteredServices?.length">{{ t('deploy.agentSync.missing.unregisteredServices') }}: {{ syncResult.missing.unregisteredServices.join(', ') }}</li>
+                    <li v-if="syncResult.missing.unmappedParams?.length">{{ t('deploy.agentSync.missing.unmappedParams') }}: {{ syncResult.missing.unmappedParams.join(', ') }}</li>
+                  </ul>
+                </span>
+              </span>
+            </template>
+            <!-- Degraded tooltip -->
+            <template v-if="syncResult.degraded && (syncResult.degraded.pipelineInspect || syncResult.degraded.modelSync || syncResult.degraded.machineDiagnose)">
+              <span class="tag accent">{{ t('deploy.agentSync.degraded.title') }}</span>
+              <span class="tip tip-accent" tabindex="0" role="tooltip">ⓘ
+                <span class="tip-box">
+                  <b>{{ t('deploy.agentSync.degraded.title') }}</b>
+                  <ul>
+                    <li v-if="syncResult.degraded.pipelineInspect">{{ t('deploy.agentSync.degraded.pipelineInspect') }}: {{ syncResult.degraded.pipelineInspect }}</li>
+                    <li v-if="syncResult.degraded.modelSync">{{ t('deploy.agentSync.degraded.modelSync') }}: {{ syncResult.degraded.modelSync }}</li>
+                    <li v-if="syncResult.degraded.machineDiagnose">{{ t('deploy.agentSync.degraded.machineDiagnose') }}: {{ syncResult.degraded.machineDiagnose }}</li>
+                  </ul>
+                </span>
+              </span>
+            </template>
           </div>
-          <template v-if="syncResult.missing && (syncResult.missing.unregisteredModels?.length || syncResult.missing.unregisteredServices?.length || syncResult.missing.unmappedParams?.length)">
-            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.missing.title') }}</b></p>
-            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
-              <li v-if="syncResult.missing.unregisteredModels?.length">{{ t('deploy.agentSync.missing.unregisteredModels') }}: {{ syncResult.missing.unregisteredModels.join(', ') }}</li>
-              <li v-if="syncResult.missing.unregisteredServices?.length">{{ t('deploy.agentSync.missing.unregisteredServices') }}: {{ syncResult.missing.unregisteredServices.join(', ') }}</li>
-              <li v-if="syncResult.missing.unmappedParams?.length">{{ t('deploy.agentSync.missing.unmappedParams') }}: {{ syncResult.missing.unmappedParams.join(', ') }}</li>
-            </ul>
-          </template>
-          <template v-if="syncResult.degraded && (syncResult.degraded.pipelineInspect || syncResult.degraded.modelSync || syncResult.degraded.machineDiagnose)">
-            <p style="margin: 8px 0 0"><b>{{ t('deploy.agentSync.degraded.title') }}</b></p>
-            <ul class="hint" style="margin: 4px 0 0; padding-left: 18px">
-              <li v-if="syncResult.degraded.pipelineInspect">{{ t('deploy.agentSync.degraded.pipelineInspect') }}: {{ syncResult.degraded.pipelineInspect }}</li>
-              <li v-if="syncResult.degraded.modelSync">{{ t('deploy.agentSync.degraded.modelSync') }}: {{ syncResult.degraded.modelSync }}</li>
-              <li v-if="syncResult.degraded.machineDiagnose">{{ t('deploy.agentSync.degraded.machineDiagnose') }}: {{ syncResult.degraded.machineDiagnose }}</li>
-            </ul>
-          </template>
         </template>
         <p v-else class="hint" style="margin: 0">{{ t('deploy.agentSync.empty') }}</p>
       </div>
@@ -721,5 +740,86 @@ onMounted(() => {
   ul {
     overflow-wrap: anywhere;
   }
+}
+.sync-row {
+  position: relative;
+}
+/* Tooltip 容器：内联，hover/focus 时弹出 tip-box */
+.tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  line-height: 1;
+  border-radius: 50%;
+  font-size: 12px;
+  color: var(--s2s-color-faint);
+  cursor: help;
+  user-select: none;
+  flex-shrink: 0;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--s2s-color-text);
+  }
+
+  .tip-box {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    min-width: 220px;
+    max-width: 380px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--s2s-color-bg-elevated, rgba(0, 0, 0, 0.85));
+    color: var(--s2s-color-text);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+    white-space: normal;
+    display: none;
+
+    b {
+      font-weight: 600;
+    }
+    ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+    }
+    li {
+      margin: 2px 0;
+      overflow-wrap: anywhere;
+    }
+    /* 上方小三角 */
+    &::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 8px;
+      height: 8px;
+      background: inherit;
+      border-left: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+      border-top: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+    }
+  }
+
+  &:hover .tip-box,
+  &:focus-visible .tip-box {
+    display: block;
+  }
+}
+.tip-warn {
+  color: var(--s2s-color-warn, #fa8c16);
+}
+.tip-accent {
+  color: var(--s2s-color-accent, #1677ff);
 }
 </style>

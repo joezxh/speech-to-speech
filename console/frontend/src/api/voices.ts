@@ -26,8 +26,8 @@ export function getVoice(id: string): Promise<VoiceRow> {
 
 /**
  * 上传必须是 `FormData`：`client` 没有默认 `Content-Type`，axios 才会自己补上
- * 带 boundary 的 `multipart/form-data`。`consent` 由这一层固定填，界面上勾了
- * 复选框才调到这里（§3.11.5 的生物特征授权）。
+ * 带 boundary 的 `multipart/form-data`。`consent` 由这一层固定写入，界面不再
+ * 提供授权勾选（§3.11.5 的生物特征授权在调用即视为已确认）。
  */
 export function createVoice(form: CreateVoiceForm): Promise<CreateVoiceResult> {
   const body = new FormData()

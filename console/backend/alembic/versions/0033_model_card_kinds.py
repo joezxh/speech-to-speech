@@ -23,14 +23,17 @@ def upgrade() -> None:
         "mdl_card",
         sa.Column("kinds", sa.JSON(), nullable=False, server_default=sa.text("'[]'")),
     )
-    bind = op.get_bind()
-    metadata = sa.MetaData()
-    card_table = sa.Table("mdl_card", metadata, autoload_with=bind)
-    rows = bind.execute(sa.text("select id, kind from mdl_card")).fetchall()
-    for row in rows:
-        bind.execute(
-            card_table.update().where(card_table.c.id == row.id).values(kinds=[row.kind] if row.kind else [])
-        )
+    # 离线模式（alembic upgrade --sql，供 scripts/dump_schema_sql.py 渲染 init-*.sql）
+    # 没有 mock 反射/行数据可用——存量行的 kinds 回填只对在线库有意义。
+    if not op.get_context().as_sql:
+        bind = op.get_bind()
+        metadata = sa.MetaData()
+        card_table = sa.Table("mdl_card", metadata, autoload_with=bind)
+        rows = bind.execute(sa.text("select id, kind from mdl_card")).fetchall()
+        for row in rows:
+            bind.execute(
+                card_table.update().where(card_table.c.id == row.id).values(kinds=[row.kind] if row.kind else [])
+            )
     if op.get_context().dialect.name == "postgresql":
         op.execute(
             sa.text("COMMENT ON COLUMN \"mdl_card\".\"kinds\" IS '模型支持的全部类别，可多选；默认包含主类型 kind'")

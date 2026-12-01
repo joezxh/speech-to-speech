@@ -46,6 +46,10 @@ class ConsoleSettings(BaseSettings):
     voice_retention_max_days: int = 180
     voice_precompute_concurrency: int = 1
     voice_precompute_timeout_s: float = 300.0
+    # spk/rvq 预计算开关。运行时的 `speech_to_speech` 目前没有暴露说话人编码器，
+    # 子进程只能报 `spk_encoder_unavailable`，开启后每个 qwen3 克隆都会落到
+    # failed。默认关闭：克隆直接走 ref_audio + ref_text 回退，创建即可用。
+    voice_precompute_enabled: bool = False
 
     # Session archive (spec 2026-10-26 session-archive). `session_record_enabled`
     # is the server-side gate: false means every write answers 403

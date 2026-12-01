@@ -9,6 +9,7 @@ from app.services import deploy_agent_sync_service as svc
 
 SYNC_URL = lambda m: f"/api/v1/machines/{m}/agent-sync"
 LATEST_URL = lambda m: f"/api/v1/machines/{m}/agent-sync/latest"
+PROGRESS_URL = lambda m: f"/api/v1/machines/{m}/agent-sync/progress"
 
 
 def _auth(client, username="alice"):
@@ -104,4 +105,62 @@ def test_get_latest_returns_run_or_null(client, db_session, monkeypatch):
 def test_get_latest_machine_not_found_404(client, db_session):
     _seed_machine(db_session)
     resp = client.get(LATEST_URL("nope"), headers=_auth(client))
+    assert resp.status_code == 404
+
+
+def test_agent_sync_progress_lifecycle(client, db_session, monkeypatch):
+    """进度端点：未采集为 null；成功采集后 done + runId + 四阶段条目。"""
+    svc._PROGRESS.clear()
+    _seed_machine(db_session, "node-p01")
+    headers = _auth(client)
+
+    resp = client.get(PROGRESS_URL("node-p01"), headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["data"] is None
+
+    pi, ms, md = _ok_fakes()
+    monkeypatch.setattr(svc, "_pull_pipeline_inspect", pi)
+    monkeypatch.setattr(svc, "_pull_model_sync", ms)
+    monkeypatch.setattr(svc, "_pull_machine_diagnose", md)
+    run = client.post(SYNC_URL("node-p01"), headers=headers).json()["data"]
+
+    prog = client.get(PROGRESS_URL("node-p01"), headers=headers).json()["data"]
+    assert prog["status"] == "done"
+    assert prog["percent"] == 100
+    assert prog["runId"] == run["id"]
+    assert [item["stage"] for item in prog["items"]] == [
+        "pipeline_inspect",
+        "model_sync",
+        "machine_diagnose",
+        "persist",
+    ]
+    assert all(item["ok"] for item in prog["items"])
+
+
+def test_agent_sync_progress_degraded_marks_stage_failed(client, db_session, monkeypatch):
+    """阶段失败不中断：stages 如实标记 failed，成功阶段条目保留。"""
+    svc._PROGRESS.clear()
+    _seed_machine(db_session, "node-p02")
+    monkeypatch.setattr(svc, "_pull_pipeline_inspect", lambda db, mid, t: (None, "agent_timeout"))
+    monkeypatch.setattr(
+        svc,
+        "_pull_model_sync",
+        lambda db, mid, t: ({"degraded": [], "summary": {"added": [], "changed": []}}, None),
+    )
+    monkeypatch.setattr(svc, "_pull_machine_diagnose", lambda db, mid, t: ({}, None))
+
+    client.post(SYNC_URL("node-p02"), headers=_auth(client))
+    prog = client.get(PROGRESS_URL("node-p02"), headers=_auth(client)).json()["data"]
+    assert prog["stages"]["pipeline_inspect"] == "failed"
+    assert prog["stages"]["model_sync"] == "done"
+    # 整体 failed（三路里两路成功、一路失败 → run.status=partial → 流程 done）
+    assert prog["status"] == "done"
+    stages_in_items = [item["stage"] for item in prog["items"]]
+    assert "pipeline_inspect" not in stages_in_items
+    assert "model_sync" in stages_in_items
+
+
+def test_agent_sync_progress_machine_not_found_404(client, db_session):
+    _seed_machine(db_session)
+    resp = client.get(PROGRESS_URL("nope"), headers=_auth(client))
     assert resp.status_code == 404

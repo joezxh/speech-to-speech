@@ -136,7 +136,8 @@ def test_heartbeat_replaces_workload_set_and_updates_last_seen(db_session):
     assert out["accepted"] is True
     row = db_session.scalar(select(BasMachine).where(BasMachine.machine_id == machine_id))
     assert row.last_seen_at > first_seen
-    kinds = {w.kind for w in bas_machine_service.list_bas_machines(db_session)[0].workloads}
+    machines, _total = bas_machine_service.list_bas_machines(db_session)
+    kinds = {w.kind for w in machines[0].workloads}
     assert kinds == {"llm"}, "心跳清单全量覆盖"
 
 

@@ -4,6 +4,7 @@ import type { VoiceSource, VoiceStatus } from '@/types/voice-library'
 /** §3.11.2 步骤 5：`errorCode` 原样展示，四个固定文案，不新增第五个。 */
 const PRECOMPUTE_KEYS: Record<string, string> = {
   model_not_found: 'voices.precompute.modelNotFound',
+  spk_encoder_unavailable: 'voices.precompute.spkUnavailable',
   audio_too_short: 'voices.precompute.audioTooShort',
   oom_cpu: 'voices.precompute.oomCpu',
   timeout: 'voices.precompute.timeout'

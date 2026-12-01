@@ -15,10 +15,12 @@ import MachineTestPanel from '@/components/proto/MachineTestPanel.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import { AppError } from '@/api/client'
 import { issueMachineCommand, listMachineCommands } from '@/api/machines'
+import { machineConfigApi, type AgentSyncRun } from '@/api/machineConfig'
 import type { MachineCommandView, MachineRow, CommandKind, WorkloadRow } from '@/views/machines.viewmodel'
 import { buildReloadPayload, RELOAD_MODULES, type ReloadModule } from '@/views/machines.viewmodel'
 import { useLogsStore } from '@/stores/logs'
 import { useMachineStore } from '@/stores/machine'
+import { useAuthStore } from '@/stores/auth'
 import {
   commandActions,
   filterMachines,
@@ -36,6 +38,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useMachineStore()
 const logsStore = useLogsStore()
+const auth = useAuthStore()
 
 // 拓扑下钻（?host=）映射为初始搜索词：host 命中机器 ID 或地址均可（Task 12 保留语义）。
 const query = ref(String(route.query.host ?? ''))
@@ -54,6 +57,86 @@ const formMode = ref<'create' | 'edit'>('create')
 const formTarget = ref<MachineRow | null>(null)
 const testTarget = ref<MachineRow | null>(null)
 const reloadModules = ref<ReloadModule[]>([...RELOAD_MODULES])
+
+// 采集：触发机器端 Agent 拉取当前配置运行的 pipeline，并由后端幂等同步
+// pipeline / 模型 / 参数 / 服务及关联关系（POST /machines/{id}/agent-sync）。
+const collecting = ref<Record<string, boolean>>({})
+const collectResult = ref<Record<string, AgentSyncRun | null>>({})
+const canCollect = computed(() => auth.hasPermission('console:machine:operate'))
+
+function collectNotice(run: AgentSyncRun): string {
+  const s = run.summary ?? {}
+  const counts = t('machines.admin.collect.counts', {
+    pipelines: s.pipelines ?? 0,
+    models: s.models ?? 0,
+    services: s.services ?? 0,
+    params: s.params ?? 0
+  })
+  if (run.status === 'failed') {
+    return (
+      t('machines.admin.collect.failed') +
+      '：' +
+      ((run.errors ?? []).join('; ') || t('machines.admin.collect.unknown'))
+    )
+  }
+  const base =
+    run.status === 'partial'
+      ? t('machines.admin.collect.partial')
+      : t('machines.admin.collect.success')
+  const parts: string[] = [counts]
+  const ms = s.modelSync
+  if (ms && ((ms.added ?? []).length || (ms.changed ?? []).length)) {
+    parts.push(
+      t('machines.admin.collect.modelSync', {
+        added: (ms.added ?? []).length,
+        changed: (ms.changed ?? []).length
+      })
+    )
+  }
+  const m = run.missing ?? {}
+  const missModels = (m.unregisteredModels ?? []).length
+  const missServices = (m.unregisteredServices ?? []).length
+  const missParams = (m.unmappedParams ?? []).length
+  if (missModels || missServices || missParams) {
+    parts.push(
+      t('machines.admin.collect.missing', {
+        models: missModels,
+        services: missServices,
+        params: missParams
+      })
+    )
+  }
+  return base + ' ' + parts.join(' · ')
+}
+
+function collectNoticeFor(machineId: string): string {
+  const run = collectResult.value[machineId]
+  return run ? collectNotice(run) : ''
+}
+
+function collectStatusClass(status: string): string {
+  return status === 'ok' ? 'ok' : status === 'partial' ? 'accent' : 'bad'
+}
+
+async function collect(machine: MachineRow): Promise<void> {
+  if (collecting.value[machine.machineId] || !canCollect.value) return
+  error.value = ''
+  notice.value = ''
+  collecting.value[machine.machineId] = true
+  try {
+    const run = await machineConfigApi.agentSync(machine.machineId, 30)
+    collectResult.value[machine.machineId] = run
+    notice.value = collectNotice(run)
+    // 采集后刷新列表与命令回执，使最新状态可见。
+    await store.fetch()
+    commands.value[machine.machineId] = await listMachineCommands(machine.machineId)
+  } catch (caught) {
+    collectResult.value[machine.machineId] = null
+    error.value = caught instanceof AppError ? caught.message : t('machines.admin.collect.failed')
+  } finally {
+    collecting.value[machine.machineId] = false
+  }
+}
 
 const DOT_STATE: Record<string, 'ok' | 'warn' | 'draining' | 'bad'> = {
   ok: 'ok',
@@ -87,7 +170,7 @@ const columns: PColumn[] = [
   { key: 'vram', label: t('machines.admin.columns.vram'), width: 150 },
   { key: 'clusterId', label: t('machines.admin.columns.cluster'), width: 110 },
   { key: 'addr', label: t('machines.admin.columns.addr'), width: 140, cls: 'mono' },
-  { key: 'actions', label: t('machines.admin.columns.actions'), width: 560, sticky: 'end' }
+  { key: 'actions', label: t('machines.admin.columns.actions'), width: 340, sticky: 'end' }
 ]
 
 function toggleExpand(id: string): void {
@@ -181,13 +264,10 @@ onBeforeUnmount(() => clearInterval(pollTimer))
       {{ t('machines.admin.alertStale', { ids: staleMachines.map((m) => m.machineId).join(', ') }) }}
     </div>
 
-    <!-- 搜索 + 两按钮 -->
+    <!-- 搜索 + 新增机器（自动注册由机器端服务启动时完成，控制台不再人工触发） -->
     <div class="rowline">
       <input v-model="query" class="fin" style="max-width: 260px" :placeholder="t('machines.admin.searchPlaceholder')" />
       <span class="spacer"></span>
-      <button type="button" class="btn" @click="store.acceptAutoRegister({ clusterId: 'default' })">
-        {{ t('machines.admin.autoRegister') }}
-      </button>
       <button type="button" class="btn primary" @click="openCreate">{{ t('machines.admin.newMachine') }}</button>
     </div>
 
@@ -253,19 +333,16 @@ onBeforeUnmount(() => clearInterval(pollTimer))
               <td>{{ row.addr || '—' }}</td>
               <td class="actions-cell" @click.stop @dblclick.stop>
                 <button
-                  v-for="action in actionsFor(row)"
-                  :key="action.kind"
                   type="button"
                   class="btn sm"
-                  :data-action="action.kind"
-                  :disabled="action.disabled"
-                  @click="issue(row, action.kind)"
+                  :disabled="!canCollect || !!collecting[row.machineId]"
+                  @click="collect(row)"
                 >
-                  {{ t(action.labelKey) }}
+                  {{ collecting[row.machineId] ? t('machines.admin.collect.busy') : t('machines.admin.collect.button') }}
                 </button>
-                <button type="button" class="btn sm" @click="openTest(row)">{{ t('machines.test.start') }}</button>
                 <button type="button" class="btn sm" @click="openEdit(row)">{{ t('machines.form.edit') }}</button>
                 <button type="button" class="btn sm ghost" @click="remove(row)">{{ t('machines.form.delete') }}</button>
+                <button type="button" class="btn sm" @click="toggleExpand(row.machineId)">{{ t('machines.admin.view') }}</button>
               </td>
             </tr>
             <!-- 内联展开：负载清单 + 汇总行 -->
@@ -273,6 +350,29 @@ onBeforeUnmount(() => clearInterval(pollTimer))
               <td :colspan="columns.length">
                 <div class="svc-sum">
                   <span>{{ t('machines.admin.workloadSum', { n: row.workloads.length, used: vramSummary(row.workloads, row.gpuTotalGb).usedGb, total: row.gpuTotalGb ?? 0 }) }}</span>
+                </div>
+                <!-- 查看详情：原行级命令 / 测试入口收敛到这里，行操作区只保留 采集 / 编辑 / 删除 / 查看 -->
+                <div class="svc-sum">
+                  <strong>{{ t('machines.admin.opsTitle') }}</strong>
+                  <button
+                    v-for="action in actionsFor(row)"
+                    :key="action.kind"
+                    type="button"
+                    class="btn sm"
+                    :data-action="action.kind"
+                    :disabled="action.disabled"
+                    @click.stop="issue(row, action.kind)"
+                  >
+                    {{ t(action.labelKey) }}
+                  </button>
+                  <button type="button" class="btn sm" @click.stop="openTest(row)">{{ t('machines.test.start') }}</button>
+                </div>
+                <div v-if="collectResult[row.machineId]" class="svc-sum">
+                  <strong>{{ t('machines.admin.collect.lastTitle') }}</strong>
+                  <span class="tag" :class="collectStatusClass(collectResult[row.machineId]?.status ?? '')">
+                    {{ t(`machines.admin.collect.status.${collectResult[row.machineId]?.status ?? 'failed'}`) }}
+                  </span>
+                  <span>{{ collectNoticeFor(row.machineId) }}</span>
                 </div>
                 <div class="svc-sum">
                   <strong>{{ t('machines.admin.nodeTitle') }}</strong>
@@ -362,7 +462,6 @@ onBeforeUnmount(() => clearInterval(pollTimer))
 
     <!-- 新增/编辑两步模态 -->
     <MachineFormModal :open="formOpen" :mode="formMode" :machine="formTarget" @close="formOpen = false" />
-
   </div>
 </template>
 

@@ -30,7 +30,7 @@ LEGACY_NAME = {
     "cfg_front_setting": "param_front_setting", "cfg_machine_value": "param_machine_config",
     "cfg_machine_draft": "param_machine_draft",
     "cfg_agent_config_version": "param_agent_config_version",
-    "cfg_template": "param_template", "cfg_release": "param_release",
+    "cfg_template": "param_template",
     "pipe_draft": "pipeline_draft", "pipe_engine_snapshot": "pipeline_engine_snapshot",
     "pipe_turn_event": "pipeline_turn_event", "mdl_backend": "model_backend",
     "mdl_card": "model_card", "mdl_service": "service_registry",

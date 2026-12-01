@@ -20,6 +20,8 @@ def client(db_session, monkeypatch, tmp_path):
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
     monkeypatch.setattr(console_settings, "param_config_dir", str(tmp_path))
+    # 断言 logs == [] 的前提：log_dir 指向不存在的路径（开发机上默认 /var/log/supervisor 可能存在真实日志）。
+    monkeypatch.setattr(console_settings, "log_dir", str(tmp_path / "missing-logs"))
     (tmp_path / "prod.yaml").write_text(
         "schema_version: 1\nblocks: {}\npipelines: {}\nruntime: {}\n", encoding="utf-8"
     )

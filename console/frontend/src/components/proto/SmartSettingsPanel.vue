@@ -80,11 +80,12 @@ const recRows = computed<RecRow[]>(() => {
   <div class="card">
     <h3 style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
       {{ t('smart.title') }}
+      <span class="tag accent">AI</span>
 
       <span style="margin-inline-start: auto; display: inline-flex; align-items: center; gap: 8px">
         <span v-if="store.data.error">{{ store.data.error.message }}</span>
         <span v-if="store.data.analyzing" class="muted">{{ t('smart.busy') }}</span>
-       <button class="btn primary btn--sized" :disabled="store.data.analyzing || !machineId" @click="analyze">
+       <button class="btn primary sm" :disabled="store.data.analyzing || !machineId" @click="analyze">
         {{ t('smart.analyze') }}
         </button>
       </span>

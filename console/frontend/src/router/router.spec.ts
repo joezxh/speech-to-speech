@@ -51,7 +51,7 @@ describe('shell routing', () => {
     expect(redirectTo('/console/params')).toEqual({ name: 'deploy' })
     expect(redirectTo('/console/instances')).toEqual({ name: 'machines' })
     expect(redirectTo('/console/instances/trends')).toEqual({ name: 'traffic' })
-    expect(redirectTo('/console/versions')).toEqual({ name: 'release' })
+    // 发布台账（release）已下线：/console/versions 不再映射到任何路由，回落 '/'。
     const sessionRedirect = redirectTo('/console/sessions') as (to: { query: Record<string, string> }) => unknown
     expect(sessionRedirect({ query: { machine: 'node-a01' } })).toEqual({
       name: 'settings',

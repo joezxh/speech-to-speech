@@ -17,6 +17,8 @@ def _profile_yaml(monkeypatch, tmp_path):
     # config_view resolves expected values against prod.yaml; tests use an
     # isolated minimal document so no checked-in machine config is required.
     monkeypatch.setattr(console_settings, "param_config_dir", str(tmp_path))
+    # 默认 log_dir（/var/log/supervisor）在有真实日志的机器上会让 logs 断言翻车——统一隔离。
+    monkeypatch.setattr(console_settings, "log_dir", str(tmp_path / "missing-logs"))
     (tmp_path / "prod.yaml").write_text(
         "schema_version: 1\nblocks: {}\npipelines: {}\nruntime: {}\n", encoding="utf-8"
     )
