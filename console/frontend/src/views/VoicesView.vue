@@ -7,6 +7,7 @@ import { fetchVoiceAudio } from '@/api/voices'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import VoiceCreateDialog from '@/components/VoiceCreateDialog.vue'
+import VoiceEditDialog from '@/components/VoiceEditDialog.vue'
 import VoiceLibraryTable from '@/components/VoiceLibraryTable.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useVoicesStore } from '@/stores/voices'
@@ -26,6 +27,7 @@ const {
 const filter = ref<VoiceFilter>({})
 const dialogOpen = ref(false)
 const createBackend = ref('')
+const editRow = ref<VoiceRow | null>(null)
 const auditionRow = ref<VoiceRow | null>(null)
 const auditionUrl = ref('')
 const auditionError = ref<AppError | null>(null)
@@ -109,6 +111,18 @@ function onCreated(): void {
   notice.value = t('voices.list.created')
   void reload()
 }
+
+function edit(row: VoiceRow): void {
+  notice.value = ''
+  deleteError.value = null
+  editRow.value = row
+}
+
+function onUpdated(voice: VoiceRow): void {
+  editRow.value = null
+  notice.value = t('voices.list.updated', { name: voice.name })
+  void reload()
+}
 </script>
 
 <template>
@@ -171,6 +185,7 @@ function onCreated(): void {
       :rows="store.rows"
       :loading="store.loading"
       @audition="audition"
+      @edit="edit"
       @duplicate="duplicate"
       @remove="remove"
     />
@@ -186,6 +201,13 @@ function onCreated(): void {
       :sources="createSources"
       @update:open="(open: boolean) => (dialogOpen = open)"
       @created="onCreated"
+    />
+
+    <VoiceEditDialog
+      :open="editRow !== null"
+      :voice="editRow"
+      @update:open="(open: boolean) => { if (!open) editRow = null }"
+      @updated="onUpdated"
     />
 
     <a-modal

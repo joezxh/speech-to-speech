@@ -61,6 +61,7 @@ export default {
     upload: '上传失败',
     clone: '复制失败',
     delete: '删除失败',
+    update: '更新失败',
     voiceDetail: '音色详情读取失败',
     instances: '实例列表不可读',
     trends: '趋势不可读',

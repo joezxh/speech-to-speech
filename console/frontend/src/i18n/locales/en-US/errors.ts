@@ -61,6 +61,7 @@ export default {
     upload: 'Upload failed',
     clone: 'Duplicate failed',
     delete: 'Delete failed',
+    update: 'Update failed',
     voiceDetail: 'Failed to read voice details',
     instances: 'Instance list unreadable',
     trends: 'Trends unreadable',

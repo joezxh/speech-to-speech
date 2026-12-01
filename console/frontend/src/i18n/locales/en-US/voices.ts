@@ -19,7 +19,7 @@ export default {
   usage: { draftSuffix: '{profiles} (draft)', versionCount: '{count} version(s)' },
   filters: { backend: 'Backend', source: 'Source', status: 'Status', search: 'Search by name', clear: 'Clear filters' },
   columns: { name: 'Name', source: 'Source', backend: 'Backend', duration: 'Duration', status: 'Status', usedBy: 'Used by', actions: 'Actions' },
-  actions: { audition: 'Audition', duplicate: 'Duplicate', remove: 'Delete' },
+  actions: { audition: 'Audition', edit: 'Edit', duplicate: 'Duplicate', remove: 'Delete' },
   builtinNoAudio: 'Built-in voices have no reference audio',
   list: {
     auditionFailed: 'Audition failed to load',
@@ -28,6 +28,7 @@ export default {
     duplicated: 'Duplicated "{name}"',
     deleted: 'Deleted "{name}"',
     created: 'Voice created; you can select it once precompute finishes',
+    updated: 'Voice "{name}" updated',
     empty: 'No voices yet: upload a reference audio, or use the backend built-in voice directly',
     auditionTitle: 'Audition · {name}',
     audition: 'Audition',
@@ -70,6 +71,26 @@ export default {
     back: 'Back',
     next: 'Next',
     save: 'Save'
+  },
+  edit: {
+    title: 'Edit voice',
+    readonlyHint: 'Source and backend cannot be changed after creation',
+    namePlaceholder: 'Voice name (case-insensitive unique)',
+    retentionDays: 'Retention days',
+    refTextPlaceholder: 'Verbatim transcript (must match the audio content)',
+    refTextRequired: 'Clone requires a verbatim transcript',
+    instructPlaceholder: 'Voice design instruction',
+    instructRequired: 'Instruction-based voice requires a design instruction',
+    audioTitle: 'Replace reference audio (optional)',
+    audioHint: 'Re-uploading replaces the reference audio and reruns voiceprint precompute; published versions reflect the change.',
+    audioFormatHint: '16 kHz / mono / PCM16, 1–30 s, ≤ 10 MiB.',
+    uploadWav: 'Upload WAV',
+    record: 'Record',
+    stopRecord: 'Stop recording',
+    selected: 'Selected {sec} s',
+    noAudioStep: 'No replacement audio yet — the current reference audio is kept.',
+    save: 'Save',
+    cancel: 'Cancel'
   },
   audition: {
     start: 'Start',

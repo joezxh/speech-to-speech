@@ -10,6 +10,7 @@ const props = defineProps<{ rows: VoiceRow[]; loading?: boolean }>()
 
 const emit = defineEmits<{
   audition: [row: VoiceRow]
+  edit: [row: VoiceRow]
   duplicate: [row: VoiceRow]
   remove: [row: VoiceRow]
 }>()
@@ -21,7 +22,7 @@ const columns = computed(() => [
   { title: t('voices.columns.duration'), key: 'audioSeconds', width: 88 },
   { title: t('voices.columns.status'), key: 'status', width: 140 },
   { title: t('voices.columns.usedBy'), key: 'usedBy', width: 180 },
-  { title: t('voices.columns.actions'), key: 'actions', width: 208 }
+  { title: t('voices.columns.actions'), key: 'actions', width: 280 }
 ])
 
 const STATUS_COLOR: Record<string, string> = {
@@ -91,6 +92,7 @@ function errorOf(row: Record<string, unknown>): string {
               {{ t('voices.actions.audition') }}
             </a-button>
           </a-tooltip>
+          <a-button type="link" size="small" @click="emit('edit', props.rows[index])">{{ t('voices.actions.edit') }}</a-button>
           <a-button type="link" size="small" @click="emit('duplicate', props.rows[index])">{{ t('voices.actions.duplicate') }}</a-button>
           <a-button type="link" size="small" danger @click="emit('remove', props.rows[index])">{{ t('voices.actions.remove') }}</a-button>
         </a-space>

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { AppError } from '@/api/client'
 import * as voicesApi from '@/api/voices'
 import i18n from '@/i18n'
-import type { CreateVoiceForm, VoiceBackend, VoiceFilter, VoiceRow } from '@/types/voice-library'
+import type { CreateVoiceForm, UpdateVoiceForm, VoiceBackend, VoiceFilter, VoiceRow } from '@/types/voice-library'
 
 export const useVoicesStore = defineStore('voices', () => {
   const rows = ref<VoiceRow[]>([])
@@ -55,6 +55,21 @@ export const useVoicesStore = defineStore('voices', () => {
       return (await voicesApi.getVoice(created.id)) as VoiceRow
     } catch (caught) {
       error.value = caught instanceof AppError ? caught : new AppError('unknown', i18n.global.t('errors.load.upload'))
+      return null
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function update(id: string, form: UpdateVoiceForm): Promise<VoiceRow | null> {
+    saving.value = true
+    error.value = null
+    try {
+      const updated = await voicesApi.updateVoice(id, form)
+      await load()
+      return updated
+    } catch (caught) {
+      error.value = caught instanceof AppError ? caught : new AppError('unknown', i18n.global.t('errors.load.update'))
       return null
     } finally {
       saving.value = false
@@ -120,6 +135,7 @@ export const useVoicesStore = defineStore('voices', () => {
     load,
     loadBackends,
     create,
+    update,
     duplicate,
     remove,
     refreshOne

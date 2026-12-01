@@ -482,8 +482,11 @@ def update(
     # --- audio (atomic staging swap) ---------------------------------------
     if audio is not None:
         validate_wav(audio)  # raises before any file is touched
-        row.trim_start_ms = max(0, trim_start_ms) if trim_start_ms else row.trim_start_ms
-        row.trim_end_ms = trim_end_ms if trim_end_ms is not None else row.trim_end_ms
+        # Audio replacement always carries its own trim window (mirrors create()):
+        # falling back to the row's old trim would slice the new audio with the
+        # previous clip's offsets when the new start_ms is 0 (falsy).
+        row.trim_start_ms = max(0, trim_start_ms)
+        row.trim_end_ms = trim_end_ms
         trimmed = _trim(audio, row.trim_start_ms, row.trim_end_ms)
 
         vdir = voice_dir(row.id)

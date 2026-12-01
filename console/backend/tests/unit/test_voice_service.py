@@ -343,3 +343,29 @@ def test_update_invalid_audio_leaves_old_file_and_status_untouched(tmp_path, mon
     fresh = bas_voice_service.get_or_404(db_session, row.id)
     assert fresh.status == "ready"
     assert fresh.audio_seconds == row.audio_seconds
+
+
+def test_update_audio_applies_new_trim_window_instead_of_old(tmp_path, monkeypatch, db_session):
+    """Replacing the audio must reset the trim to the new clip's window, not keep
+    the previous clip's offsets (regression: start_ms=0 used to fall back to the
+    old row value, slicing the new audio with the old clip's offsets)."""
+    monkeypatch.setattr(bas_voice_service.console, "voice_data_dir", str(tmp_path))
+    row = bas_voice_service.create(
+        db_session,
+        name="C",
+        source="clone",
+        backend="firered-tts3",
+        ref_text="t",
+        audio=_wav(10.0),
+        trim_start_ms=2000,
+        trim_end_ms=8000,
+        actor="tester",
+    )
+    assert row.trim_start_ms == 2000
+
+    updated = bas_voice_service.update(
+        db_session, row.id, audio=_wav(6.0), trim_start_ms=0, trim_end_ms=6000
+    )
+    assert updated.trim_start_ms == 0
+    assert updated.trim_end_ms == 6000
+    assert abs(updated.audio_seconds - 6.0) < 0.01

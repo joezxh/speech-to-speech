@@ -20,7 +20,7 @@ export default {
   usage: { draftSuffix: '{profiles}（草稿）', versionCount: '{count} 个版本' },
   filters: { backend: '后端', source: '来源', status: '状态', search: '按名字搜索', clear: '清空筛选' },
   columns: { name: '名称', source: '来源', backend: '后端', duration: '时长', status: '状态', usedBy: '引用', actions: '操作' },
-  actions: { audition: '试听', duplicate: '复制', remove: '删除' },
+  actions: { audition: '试听', edit: '编辑', duplicate: '复制', remove: '删除' },
   builtinNoAudio: '内置音色没有参考音频',
   list: {
     auditionFailed: '试听加载失败',
@@ -29,6 +29,7 @@ export default {
     duplicated: '已复制「{name}」',
     deleted: '已删除「{name}」',
     created: '音色已创建，预计算完成后可以选择它',
+    updated: '音色「{name}」已更新',
     empty: '还没有音色：上传一段参考音频，或直接用后端内置音色',
     auditionTitle: '试听 · {name}',
     audition: '试听',
@@ -71,6 +72,26 @@ export default {
     back: '上一步',
     next: '下一步',
     save: '保存'
+  },
+  edit: {
+    title: '编辑音色',
+    readonlyHint: '来源与后端在创建后不可变更',
+    namePlaceholder: '音色名（不区分大小写唯一）',
+    retentionDays: '留存天数',
+    refTextPlaceholder: '逐字转写（必须与音频内容一致）',
+    refTextRequired: '克隆必须填写逐字转写',
+    instructPlaceholder: '音色设计指令',
+    instructRequired: '指令式音色需要填写设计指令',
+    audioTitle: '替换参考音频（可选）',
+    audioHint: '重新上传会覆盖参考音频并重跑声纹预计算；已发布版本随之变更。',
+    audioFormatHint: '16 kHz / 单声道 / PCM16，1–30 s，≤ 10 MiB。',
+    uploadWav: '上传 WAV',
+    record: '录音',
+    stopRecord: '停止录音',
+    selected: '已选 {sec} s',
+    noAudioStep: '暂未替换音频，将保持当前参考音频。',
+    save: '保存',
+    cancel: '取消'
   },
   audition: {
     start: '起点',

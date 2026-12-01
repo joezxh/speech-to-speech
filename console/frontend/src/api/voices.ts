@@ -49,7 +49,9 @@ export function updateVoice(id: string, form: UpdateVoiceForm): Promise<VoiceRow
     if (value === undefined || value === null) continue
     body.append(key, value instanceof Blob ? value : String(value))
   }
-  return api.patch<VoiceRow>(`/voices/${id}`, body)
+  // Audio re-upload re-runs precompute inline (up to voice_precompute_timeout_s);
+  // give this call a budget above that cap instead of the client default 30 s.
+  return api.patch<VoiceRow>(`/voices/${id}`, body, { timeout: 320_000 })
 }
 
 /**
