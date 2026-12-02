@@ -54,11 +54,16 @@ def test_registry_contains_the_registered_codes():
         "console:model:sync",
         "console:service:query",
         "console:service:write",
+        # 管线模板（设计 2026-12-01 §5.3）：query=admin+operator，write=仅 admin
+        "console:pipeline-template:query",
+        "console:pipeline-template:write",
     }
     assert PERMISSION_ROLES["console:cluster:switch"] == frozenset({"admin", "operator"})
     assert PERMISSION_ROLES["console:cluster:create"] == frozenset({"admin"})
     assert PERMISSION_ROLES["console:machine:query"] == frozenset({"admin", "operator"})
     assert PERMISSION_ROLES["console:machine:delete"] == frozenset({"admin"})
+    assert PERMISSION_ROLES["console:pipeline-template:query"] == frozenset({"admin", "operator"})
+    assert PERMISSION_ROLES["console:pipeline-template:write"] == frozenset({"admin"})
 
 
 def test_unknown_permission_code_raises_at_factory_time():
