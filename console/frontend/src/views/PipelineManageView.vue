@@ -116,8 +116,15 @@ async function submitApply(): Promise<void> {
     await load()
     openEditor(row)
   } catch (err) {
-    if (isSchemaMismatch(err)) applyError.value = t('pipelineManage.apply.schemaMismatch', { t: 0, p: 0, p2: 0 })
-    else applyError.value = err instanceof Error ? err.message : String(err)
+    if (isSchemaMismatch(err)) {
+      // 后端 409 detail 携带 templateSchema/draftSchema（pipe_template_service.apply_draft）。
+      const detail = (err as unknown as { detail?: Array<Record<string, unknown>> }).detail ?? []
+      const meta = detail.find((d) => 'templateSchema' in d) as { templateSchema?: number; draftSchema?: number } | undefined
+      applyError.value = t('pipelineManage.apply.schemaMismatch', {
+        t: meta?.templateSchema ?? '?',
+        p: meta?.draftSchema ?? '?'
+      })
+    } else applyError.value = err instanceof Error ? err.message : String(err)
   }
 }
 

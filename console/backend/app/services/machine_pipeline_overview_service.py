@@ -68,9 +68,11 @@ def build_overview(db: Session, machine: BasMachine) -> dict[str, Any]:
     snapshot = db.scalar(
         select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine.machine_id)
     )
+    # 复审 P2：只取 live 版本作为"当前发布"——publishing/rolled_back/失败行
+    # 参与 match/drift 对比会把语义带偏。
     published = db.scalar(
         select(CfgVersion)
-        .where(CfgVersion.profile == profile)
+        .where(CfgVersion.profile == profile, CfgVersion.status == "live")
         .order_by(CfgVersion.version.desc())
     )
 

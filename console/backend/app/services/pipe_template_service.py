@@ -265,6 +265,9 @@ def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> d
     row.document = tpl.document
     row.template_id = tpl.id
     row.updated_by = actor
+    # 复审 P2：递增 revision，否则持有旧 revision 的并发编辑者 PUT 仍会
+    # 以 CAS 相等命中并悄悄覆盖刚应用的模板（草稿 CAS 以 revision 相等为准）。
+    row.revision = (row.revision or 0) + 1
     db.commit()
     db.refresh(row)
     return _row_summary(db, row)

@@ -38,7 +38,7 @@ export default {
     profile: 'Target profile',
     confirmOverwrite: 'The target profile already has a different draft — applying overwrites it.',
     ok: 'Template "{t}" applied to the "{p}" draft',
-    schemaMismatch: 'Schema mismatch: template is v{t}, the {p} draft is v{p2}. Upgrade the draft schema first (v1 → v2).'
+    schemaMismatch: 'Schema mismatch: template is v{t}, the profile draft is v{p}. Upgrade the draft schema first (v1 → v2).'
   },
   del: {
     title: 'Delete template',

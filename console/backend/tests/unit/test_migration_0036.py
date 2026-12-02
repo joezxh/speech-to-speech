@@ -35,6 +35,8 @@ EXPECTED_COLUMNS = {
     "document",
     "patch",
     "created_by",
+    # 0037_pipe_pipeline_updated_by 补列（复审 P2：防回归）。
+    "updated_by",
     "created_at",
     "updated_at",
 }

@@ -72,11 +72,11 @@ function splitByEffect(): { hot: string[]; restart: string[]; outside: string[] 
   const restart: string[] = []
   const outside: string[] = []
   const effectOf = (shortKey: string): string | null => {
-    const hit = paramCatalog.value.find((e) => {
-      const last = e.key.split('.').pop() ?? ''
-      return last === shortKey || e.key === shortKey
-    })
-    return hit?.effect ?? null
+    // 复审 P2：整 key 精确优先；短 key 命中多个目录项视为歧义 → 归 outside，不猜。
+    const exact = paramCatalog.value.find((e) => e.key === shortKey)
+    if (exact) return exact.effect
+    const hits = paramCatalog.value.filter((e) => (e.key.split('.').pop() ?? '') === shortKey)
+    return hits.length === 1 ? hits[0]!.effect : null
   }
   for (const [id, blk] of Object.entries(document.value.blocks ?? {})) {
     for (const k of Object.keys(blk.settings ?? {})) {
