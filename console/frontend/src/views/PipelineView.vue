@@ -32,12 +32,71 @@ import type {
   PipelineDocument,
   ValidateMode
 } from '@/features/pipeline/model/types'
+import { pipelineManageApi, type TemplateSummary } from '@/features/pipeline/api/pipelineManage'
+import { getCatalog } from '@/api/catalog'
+import type { CatalogEntry } from '@/types/catalog'
+import { machineConfigApi } from '@/api/machineConfig'
+import { getMachinePipelineOverview, type MachinePipelineOverview } from '@/api/machines'
 
 const route = useRoute()
 const { t } = useI18n()
 
 const profile = computed(() => (route.query.profile as string) || 'prod')
 const instanceId = computed(() => (route.query.instance_id as string) || '')
+// 管线管理上下文（设计 2026-12-01 §5.5/§5.6）：pipeline_id（非模板行或模板行）、
+// machine_id（下发入口 + 机器上下文卡）、sel（节点自动定位）。全部由 URL 恢复。
+const pipelineIdQ = computed(() => {
+  const raw = route.query.pipeline_id as string | undefined
+  const n = raw ? Number(raw) : NaN
+  return Number.isFinite(n) ? n : null
+})
+const machineId = computed(() => (route.query.machine_id as string) || '')
+const selQ = computed(() => (route.query.sel as string) || '')
+
+const editingTemplate = ref<TemplateSummary | null>(null)
+const sourceTemplateName = ref<string | null>(null)
+const machineOverview = ref<MachinePipelineOverview | null>(null)
+const dispatchOpen = ref(false)
+const dispatching = ref(false)
+const dispatchError = ref<string | null>(null)
+
+/** 参数目录（effect 分组数据源）：逐机下发确认弹窗用（§5.6 链路①）。 */
+const paramCatalog = ref<CatalogEntry[]>([])
+
+/**
+ * 参数目录 effect 分组（§5.6 链路①）：目录内 key 按 effect 分 hot/restart，
+ * 目录外 key 明确列为"不可逐机下发、需走 profile 发布"，不静默丢弃。
+ */
+function splitByEffect(): { hot: string[]; restart: string[]; outside: string[] } {
+  const hot: string[] = []
+  const restart: string[] = []
+  const outside: string[] = []
+  const effectOf = (shortKey: string): string | null => {
+    const hit = paramCatalog.value.find((e) => {
+      const last = e.key.split('.').pop() ?? ''
+      return last === shortKey || e.key === shortKey
+    })
+    return hit?.effect ?? null
+  }
+  for (const [id, blk] of Object.entries(document.value.blocks ?? {})) {
+    for (const k of Object.keys(blk.settings ?? {})) {
+      const eff = effectOf(k)
+      if (eff === null) outside.push(`${id}.${k}`)
+      else if (eff === 'hot') hot.push(`${id}.${k}`)
+      else restart.push(`${id}.${k}`)
+    }
+  }
+  for (const [id, nd] of Object.entries(document.value.nodes ?? {})) {
+    for (const k of Object.keys(nd.settings ?? {})) {
+      const eff = effectOf(k)
+      if (eff === null) outside.push(`${id}.${k}`)
+      else if (eff === 'hot') hot.push(`${id}.${k}`)
+      else restart.push(`${id}.${k}`)
+    }
+  }
+  return { hot, restart, outside }
+}
+const dispatchSplit = computed(() => splitByEffect())
 
 // ── M6 Task D: timeline mode (realtime vs replay) ──────────────────────────
 const timelineMode = ref<'realtime' | 'replay'>('realtime')
@@ -121,14 +180,53 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    const [cat, draft] = await Promise.all([
+    // 管线管理上下文优先：pipeline_id 指向模板行 → 编辑即改模板（发布须先"用作草稿"）。
+    if (pipelineIdQ.value !== null) {
+      const row = await pipelineManageApi.getPipelineRow(pipelineIdQ.value)
+      if (row.isTemplate) {
+        const tpl = await pipelineManageApi.getTemplate(row.id)
+        editingTemplate.value = tpl
+        catalog.value = await pipelineApi.getCatalog()
+        document.value = (tpl.document ?? {}) as PipelineDocument
+        baseVersion.value = 0
+        draftRevision.value = null
+        selectedId.value = selQ.value || null
+        loading.value = false
+        return
+      }
+    }
+    editingTemplate.value = null
+
+    const [cat, draft, params] = await Promise.all([
       pipelineApi.getCatalog(),
-      pipelineApi.getDraft(profile.value)
+      pipelineApi.getDraft(profile.value),
+      getCatalog().catch(() => null)
     ])
     catalog.value = cat
+    paramCatalog.value = params?.parameters ?? []
     document.value = draft.document
     baseVersion.value = draft.baseVersion
     draftRevision.value = draft.draftRevision
+    selectedId.value = selQ.value || null
+    // 来源模板徽标（§5.5）：草稿行 templateId → 模板名。
+    sourceTemplateName.value = null
+    if (draft.templateId) {
+      try {
+        const tpls = await pipelineManageApi.listTemplates()
+        sourceTemplateName.value = tpls.find((x) => x.id === draft.templateId)?.name ?? `#${draft.templateId}`
+      } catch {
+        sourceTemplateName.value = `#${draft.templateId}`
+      }
+    }
+    // 机器上下文（§5.4/§5.6）：machine_id → 机器 pipeline 概览（下发入口数据源）。
+    machineOverview.value = null
+    if (machineId.value) {
+      try {
+        machineOverview.value = await getMachinePipelineOverview(machineId.value)
+      } catch {
+        machineOverview.value = null
+      }
+    }
     // R4: a pending param (patch) draft must be resolved before editing.
     try {
       const pd = await getDraft(profile.value)
@@ -140,6 +238,65 @@ async function load() {
     message.error(t('pipeline.error.loadDraft'))
   } finally {
     loading.value = false
+  }
+}
+
+// ── 模板模式保存（Task 10）：更新模板行（revision CAS），不触碰 profile 草稿 ──
+async function saveTemplate(): Promise<void> {
+  const tpl = editingTemplate.value
+  if (!tpl) return
+  saving.value = true
+  try {
+    const res = await pipelineManageApi.updateTemplate(tpl.id, {
+      name: tpl.name,
+      description: tpl.description,
+      document: document.value,
+      revision: tpl.revision
+    })
+    editingTemplate.value = { ...tpl, revision: res.revision }
+    dirty.value = false
+    message.success(t('pipelineManage.saveAs.ok', { name: tpl.name }))
+  } catch (e) {
+    message.error(e instanceof Error ? e.message : String(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+// ── 逐机下发（§5.6 链路①）：目录内 key → cfg_machine_draft patch（字符串值）
+//    → 既有 putDraft + deploy('push')（agent-sync 回执可追踪）；目录外 key 不下发。
+async function dispatchToMachine(): Promise<void> {
+  if (!machineId.value) return
+  dispatching.value = true
+  dispatchError.value = null
+  try {
+    const patch: Record<string, string> = {}
+    const findEntry = (shortKey: string) =>
+      paramCatalog.value.find((e) => (e.key.split('.').pop() ?? '') === shortKey || e.key === shortKey)
+    for (const blk of Object.values(document.value.blocks ?? {})) {
+      for (const [k, v] of Object.entries(blk.settings ?? {})) {
+        const entry = findEntry(k)
+        if (entry) patch[entry.key] = String(v)
+      }
+    }
+    for (const nd of Object.values(document.value.nodes ?? {})) {
+      for (const [k, v] of Object.entries(nd.settings ?? {})) {
+        const entry = findEntry(k)
+        if (entry) patch[entry.key] = String(v)
+      }
+    }
+    if (Object.keys(patch).length > 0) {
+      const cur = await machineConfigApi.draft(machineId.value)
+      await machineConfigApi.putDraft(machineId.value, patch, cur.version)
+      await machineConfigApi.deploy(machineId.value, 'push')
+    }
+    dispatchOpen.value = false
+    message.success(t('pipelineManage.dispatch.ok', { id: machineId.value }))
+    machineOverview.value = await getMachinePipelineOverview(machineId.value)
+  } catch (e) {
+    dispatchError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    dispatching.value = false
   }
 }
 
@@ -374,9 +531,72 @@ async function discardCanvasDraft() {
         @update:value="doAddNode"
       />
       <a-button :loading="validating" @click="doValidate">{{ t('pipeline.actions.validate') }}</a-button>
-      <a-button type="primary" @click="openPublish">{{ t('pipeline.actions.publish') }}</a-button>
-      <a-button danger @click="discardCanvasDraft">{{ t('pipeline.actions.discard') }}</a-button>
+      <!-- 管线管理上下文（设计 2026-12-01 §5.5）：模板行模式=保存即改模板，发布隐藏；
+           非模板行显示来源模板徽标；machine_id 启用"下发到机器"。 -->
+      <a-tag v-if="editingTemplate" color="purple">{{ t('pipelineManage.ctx.tplRow') }}</a-tag>
+      <a-tag v-else-if="sourceTemplateName" color="geekblue">
+        {{ t('pipelineManage.ctx.template', { name: sourceTemplateName }) }}
+      </a-tag>
+      <template v-if="editingTemplate">
+        <a-button type="primary" :loading="saving" @click="saveTemplate">{{ t('pipelineManage.form.save') }}</a-button>
+      </template>
+      <template v-else>
+        <a-button type="primary" @click="openPublish">{{ t('pipeline.actions.publish') }}</a-button>
+        <a-button danger @click="discardCanvasDraft">{{ t('pipeline.actions.discard') }}</a-button>
+      </template>
+      <a-button
+        v-if="machineId"
+        :disabled="!machineOverview"
+        type="primary"
+        ghost
+        @click="dispatchOpen = true"
+      >
+        {{ t('pipelineManage.dispatch.btn') }}
+      </a-button>
     </header>
+
+    <!-- 机器上下文卡（§5.4）：生效 profile / 快照对比 / 最近上报与下发；未知/离线不伪装 -->
+    <div v-if="machineOverview" class="pipeline-view__machcard">
+      <a-tag>{{ t('pipelineManage.mach.card') }}</a-tag>
+      <span class="mono">{{ machineOverview.machineId }}</span>
+      <span class="muted">{{ t('pipelineManage.mach.profile') }}: <b>{{ machineOverview.profile }}</b></span>
+      <a-tag :color="machineOverview.snapshotCompare === 'match' ? 'green' : machineOverview.snapshotCompare === 'drift' ? 'orange' : 'red'">
+        {{ t(`pipelineManage.snapshot.${machineOverview.snapshotCompare}`) }}
+      </a-tag>
+      <span class="muted small">
+        {{ t('pipelineManage.mach.lastReport') }}: {{ machineOverview.lastReportAt ?? '—' }}
+        <template v-if="machineOverview.lastCommand">
+          · {{ t('pipelineManage.mach.lastCommand') }}: {{ machineOverview.lastCommand.kind }} · {{ machineOverview.lastCommand.status }}
+        </template>
+      </span>
+    </div>
+
+    <!-- 逐机下发确认弹窗（§5.6 链路①）：目录内按 effect 分组，目录外明示走发布 -->
+    <a-modal v-model:open="dispatchOpen" :title="t('pipelineManage.dispatch.title', { machine: machineId })" :confirm-loading="dispatching" @ok="dispatchToMachine">
+      <p class="muted small">
+        {{ t('pipelineManage.col.profile') }}: <b>{{ machineOverview?.profile ?? profile }}</b>
+        <template v-if="machineOverview">
+          · {{ t('pipelineManage.mach.snapshot') }}:
+          <a-tag :color="machineOverview.snapshotCompare === 'match' ? 'green' : machineOverview.snapshotCompare === 'drift' ? 'orange' : 'red'">
+            {{ t(`pipelineManage.snapshot.${machineOverview.snapshotCompare}`) }}
+          </a-tag>
+        </template>
+      </p>
+      <h4>{{ t('pipelineManage.dispatch.hot') }} ({{ dispatchSplit.hot.length }})</h4>
+      <ul class="mono small pm-dispatch__list"><li v-for="k in dispatchSplit.hot" :key="k">{{ k }}</li></ul>
+      <h4>{{ t('pipelineManage.dispatch.restart') }} ({{ dispatchSplit.restart.length }})</h4>
+      <ul class="mono small pm-dispatch__list"><li v-for="k in dispatchSplit.restart" :key="k">{{ k }}</li></ul>
+      <a-alert
+        v-if="dispatchSplit.restart.length > 0"
+        type="warning"
+        :message="t('pipelineManage.dispatch.warning')"
+        show-icon
+        class="pm-dispatch__warn"
+      />
+      <h4>{{ t('pipelineManage.dispatch.outside') }} ({{ dispatchSplit.outside.length }})</h4>
+      <ul class="mono small pm-dispatch__list"><li v-for="k in dispatchSplit.outside" :key="k">{{ k }}</li></ul>
+      <a-alert v-if="dispatchError" type="error" :message="dispatchError" show-icon />
+    </a-modal>
 
     <a-tabs v-model:active-key="activeTab" class="pipeline-view__tabs">
       <a-tab-pane key="topology" :tab="t('pipeline.tabs.topology')">

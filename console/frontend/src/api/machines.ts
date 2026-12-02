@@ -32,6 +32,44 @@ export interface ListMachinesParams {
   pageSize?: number
 }
 
+/** 机器 ↔ 管线关联聚合（设计 2026-12-01 §5.4）。 */
+export interface MachinePipelineOverview {
+  machineId: string
+  name: string
+  role: string
+  state: string
+  profile: string
+  pipeline: {
+    name: string
+    pipelineId: number | null
+    version: number | null
+    status: string | null
+    schemaVersion: number | null
+    publishedAt: string | null
+    templateId: number | null
+    templateName: string | null
+    source: 'template' | 'direct' | null
+  }
+  snapshotCompare: 'match' | 'drift' | 'offline' | 'unknown'
+  modelsSummary: unknown[] | null
+  servicesSummary: string[] | null
+  paramsSummary: unknown
+  lastReportAt: string | null
+  lastCommand: {
+    commandId: string
+    kind: string
+    status: string
+    error: string | null
+    createdAt: string | null
+  } | null
+}
+
+export const listMachinePipelineOverviews = (): Promise<MachinePipelineOverview[]> =>
+  api.get<MachinePipelineOverview[]>('/machines/pipeline-overview')
+
+export const getMachinePipelineOverview = (machineId: string): Promise<MachinePipelineOverview> =>
+  api.get<MachinePipelineOverview>(`/machines/${encodeURIComponent(machineId)}/pipeline-overview`)
+
 export const listMachines = (
   params: ListMachinesParams = {}
 ): Promise<{ machines: MachineDetail[]; total: number; page: number; page_size: number }> => {

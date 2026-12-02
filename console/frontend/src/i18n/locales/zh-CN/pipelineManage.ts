@@ -69,5 +69,26 @@ export default {
   },
   diagnostics: { err: { missingBackend: '块"{b}"缺少可用 backend"{k}"' }, warn: { unknownSetting: '块"{b}"存在未知参数"{k}"（引擎忽略）' } },
   empty: { pipelines: '暂无管线行', templates: '暂无模板——先把某个管线"另存为模板"。' },
+  ctx: {
+    template: '来源模板：{name}',
+    tplRow: '正在编辑模板——保存即修改模板；须先"用作草稿"落到 profile 后才能发布。'
+  },
+  mach: {
+    card: '机器上下文',
+    profile: '生效 profile',
+    snapshot: '快照对比（spec_hash）',
+    lastReport: '最近上报',
+    lastCommand: '最近下发'
+  },
+  snapshot: { match: '一致', drift: '漂移', offline: '离线', unknown: '未知' },
+  dispatch: {
+    btn: '下发到机器…',
+    title: '下发配置到 {machine}',
+    hot: '热更参数（对在途会话即时生效）',
+    restart: '重启生效（需 pipeline 重启）',
+    outside: '不可逐机下发的变更——请走 profile 发布',
+    warning: '重启会中断该实例的在途会话。',
+    ok: '下发已受理——目标 {id}'
+  },
   error: { load: '加载失败：{msg}', nameConflict: '模板名称已存在', notFound: '目标不存在' }
 }

@@ -45,6 +45,7 @@ export interface TemplateSummary {
   description: string
   schemaVersion: number
   nodeCount: number
+  revision: number
   usage: TemplateUsage
   createdAt: string | null
   updatedAt: string | null

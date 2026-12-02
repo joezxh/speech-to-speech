@@ -103,6 +103,10 @@ export interface DraftResponse {
   draftRevision: number | null
   schemaVersion: number
   fromDraft: boolean
+  // 统一管线表溯源（设计 2026-12-01 §5.3）：草稿行 id 与来源模板。
+  pipelineId?: number
+  templateId?: number | null
+  isTemplate?: boolean
 }
 
 export interface DraftSaveResponse {

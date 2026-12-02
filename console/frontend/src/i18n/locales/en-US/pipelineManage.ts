@@ -69,5 +69,26 @@ export default {
   },
   diagnostics: { err: { missingBackend: 'block "{b}" is missing a usable backend "{k}"' }, warn: { unknownSetting: 'unknown setting "{k}" on "{b}" (ignored by engine)' } },
   empty: { pipelines: 'No pipeline rows', templates: 'No templates yet — save a pipeline as a template to start.' },
+  ctx: {
+    template: 'Source template: {name}',
+    tplRow: 'Editing template — saving updates the template; publish requires "Use as draft" on a profile first.'
+  },
+  mach: {
+    card: 'Machine context',
+    profile: 'Resolved profile',
+    snapshot: 'Snapshot compare (spec_hash)',
+    lastReport: 'Last agent report',
+    lastCommand: 'Last dispatch'
+  },
+  snapshot: { match: 'match', drift: 'drift', offline: 'offline', unknown: 'unknown' },
+  dispatch: {
+    btn: 'Dispatch to machine…',
+    title: 'Dispatch configuration to {machine}',
+    hot: 'Hot-update (effective on live sessions)',
+    restart: 'Restart required (pipeline restart)',
+    outside: 'Not per-machine dispatchable — publish to the profile instead',
+    warning: 'Restarting interrupts in-flight sessions on this instance.',
+    ok: 'Dispatch accepted — target {id}'
+  },
   error: { load: 'Load failed: {msg}', nameConflict: 'Template name already exists', notFound: 'Target does not exist' }
 }
