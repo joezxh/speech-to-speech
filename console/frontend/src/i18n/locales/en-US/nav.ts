@@ -10,6 +10,7 @@ export default {
   models: 'Model Registry',
   services: 'Service Registry',
   templates: 'Template Management',
+  pipelines: 'Pipeline Management',
   pipeline: 'Pipeline Editor',
   sessionUpdate: 'Session Hot Update',
   voices: 'Voice Library',

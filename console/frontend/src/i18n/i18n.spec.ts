@@ -79,4 +79,38 @@ describe('i18n parity', () => {
       expect(en).toHaveProperty(key)
     }
   })
+
+  it('管线管理：zh 无"管线编辑器"残留（en 白名单 pipeline.title）', () => {
+    // zh-CN 全 locale 禁残留旧模块名（设计 2026-12-01 §5.1 更名）。
+    const zhDump = JSON.stringify(zh)
+    expect(zhDump).not.toContain('管线编辑器')
+    // en：模块入口为 Pipeline Management；"Pipeline Editor" 仅允许在编辑页
+    // title（pipeline.title）与遗留 nav 键（nav.pipeline，编辑页已不进侧栏）。
+    const enPipelineEditor = flatten(en as never).filter((k) => resolveKey(en as never, k) === 'Pipeline Editor')
+    expect(enPipelineEditor.sort()).toEqual(['nav.pipeline', 'pipeline.title'])
+  })
+
+  it('管线管理：双语核心键（nav 入口/Tab/模板操作/校验降级）', () => {
+    for (const key of [
+      'pipelineManage.title',
+      'pipelineManage.tabs.pipelines',
+      'pipelineManage.tabs.templates',
+      'pipelineManage.action.saveAsTemplate',
+      'pipelineManage.action.applyDraft',
+      'pipelineManage.del.inUse',
+      'pipelineManage.validate.mode.structural',
+      'pipelineManage.validate.structuralNote',
+      'pipelineManage.apply.schemaMismatch',
+      'pipelineManage.usage.unreferenced',
+      'pipelineManage.published.none'
+    ]) {
+      expect(zh).toHaveProperty(key)
+      expect(en).toHaveProperty(key)
+    }
+    expect(resolveKey(zh as never, 'nav.pipelines')).toBe('管线管理')
+    expect(resolveKey(en as never, 'nav.pipelines')).toBe('Pipeline Management')
+    expect(resolveKey(zh as never, 'nav.pipeline')).toBe('管线编辑')
+    expect(resolveKey(zh as never, 'pipeline.title')).toBe('管线编辑')
+    expect(resolveKey(en as never, 'pipeline.title')).toBe('Pipeline Editor')
+  })
 })

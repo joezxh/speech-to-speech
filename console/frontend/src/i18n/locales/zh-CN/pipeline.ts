@@ -1,5 +1,7 @@
 export default {
-  title: '管线编辑器',
+  // 命名分层（设计 2026-12-01 §5.1）："管线管理"是模块入口（nav.pipelines），
+  // "管线编辑"是编辑页标题；en 侧保留 "Pipeline Editor" 为白名单。
+  title: '管线编辑',
   tabs: { topology: '拓扑', timeline: '时序' },
   timelinePlaceholder: '实时观测与泳道时序将在 M5 上线',
   actions: {

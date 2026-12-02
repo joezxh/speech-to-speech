@@ -107,6 +107,10 @@ export default {
     primaryKind: 'Primary kind',
     kindsHint: 'One model can support multiple kinds; the primary kind is always included on save.',
     modelNamesHint: 'Cloud API model names, separated by semicolons, e.g. gpt-4o-transcribe;whisper-1',
+    defaultVoices: 'Default voices',
+    defaultVoicesPlaceholder: 'e.g. Aiden, Cherry, Ethan (comma or newline separated)',
+    defaultVoicesHint: 'Saved into the voice library (source=builtin) and immediately pickable; an existing voice of the same name only gets its model link filled in.',
+    defaultVoiceLanguage: 'Default voice language',
     saved: 'Metadata saved for {id}',
     failed: 'Save failed: {message}'
   },

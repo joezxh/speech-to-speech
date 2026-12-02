@@ -107,6 +107,10 @@ export default {
     primaryKind: '主类型',
     kindsHint: '一个模型可支持多个类别；保存时会自动包含主类型。',
     modelNamesHint: '云端 API 可用模型名，用分号分隔，例如 gpt-4o-transcribe;whisper-1',
+    defaultVoices: '默认音色',
+    defaultVoicesPlaceholder: '例如 Aiden, Cherry, Ethan（逗号或换行分隔）',
+    defaultVoicesHint: '保存后写入音色库（来源=内置），已在参数页下拉中可直接选用；同名音色只补关联模型，不覆盖已有设置。',
+    defaultVoiceLanguage: '默认音色语言',
     saved: '{id} 元数据已保存',
     failed: '保存失败：{message}'
   },

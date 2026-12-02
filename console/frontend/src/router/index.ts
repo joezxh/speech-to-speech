@@ -67,8 +67,12 @@ export const routes: RouteRecordRaw[] = [
             meta: { navGroup: 'ops', navKey: 'nav.models', navIcon: 'cpu', navOrder: 26 } },
           { path: 'services', name: 'services', component: () => import('@/views/ServicesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.services', navIcon: 'server', navOrder: 27 } },
+          // 管线管理落地页（设计 2026-12-01 §5.2）：侧栏入口，双 Tab（管线/模板）。
+          { path: 'pipelines', name: 'pipeline-manage', component: () => import('@/views/PipelineManageView.vue'),
+            meta: { navGroup: 'ops', navKey: 'nav.pipelines', navIcon: 'pipeline', navOrder: 22 } },
+          // 管线编辑页：不在侧栏（入口在管线管理/机器管理），旧直达链接保留。
           { path: 'pipeline', name: 'pipeline', component: () => import('@/views/PipelineView.vue'),
-            meta: { navGroup: 'ops', navKey: 'nav.pipeline', navIcon: 'pipeline', navOrder: 22 } },
+            meta: { navGroup: 'ops', navIcon: 'pipeline', navOrder: 23, hidden: true } },
           // 旧的 profile 参数树保留为子页（草稿/发布仍可用）。
           { path: 'deploy/profile', name: 'deploy-profile', component: () => import('@/views/ParamsView.vue'),
             meta: { navGroup: 'ops', navIcon: 'sliders', navOrder: 21, hidden: true } },
