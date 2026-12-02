@@ -2,7 +2,7 @@
 // Task 12（2026-11-17 原型对齐计划）：机器管理页按原型重写（§4.5）。
 // 告警条 / 搜索+两按钮 / 12 列机器表（mtbl）/ 内联展开负载清单（svcrow，含模型/参数/显存）/
 // 新增两步模态 + 三步测试面板 / 编辑模态。原型外的运行时/日志观测面板已移除。
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -14,7 +14,12 @@ import MachineFormModal from '@/components/proto/MachineFormModal.vue'
 import MachineTestPanel from '@/components/proto/MachineTestPanel.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import { AppError } from '@/api/client'
-import { issueMachineCommand, listMachineCommands } from '@/api/machines'
+import {
+  issueMachineCommand,
+  listMachineCommands,
+  listMachinePipelineOverviews,
+  type MachinePipelineOverview
+} from '@/api/machines'
 import { machineConfigApi, type AgentSyncRun } from '@/api/machineConfig'
 import type { MachineCommandView, MachineRow, CommandKind, WorkloadRow } from '@/views/machines.viewmodel'
 import { buildReloadPayload, RELOAD_MODULES, type ReloadModule } from '@/views/machines.viewmodel'
@@ -148,6 +153,44 @@ const dotState = (state: string): 'ok' | 'warn' | 'draining' | 'bad' => DOT_STAT
 
 const rows = computed(() => filterMachines(store.machines, query.value))
 
+// ── 管线管理（设计 2026-12-01 §5.4）：机器 ↔ 管线关联展示与跳转 ──────────────
+const pipeOverviews = ref<Record<string, MachinePipelineOverview>>({})
+const pipeLoaded = ref(false)
+
+async function loadPipeOverviews(): Promise<void> {
+  try {
+    const rows = await listMachinePipelineOverviews()
+    pipeOverviews.value = Object.fromEntries(rows.map((r) => [r.machineId, r]))
+    pipeLoaded.value = true
+  } catch {
+    // 关联展示失败不阻塞机器列表；单机显示"—"（不伪装正常）。
+    pipeLoaded.value = false
+  }
+}
+onMounted(loadPipeOverviews)
+
+const pipeOverview = (machineId: string): MachinePipelineOverview | null =>
+  pipeLoaded.value ? pipeOverviews.value[machineId] ?? null : null
+
+const pipeBadgeKind = (compare: string): 'ok' | 'warn' | 'bad' =>
+  compare === 'match' ? 'ok' : compare === 'drift' ? 'warn' : 'bad'
+
+const pipeSourceLabel = (ov: MachinePipelineOverview): string =>
+  ov.pipeline.templateName ?? t('pipelineManage.source.direct')
+
+function goPipelineEditor(row: MachineRow): void {
+  const ov = pipeOverview(row.machineId)
+  void router.push({
+    name: 'pipeline',
+    query: {
+      machine_id: row.machineId,
+      pipeline_id: String(ov?.pipeline.pipelineId ?? ''),
+      profile: ov?.profile ?? row.profile ?? 'prod',
+      sel: 'vad'
+    }
+  })
+}
+
 // 告警条：心跳超时（>60s 无 last_seen 更新）与未绑定实例提示由后端字段推导。
 const staleMachines = computed(() =>
   store.machines.filter((m) => {
@@ -167,6 +210,8 @@ const columns: PColumn[] = [
   { key: 'agentVersion', label: t('machines.admin.columns.agentVersion'), width: 110, cls: 'mono' },
   { key: 'lastSeen', label: t('machines.admin.columns.lastSeen'), width: 170 },
   { key: 'workloads', label: t('machines.admin.columns.workloads'), width: 240 },
+  // 管线管理（设计 2026-12-01 §5.4）：生效 profile + 快照对比徽标 + 来源模板，点击直达编辑器。
+  { key: 'pipeline', label: t('pipelineManage.col.pipeline'), width: 200 },
   { key: 'vram', label: t('machines.admin.columns.vram'), width: 150 },
   { key: 'clusterId', label: t('machines.admin.columns.cluster'), width: 110 },
   { key: 'addr', label: t('machines.admin.columns.addr'), width: 140, cls: 'mono' },
@@ -315,6 +360,26 @@ onBeforeUnmount(() => clearInterval(pollTimer))
                     {{ tag.kind }} ×{{ tag.count }}
                   </span>
                 </span>
+              </td>
+              <!-- 管线管理（§5.4）：profile + 快照对比 + 来源模板；点击带 machine_id 进编辑器 -->
+              <td class="mono" @click.stop @dblclick.stop>
+                <template v-if="pipeOverview(row.machineId)">
+                  <a
+                    href="#"
+                    @click.prevent="goPipelineEditor(row)"
+                  >
+                    <PBadge
+                      kind="equal"
+                      :text="pipeOverview(row.machineId)!.profile"
+                    />
+                    <PBadge
+                      :kind="pipeBadgeKind(pipeOverview(row.machineId)!.snapshotCompare)"
+                      :text="t(`pipelineManage.snapshot.${pipeOverview(row.machineId)!.snapshotCompare}`)"
+                    />
+                    <small class="muted">{{ pipeSourceLabel(pipeOverview(row.machineId)!) }}</small>
+                  </a>
+                </template>
+                <template v-else>—</template>
               </td>
               <td>
                 <template v-if="vramSummary(row.workloads, row.gpuTotalGb).totalGb > 0">
