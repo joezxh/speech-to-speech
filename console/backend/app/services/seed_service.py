@@ -11,22 +11,38 @@ from pathlib import Path
 from typing import Any
 
 from loguru import logger
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.mdl_registry import MdlBackend, MdlCard
+from app.models.mdl_registry import MdlBackend, MdlCard, MdlProvider
 from app.models.cfg_template import CfgTemplate
 from app.models.bas_machine import BasMachine
 from app.models.mdl_service import MdlDeployment, MdlService
+from app.models.pipe_binding import PipePipelineModel, PipePipelineService
 from app.models.pipe_draft import PipeDraft
+from app.models.pipe_pipeline import PipePipeline
+from app.repositories import mdl_provider_repository as provider_repo
 from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.services import pipe_binding_service
 
 DEFAULT_SEED_DIR = Path(__file__).resolve().parents[1] / "seed_data"
 SOURCE = "builtin_seed"
 
 # 种子卡元数据字段（camelCase JSON key -> ORM attr）；managed_* / source /
 # synced_at / created_at 不在此列，永不由种子覆盖。
+def _resolve_provider_id(raw: dict, db) -> str:
+    explicit = raw.get("providerId") or raw.get("provider_id")
+    if explicit:
+        provider_repo.ensure_self_provider(db)
+        existing = provider_repo.get_provider(db, str(explicit))
+        if existing is not None:
+            return existing.provider_id
+    return "self"
+
+
 _CARD_META_FIELDS = {
-    "name": "name", "kind": "kind", "kinds": "kinds", "version": "version", "provider": "provider",
+    "name": "name", "kind": "kind", "kinds": "kinds", "version": "version",
+    "provider": "provider_id", "providerId": "provider_id",
     "repoId": "repo_id", "backendName": "backend_name", "weightFormat": "weight_format",
     "defaultLoadParams": "default_load_params", "minVramGb": "min_vram_gb",
     "license": "license", "status": "status", "notes": "notes",
@@ -69,10 +85,19 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     templates_payload = _load(Path(seed_dir) / "config_templates.json")
     services_payload = _load(Path(seed_dir) / "services.json")
     draft_payload = _load(Path(seed_dir) / "pipeline_draft.json")
-    if not any((cards_payload, schemas_payload, templates_payload, services_payload, draft_payload)):
+    pipe_templates_payload = _load(Path(seed_dir) / "pipeline_templates.json")
+    if not any(
+        (cards_payload, schemas_payload, templates_payload, services_payload, draft_payload, pipe_templates_payload)
+    ):
         alerts.append("seed_files_missing")
 
-    counts = {"cards": 0, "backends": 0, "templates": 0, "services": 0, "deployments": 0, "drafts": 0}
+    counts = {
+        "providers": 0, "cards": 0, "backends": 0, "templates": 0, "services": 0,
+        "deployments": 0, "drafts": 0, "pipelineTemplates": 0,
+    }
+
+    provider_repo.ensure_self_provider(db)
+    counts["providers"] = 1
 
     if not db.query(MdlBackend).count():
         seen: set[str] = set()
@@ -126,7 +151,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                     name=str(raw.get("name") or ""),
                     kind=str(raw.get("kind") or ""),
                     version=str(raw.get("version") or ""),
-                    provider=str(raw.get("provider") or ""),
+                    provider_id=_resolve_provider_id(raw, db),
                     repo_id=raw.get("repoId"),
                     backend_name=backend_name,
                     weight_format=str(raw.get("weightFormat") or ""),
@@ -283,12 +308,82 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
         else:
             alerts.append("pipe_draft:skipped_nonempty")
 
+    # 管线模板种子：模板行计数为 0 才写。绑定行由 sync_bindings 按文档重建，
+    # 再按 JSON 设置 model_id / service_id + params（校验卡片后端匹配与
+    # 服务目标匹配），最后重算推荐。坏引用告警跳过，绝不阻断启动。
+    if pipe_templates_payload:
+        if not db.query(PipePipeline).filter(PipePipeline.is_template.is_(True)).count():
+            cards_by_id = {row.model_id: row for row in db.query(MdlCard).all()}
+            services_by_id = {row.service_id: row for row in db.query(MdlService).all()}
+            for raw in pipe_templates_payload.get("templates", []):
+                name = str(raw.get("name") or "")
+                document = dict(raw.get("document") or {})
+                if not name or not document:
+                    alerts.append("pipeline_template:missing_name_or_document")
+                    continue
+                row = PipePipeline(
+                    name=name,
+                    description=str(raw.get("description") or ""),
+                    is_template=True,
+                    template_id=None,
+                    profile=None,
+                    schema_version=int(raw.get("schemaVersion") or 2),
+                    scene=str(raw.get("scene") or "") or None,
+                    base_version=None,
+                    revision=1,
+                    document=document,
+                    created_by=SOURCE,
+                    updated_by=SOURCE,
+                )
+                db.add(row)
+                pipe_binding_service.sync_bindings(db, row)
+                blocks = document.get("blocks") or {}
+                for bid, model_id in (raw.get("models") or {}).items():
+                    blk = blocks.get(bid)
+                    card = cards_by_id.get(str(model_id))
+                    if (
+                        blk is None
+                        or card is None
+                        or card.backend_name != f"{blk.get('kind')}.{blk.get('backend')}"
+                    ):
+                        alerts.append(f"pipeline_template:bad_model:{name}:{bid}:{model_id}")
+                        continue
+                    mr = db.scalar(
+                        select(PipePipelineModel).where(
+                            PipePipelineModel.pipeline_id == row.id,
+                            PipePipelineModel.block_id == bid,
+                        )
+                    )
+                    if mr is not None:
+                        mr.model_id = card.model_id
+                for raw_svc in raw.get("services") or []:
+                    target = str(raw_svc.get("target") or "")
+                    svc = services_by_id.get(str(raw_svc.get("serviceId") or ""))
+                    if svc is None or not pipe_binding_service._service_matches_target(
+                        svc, target, document
+                    ):
+                        alerts.append(f"pipeline_template:bad_service:{name}:{target}")
+                        continue
+                    sr = db.scalar(
+                        select(PipePipelineService).where(
+                            PipePipelineService.pipeline_id == row.id,
+                            PipePipelineService.target == target,
+                        )
+                    )
+                    if sr is not None:
+                        sr.service_id = svc.service_id
+                        sr.params = dict(raw_svc.get("params") or {})
+                pipe_binding_service.sync_bindings(db, row)
+                counts["pipelineTemplates"] += 1
+        else:
+            alerts.append("pipe_pipeline_template:skipped_nonempty")
+
     OpsAuditRepository(db).record(
         actor=SOURCE,
         role="",
         action="seed.apply",
         profile="model_registry",
-        fields=["cards", "backends", "templates", "services", "deployments", "drafts"],
+        fields=["providers", "cards", "backends", "templates", "services", "deployments", "drafts", "pipelineTemplates"],
         result="warn" if alerts else "ok",
         # ops_audit.error_code is varchar(48); truncate instead of overflowing
         # the audit write and aborting the whole seed transaction.
@@ -334,7 +429,8 @@ def sync_model_cards_from_seed(
         if row is not None and only_source is not None and row.source != only_source:
             continue  # 非种子来源的卡由 agent / 用户独占
         if row is None:
-            row = MdlCard(model_id=model_id, source=SOURCE, synced_at=None)
+            row = MdlCard(model_id=model_id, source=SOURCE, synced_at=None,
+                          provider_id=_resolve_provider_id(raw, db))
             db.add(row)
             existing[model_id] = row
             added.append(model_id)

@@ -9,13 +9,19 @@ export default {
   cancel: '取消',
   close: '关闭',
   confirm: '确认',
+  confirmDelete: '确认删除',
   all: '全部',
   edit: '编辑',
   save: '保存',
+  create: '新建',
   delete: '删除',
+  saving: '保存中…',
   search: '查询',
   refresh: '刷新',
   detail: '详情',
   actions: '操作',
-  version: '版本'
+  version: '版本',
+  back: '返回',
+  loading: '加载中…',
+  applying: '下发中…'
 }

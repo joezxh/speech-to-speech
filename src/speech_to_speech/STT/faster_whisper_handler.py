@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import os
 from time import perf_counter
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 
 from faster_whisper import WhisperModel
 
@@ -48,10 +48,23 @@ class FasterWhisperSTTHandler(BaseSTTHandler):
         device: str = "auto",
         compute_type: str = "auto",
         gen_kwargs: dict[str, Any] = {},
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         # adapt_gen_kwargs() mutates and returns what it is given, so normalize a copy:
         # setup() must not consume the caller's configuration dict.
         gen_kwargs = self.adapt_gen_kwargs(dict(gen_kwargs))
+
+        # P2: 热词 / 指令 → initial_prompt
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        initial_prompt = self.build_whisper_initial_prompt()
+        if initial_prompt:
+            gen_kwargs["initial_prompt"] = initial_prompt
+        elif "initial_prompt" in gen_kwargs:
+            gen_kwargs.pop("initial_prompt")
+
         self.start_language = self._normalize_language(gen_kwargs.get("language"))
         if self.start_language is None:
             # faster-whisper auto-detects only when no language is passed at all.

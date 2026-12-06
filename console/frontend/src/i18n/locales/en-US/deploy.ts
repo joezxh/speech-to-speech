@@ -14,16 +14,34 @@ export default {
     source: 'Source',
     effect: 'Effect',
     exposure: 'Exposure',
-    risk: 'Risk'
+    risk: 'Risk',
+    actions: 'Actions',
+    role: 'Role',
+    node: 'Node',
+    backend: 'Backend',
+    hook: 'Hook',
+    lifecycle: 'Lifecycle',
+    params: 'Params',
+    model: 'Model',
+    runtime: 'Runtime',
+    service: 'Service',
+    modelType: 'Type',
+    modelParams: 'Startup params',
+    checkTime: 'Collected at',
+    checkStatus: 'Check status',
+    interface: 'Interface'
   },
   kpi: {
-    params: 'Parameters', drift: 'Drifted', ops: 'Ops-only', opsHint: 'ops-visible only',
-    hot: 'Hot parameters', hotHint: 'effective in seconds', scene: 'Current scene', sceneTitle: 'Scenario advisor'
+    params: 'Parameters', drift: 'Drifted', ops: 'Ops parameters', opsHint: 'restart required',
+    hot: 'Hot parameters', hotHint: 'effective in seconds', model: 'Model parameters', modelHint: 'model reload required',
+    scene: 'Current scene', sceneTitle: 'Scenario advisor'
   },
   stack: 'Deployment stack',
   field: {
     machine: 'Machine', version: 'Version', deployedAt: 'Deployed at', configSource: 'Config source',
-    gpu: 'GPU', status: 'Status', lastPush: 'Last config push', draftVersion: 'Draft version'
+    gpu: 'GPU', status: 'Status', lastPush: 'Last config push', draftVersion: 'Draft version',
+    instanceId: 'Instance ID', profile: 'Profile', baseUrl: 'Base URL', engineVersion: 'Engine version',
+    drift: 'Drift', digest: 'Digest', generatedAt: 'Generated at', actions: 'Actions', state: 'State'
   },
   utilizationUnknown: 'utilization unavailable',
   lastPush: 'last push {pushed} by {by}',
@@ -35,11 +53,43 @@ export default {
     mem: 'Memory used / total',
     gpuMem: 'GPU memory used / total',
     pipelineVram: 'Pipeline process VRAM',
-    collectedAt: 'Collected at'
+    collectedAt: 'Collected at',
+    levelHint: 'Access levels'
   },
   params: {
     title: 'Deployment parameters', runtime: 'Runtime effective', declared: 'Repository declared',
-    key: 'Parameter', value: 'Value'
+    key: 'Parameter', value: 'Value',
+    count: 'items',
+    none: 'No parameters',
+    draft: '{n} drafts pending',
+    emptyPatch: 'No draft changes in this section',
+    applyFailed: 'Apply failed',
+    template: {
+      title: 'Parameter template',
+      placeholder: 'Select a template',
+      runtime: 'Runtime effective',
+      restart: 'Restart required',
+      apply: 'Apply template',
+      hint: 'Select a template and click apply — parameters will be written to the matching section\'s draft, then applied by each section independently.'
+    },
+    hot: {
+      title: 'Hot-update parameters',
+      hint: 'Click Apply to dispatch agent hot-update — takes effect in seconds, no restart.',
+      apply: 'Hot-apply',
+      applied: 'Hot-update dispatched, agent is applying…'
+    },
+    ops: {
+      title: 'Ops parameters',
+      hint: 'Click Apply to auto-restart the agent process — confirm it is safe to interrupt.',
+      apply: 'Restart to apply',
+      applied: 'Agent reboot dispatched…'
+    },
+    model: {
+      title: 'Model parameters',
+      hint: 'Click Apply to trigger model reload, rebuilding ASR/LLM/TTS backends.',
+      apply: 'Reload model to apply',
+      applied: 'Model reload dispatched…'
+    }
   },
   logs: { title: 'Container logs & server analysis' },
   groups: 'Parameter groups',
@@ -61,7 +111,7 @@ export default {
   },
   scope: { profile: 'Environment', hint: 'Switch pipeline configuration profile' },
   drift: { note: '{n} drifted parameters detected on {machine}: expected and actual values differ — review before pushing.' },
-  paramsTitle: 'Runtime parameters',
+  paramsTitle: 'Ops parameters',
   all: 'All',
   exposure: {
     basic: 'basic · shown inline',
@@ -141,11 +191,28 @@ export default {
     collecting: 'Pulling…',
     fetched: 'Fetched · {time}',
     degraded: 'Agent degraded: {reason}',
+    keepInitialWorkloads: 'Keep initial workload data',
     sharedNote: 'Param is linked to both pipeline and model'
   },
   multiInstanceHint: 'Machine-level collection — this machine hosts {n} pipeline instances sharing the same report',
   instanceLevel: 'Instance',
   machineLevel: 'Machine',
+  servicesHint: 'Service nodes from the pipeline document and agent report',
+  trunk: 'Trunk',
+  attach: 'Attach',
+  edit: 'Edit',
+  readOnly: 'Read only',
+  editInEditor: 'Open in editor',
+  openNodeInEditor: 'Open node in editor',
+  viewParams: 'View params',
+  noWorkloads: 'No workload data',
+  runtimeNotInstantiated: 'Not instantiated',
+  pipelineDoc: 'Pipeline document',
+  pipelineDocNote: 'Read-only pipeline document from engine snapshot and repository declaration.',
+  level: {
+    readOnly: 'Read only', configurable: 'Configurable',
+    restartRequired: 'Restart required', hotReloadable: 'Hot reloadable'
+  },
   paramScope: {
     title: 'Usage scope',
     global: 'Node global',
@@ -154,6 +221,15 @@ export default {
     service: 'Service',
     count: '{n} items'
   },
+  paramCategory: {
+    title: 'Effect',
+    all: 'All',
+    hot: 'Hot parameters',
+    ops: 'Ops parameters · restart required',
+    model: 'Model parameters · reload required',
+    count: '{n} items'
+  },
+  pager: { prev: 'Previous page', next: 'Next page' },
   paramsFor: 'Params of {name}',
   noObjectParams: 'No params for the selected object — run Agent sync first to fetch associations',
   selectObjectHint: 'Select a Pipeline / model / service on the left to see its params',
@@ -179,6 +255,7 @@ export default {
       machineDiagnose: 'Machine diagnose'
     },
     empty: 'No sync record yet — click “Agent sync” to start',
+    expandHint: 'Hover for details',
     failed: 'Sync failed: {message}',
     success: 'Sync complete'
   },
@@ -186,5 +263,18 @@ export default {
     confirmApply: 'Apply to machine',
     applied: 'Template params applied and pushed to the machine',
     appliedFailed: 'Apply failed: {message}'
+  },
+  modelDetail: {
+    title: 'Registered model details',
+    noRegistry: 'This model is not linked to any entry in the model registry',
+    registry: 'Registry entry',
+    loadParams: 'Load params',
+    backendSchema: 'Backend param schema',
+    backend: 'Backend',
+    provider: 'Provider',
+    version: 'Version',
+    status: 'Status',
+    notes: 'Notes',
+    empty: 'No data'
   }
 }

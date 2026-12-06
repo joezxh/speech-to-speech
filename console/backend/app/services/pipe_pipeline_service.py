@@ -16,7 +16,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models.cfg_version import CfgVersion
 from app.models.pipe_pipeline import PipePipeline
 from app.services.pipe_template_service import (
     machines_resolving_to_profiles,
@@ -44,11 +43,6 @@ def list_rows(db: Session, *, is_template: bool = False) -> list[dict[str, Any]]
 
 
 def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
-    published = db.scalar(
-        select(CfgVersion)
-        .where(CfgVersion.profile == row.profile)
-        .order_by(CfgVersion.version.desc())
-    ) if row.profile else None
     machines = machines_resolving_to_profiles(db, {row.profile}) if row.profile else []
     return {
         "id": row.id,
@@ -59,15 +53,7 @@ def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
         "schemaVersion": row.schema_version,
         "revision": row.revision,
         "nodeCount": node_count(row.document),
-        "published": (
-            {
-                "version": published.version,
-                "status": published.status,
-                "createdAt": published.created_at.isoformat() if published.created_at else None,
-            }
-            if published
-            else None
-        ),
+        "published": None,
         "machineCount": len(machines),
         "updatedAt": row.updated_at.isoformat() if row.updated_at else None,
     }

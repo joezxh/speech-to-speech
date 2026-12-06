@@ -1,0 +1,371 @@
+{
+  "description": "管线模板种子（/console/pipelines 模板 Tab）。document 为合规 v2；models/services 为初始绑定引用，播种时校验卡片后端匹配与服务目标匹配，坏引用告警跳过。推荐参数由 pipe_binding_service.sync_bindings 统一重算，不在此文件硬编码。",
+  "templates": [
+    {
+      "name": "Meeting baseline v2",
+      "description": "会议场景基线：FireRed VAD + SenseVoice STT + GPUStack chat-completions LLM + Qwen3-TTS，启用说话人分离与口型节点，调试日志与实时转写便于会议复盘。",
+      "scene": "meeting",
+      "schemaVersion": 2,
+      "document": {
+        "schema_version": 2,
+        "models": {},
+        "blocks": {
+          "vad": {
+            "kind": "vad",
+            "backend": "firered",
+            "settings": {
+              "vad_firered_model_dir": { "env": "S2S_VAD_FIRERED_MODEL_DIR" },
+              "min_silence_ms": 500,
+              "thresh": 0.6,
+              "min_speech_ms": 250,
+              "short_segment_merge_ms": 800,
+              "speculative_reopen_ms": 300,
+              "smart_turn": false,
+              "smart_turn_model_path": "cache/smart-turn-v3.2-cpu.onnx",
+              "unanswered_reopen_ms": 7000
+            }
+          },
+          "stt": {
+            "kind": "stt",
+            "backend": "sense-voice",
+            "settings": {
+              "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+              "sense_voice_stt_device": "cuda",
+              "sense_voice_stt_language": "zh"
+            }
+          },
+          "llm": {
+            "kind": "llm",
+            "backend": "chat-completions",
+            "settings": {
+              "model_name": { "env": "GPUSTACK_MODEL" },
+              "responses_api_base_url": { "env": "GPUSTACK_BASE_URL" },
+              "responses_api_api_key": { "env": "GPUSTACK_API_KEY" },
+              "responses_api_stream": true,
+              "responses_api_reasoning_effort": "low",
+              "stream_batch_sentences": 2,
+              "init_chat_role": "system",
+              "init_chat_prompt": "你是一个语音助手。请始终用中文回答，回复要简短：一两句话即可，除非用户要求展开细节。",
+              "enable_lang_prompt": true
+            }
+          },
+          "tts": {
+            "kind": "tts",
+            "backend": "qwen3",
+            "settings": {
+              "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+              "qwen3_tts_backend": "torch",
+              "qwen3_tts_device": "cuda",
+              "qwen3_tts_language": "auto",
+              "qwen3_tts_non_streaming_mode": false,
+              "qwen3_tts_streaming_chunk_size": 4
+            }
+          }
+        },
+        "nodes": {
+          "diarization": {
+            "type": "speaker_diarization",
+            "enabled": true,
+            "attach": { "node": "vad", "point": "post" },
+            "settings": {
+              "model": "cache/nemotron3-diarization",
+              "dtype": "bfloat16"
+            },
+            "on_failure": "skip"
+          },
+          "visemes": {
+            "type": "lipsync",
+            "enabled": true,
+            "attach": { "node": "tts", "point": "inline_post" },
+            "settings": {
+              "model": { "env": "S2S_STV_MODEL_DIR" },
+              "device": "cpu"
+            },
+            "on_failure": "pass_through"
+          }
+        },
+        "runtime": {
+          "log_level": "debug",
+          "log_transcripts": true,
+          "server": { "host": "0.0.0.0", "port": 8765 },
+          "livekit_worker": { "enabled": true }
+        },
+        "pipelines": {
+          "prod": {
+            "stages": { "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts" },
+            "num_pipelines": 1,
+            "options": {
+              "device": null,
+              "enable_live_transcription": true,
+              "live_transcription_update_interval": 0.5,
+              "enable_llm_proxy": false,
+              "llm_proxy_connect_timeout_s": 10,
+              "detect_llm_output_language": false
+            }
+          }
+        }
+      },
+      "models": {
+        "stt": "sensevoice-small",
+        "llm": "openai-chat-completions",
+        "tts": "qwen3-tts-1.7b-customvoice"
+      },
+      "services": [
+        {
+          "target": "@process",
+          "serviceId": "endpoint.realtime.ws",
+          "params": { "server_port": 8765, "livekit_worker_enabled": true, "log_level": "debug" }
+        },
+        {
+          "target": "vad",
+          "serviceId": "component.vad.firered",
+          "params": { "min_silence_ms": 500, "thresh": 0.5, "min_speech_ms": 250 }
+        },
+        {
+          "target": "stt",
+          "serviceId": "component.stt.sense-voice",
+          "params": { "sense_voice_stt_device": "cuda", "sense_voice_stt_language": "auto" }
+        },
+        {
+          "target": "llm",
+          "serviceId": "component.llm.chat-completions",
+          "params": { "responses_api_stream": true, "stream_batch_sentences": 2, "responses_api_reasoning_effort": "low" }
+        },
+        {
+          "target": "tts",
+          "serviceId": "component.tts.qwen3",
+          "params": { "qwen3_tts_backend": "torch", "qwen3_tts_device": "cuda", "qwen3_tts_non_streaming_mode": false, "qwen3_tts_streaming_chunk_size": 4 }
+        },
+        {
+          "target": "diarization",
+          "serviceId": "component.voiceprint.qwen3-speaker",
+          "params": { "voiceprint_device": "cpu", "voiceprint_dim": 2048 }
+        },
+        {
+          "target": "visemes",
+          "serviceId": "endpoint.audio.visemes",
+          "params": { "device": "cpu" }
+        }
+      ]
+    },
+    {
+      "name": "Latency-first edge",
+      "description": "边缘低延迟场景：Silero VAD + Qwen3-ASR + 本地 transformers LLM + VoxCPM TTS，全本地推理、无附加节点，服务绑定仅保留进程端点。",
+      "scene": "edge",
+      "schemaVersion": 2,
+      "document": {
+        "schema_version": 2,
+        "models": {},
+        "blocks": {
+          "vad": {
+            "kind": "vad",
+            "backend": "silero",
+            "settings": {
+              "min_silence_ms": 700,
+              "thresh": 0.5
+            }
+          },
+          "stt": {
+            "kind": "stt",
+            "backend": "qwen3-asr",
+            "settings": {
+              "qwen3_asr_model_name": "Qwen/Qwen3-ASR-1.7B-hf",
+              "qwen3_asr_language": "zh"
+            }
+          },
+          "llm": {
+            "kind": "llm",
+            "backend": "transformers",
+            "settings": {
+              "model_name": "Qwen/Qwen3.5-4B",
+              "llm_torch_dtype": "bfloat16"
+            }
+          },
+          "tts": {
+            "kind": "tts",
+            "backend": "voxcpm",
+            "settings": {
+              "voxcpm_tts_model_name": "openbmb/VoxCPM2"
+            }
+          }
+        },
+        "nodes": {},
+        "runtime": {
+          "log_level": "info",
+          "log_transcripts": false,
+          "server": { "host": "0.0.0.0", "port": 8765 },
+          "livekit_worker": { "enabled": true }
+        },
+        "pipelines": {
+          "edge": {
+            "stages": { "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts" },
+            "num_pipelines": 1,
+            "options": {
+              "device": null,
+              "enable_live_transcription": false,
+              "live_transcription_update_interval": 0.5,
+              "enable_llm_proxy": false,
+              "llm_proxy_connect_timeout_s": 10,
+              "detect_llm_output_language": true
+            }
+          }
+        }
+      },
+      "models": {
+        "stt": "qwen3-asr-1.7b-hf",
+        "llm": "qwen3.5-4b-transformers",
+        "tts": "voxcpm2-2b"
+      },
+      "services": [
+        {
+          "target": "@process",
+          "serviceId": "endpoint.realtime.ws",
+          "params": { "server_port": 8765, "livekit_worker_enabled": true, "log_level": "info" }
+        }
+      ]
+    },
+    {
+      "name": "Experimental SER hook",
+      "description": "视觉实验场景：在会议基线上换用本地 transformers LLM，预置帧抽取与视觉描述占位节点（默认停用），双实例 + LLM 代理用于 SER 钩子实验。",
+      "scene": "visual",
+      "schemaVersion": 2,
+      "document": {
+        "schema_version": 2,
+        "models": {},
+        "blocks": {
+          "vad": {
+            "kind": "vad",
+            "backend": "firered",
+            "settings": {
+              "vad_firered_model_dir": { "env": "S2S_VAD_FIRERED_MODEL_DIR" },
+              "min_silence_ms": 500,
+              "thresh": 0.6,
+              "min_speech_ms": 250,
+              "short_segment_merge_ms": 800,
+              "speculative_reopen_ms": 300,
+              "smart_turn": false,
+              "smart_turn_model_path": "cache/smart-turn-v3.2-cpu.onnx",
+              "unanswered_reopen_ms": 7000
+            }
+          },
+          "stt": {
+            "kind": "stt",
+            "backend": "sense-voice",
+            "settings": {
+              "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+              "sense_voice_stt_device": "cuda",
+              "sense_voice_stt_language": "zh"
+            }
+          },
+          "llm": {
+            "kind": "llm",
+            "backend": "transformers",
+            "settings": {
+              "model_name": "Qwen/Qwen3.5-4B",
+              "llm_torch_dtype": "auto"
+            }
+          },
+          "tts": {
+            "kind": "tts",
+            "backend": "qwen3",
+            "settings": {
+              "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+              "qwen3_tts_backend": "torch",
+              "qwen3_tts_device": "cuda",
+              "qwen3_tts_speaker": "Aiden",
+              "qwen3_tts_max_new_tokens": 1536
+            }
+          }
+        },
+        "nodes": {
+          "visemes": {
+            "type": "lipsync",
+            "enabled": true,
+            "attach": { "node": "tts", "point": "inline_post" },
+            "settings": {
+              "model": { "env": "S2S_STV_MODEL_DIR" },
+              "device": "cpu"
+            },
+            "on_failure": "pass_through"
+          },
+          "frame_extractor": {
+            "type": "frame_extractor",
+            "enabled": false,
+            "attach": { "node": "vad", "point": "post" },
+            "settings": {
+              "strategy": "on_speech_start",
+              "max_fps": 1
+            },
+            "on_failure": null
+          },
+          "vision_captioner": {
+            "type": "vision_captioner",
+            "enabled": false,
+            "attach": { "node": "llm", "point": "pre" },
+            "settings": {
+              "model": null
+            },
+            "on_failure": null
+          }
+        },
+        "runtime": {
+          "log_level": "info",
+          "log_transcripts": false,
+          "server": { "host": "0.0.0.0", "port": 8765 },
+          "livekit_worker": { "enabled": false }
+        },
+        "pipelines": {
+          "lab": {
+            "stages": { "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts" },
+            "num_pipelines": 2,
+            "options": {
+              "device": null,
+              "enable_live_transcription": false,
+              "live_transcription_update_interval": 0.5,
+              "enable_llm_proxy": true,
+              "llm_proxy_connect_timeout_s": 10,
+              "detect_llm_output_language": true
+            }
+          }
+        }
+      },
+      "models": {
+        "stt": "sensevoice-small",
+        "llm": "qwen3.5-4b-transformers",
+        "tts": "qwen3-tts-1.7b-customvoice"
+      },
+      "services": [
+        {
+          "target": "@process",
+          "serviceId": "endpoint.realtime.ws",
+          "params": { "server_port": 8765, "livekit_worker_enabled": false, "log_level": "info" }
+        },
+        {
+          "target": "vad",
+          "serviceId": "component.vad.firered",
+          "params": { "min_silence_ms": 500, "thresh": 0.6, "min_speech_ms": 250 }
+        },
+        {
+          "target": "stt",
+          "serviceId": "component.stt.sense-voice",
+          "params": { "sense_voice_stt_device": "cuda", "sense_voice_stt_language": "zh" }
+        },
+        {
+          "target": "llm",
+          "serviceId": "component.llm.chat-completions",
+          "params": { "responses_api_stream": true, "stream_batch_sentences": 1, "responses_api_reasoning_effort": "" }
+        },
+        {
+          "target": "tts",
+          "serviceId": "component.tts.qwen3",
+          "params": { "qwen3_tts_backend": "torch", "qwen3_tts_device": "cuda", "qwen3_tts_non_streaming_mode": false, "qwen3_tts_streaming_chunk_size": 4 }
+        },
+        {
+          "target": "visemes",
+          "serviceId": "endpoint.audio.visemes",
+          "params": { "device": "cpu" }
+        }
+      ]
+    }
+  ]
+}

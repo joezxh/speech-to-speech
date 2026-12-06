@@ -8,7 +8,6 @@ import DiffTable from '@/components/DiffTable.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import ParamField from '@/components/ParamField.vue'
 import ParamTree from '@/components/ParamTree.vue'
-import PublishDialog from '@/components/PublishDialog.vue'
 import VoicePicker from '@/components/VoicePicker.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
@@ -43,7 +42,6 @@ const group = ref('')
 const values = ref<Values>({})
 const saveError = ref<AppError | null>(null)
 const notice = ref('')
-const publishOpen = ref(false)
 
 const deduped = computed(() => dedupe(catalogStore.entries))
 /** 表单用去重后的 193 行：同名字段只出现一次（§6.1）。 */
@@ -222,12 +220,6 @@ async function discard(): Promise<void> {
   }
 }
 
-/** 发布后草稿已消失且盘上文件已换：表单、基线、实例状态三个都得重读。 */
-async function onPublished(): Promise<void> {
-  await reload()
-  await consoleStore.refreshStatus()
-  notice.value = t('deploy.noticePublished')
-}
 </script>
 
 <template>
@@ -265,15 +257,6 @@ async function onPublished(): Promise<void> {
         @click="save"
       >
         {{ t('deploy.saveDraft') }}
-      </a-button>
-      <!-- 本地有未保存改动时不能发：发出去的是库里的草稿，不是屏幕上看到的值。 -->
-      <a-button
-        type="primary"
-        danger
-        :disabled="dirty || draftStore.saving"
-        @click="publishOpen = true"
-      >
-        {{ t('deploy.publish') }}
       </a-button>
     </div>
 
@@ -379,15 +362,6 @@ async function onPublished(): Promise<void> {
       @answer="answerConfirm"
     />
 
-    <PublishDialog
-      :open="publishOpen"
-      :profile="consoleStore.profile"
-      :base-version="draftStore.baseVersion"
-      :draft="draftStore.draft"
-      :masked="draftStore.masked"
-      @close="publishOpen = false"
-      @published="onPublished"
-    />
   </div>
 </template>
 

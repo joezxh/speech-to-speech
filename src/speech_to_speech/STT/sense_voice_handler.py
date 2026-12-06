@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import re
 from time import perf_counter
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 
 import numpy as np
 import torch
@@ -78,6 +78,9 @@ class SenseVoiceSTTHandler(BaseSTTHandler):
         device: str = "cuda",
         language: str = "auto",
         gen_kwargs: dict[str, Any] | None = None,
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         try:
             from funasr import AutoModel
@@ -92,6 +95,15 @@ class SenseVoiceSTTHandler(BaseSTTHandler):
         self.language = language
         self.gen_kwargs = dict(gen_kwargs or {})
         self._postprocess = rich_transcription_postprocess
+
+        # P2: 热词 / 指令（SenseVoice 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
+
         self.model = AutoModel(model=model_name, hub="hf", device=device, disable_update=True)
         self._install_emotion_hook()
         self.warmup()

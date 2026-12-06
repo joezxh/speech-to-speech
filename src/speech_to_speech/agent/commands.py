@@ -1,7 +1,6 @@
 """机器命令执行器：console 下达 → 本机真动作 → 回执（不阻塞语音链路）。
 
-只做能落到真源的动作：排空/恢复写 console 实例期望态，重启走 supervisor
-XML-RPC，拉起=恢复调度+巡检，健康检查读 agent.yaml 声明的 health_path 真探测。
+重启走 supervisor XML-RPC，健康检查读 agent.yaml 声明的 health_path 真探测。
 """
 
 from __future__ import annotations
@@ -113,33 +112,9 @@ def _model_reload(
     )
 
 
-def _drain(client, token: str, drain: bool) -> tuple[bool, dict, str]:
-    result = client.set_instance_drain(token, drain)
-    return True, result, ""
-
-
 def _reboot(settings) -> tuple[bool, dict, str]:
     config_sync.restart_pipeline(settings)
     return True, {"restarted": True}, ""
-
-
-def _config_restart(settings, client, token: str) -> tuple[bool, dict, str]:
-    """先落地配置再重启；任一步失败都带阶段名回执，不假装成功。"""
-    try:
-        config = config_sync.sync_config(client, token, settings)
-    except Exception as exc:  # noqa: BLE001 - 失败阶段必须显式回执
-        return False, {"stage": "config"}, f"config stage failed: {type(exc).__name__}: {exc}"
-    try:
-        config_sync.restart_pipeline(settings)
-    except Exception as exc:  # noqa: BLE001
-        return False, {"stage": "restart", "config": config}, f"restart stage failed: {type(exc).__name__}: {exc}"
-    return True, {"config": config, "restart": {"restarted": True}}, ""
-
-
-def _recover(client, token: str) -> tuple[bool, dict, str]:
-    drained = client.set_instance_drain(token, False)
-    probed = client.probe_instances(token)
-    return True, {**drained, **probed}, ""
 
 
 def _service_matches(workload: dict, service_id: str) -> bool:
@@ -328,16 +303,12 @@ def execute(
     从进程内部通过 supervisor 重启自己不可行，重启类命令一律明确失败。
 
     ``reload_provider`` 仅关键字、默认 None：存在时用于 model_reload 的
-    进程内模块级重建；缺失时明确降级为 config_restart（独立进程形态）。
+    进程内模块级重建；缺失时明确降级为 reboot（独立进程形态）。
     """
     kind = str(command.get("kind") or "")
     payload = command.get("payload") or {}
     if kind == "model_reload" and reload_provider is not None:
         return _model_reload(command, client, token, reload_provider)
-    if kind == "drain":
-        return _drain(client, token, True)
-    if kind == "resume":
-        return _drain(client, token, False)
     if kind == "reboot":
         if not allow_restart:
             return False, {"reason": "not_supported_in_embedded_mode"}, (
@@ -345,26 +316,16 @@ def execute(
                 "inside the pipeline process"
             )
         return _reboot(settings)
-    if kind == "config_restart":
-        if not allow_restart:
-            return False, {"reason": "not_supported_in_embedded_mode"}, (
-                "restarting the pipeline is not supported while the agent runs "
-                "inside the pipeline process"
-            )
-        return _config_restart(settings, client, token)
     if kind == "model_reload":
-        # 独立进程形态（无 reload_provider）降级为整体配置重启。
         if not allow_restart:
             return False, {"reason": "not_supported_in_embedded_mode"}, (
                 "model_reload requires a live pipeline coordinator; the standalone "
                 "agent cannot restart the pipeline from inside the process"
             )
-        ok, result, error = _config_restart(settings, client, token)
+        ok, result, error = _reboot(settings)
         if ok:
-            result = {**result, "degraded": "config_restart"}
+            result = {**result, "degraded": "reboot"}
         return ok, result, error
-    if kind == "recover":
-        return _recover(client, token)
     if kind == "health_check":
         return _health_check(settings, str(payload.get("service_id") or ""))
     if kind == "pipeline_inspect":

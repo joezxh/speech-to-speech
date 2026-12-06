@@ -34,36 +34,6 @@ export interface DiscardResponse {
   auditId: string
 }
 
-export interface VersionRow {
-  version: number
-  status: string
-  author: string
-  note: string | null
-  createdAt: string | null
-  durationS: number | null
-  rolledBackTo: number | null
-}
-
-/** A.5：发布是同步的，返回时 pipeline 已经过探活。 */
-export interface PublishResult {
-  version: number
-  status: 'live' | 'rolled_back'
-  healthcheck: {
-    poolSize: number | null
-    inUse: number | null
-    attempts: number
-    notes: string[]
-  }
-  durationS: number
-  applied: string[]
-  warnings: unknown[]
-  auditId: string
-}
-
-export interface RollbackResult extends PublishResult {
-  rolledBackTo: number
-}
-
 /** A.8：`fields` 是字段名清单，不是值。 */
 export interface AuditRow {
   auditId: string
@@ -71,7 +41,6 @@ export interface AuditRow {
   actor: string
   role: string
   action: string
-  version: number | null
   fields: string[]
   result: string
   errorCode: string | null

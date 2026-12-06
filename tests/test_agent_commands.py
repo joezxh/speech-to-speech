@@ -40,16 +40,6 @@ def settings():
     )
 
 
-def test_drain_command_sets_drain_on_console_for_this_machine(settings):
-    client = FakeClient()
-    ok, result, error = commands.execute(
-        {"kind": "drain", "payload": {}}, settings, client, "token"
-    )
-    assert (ok, error) == (True, "")
-    assert ("drain", True) in client.calls
-    assert result["instance_ids"] == ["pipe-a"]
-
-
 def test_reboot_command_restarts_pipeline(settings, monkeypatch):
     restarted = []
     monkeypatch.setattr(
@@ -109,44 +99,6 @@ def test_poll_and_run_reports_each_command_even_when_execution_fails(settings, m
     )
     assert commands.poll_and_run(client, "token", settings) == 1
     assert client.calls[-1] == ("report", "c1", False, {"reason": "failed"}, "boom")
-
-
-def test_config_restart_syncs_config_then_restarts(settings, monkeypatch):
-    steps = []
-
-    def _sync(client, token, cfg):
-        steps.append("sync")
-        return {"configVersion": 7}
-
-    monkeypatch.setattr(commands.config_sync, "sync_config", _sync)
-    monkeypatch.setattr(
-        commands.config_sync, "restart_pipeline", lambda cfg: steps.append("restart")
-    )
-    ok, result, error = commands.execute(
-        {"kind": "config_restart", "payload": {}}, settings, FakeClient(), "token"
-    )
-    assert (ok, error) == (True, "")
-    assert steps == ["sync", "restart"]
-    assert result["config"]["configVersion"] == 7
-    assert result["restart"]["restarted"] is True
-
-
-def test_config_restart_reports_failed_stage(settings, monkeypatch):
-    def _failure(client, token, cfg):
-        raise RuntimeError("config pull failed")
-
-    monkeypatch.setattr(commands.config_sync, "sync_config", _failure)
-    restarted = []
-    monkeypatch.setattr(
-        commands.config_sync, "restart_pipeline", lambda cfg: restarted.append(True)
-    )
-    ok, _, error = commands.execute(
-        {"kind": "config_restart", "payload": {}}, settings, FakeClient(), "token"
-    )
-    assert ok is False
-    assert "config stage failed" in error
-    assert "config pull failed" in error
-    assert restarted == []
 
 
 def test_model_reload_normalizes_modules_and_reports_accepted(settings):
@@ -364,11 +316,8 @@ def test_machine_diagnose_without_internal_token_still_returns_structured_receip
     assert "S2S_INTERNAL_TOKEN" in error
 
 
-def test_model_reload_without_provider_degrades_to_config_restart(settings, monkeypatch):
+def test_model_reload_without_provider_degrades_to_reboot(settings, monkeypatch):
     steps = []
-    monkeypatch.setattr(
-        commands.config_sync, "sync_config", lambda client, token, cfg: steps.append("sync") or {}
-    )
     monkeypatch.setattr(
         commands.config_sync, "restart_pipeline", lambda cfg: steps.append("restart")
     )
@@ -381,8 +330,8 @@ def test_model_reload_without_provider_degrades_to_config_restart(settings, monk
     )
 
     assert (ok, error) == (True, "")
-    assert steps == ["sync", "restart"]
-    assert result["degraded"] == "config_restart"
+    assert steps == ["restart"]
+    assert result["degraded"] == "reboot"
 
 
 def test_model_reload_progress_is_reported_back_to_console(settings):

@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { message } from 'ant-design-vue'
 
 import CanvasTopology from '@/components/pipeline/CanvasTopology.vue'
 import NodeInspector from '@/components/pipeline/NodeInspector.vue'
 import DiagnosticsDrawer from '@/components/pipeline/DiagnosticsDrawer.vue'
-import PublishChecklist from '@/components/pipeline/PublishChecklist.vue'
 import TurnSwimlane from '@/components/pipeline/TurnSwimlane.vue'
 import { usePipelineEvents } from '@/features/pipeline/composables/usePipelineEvents'
 import { usePipelineReplay } from '@/features/pipeline/composables/usePipelineReplay'
@@ -18,11 +17,9 @@ import {
   TRUNK_ORDER,
   addNode,
   deterministicLayout,
-  diffHighlights,
   documentToGraph,
   removeNode,
-  type CanvasGraph,
-  type DiffHighlights
+  type CanvasGraph
 } from '@/features/pipeline/pipeline.viewmodel'
 import type {
   CatalogResponse,
@@ -39,7 +36,12 @@ import { machineConfigApi } from '@/api/machineConfig'
 import { getMachinePipelineOverview, type MachinePipelineOverview } from '@/api/machines'
 
 const route = useRoute()
+const router = useRouter()
 const { t } = useI18n()
+
+function goBack(): void {
+  void router.push({ name: 'pipeline-manage' })
+}
 
 const profile = computed(() => (route.query.profile as string) || 'prod')
 const instanceId = computed(() => (route.query.instance_id as string) || '')
@@ -65,7 +67,7 @@ const paramCatalog = ref<CatalogEntry[]>([])
 
 /**
  * 参数目录 effect 分组（§5.6 链路①）：目录内 key 按 effect 分 hot/restart，
- * 目录外 key 明确列为"不可逐机下发、需走 profile 发布"，不静默丢弃。
+ * 目录外 key 明确列为"不可逐机下发、需在管线设置中修改草稿"，不静默丢弃。
  */
 function splitByEffect(): { hot: string[]; restart: string[]; outside: string[] } {
   const hot: string[] = []
@@ -124,9 +126,6 @@ const validating = ref(false)
 const loading = ref(false)
 
 const r4Open = ref(false)
-const publishOpen = ref(false)
-const publishing = ref(false)
-const diff = ref<DiffHighlights | null>(null)
 
 const addType = ref<string>()
 
@@ -180,7 +179,7 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    // 管线管理上下文优先：pipeline_id 指向模板行 → 编辑即改模板（发布须先"用作草稿"）。
+    // 管线管理上下文优先：pipeline_id 指向模板行 → 设置即改模板（须先"用作草稿"落到 profile）。
     if (pipelineIdQ.value !== null) {
       const row = await pipelineManageApi.getPipelineRow(pipelineIdQ.value)
       if (row.isTemplate) {
@@ -332,6 +331,7 @@ async function saveDraft() {
     baseVersion.value = res.baseVersion
     draftRevision.value = res.draftRevision
     dirty.value = false
+    message.success(t('pipeline.actions.settingsSaved'))
   } catch (e) {
     // 409 base_version_conflict / draft_revision_conflict → never silently overwrite.
     message.error(t('pipeline.conflict.reload'))
@@ -403,33 +403,6 @@ async function doValidate() {
   }
 }
 
-// ── publish (diff preflight → confirm → publish) ───────────────────────────
-async function openPublish() {
-  try {
-    const res = await pipelineApi.diff(profile.value, {
-      source: { version: baseVersion.value },
-      target: { document: document.value }
-    })
-    diff.value = diffHighlights(res)
-    publishOpen.value = true
-  } catch {
-    message.error(t('pipeline.error.diff'))
-  }
-}
-async function doPublish() {
-  publishing.value = true
-  try {
-    await pipelineApi.publish(profile.value, { baseVersion: baseVersion.value })
-    message.success(t('pipeline.actions.publishedOk'))
-    publishOpen.value = false
-    await load()
-  } catch {
-    message.error(t('pipeline.error.publish'))
-  } finally {
-    publishing.value = false
-  }
-}
-
 // ── R4 dual-draft resolution ────────────────────────────────────────────────
 async function r4Merge() {
   try {
@@ -467,6 +440,7 @@ async function discardCanvasDraft() {
 <template>
   <div class="pipeline-view">
     <header class="pipeline-view__bar">
+      <a-button type="text" @click="goBack">{{ t('common.back') }}</a-button>
       <h2 class="pipeline-view__title">{{ t('pipeline.title') }}</h2>
       <a-tag>{{ profile }}</a-tag>
 
@@ -531,8 +505,8 @@ async function discardCanvasDraft() {
         @update:value="doAddNode"
       />
       <a-button :loading="validating" @click="doValidate">{{ t('pipeline.actions.validate') }}</a-button>
-      <!-- 管线管理上下文（设计 2026-12-01 §5.5）：模板行模式=保存即改模板，发布隐藏；
-           非模板行显示来源模板徽标；machine_id 启用"下发到机器"。 -->
+      <!-- 管线管理上下文：模板行模式=保存即改模板；非模板行显示来源模板徽标；
+           machine_id 启用"下发到机器"。 -->
       <a-tag v-if="editingTemplate" color="purple">{{ t('pipelineManage.ctx.tplRow') }}</a-tag>
       <a-tag v-else-if="sourceTemplateName" color="geekblue">
         {{ t('pipelineManage.ctx.template', { name: sourceTemplateName }) }}
@@ -541,7 +515,7 @@ async function discardCanvasDraft() {
         <a-button type="primary" :loading="saving" @click="saveTemplate">{{ t('pipelineManage.form.save') }}</a-button>
       </template>
       <template v-else>
-        <a-button type="primary" @click="openPublish">{{ t('pipeline.actions.publish') }}</a-button>
+        <a-button type="primary" :loading="saving" @click="saveDraft">{{ t('pipeline.actions.saveSettings') }}</a-button>
         <a-button danger @click="discardCanvasDraft">{{ t('pipeline.actions.discard') }}</a-button>
       </template>
       <a-button
@@ -571,7 +545,7 @@ async function discardCanvasDraft() {
       </span>
     </div>
 
-    <!-- 逐机下发确认弹窗（§5.6 链路①）：目录内按 effect 分组，目录外明示走发布 -->
+    <!-- 逐机下发确认弹窗（§5.6 链路①）：目录内按 effect 分组，目录外明示改草稿 -->
     <a-modal v-model:open="dispatchOpen" :title="t('pipelineManage.dispatch.title', { machine: machineId })" :confirm-loading="dispatching" @ok="dispatchToMachine">
       <p class="muted small">
         {{ t('pipelineManage.col.profile') }}: <b>{{ machineOverview?.profile ?? profile }}</b>
@@ -682,14 +656,6 @@ async function discardCanvasDraft() {
       @close="diagOpen = false"
     />
 
-    <PublishChecklist
-      :open="publishOpen"
-      :diff="diff"
-      :loading="publishing"
-      @confirm="doPublish"
-      @cancel="publishOpen = false"
-    />
-
     <a-modal
       :open="r4Open"
       :title="t('pipeline.merge.title')"
@@ -735,17 +701,34 @@ async function discardCanvasDraft() {
   display: flex;
   flex-direction: column;
 }
+/* a-tabs 自身是 flex 列，但内容区默认不参与伸缩：不显式撑开的话
+   .pipeline-view__body 的 flex:1 拿不到剩余高度，底部会留白。 */
+.pipeline-view__tabs :deep(.ant-tabs-content-holder) {
+  flex: 1;
+  min-height: 0;
+}
+.pipeline-view__tabs :deep(.ant-tabs-content),
+.pipeline-view__tabs :deep(.ant-tabs-tabpane) {
+  height: 100%;
+  min-height: 0;
+}
+/* tabpane 是普通块容器（非 flex），flex:1 在这里不生效；
+   父级 .ant-tabs-tabpane 已有确定高度，用 height:100% 才能吃满。 */
 .pipeline-view__body {
   display: flex;
-  flex: 1;
+  height: 100%;
   min-height: 0;
 }
 .pipeline-view__canvas {
   flex: 1;
-  min-height: 420px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 .pipeline-view__inspector {
+  flex: 0 0 340px;
   width: 340px;
+  min-height: 0;
   border-left: 1px solid var(--border-color, #eee);
   overflow: auto;
 }

@@ -106,6 +106,8 @@ class PhononTTSHandler(BaseTTSHandler):
         gen_kwargs: dict[str, Any] | None = None,
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         if not model_name or not model_name.strip():
             raise ValueError(
@@ -136,6 +138,11 @@ class PhononTTSHandler(BaseTTSHandler):
         self.max_trailing_silence_ms = max_trailing_silence_ms
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
+        # P4: PronunciationSupportMixin 字段（无原生支持）
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
+        if pronunciation_dict or tts_instruction:
+            logger.debug("Pronunciation dict / instruction set but no native support in PhononTTSHandler")
         self._failed_responses: set[tuple[int | None, str | None, str | None, int | None]] = set()
         # The published wheels run on CPU; global Torch/MLX device flags do
         # not apply to this Rust runtime. Keep it loaded across utterances.

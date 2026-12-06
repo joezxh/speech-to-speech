@@ -43,6 +43,17 @@ const builtinOptions = computed(() => {
   return list.map((v) => ({ value: v, label: v }))
 })
 
+/** 可绑定的语音模型（模型注册表 kind=tts）：默认前 10 个，输入即过滤。 */
+const modelId = ref('')
+const modelSearch = ref('')
+const modelOptions = computed(() => {
+  const keyword = modelSearch.value.trim().toLowerCase()
+  const matched = keyword
+    ? store.models.filter((item) => `${item.name} ${item.modelId}`.toLowerCase().includes(keyword))
+    : store.models
+  return (keyword ? matched : matched.slice(0, 10)).map((item) => ({ value: item.modelId, label: item.name }))
+})
+
 /** 音色语言：落库到 `language`，绑定时按后端映射（kokoro_lang_code 等）。 */
 const language = ref('auto')
 const languageOptions = computed(() =>
@@ -117,6 +128,8 @@ function reset(): void {
   audioMode.value = 'upload'
   recording.value = false
   modelQuery.value = ''
+  modelSearch.value = ''
+  modelId.value = ''
   language.value = 'auto'
   error.value = null
   createdId.value = ''
@@ -303,6 +316,7 @@ async function save(): Promise<void> {
     source: source.value,
     backend: props.backend,
     language: language.value,
+    modelId: modelId.value,
     refText: isClone.value ? refText.value.trim() : undefined,
     instruct: source.value === 'design' ? instruct.value.trim() : undefined,
     retentionDays: retentionDays.value,
@@ -474,9 +488,22 @@ function close(): void {
       </section>
 
       <section v-else class="voice-create__body">
+        <!-- 模型：来自模型注册表 kind=tts，默认前 10 个，输入即过滤；可留空 -->
+        <label class="voice-create__label">{{ t('voices.create.modelLabel') }}</label>
+        <a-select
+          :value="modelId"
+          :options="modelOptions"
+          :filter-option="false"
+          :placeholder="t('voices.create.modelPlaceholder')"
+          allow-clear
+          show-search
+          @search="(value: string) => (modelSearch = value)"
+          @change="(value: unknown) => { modelId = value ? String(value) : ''; modelSearch = '' }"
+        />
+
         <!-- builtin 分支：从注册的内置音色名下单选，默认前 10 个，输入即过滤 -->
         <template v-if="source === 'builtin'">
-          <label class="voice-create__label">{{ t('voices.create.modelLabel') }}</label>
+          <label class="voice-create__label">{{ t('voices.create.nameLabel') }}</label>
           <a-select
             v-if="(builtinBackend?.builtinVoices?.length ?? 0) > 0"
             :value="name"

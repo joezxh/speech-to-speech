@@ -1,15 +1,15 @@
 export default {
-  title: 'Pipeline Editor',
+  title: 'Pipeline Settings',
   tabs: { topology: 'Topology', timeline: 'Timeline' },
   timelinePlaceholder: 'Realtime observability and swimlane timeline arrive in M5',
   actions: {
     validate: 'Validate',
-    publish: 'Publish',
+    saveSettings: 'Save settings',
     discard: 'Discard draft',
     upgrade: 'Upgrade to v2',
     addNode: '+ Add node',
     validatedOk: 'Validation passed',
-    publishedOk: 'Published',
+    settingsSaved: 'Settings saved',
     canvasDraftDiscarded: 'Canvas draft discarded',
     patchDiscarded: 'Patch discarded'
   },
@@ -47,17 +47,6 @@ export default {
     structuralWarn: 'Structural check: target instance unreachable',
     runtimeWarn: 'runtime: console package version may drift from the target engine'
   },
-  publish: {
-    title: 'Publish checklist',
-    requiresRestart: 'Requires restart',
-    hotApplicable: 'Hot-applicable',
-    confirm: 'Confirm publish',
-    cancel: 'Cancel',
-    noStructuralChange: 'No structural change',
-    nodeChanges: 'Node changes ({{count}})',
-    paramChanges: 'Param changes ({{count}})',
-    noChange: 'No changes'
-  },
   merge: {
     title: 'Pending parameter patch',
     desc: 'Resolve the param draft before entering the canvas to avoid dual drafts.',
@@ -71,8 +60,6 @@ export default {
   error: {
     loadDraft: 'Failed to load pipeline draft',
     validate: 'Validation failed',
-    diff: 'diff failed',
-    publish: 'Publish failed',
     merge: 'Merge failed',
     discard: 'Discard failed'
   },

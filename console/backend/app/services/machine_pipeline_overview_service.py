@@ -1,60 +1,34 @@
 """机器 ↔ 管线关联聚合（设计 2026-12-01 §5.4）。
 
-每台机器一行投影：生效 profile（回落链）→ 当前发布版本（含来源模板）→
-运行态对比（spec_hash 同形比较）→ 摘要与最近命令。
+每台机器一行投影：生效 profile（回落链）→ 管线行（profile 对应行）→
+运行态快照摘要 → 最近命令。
 
-**对比键是 spec_hash，不是 snapshot.digest**：agent 上报的 digest 是
-``{engine_version, spec_hash, catalog_digest}`` 规范化 JSON 的 16 位截断
-sha256（混入引擎版本与目录），与 cfg_version.yaml_sha256（渲染 YAML 文本
-全长 sha256）输入与长度都不同、永不相等。正确做法：发布时存
-``cfg_version.spec_hash``（与引擎 introspection.spec_hash 同算法），与
-快照 ``graph.spec_hash``（64 位、对解析后 document 同形态计算）同形比较。
-
-状态口径（不得伪装正常）：
-- ``match``：两侧 spec_hash 均为 64 位 hex 且相等；
-- ``drift``：两侧均为 64 位 hex 但不等；
-- ``offline``：快照行缺失，或上报时间超过 SNAPSHOT_STALE_S；
-- ``unknown``：快照存在但 graph 无 64 位 spec_hash（或机器无发布版本）。
+发布/版本台账已移除（cfg_version 表已下线），因此"发布状态"没有真源：
+本模块只给 revision（文档修订号）与 compare（快照是否覆盖最后一次成功下发），
+并显式带 publishedUnsupported，避免留一个看起来有值其实恒为 None 的假字段。
+状态推导统一走 machine_relation_status（前后端同一套口径）。
 """
 
 from __future__ import annotations
 
-import re
 from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.bas_machine import BasMachine
-from app.models.cfg_version import CfgVersion
+from app.core.errors import ApiError
+from app.models.bas_machine import BasMachine, OpsWorkload
 from app.models.pipe_engine_snapshot import PipeEngineSnapshot
 from app.models.pipe_pipeline import PipePipeline
+from app.services import cfg_machine_config_service
 from app.services.agent_config_service import resolve_machine_profile
+from app.services.machine_relation_service import acked_deploy_at
+from app.services.machine_relation_status import pipeline_compare, snapshot_state
 
-_HEX64 = re.compile(r"^[0-9a-f]{64}$")
-# 快照新鲜度阈值（秒）：对齐 agent 心跳节拍（60s）×3；设计 §7 留给实现者的常量。
+# 快照新鲜度阈值（秒）：对齐 agent 心跳节拍（60s）×3。
 SNAPSHOT_STALE_S = 180
-# 最近一次下发命令展示条数。
 _LAST_COMMAND_LIMIT = 1
-
-
-def _hex64(value: Any) -> bool:
-    return isinstance(value, str) and bool(_HEX64.match(value))
-
-
-def _freshness(snapshot: PipeEngineSnapshot | None, now: datetime) -> str:
-    """offline = 快照缺失或上报超阈；unknown = 有快照但 graph 无可用 spec_hash。"""
-    if snapshot is None:
-        return "offline"
-    reported_at = snapshot.reported_at
-    if reported_at is not None:
-        aware = reported_at if reported_at.tzinfo else reported_at.replace(tzinfo=timezone.utc)
-        if (now - aware).total_seconds() > SNAPSHOT_STALE_S:
-            return "offline"
-    if not _hex64((snapshot.graph or {}).get("spec_hash")):
-        return "unknown"
-    return "pending"
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -68,35 +42,31 @@ def build_overview(db: Session, machine: BasMachine) -> dict[str, Any]:
     snapshot = db.scalar(
         select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine.machine_id)
     )
-    # 复审 P2：只取 live 版本作为"当前发布"——publishing/rolled_back/失败行
-    # 参与 match/drift 对比会把语义带偏。
-    published = db.scalar(
-        select(CfgVersion)
-        .where(CfgVersion.profile == profile, CfgVersion.status == "live")
-        .order_by(CfgVersion.version.desc())
-    )
-
-    source_row = (
-        db.get(PipePipeline, published.source_pipeline_id)
-        if published is not None and published.source_pipeline_id
-        else None
+    pipeline_row = db.scalar(
+        select(PipePipeline).where(
+            PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+        )
     )
     template_name = None
-    if published is not None and published.source_template_id:
-        tpl = db.get(PipePipeline, published.source_template_id)
-        template_name = tpl.name if tpl else None
+    if pipeline_row is not None and pipeline_row.template_id:
+        template = db.scalar(
+            select(PipePipeline).where(PipePipeline.id == pipeline_row.template_id)
+        )
+        template_name = template.name if template else None
 
-    compare = _freshness(snapshot, datetime.now(timezone.utc))
-    if compare == "pending":
-        published_hash = published.spec_hash if published else None
-        reported = (snapshot.graph or {}).get("spec_hash")
-        if _hex64(published_hash):
-            compare = "match" if reported == published_hash else "drift"
-        else:
-            compare = "unknown"
-
+    now = datetime.now(timezone.utc)
+    snap_state = snapshot_state(snapshot, now)
     graph = (snapshot.graph if snapshot else None) or {}
-    engine_info = (snapshot.engine_info if snapshot else None) or {}
+    spec_hash = str(graph.get("spec_hash") or "")
+    compare = pipeline_compare(
+        snap_state=snap_state,
+        spec_hash=spec_hash,
+        deployed_at=acked_deploy_at(db, machine.machine_id),
+        reported_at=snapshot.reported_at if snapshot else None,
+    )
+    # 快照比对按「最后一次被 agent 确认（ack）的下发时间」判定，spec_hash
+    # 仅作为展示字段（口径与管线原型一致）。四态对前端契约直接可见。
+    snapshot_compare = compare
     backends = sorted(
         {
             n.get("backend")
@@ -104,6 +74,25 @@ def build_overview(db: Session, machine: BasMachine) -> dict[str, Any]:
             if isinstance(n, dict) and n.get("backend")
         }
     )
+
+    # 模型摘要只取机器端实际生效的 workload 声明。引擎 capabilities 没有
+    # models 字段（/v1/realtime/capabilities 只回 pipelines[]），不得用它伪装非空。
+    models_summary = sorted(
+        {
+            row.model
+            for row in db.scalars(
+                select(OpsWorkload).where(OpsWorkload.machine_id == machine.machine_id)
+            ).all()
+            if row.model
+        }
+    ) or None
+    # 参数摘要：真实漂移计数（目录不可用时显式 None，不伪造 0）
+    try:
+        params_summary: dict[str, Any] | None = cfg_machine_config_service.drift(
+            db, machine.machine_id
+        )
+    except ApiError:
+        params_summary = None
 
     commands = machine_command_service.list_for_machine(
         db, machine.machine_id, limit=_LAST_COMMAND_LIMIT
@@ -126,20 +115,27 @@ def build_overview(db: Session, machine: BasMachine) -> dict[str, Any]:
         "state": machine.state,
         "profile": profile,
         "pipeline": {
-            "name": source_row.name if source_row else profile,
-            "pipelineId": published.source_pipeline_id if published else None,
-            "version": published.version if published else None,
-            "status": published.status if published else None,
+            "name": pipeline_row.name if pipeline_row else profile,
+            "pipelineId": pipeline_row.id if pipeline_row else None,
+            # 发布台账已下线（cfg_version 表已删），没有"发布版本"真源：
+            # 只给文档修订号，并显式声明该维度不可用，避免留恒 None 的假字段。
+            "version": None,
+            "revision": pipeline_row.revision if pipeline_row else None,
+            "status": None,
+            "publishedUnsupported": True,
             "schemaVersion": graph.get("schema_version"),
-            "publishedAt": _iso(published.created_at) if published else None,
-            "templateId": published.source_template_id if published else None,
+            "publishedAt": None,
+            "templateId": pipeline_row.template_id if pipeline_row else None,
             "templateName": template_name,
-            "source": ("template" if template_name else "direct") if published else None,
+            "source": "direct" if pipeline_row else None,
         },
-        "snapshotCompare": compare,
-        "modelsSummary": (engine_info.get("capabilities") or {}).get("models") or None,
+        "snapshotCompare": snapshot_compare,
+        "pipelineCompare": compare,
+        "snapshotState": snap_state,
+        "specHash": spec_hash or None,
+        "modelsSummary": models_summary,
         "servicesSummary": backends or None,
-        "paramsSummary": None,
+        "paramsSummary": params_summary,
         "lastReportAt": _iso(snapshot.reported_at) if snapshot else None,
         "lastCommand": last_command,
     }

@@ -3,11 +3,9 @@
 Full-document v2 draft lifecycle over HTTP:
 - read / save (revision CAS) / discard a draft,
 - validate (3-mode), diff, v1→v2 upgrade preview,
-- publish (admin only) from the stored document,
 - catalog + live graph from the running engine.
 
-Role gates mirror `routers/cfg_profiles.py`: any logged-in user may read/edit/
-validate/diff/preview; only an admin may publish or discard.
+发布/版本台账已移除；角色门控沿用 `routers/cfg_profiles.py`。
 """
 from __future__ import annotations
 
@@ -30,7 +28,6 @@ from app.schemas.pipe_pipeline import (
     PipeDiffRequest,
     PipeDraftPutRequest,
     PipeMergeParamRequest,
-    PipePublishRequest,
     PipeValidateRequest,
 )
 from app.services import (
@@ -39,7 +36,6 @@ from app.services import (
     pipe_pipeline_service,
     pipe_template_service,
     pipe_validate_service,
-    publish_flow_service,
     renderer_service,
 )
 
@@ -425,30 +421,6 @@ def diff_pipeline(
 def upgrade_preview(profile: str, db: DbSession, user: CurrentUser = Depends(require_user)):
     name = validate_profile_name(profile)
     return ok(pipe_document_service.upgrade_preview(db, name))
-
-
-@router.post("/pipeline/{profile}/publish")
-def publish_pipeline(
-    profile: str,
-    payload: PipePublishRequest,
-    request: Request,
-    db: DbSession,
-    user: CurrentUser = Depends(require_user),
-):
-    name = validate_profile_name(profile)
-    if user.role != "admin":
-        raise ApiError("forbidden", "only an admin may publish", 403)
-    return ok(
-        publish_flow_service.publish_document(
-            db,
-            name,
-            base_version=payload.baseVersion,
-            note=payload.note,
-            actor=user.username,
-            role=user.role,
-            request_id=_request_id(request),
-        )
-    )
 
 
 @router.get("/pipeline/{profile}/graph")

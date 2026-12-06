@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from time import perf_counter
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 
 import numpy as np
 import torch
@@ -29,6 +29,9 @@ class ParaformerSTTHandler(BaseSTTHandler):
         model_name: str = "paraformer-zh",
         device: str = "cuda",
         gen_kwargs: dict[str, Any] = {},
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         logger.info("Loading Paraformer STT model: %s", model_name)
         if len(model_name.split("/")) > 1:
@@ -36,6 +39,14 @@ class ParaformerSTTHandler(BaseSTTHandler):
         self.language = model_name.split("-")[1] if "-" in model_name else "zh"
         self.device = resolve_device(device, TORCH_DEVICES, "Paraformer STT")
         self.model_name = model_name
+
+        # P2: 热词 / 指令（Paraformer 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
         try:
             from funasr import AutoModel
         except ModuleNotFoundError as exc:

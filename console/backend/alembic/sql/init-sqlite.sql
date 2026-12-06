@@ -746,13 +746,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:26.405663+00:00', '2026-12-01T12:26:26.405663+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:33.255245+00:00', '2026-12-03T01:40:33.255245+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:26.405663+00:00', '2026-12-01T12:26:26.405663+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:33.255245+00:00', '2026-12-03T01:40:33.255245+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-01T12:26:26.405663+00:00', '2026-12-01T12:26:26.405663+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-03T01:40:33.255245+00:00', '2026-12-03T01:40:33.255245+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:26.405663+00:00', '2026-12-01T12:26:26.405663+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:33.255245+00:00', '2026-12-03T01:40:33.255245+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -809,19 +809,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
-CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
-CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
-
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
-CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -1162,7 +1162,7 @@ CREATE INDEX ix_bas_voice_model_id ON bas_voice (model_id);
 
 UPDATE alembic_version SET version_num='0036_voice_model_id' WHERE alembic_version.version_num = '0035_drop_cfg_release';
 
--- Running upgrade 0036_voice_model_id -> 0036_pipe_pipeline_and_version_source
+-- Running upgrade 0036_voice_model_id -> 0036_pipe_pipeline
 
 CREATE TABLE pipe_pipeline (
     id INTEGER NOT NULL,
@@ -1193,13 +1193,74 @@ ALTER TABLE cfg_version ADD COLUMN spec_hash VARCHAR(64);
 INSERT INTO pipe_pipeline (name, description, is_template, profile, schema_version, base_version, revision, document, patch, created_by) SELECT pipe_draft.profile, pipe_draft.profile AS profile__1, 0 AS anon_1, pipe_draft.profile AS profile__2, pipe_draft.schema_version, pipe_draft.base_version, pipe_draft.revision, pipe_draft.document, pipe_draft.patch, pipe_draft.updated_by
 FROM pipe_draft;
 
-UPDATE alembic_version SET version_num='0036_pipe_pipeline_and_version_source' WHERE alembic_version.version_num = '0036_voice_model_id';
+UPDATE alembic_version SET version_num='0036_pipe_pipeline' WHERE alembic_version.version_num = '0036_voice_model_id';
 
--- Running upgrade 0036_pipe_pipeline_and_version_source -> 0037_pipe_pipeline_updated_by
+-- Running upgrade 0036_pipe_pipeline -> 0037_pipe_pipeline_updated_by
 
 ALTER TABLE pipe_pipeline ADD COLUMN updated_by VARCHAR(64) DEFAULT '' NOT NULL;
 
 UPDATE pipe_pipeline SET updated_by = created_by;
 
-UPDATE alembic_version SET version_num='0037_pipe_pipeline_updated_by' WHERE alembic_version.version_num = '0036_pipe_pipeline_and_version_source';
+UPDATE alembic_version SET version_num='0037_pipe_pipeline_updated_by' WHERE alembic_version.version_num = '0036_pipe_pipeline';
+
+-- Running upgrade 0037_pipe_pipeline_updated_by -> 0038_model_card_file_names
+
+ALTER TABLE mdl_card ADD COLUMN model_file_names VARCHAR(512) DEFAULT '' NOT NULL;
+
+UPDATE alembic_version SET version_num='0038_model_card_file_names' WHERE alembic_version.version_num = '0037_pipe_pipeline_updated_by';
+
+-- Running upgrade 0038_model_card_file_names -> 0039_drop_cfg_version
+
+ALTER TABLE ops_audit DROP COLUMN version;
+
+DROP TABLE IF EXISTS "cfg_version";
+
+UPDATE alembic_version SET version_num='0039_drop_cfg_version' WHERE alembic_version.version_num = '0038_model_card_file_names';
+
+-- Running upgrade 0039_drop_cfg_version -> 0040_pipe_bindings
+
+CREATE TABLE pipe_pipeline_model (
+    id INTEGER NOT NULL,
+    pipeline_id INTEGER NOT NULL,
+    block_id VARCHAR(64) NOT NULL,
+    kind VARCHAR(16) DEFAULT '' NOT NULL,
+    backend_name VARCHAR(128) DEFAULT '' NOT NULL,
+    model_id VARCHAR(128),
+    params JSON DEFAULT '{}' NOT NULL,
+    recommended JSON DEFAULT '{}' NOT NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT pk_pipe_pipeline_model PRIMARY KEY (id),
+    CONSTRAINT fk_pipe_pipeline_model_pipeline_id_pipe_pipeline FOREIGN KEY(pipeline_id) REFERENCES pipe_pipeline (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pipe_pipeline_model_model_id_mdl_card FOREIGN KEY(model_id) REFERENCES mdl_card (model_id) ON DELETE SET NULL,
+    CONSTRAINT uq_pipe_pipeline_model_block UNIQUE (pipeline_id, block_id)
+);
+
+CREATE TABLE pipe_pipeline_service (
+    id INTEGER NOT NULL,
+    pipeline_id INTEGER NOT NULL,
+    target VARCHAR(128) NOT NULL,
+    service_id VARCHAR(128),
+    params JSON DEFAULT '{}' NOT NULL,
+    recommended JSON DEFAULT '{}' NOT NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT pk_pipe_pipeline_service PRIMARY KEY (id),
+    CONSTRAINT fk_pipe_pipeline_service_pipeline_id_pipe_pipeline FOREIGN KEY(pipeline_id) REFERENCES pipe_pipeline (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pipe_pipeline_service_service_id_mdl_service FOREIGN KEY(service_id) REFERENCES mdl_service (service_id) ON DELETE SET NULL,
+    CONSTRAINT uq_pipe_pipeline_service_target UNIQUE (pipeline_id, target)
+);
+
+ALTER TABLE pipe_pipeline ADD COLUMN scene VARCHAR(32);
+
+UPDATE alembic_version SET version_num='0040_pipe_bindings' WHERE alembic_version.version_num = '0039_drop_cfg_version';
+
+-- Running upgrade 0040_pipe_bindings -> 0041_drop_unused_config_columns
+
+ALTER TABLE "cfg_config" DROP COLUMN "value_type";
+ALTER TABLE "cfg_config" DROP COLUMN "section";
+ALTER TABLE "cfg_config" DROP COLUMN "version";
+ALTER TABLE "cfg_front_setting" DROP COLUMN "value_type";
+ALTER TABLE "cfg_machine_value" DROP COLUMN "config_version";
+ALTER TABLE "cfg_machine_value" DROP COLUMN "reported_by";
+
+UPDATE alembic_version SET version_num='0041_drop_unused_config_columns' WHERE alembic_version.version_num = '0040_pipe_bindings';
 

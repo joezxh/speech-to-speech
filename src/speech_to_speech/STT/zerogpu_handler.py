@@ -2,6 +2,7 @@
 
 import logging
 from time import perf_counter
+from typing import Any, Optional
 
 import numpy as np
 
@@ -20,10 +21,25 @@ logger = logging.getLogger(__name__)
 
 
 class ZeroGPUSTTHandler(BaseSTTHandler):
-    def setup(self, model_name="nvidia/parakeet-tdt-0.6b-v3", **kwargs):
+    def setup(
+        self,
+        model_name="nvidia/parakeet-tdt-0.6b-v3",
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
+        **kwargs,
+    ):
         if model_name != runtime.get_model_ids()["stt"]:
             raise ValueError("ZeroGPU STT model must match runtime.initialize(stt_model=...).")
         self.start_language = self.last_language = None
+
+        # P2: 热词 / 指令（ZeroGPU 远程调用无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
         self.language_capabilities = SpeechLanguageCapabilities(
             languages=frozenset({"en"} if model_name.endswith("-v2") else PARAKEET_TDT_LANGUAGES),
             # Selection controls the conversation language; Parakeet itself

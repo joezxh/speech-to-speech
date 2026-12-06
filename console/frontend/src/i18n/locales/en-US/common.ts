@@ -9,13 +9,19 @@ export default {
   cancel: 'Cancel',
   close: 'Close',
   confirm: 'Confirm',
+  confirmDelete: 'Delete',
   all: 'All',
   edit: 'Edit',
   save: 'Save',
+  create: 'Create',
   delete: 'Delete',
+  saving: 'Saving…',
   search: 'Search',
   refresh: 'Refresh',
   detail: 'Detail',
   actions: 'Actions',
-  version: 'Version'
+  version: 'Version',
+  back: 'Back',
+  loading: 'Loading…',
+  applying: 'Applying…'
 }

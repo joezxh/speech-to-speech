@@ -125,6 +125,27 @@ export interface AgentSyncRun {
 
 export type AgentSyncStage = 'pipeline_inspect' | 'model_sync' | 'machine_diagnose' | 'persist'
 
+export interface OpsMachineCommandIssue {
+  kind: string
+  serviceId?: string
+  payload?: Record<string, unknown>
+}
+
+export interface OpsMachineCommandResult {
+  command_id: string
+  machine_id: string
+  kind: string
+  status: 'pending' | 'dispatched' | 'succeeded' | 'failed' | 'expired'
+  actor: string | null
+  payload: Record<string, unknown>
+  result: Record<string, unknown> | null
+  error: string | null
+  created_at: string
+  dispatched_at: string | null
+  result_at: string | null
+  expires_at: string | null
+}
+
 export interface AgentSyncProgressItem {
   stage: AgentSyncStage
   ok: boolean
@@ -165,4 +186,26 @@ export const machineConfigApi = {
     api.get<AgentSyncRun | null>(`/machines/${machineId}/agent-sync/latest`),
   agentSyncProgress: (machineId: string) =>
     api.get<AgentSyncProgress | null>(`/machines/${machineId}/agent-sync/progress`),
+  // ===== agent 命令下发 =====
+  issueCommand: (machineId: string, command: OpsMachineCommandIssue) =>
+    api.post<OpsMachineCommandResult>(`/machines/${machineId}/commands`, command),
+  listCommands: (machineId: string, limit = 20) =>
+    api.get<OpsMachineCommandResult[]>(`/machines/${machineId}/commands`, { params: { limit } }),
+  /** 热更新参数 → sessions_update 命令（对话态热更，不重启） */
+  sessionsUpdate: (machineId: string, params?: Record<string, unknown>) =>
+    api.post<OpsMachineCommandResult>(`/machines/${machineId}/commands`, {
+      kind: 'sessions_update',
+      payload: params ? { patches: params } : undefined,
+    }),
+  /** 运维参数生效 → reboot 命令（重启 agent 进程） */
+  rebootAgent: (machineId: string) =>
+    api.post<OpsMachineCommandResult>(`/machines/${machineId}/commands`, {
+      kind: 'reboot',
+    }),
+  /** 模型参数生效 → model_reload 命令（重建模型） */
+  modelReload: (machineId: string, modules?: string[]) =>
+    api.post<OpsMachineCommandResult>(`/machines/${machineId}/commands`, {
+      kind: 'model_reload',
+      payload: { modules: modules ?? ['tts'], scope: 'all' },
+    }),
 }

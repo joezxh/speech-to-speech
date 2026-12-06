@@ -10,7 +10,6 @@ def test_table_and_columns():
         "id",
         "config_key",
         "value",
-        "value_type",
         "updated_by",
         "updated_at",
     ]

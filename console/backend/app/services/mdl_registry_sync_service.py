@@ -85,7 +85,11 @@ def handle_agent_cards(db: Session, machine_id: str, payload: dict) -> dict[str,
         upserted.append(row.model_id)
     for backend in _dict_list(body.get("backends")):
         repo.upsert_backend(db, backend)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return {"machine_id": machine_id, "upserted": upserted}
 
 
@@ -134,7 +138,11 @@ def handle_agent_deployments(db: Session, machine_id: str, payload: dict) -> dic
         if raw.get("verified"):
             deployment.verified_at = utcnow()
         count += 1
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return {"machine_id": machine_id, "upserted": count}
 
 

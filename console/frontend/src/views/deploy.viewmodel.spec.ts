@@ -7,7 +7,11 @@ import {
   modelParamsFromPull,
   sharedParamKeysFromPull,
   pullMultiInstanceHint,
+  categoryCount,
+  categoryOf,
+  deployKpis,
 } from './deploy.viewmodel'
+import type { ParamRow } from './deploy.viewmodel'
 import type { PullPipelineResult } from '@/api/machineConfig'
 
 function makePull(overrides: Partial<PullPipelineResult> = {}): PullPipelineResult {
@@ -70,6 +74,18 @@ describe('modelRowsFromPull', () => {
     const rows = modelRowsFromPull({ ok: true, degraded: false, result: null })
     expect(rows).toEqual([])
   })
+  it('reads the real console pull shape (result nested one level deeper) with per-block params', () => {
+    const flat = makePull()
+    const nested = {
+      ...flat,
+      result: { ok: true, result: (flat as any).result, error: null, status: 'ok' },
+    } as any
+    const rows = modelRowsFromPull(nested)
+    const stt = rows.find((r) => r.serviceId === 'stt')!
+    expect(stt.modelId).toBe('whisper')
+    expect(stt.modelParams).toContain('runtime.stt.model_name=whisper')
+    expect(stt.modelParams).not.toContain('pipelines.default.model_name')
+  })
 })
 
 describe('pipelineParamsFromPull', () => {
@@ -122,5 +138,44 @@ describe('pullMultiInstanceHint', () => {
   it('returns hint string for 2+ instances', () => {
     const hint = pullMultiInstanceHint([{ instanceId: 'i1' }, { instanceId: 'i2' }] as any[])
     expect(hint).toMatch(/2/)
+  })
+})
+
+function makeParam(overrides: Partial<ParamRow> = {}): ParamRow {
+  return {
+    key: 'k',
+    expected: null,
+    actual: null,
+    drift: false,
+    source: '',
+    effect: '',
+    exposure: '',
+    risk: '',
+    anchor: '',
+    ...overrides,
+  }
+}
+
+describe('param effect categories', () => {
+  it('model scope wins even when effect is hot', () => {
+    expect(categoryOf(makeParam({ scope: 'model', effect: 'hot' }))).toBe('model')
+  })
+  it('hot/both are hot; startup and unknown effects are ops', () => {
+    expect(categoryOf(makeParam({ effect: 'hot' }))).toBe('hot')
+    expect(categoryOf(makeParam({ effect: 'both' }))).toBe('hot')
+    expect(categoryOf(makeParam({ effect: 'startup' }))).toBe('ops')
+    expect(categoryOf(makeParam({ effect: '' }))).toBe('ops')
+  })
+  it('unknown scope falls back to global, not model', () => {
+    expect(categoryOf(makeParam({ scope: 'bogus', effect: 'hot' }))).toBe('hot')
+  })
+  it('deployKpis counts by effect category, not exposure === ops', () => {
+    const rows = [
+      makeParam({ key: 'a', effect: 'hot', exposure: 'ops' }),
+      makeParam({ key: 'b', effect: 'startup', exposure: 'basic' }),
+      makeParam({ key: 'c', scope: 'model', effect: 'both' }),
+    ]
+    expect(deployKpis(rows, 1, '')).toMatchObject({ params: 3, drift: 1, hot: 1, ops: 1, model: 1 })
+    expect(categoryCount(rows, 'all')).toBe(3)
   })
 })

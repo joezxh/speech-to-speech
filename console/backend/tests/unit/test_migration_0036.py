@@ -1,8 +1,9 @@
 """0036 统一管线表 pipe_pipeline 迁移守卫（设计 2026-12-01 §5.3 / 计划 Task 1）。
 
 覆盖三点：
-1. upgrade head 后 pipe_pipeline 存在且含 is_template/template_id/profile 列，
-   cfg_version 存在 source_pipeline_id/source_template_id/spec_hash 三列；
+1. upgrade 到 0037 后 pipe_pipeline 存在且含 is_template/template_id/profile 列，
+   cfg_version 存在 source_pipeline_id/source_template_id/spec_hash 三列（0036 当时的形态；
+   后续 0039 已将整表删除，故这里钉在历史 revision 上）；
 2. 从 pipe_draft 回填：每 profile 一行 → is_template=false、name=profile、
    document/base_version/revision/schema_version 原样搬入、created_by=updated_by、patch 搬入；
 3. downgrade 到 0035 后 pipe_pipeline 不存在。
@@ -100,7 +101,7 @@ def test_upgrade_creates_pipe_pipeline_and_cfg_version_columns(tmp_path, monkeyp
     url = f"sqlite:///{tmp_path / 'mig.db'}"
     _seed_pipe_draft_at_0035(url)
     monkeypatch.setattr(database, "database_url", url)
-    command.upgrade(_config(), "head")
+    command.upgrade(_config(), "0037_pipe_pipeline_updated_by")
 
     engine = sa.create_engine(url)
     try:

@@ -27,6 +27,8 @@ class OpsAgentMachineIdentity(BaseModel):
     gpu_mem_used_gb: float | None = Field(default=None, ge=0)
     gpu_mem_total_gb: float | None = Field(default=None, ge=0)
     pipeline_vram_gb: float | None = Field(default=None, ge=0)
+    # nvidia-smi 采集的驱动版本（空 = 未采集到，不编造）。
+    driver_version: str = Field(default="", max_length=64)
     collected_at: str = Field(default="", max_length=40)
 
 

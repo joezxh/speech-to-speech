@@ -130,9 +130,42 @@
         <div class="fhint">{{ t('models.edit.modelNamesHint') }}</div>
       </div>
       <div class="field wide">
+        <label :for="ids.modelFileNames">{{ t('models.col.modelFileNames') }}</label>
+        <input
+          :id="ids.modelFileNames"
+          v-model="draft.modelFileNames"
+          class="fin"
+          type="text"
+          maxlength="512"
+          autocomplete="off"
+        />
+        <div class="fhint">{{ t('models.edit.modelFileNamesHint') }}</div>
+      </div>
+      <div class="field wide">
         <label :for="ids.notes">{{ t('models.col.notes') }}</label>
         <textarea :id="ids.notes" v-model="draft.notes" class="fin" rows="3" maxlength="2048"></textarea>
-      </div>
+      </div> 
+      <template v-if="showDefaultVoices">
+        <div class="field wide">
+          <label :for="ids.defaultVoices">{{ t('models.edit.defaultVoices') }}</label>
+          <textarea
+            :id="ids.defaultVoices"
+            v-model="draft.defaultVoices"
+            class="fin"
+            rows="2"
+            maxlength="2048"
+            :placeholder="t('models.edit.defaultVoicesPlaceholder')"
+          ></textarea>
+          <div class="fhint">{{ t('models.edit.defaultVoicesHint') }}</div>
+        </div>
+        <ComboField
+          :model-value="draft.defaultVoiceLanguage"
+          :label="t('models.edit.defaultVoiceLanguage')"
+          :input-id="ids.defaultVoiceLanguage"
+          :options="VOICE_LANGUAGE_OPTIONS"
+          @update:model-value="draft.defaultVoiceLanguage = $event"
+        />
+      </template>
     </div>
 
     <div class="edit-actions">
@@ -143,7 +176,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ComboField from './ComboField.vue'
@@ -184,8 +217,18 @@ const ids: Record<keyof ModelEditDraft, string> = {
   status: 'model-edit-status',
   notes: 'model-edit-notes',
   modelNames: 'model-edit-models',
-  deployment: 'model-edit-deployment'
+  modelFileNames: 'model-edit-file-names',
+  deployment: 'model-edit-deployment',
+  defaultVoices: 'model-edit-default-voices',
+  defaultVoiceLanguage: 'model-edit-default-voice-language'
 }
+
+/** 只有语音模型才需要「默认音色」配置。 */
+const showDefaultVoices = computed(
+  () => draft.value.kind === 'tts' || draft.value.kinds.includes('tts')
+)
+
+const VOICE_LANGUAGE_OPTIONS = ['auto', 'zh', 'en', 'ja', 'ko']
 
 watch(
   () => props.model.modelId,

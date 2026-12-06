@@ -46,6 +46,7 @@ export interface TemplateSummary {
   schemaVersion: number
   nodeCount: number
   revision: number
+  scene?: string | null
   usage: TemplateUsage
   createdAt: string | null
   updatedAt: string | null
@@ -60,6 +61,87 @@ export interface TemplateBody {
   description?: string
   document: Record<string, unknown>
   revision?: number
+  scene?: string | null
+}
+
+// ── 模板工作台绑定（pipe_pipeline_model / pipe_pipeline_service，2026-12-03）──
+
+export interface BindingField {
+  key: string
+  rk: string
+  type: 'int' | 'float' | 'bool' | 'string'
+  choices: string[] | null
+  default: unknown
+  help: string
+}
+
+export interface BindingCard {
+  modelId: string
+  name: string
+  backendName: string
+  minVramGb: number | null
+  defaultLoadParams: Record<string, unknown>
+  status: string
+}
+
+export interface ModelBinding {
+  blockId: string
+  kind: string
+  backend: string
+  backendKey: string
+  modelId: string | null
+  card: BindingCard | null
+  params: Record<string, unknown>
+  recommended: Record<string, unknown>
+  reason: string
+  fields: BindingField[]
+  offCount: number
+}
+
+export interface ServiceRef {
+  serviceId: string
+  machineId: string
+  kind: string
+  engine: string
+  port: number | null
+  endpoint: string | null
+  state: string
+  modelCardId: string | null
+}
+
+export interface ServiceBinding {
+  target: string
+  serviceId: string | null
+  service: ServiceRef | null
+  params: Record<string, unknown>
+  recommended: Record<string, unknown>
+  reason: string
+  offCount: number
+  candidates: ServiceRef[]
+}
+
+export interface GlobalParam {
+  key: string
+  group: 'process' | 'server' | 'worker' | 'pipeline' | 'instances'
+  path: string[]
+  type: 'int' | 'float' | 'bool' | 'string'
+  choices: string[] | null
+  default: unknown
+  recommended: unknown
+  current: unknown
+  effect: 'process' | 'pipeline'
+  compute: boolean
+  off: boolean
+}
+
+export interface TemplateBindings {
+  revision: number
+  scene: string | null
+  models: ModelBinding[]
+  services: ServiceBinding[]
+  globals: GlobalParam[]
+  vram: { totalGb: number; budgetGb: number }
+  offCount: number
 }
 
 export interface ValidateDiag {
@@ -105,7 +187,28 @@ export const pipelineManageApi = {
     api.post<TemplateValidateResponse>('/pipeline/templates/validate', body),
 
   applyDraft: (id: number, body: { profile: string }): Promise<PipelineRowSummary> =>
-    api.post<PipelineRowSummary>(`/pipeline/templates/${id}/apply-draft`, body)
+    api.post<PipelineRowSummary>(`/pipeline/templates/${id}/apply-draft`, body),
+
+  // ── 模板工作台：绑定 + 推荐参数 ──────────────────────────────────────────
+  getBindings: (id: number): Promise<TemplateBindings> =>
+    api.get<TemplateBindings>(`/pipeline/templates/${id}/bindings`),
+
+  putModelBinding: (
+    id: number,
+    blockId: string,
+    body: { modelId: string | null; params: Record<string, unknown>; revision: number }
+  ): Promise<TemplateBindings> =>
+    api.put<TemplateBindings>(`/pipeline/templates/${id}/bindings/models/${encodeURIComponent(blockId)}`, body),
+
+  putServiceBinding: (
+    id: number,
+    target: string,
+    body: { serviceId: string | null; params: Record<string, unknown> }
+  ): Promise<TemplateBindings> =>
+    api.put<TemplateBindings>(`/pipeline/templates/${id}/bindings/services/${encodeURIComponent(target)}`, body),
+
+  applyRecommended: (id: number, body: { ctx: string; revision?: number }): Promise<TemplateBindings> =>
+    api.post<TemplateBindings>(`/pipeline/templates/${id}/bindings/apply-recommended`, body)
 }
 
 /** 删除被引用模板时后端返回 409 template_in_use，detail 携带引用版本明细。 */
@@ -131,4 +234,8 @@ export function isNameConflict(err: unknown): boolean {
 
 export function isSchemaMismatch(err: unknown): boolean {
   return err instanceof AppError && err.code === 'schema_mismatch'
+}
+
+export function isRevisionConflict(err: unknown): boolean {
+  return err instanceof AppError && err.code === 'revision_conflict'
 }

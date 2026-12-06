@@ -80,14 +80,35 @@ describe('i18n parity', () => {
     }
   })
 
-  it('管线管理：zh 无"管线编辑器"残留（en 白名单 pipeline.title）', () => {
-    // zh-CN 全 locale 禁残留旧模块名（设计 2026-12-01 §5.1 更名）。
+  it('部署参数页四个 Tab 的列名与操作文案在双语下都有真实文案', () => {
+    for (const key of [
+      'deploy.field.instanceId', 'deploy.field.state', 'deploy.field.profile',
+      'deploy.field.baseUrl', 'deploy.field.engineVersion', 'deploy.field.drift',
+      'deploy.field.actions', 'deploy.field.digest', 'deploy.field.generatedAt',
+      'deploy.col.role', 'deploy.col.node', 'deploy.col.backend', 'deploy.col.hook',
+      'deploy.col.lifecycle', 'deploy.col.params', 'deploy.col.model', 'deploy.col.runtime',
+      'deploy.col.actions', 'deploy.col.service', 'deploy.col.modelType',
+      'deploy.col.modelParams', 'deploy.col.checkTime', 'deploy.col.checkStatus',
+      'deploy.node.levelHint', 'deploy.level.readOnly', 'deploy.level.configurable',
+      'deploy.level.restartRequired', 'deploy.level.hotReloadable',
+      'deploy.trunk', 'deploy.attach', 'deploy.servicesHint', 'deploy.runtimeNotInstantiated',
+      'deploy.openNodeInEditor', 'deploy.viewParams', 'deploy.editInEditor',
+      'deploy.pipelineDoc', 'deploy.pipelineDocNote', 'deploy.noWorkloads',
+      'deploy.acc.ro', 'deploy.agent.collect', 'deploy.agent.collecting',
+      'deploy.agent.fetched', 'deploy.agent.degraded', 'deploy.agent.keepInitialWorkloads'
+    ]) {
+      expect(zh).toHaveProperty(key)
+      expect(en).toHaveProperty(key)
+      expect(typeof resolveKey(zh as never, key)).toBe('string')
+      expect((resolveKey(zh as never, key) as string).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('管线管理：编辑页标题为"管线设置"，无"管线编辑器"残留', () => {
     const zhDump = JSON.stringify(zh)
     expect(zhDump).not.toContain('管线编辑器')
-    // en：模块入口为 Pipeline Management；"Pipeline Editor" 仅允许在编辑页
-    // title（pipeline.title）与遗留 nav 键（nav.pipeline，编辑页已不进侧栏）。
-    const enPipelineEditor = flatten(en as never).filter((k) => resolveKey(en as never, k) === 'Pipeline Editor')
-    expect(enPipelineEditor.sort()).toEqual(['nav.pipeline', 'pipeline.title'])
+    expect(resolveKey(zh as never, 'pipeline.title')).toBe('管线设置')
+    expect(resolveKey(en as never, 'pipeline.title')).toBe('Pipeline Settings')
   })
 
   it('管线管理：双语核心键（nav 入口/Tab/模板操作/校验降级）', () => {
@@ -102,15 +123,16 @@ describe('i18n parity', () => {
       'pipelineManage.validate.structuralNote',
       'pipelineManage.apply.schemaMismatch',
       'pipelineManage.usage.unreferenced',
-      'pipelineManage.published.none'
+      'pipelineManage.source.direct',
+      'pipelineManage.action.edit'
     ]) {
       expect(zh).toHaveProperty(key)
       expect(en).toHaveProperty(key)
     }
     expect(resolveKey(zh as never, 'nav.pipelines')).toBe('管线管理')
     expect(resolveKey(en as never, 'nav.pipelines')).toBe('Pipeline Management')
-    expect(resolveKey(zh as never, 'nav.pipeline')).toBe('管线编辑')
-    expect(resolveKey(zh as never, 'pipeline.title')).toBe('管线编辑')
-    expect(resolveKey(en as never, 'pipeline.title')).toBe('Pipeline Editor')
+    expect(resolveKey(zh as never, 'nav.pipeline')).toBe('管线管理')
+    expect(resolveKey(zh as never, 'pipeline.title')).toBe('管线设置')
+    expect(resolveKey(en as never, 'pipeline.title')).toBe('Pipeline Settings')
   })
 })

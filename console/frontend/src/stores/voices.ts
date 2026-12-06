@@ -16,6 +16,19 @@ function _modelOf(backends: VoiceBackend[], backend: string): string {
   return m || backend
 }
 
+/** 音色的「模型」列：绑定模型时显示模型名；否则内置音色回退到音色名、其余按后端推断。 */
+function _modelLabelOf(
+  row: VoiceRow,
+  models: voicesApi.VoiceModelOption[],
+  backends: VoiceBackend[]
+): string {
+  if (row.modelId) {
+    const hit = models.find((item) => item.modelId === row.modelId)
+    return hit?.name || row.modelId
+  }
+  return row.source === 'builtin' ? row.name : _modelOf(backends, row.backend)
+}
+
 /** 非 catalogued 的 backend 视为 external（原型 PocketTTS 即此类）。 */
 function _isExternal(backends: VoiceBackend[], backend: string): boolean {
   const hit = backends.find((b) => b.backend === backend)
@@ -25,6 +38,8 @@ function _isExternal(backends: VoiceBackend[], backend: string): boolean {
 export const useVoicesStore = defineStore('voices', () => {
   const rows = ref<VoiceRow[]>([])
   const backends = ref<VoiceBackend[]>([])
+  /** 可绑定的语音模型（模型注册表 kind=tts），供创建/编辑下拉。 */
+  const models = ref<voicesApi.VoiceModelOption[]>([])
   const total = ref(0)
   const filter = ref<VoiceFilter>({})
   const loading = ref(false)
@@ -41,7 +56,8 @@ export const useVoicesStore = defineStore('voices', () => {
   const enrichedRows = computed(() =>
     rows.value.map((row) => ({
       ...row,
-      model: _modelOf(backends.value, row.backend),
+      // 绑定了模型时「模型」列展示注册表里的模型名（见 _modelLabelOf）。
+      model: _modelLabelOf(row, models.value, backends.value),
       external: _isExternal(backends.value, row.backend)
     }))
   )
@@ -78,6 +94,15 @@ export const useVoicesStore = defineStore('voices', () => {
       backends.value = (await voicesApi.listVoiceBackends()).list
     } catch (caught) {
       error.value = caught instanceof AppError ? caught : new AppError('unknown', i18n.global.t('errors.load.backendManifest'))
+    }
+  }
+
+  /** 语音模型下拉（模型注册表 kind=tts）。失败不阻塞页面，只是下拉为空。 */
+  async function loadModels(): Promise<void> {
+    try {
+      models.value = await voicesApi.listVoiceModels()
+    } catch {
+      models.value = []
     }
   }
 
@@ -143,6 +168,22 @@ export const useVoicesStore = defineStore('voices', () => {
     }
   }
 
+  /** 对 failed 状态的音色重新执行预计算（后端先把状态切回 precomputing，再后台跑）。 */
+  async function retry(id: string): Promise<boolean> {
+    saving.value = true
+    error.value = null
+    try {
+      await voicesApi.retryVoice(id)
+      await load()
+      return true
+    } catch (caught) {
+      error.value = caught instanceof AppError ? caught : new AppError('unknown', i18n.global.t('errors.load.retry'))
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
   /** 预计算进度轮询用：单行、不打整张表。 */
   async function refreshOne(id: string): Promise<VoiceRow | null> {
     try {
@@ -159,6 +200,7 @@ export const useVoicesStore = defineStore('voices', () => {
   return {
     rows,
     backends,
+    models,
     total,
     filter,
     loading,
@@ -171,10 +213,12 @@ export const useVoicesStore = defineStore('voices', () => {
     kpis,
     load,
     loadBackends,
+    loadModels,
     create,
     update,
     duplicate,
     remove,
+    retry,
     refreshOne
   }
 })

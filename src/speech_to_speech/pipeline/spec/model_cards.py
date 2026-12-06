@@ -120,6 +120,7 @@ def _card_dict(card: Any) -> dict[str, Any]:
         "status": card.status,
         "notes": card.notes,
         "modelNames": card.model_names,
+        "modelFileNames": card.model_file_names,
         "deployment": card.deployment,
     }
 

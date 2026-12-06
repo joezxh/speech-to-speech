@@ -35,7 +35,8 @@ export default {
     notes: 'Notes',
     deployed: 'Deployed on',
     deployment: 'Deployment',
-    modelNames: 'Model names'
+    modelNames: 'Model names',
+    modelFileNames: 'Weight file names'
   },
   kind: {
     stt: 'Speech recognition',
@@ -107,6 +108,7 @@ export default {
     primaryKind: 'Primary kind',
     kindsHint: 'One model can support multiple kinds; the primary kind is always included on save.',
     modelNamesHint: 'Cloud API model names, separated by semicolons, e.g. gpt-4o-transcribe;whisper-1',
+    modelFileNamesHint: 'Local weight directories or file names, semicolon-separated; maps running models to registry cards',
     defaultVoices: 'Default voices',
     defaultVoicesPlaceholder: 'e.g. Aiden, Cherry, Ethan (comma or newline separated)',
     defaultVoicesHint: 'Saved into the voice library (source=builtin) and immediately pickable; an existing voice of the same name only gets its model link filled in.',
@@ -169,6 +171,36 @@ export default {
     synced: 'Sync complete · added {a} / changed {b} / removed {c}',
     enabled: '{id} enabled for deployment',
     disabled: '{id} disabled — deployment will be rejected'
+  },
+  provider: {
+    label: 'Provider',
+    create: 'New Provider',
+    edit: 'Edit Provider',
+    delete: 'Delete Provider',
+    needSelect: 'Please select a provider first',
+    cannotEditSelf: 'The "self" provider is read-only',
+    cannotDeleteSelf: 'The "self" provider cannot be deleted',
+    created: 'Provider created',
+    updated: 'Provider updated',
+    deleted: 'Provider deleted',
+    saveFailed: 'Save failed: {message}',
+    deleteTitle: 'Delete {name}',
+    deleteBody: 'Are you sure you want to delete provider "{name}"? It is associated with {count} models, which will no longer be deployable after deletion.',
+    deleteFailed: 'Delete failed: {message}',
+    fields: {
+      providerId: 'Provider ID',
+      providerIdPlaceholder: 'e.g. openai / bailian / custom',
+      name: 'Display name',
+      namePlaceholder: 'e.g. Alibaba Bailian',
+      type: 'Type',
+      apikey: 'API Key',
+      apikeyHint: 'Leave blank to keep the current value',
+      apikeyPlaceholder: 'Enter API Key',
+      baseurl: 'Base URL',
+      baseurlPlaceholder: 'https://api.example.com/v1',
+      timeoutSec: 'Timeout (seconds)',
+      notes: 'Notes'
+    }
   },
   err: {
     load: 'Failed to load model list: {message}',

@@ -72,15 +72,11 @@ def test_config_view_marks_unreported_as_unknown_not_drift(db_session):
 
 
 def test_drift_counts_only_reported_and_different(db_session):
-    CfgMachineConfigRepository(db_session).upsert_report(
-        "node-a01", {"vad.min_silence_ms": "900"}, config_version=1
-    )
+    CfgMachineConfigRepository(db_session).upsert_report("node-a01", {"vad.min_silence_ms": "900"})
     summary = cfg_machine_config_service.drift(db_session, "node-a01")
     assert summary["drift_count"] == 1
     assert any(row["key"] == "vad.min_silence_ms" and row["drift"] for row in summary["rows"])
 
     # 上报匹配期望 → 漂移归零
-    CfgMachineConfigRepository(db_session).upsert_report(
-        "node-a01", {"vad.min_silence_ms": "700"}, config_version=1
-    )
+    CfgMachineConfigRepository(db_session).upsert_report("node-a01", {"vad.min_silence_ms": "700"})
     assert cfg_machine_config_service.drift(db_session, "node-a01")["drift_count"] == 0

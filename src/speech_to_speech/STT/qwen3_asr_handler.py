@@ -73,13 +73,30 @@ class Qwen3ASRSTTHandler(BaseSTTHandler):
         prompt: Optional[str] = None,
         gen_kwargs: Optional[dict[str, Any]] = None,
         revision: Optional[str] = None,
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         logger.info("Loading Qwen3-ASR STT model: %s", model_name)
         self.model_name = model_name
         self.device = resolve_device(device, TORCH_DEVICES, "Qwen3-ASR")
         self.torch_dtype = resolve_torch_dtype(torch_dtype, self.device)
-        self.prompt = prompt or None
         self.gen_kwargs = dict(gen_kwargs or {})
+
+        # P2: 热词 / 指令 → 拼到 prompt
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        prompt_parts: list[str] = []
+        if self.hotwords:
+            prompt_parts.append("Vocabulary: " + ", ".join(self.hotwords))
+        if self.instruction:
+            prompt_parts.append(self.instruction)
+        # 用户传的 prompt 放最后（优先级更高）
+        user_prompt = (prompt or "").strip()
+        if user_prompt:
+            prompt_parts.append(user_prompt)
+        self.prompt = "\n".join(prompt_parts) if prompt_parts else None
+
         self.configure_language(language)
 
         self.processor = transformers.AutoProcessor.from_pretrained(model_name, revision=revision)

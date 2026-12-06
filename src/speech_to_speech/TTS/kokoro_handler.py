@@ -98,6 +98,8 @@ class KokoroTTSHandler(BaseTTSHandler):
         gen_kwargs: dict[str, Any] | None = None,
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         """
         Initialize the Kokoro TTS model.
@@ -120,6 +122,11 @@ class KokoroTTSHandler(BaseTTSHandler):
         self.blocksize = blocksize
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
+        # P4: PronunciationSupportMixin 字段（无原生支持）
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
+        if pronunciation_dict or tts_instruction:
+            logger.debug("Pronunciation dict / instruction set but no native support in KokoroTTSHandler")
 
         # Determine device
         if device == "auto" and platform == "darwin":

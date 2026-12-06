@@ -24,7 +24,6 @@ from app.config import console
 from app.core.errors import ApiError
 from app.core.ids import ulid
 from app.models.bas_voice import BasVoice
-from app.models.cfg_version import CfgVersion
 from app.models.pipe_pipeline import PipePipeline
 from app.repositories.bas_voice_repository import BasVoiceRepository
 from app.schemas.common import iso_utc
@@ -100,17 +99,14 @@ def count_references(
     voice_id: str,
     *,
     drafts: Mapping[str, Mapping[str, Any]] | None = None,
-    versions: Sequence[tuple[str, int, str]] = (),
 ) -> dict[str, list]:
-    """Profiles and versions whose values point into this voice's directory.
+    """Profiles whose values point into this voice's directory.
 
-    Drafts count too: deleting a voice a draft still references would make that
-    draft unpublishable with no visible cause (§3.11.4).
+    版本台账已移除，只统计草稿引用。
     """
     marker = _marker(voice_id)
     profiles = sorted(profile for profile, patch in (drafts or {}).items() if marker in repr(patch))
-    used = sorted(version for _profile, version, text in versions if marker in text)
-    return {"profiles": profiles, "versions": used}
+    return {"profiles": profiles, "versions": []}
 
 
 def references(db, voice_id: str) -> dict[str, list]:
@@ -121,8 +117,7 @@ def references(db, voice_id: str) -> dict[str, list]:
         for row in db.scalars(select(PipePipeline)).all()
         if row.profile and row.patch
     }
-    versions = [(row.profile, row.version, row.yaml_text or "") for row in db.scalars(select(CfgVersion)).all()]
-    return count_references(voice_id, drafts=drafts, versions=versions)
+    return count_references(voice_id, drafts=drafts)
 
 
 def voice_dir(voice_id: str) -> Path:
@@ -266,15 +261,18 @@ def ggml_configured() -> bool:
 
 
 def needs_precompute(source: str, backend: str) -> bool:
-    """Only a qwen3 clone on a non-ggml backend would use spk/rvq — and only when
-    the operator turned precompute on. The runtime has no speaker encoder today,
-    so the default is off and clones take the ``ref_audio`` + ``ref_text``
-    fallback, which is immediately usable (no ``model_not_found`` dead end)."""
+    """Does this voice need spk/rvq precompute before it can be used?
+
+    Delegates to the canonical registry in ``speech_to_speech.voice_precompute``
+    — the production side and consumption side live together in the same
+    package so their contracts are guaranteed to match.  Console does not
+    know which backend has which encoder.
+    """
     if not console.voice_precompute_enabled:
         return False
-    if source != "clone" or backend != "qwen3":
-        return False
-    return not ggml_configured()
+    from speech_to_speech.voice_precompute import needs_precompute as _registry_check  # noqa: PLC0415
+
+    return _registry_check(source, backend)
 
 
 def create(
@@ -386,7 +384,7 @@ def mark_failed(db, row: BasVoice, code: str) -> BasVoice:
 
 def used_by(db, voice_id: str) -> dict[str, Any]:
     refs = references(db, voice_id)
-    return {"profiles": refs["profiles"], "versions": len(refs["versions"])}
+    return {"profiles": refs["profiles"], "versions": 0}
 
 
 def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
@@ -478,7 +476,8 @@ def adopt_default_voices(
     registry_backend = (backend_name or "").split(".")[-1]
     backend = REGISTRY_TO_CONSOLE.get(registry_backend, registry_backend)
     repo = BasVoiceRepository(db)
-    adopted: list[BasVoice] = []
+    # 先校验完再落库：避免名字超长时前面的音色已经被部分写入。
+    cleaned: list[str] = []
     for raw in names:
         clean = raw.strip()
         if not clean:
@@ -490,6 +489,9 @@ def adopt_default_voices(
                 422,
                 detail=[{"field": "defaultVoices"}],
             )
+        cleaned.append(clean)
+    adopted: list[BasVoice] = []
+    for clean in cleaned:
         existing = repo.by_name(clean)
         if existing is not None:
             if not existing.model_id:
@@ -548,16 +550,12 @@ def duplicate(db, voice_id: str, name: str) -> BasVoice:
 def remove(db, voice_id: str) -> dict[str, bool]:
     row = get_or_404(db, voice_id)
     refs = references(db, voice_id)
-    if refs["profiles"] or refs["versions"]:
+    if refs["profiles"]:
         raise ApiError(
             "voice_in_use",
             f"voice {row.name!r} is still referenced",
             409,
-            detail=[
-                {"field": "profiles", "value": refs["profiles"]},
-                # A.18 spells the second entry as a count, not a list of numbers.
-                {"field": "versions", "value": len(refs["versions"])},
-            ],
+            detail=[{"field": "profiles", "value": refs["profiles"]}],
         )
     directory = voice_dir(voice_id)
     BasVoiceRepository(db).remove(row)
@@ -644,7 +642,7 @@ def update(
             staging = vdir / "_staging"
             shutil.rmtree(staging, ignore_errors=True)
             staging.mkdir(parents=True, exist_ok=True)
-            ok_run, code = asyncio.run(bas_voice_precompute.run(row.id, tmp_wav, staging))
+            ok_run, code = asyncio.run(bas_voice_precompute.run(row.id, row.backend, tmp_wav, staging))
             if ok_run:
                 for src_name, rel in (("spk.npy", f"{row.id}/spk.npy"), ("rvq.npy", f"{row.id}/rvq.npy")):
                     src = staging / src_name

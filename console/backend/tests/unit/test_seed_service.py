@@ -14,7 +14,9 @@ from app.models.mdl_registry import MdlBackend, MdlCard
 from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.ops_audit import OpsAudit
 from app.models.cfg_template import CfgTemplate
+from app.models.pipe_binding import PipePipelineModel, PipePipelineService
 from app.models.pipe_draft import PipeDraft
+from app.models.pipe_pipeline import PipePipeline
 from app.services.seed_service import SOURCE, apply_seeds, sync_model_cards_from_seed
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -122,7 +124,7 @@ def test_apply_seeds_populates_empty_tables_once(db_session, seed_dir):
 def test_apply_seeds_skips_only_nonempty_tables(db_session, seed_dir):
     existing = MdlCard(
         model_id="manual", name="Manual", kind="llm", version="1",
-        provider="manual", weight_format="remote", backend_name="llm.manual",
+        provider_id="self", weight_format="remote", backend_name="llm.manual",
         status="available", source="manual",
     )
     db_session.add(existing)
@@ -336,6 +338,64 @@ def test_real_service_and_draft_seed_files_are_complete():
         "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts"
     }
     assert doc["runtime"]["server"]["port"] == 8765
+
+
+def test_real_pipeline_template_seed_file_is_complete():
+    payload = json.loads((REAL_SEED_DIR / "pipeline_templates.json").read_text(encoding="utf-8"))
+    cards = json.loads((REAL_SEED_DIR / "model_cards.json").read_text(encoding="utf-8"))
+    services = json.loads((REAL_SEED_DIR / "services.json").read_text(encoding="utf-8"))
+    card_ids = {c["id"] for c in cards["cards"]}
+    service_ids = {s["serviceId"] for s in services["components"] + services["endpoints"]}
+
+    templates = payload["templates"]
+    assert len(templates) == 3
+    assert {t["scene"] for t in templates} == {"meeting", "edge", "visual"}
+    for t in templates:
+        doc = t["document"]
+        assert doc["schema_version"] == 2
+        assert set(doc["blocks"]) == {"vad", "stt", "llm", "tts"}
+        assert set(doc["pipelines"]) and doc["runtime"]["server"]["port"] == 8765
+        assert all(mid in card_ids for mid in t["models"].values())
+        assert all(s["serviceId"] in service_ids for s in t["services"])
+
+
+def test_pipeline_templates_seeded_with_bindings_idempotently(db_session):
+    _add_demo_machine(db_session)
+
+    summary = apply_seeds(db_session, REAL_SEED_DIR)
+
+    assert summary["pipelineTemplates"] == 3
+    rows = db_session.scalars(
+        select(PipePipeline).where(PipePipeline.is_template.is_(True))
+    ).all()
+    assert len(rows) == 3
+    meeting = next(r for r in rows if r.name == "Meeting baseline v2")
+    assert meeting.scene == "meeting" and meeting.schema_version == 2
+    bindings = {
+        b.block_id: b
+        for b in db_session.scalars(
+            select(PipePipelineModel).where(PipePipelineModel.pipeline_id == meeting.id)
+        )
+    }
+    assert set(bindings) == {"vad", "stt", "llm", "tts"}
+    assert bindings["stt"].model_id == "sensevoice-small"
+    assert bindings["vad"].model_id is None  # firered 无卡片
+    assert bindings["stt"].recommended["sense_voice_stt_language"] == "zh"
+    svc_bindings = {
+        s.target: s
+        for s in db_session.scalars(
+            select(PipePipelineService).where(PipePipelineService.pipeline_id == meeting.id)
+        )
+    }
+    assert svc_bindings["@process"].service_id == "endpoint.realtime.ws"
+    assert svc_bindings["@process"].params["log_level"] == "debug"
+    assert svc_bindings["diarization"].service_id == "component.voiceprint.qwen3-speaker"
+
+    again = apply_seeds(db_session, REAL_SEED_DIR)
+    assert again["pipelineTemplates"] == 0
+    assert len(
+        db_session.scalars(select(PipePipeline).where(PipePipeline.is_template.is_(True))).all()
+    ) == 3
 
 
 def test_sync_model_cards_adds_new_updates_status_and_is_idempotent(db_session, tmp_path):

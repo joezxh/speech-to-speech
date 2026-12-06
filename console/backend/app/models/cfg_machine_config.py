@@ -28,11 +28,9 @@ class CfgMachineValue(Base):
     )
     param_key: Mapped[str] = mapped_column(String(128), nullable=False)
     actual_value: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
-    config_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     observed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
-    reported_by: Mapped[str] = mapped_column(String(64), nullable=False, default="agent")
 
 
 class CfgMachineDraft(Base):

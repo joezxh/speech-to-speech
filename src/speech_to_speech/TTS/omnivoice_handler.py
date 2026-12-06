@@ -40,6 +40,8 @@ class OmniVoiceTTSHandler(BaseTTSHandler):
         gen_kwargs: dict[str, Any] | None = None,
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         if blocksize <= 0:
             raise ValueError(f"blocksize must be positive, got {blocksize}")
@@ -72,7 +74,10 @@ class OmniVoiceTTSHandler(BaseTTSHandler):
         self.should_listen = should_listen
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
-        self.instruct = instruct
+        self.instruct = instruct if instruct is not None else tts_instruction
+        # P4: PronunciationSupportMixin 字段
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
         self.language = language
         self.num_steps = num_steps
         self.speed = speed

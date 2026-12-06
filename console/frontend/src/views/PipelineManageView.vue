@@ -1,28 +1,31 @@
 <script setup lang="ts">
 /**
  * 管线管理落地页（设计 2026-12-01 §5.2/§5.3）：双 Tab——管线（非模板行）与模板。
- * 模板 CRUD/另存为模板/用作草稿/删除守卫；行点击进编辑器（pipeline_id 上下文）。
+ * 模板 Tab 为工作台（PipelineTemplateWorkspace）：可视化编排/全局参数/关联模型/
+ * 关联服务/文档；另存为模板/用作草稿/删除守卫仍由本页承载。
  */
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
+import PipelineTemplateWorkspace from '@/components/pipeline/PipelineTemplateWorkspace.vue'
+import PipelineRowWorkspace from '@/components/pipeline/PipelineRowWorkspace.vue'
+import PipelineRowDispatchModal from '@/components/pipeline/PipelineRowDispatchModal.vue'
+import { listMachinePipelineOverviews } from '@/api/machines'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { formatTime } from '@/utils/format'
 import {
   extractInUseDetail,
   isNameConflict,
   isSchemaMismatch,
-  pipelineManageApi,
-  type PipelineRowDetail,
-  type TemplateValidateResponse
+  pipelineManageApi
 } from '@/features/pipeline/api/pipelineManage'
 import {
   mapPipelineRows,
   mapTemplateRows,
   templateDeletable,
   toEditorQuery,
+  type MachinePipelineOverview,
   type PipelineRowVm,
   type PipelineTab,
   type TemplateRowVm
@@ -38,6 +41,7 @@ const loading = ref(false)
 const loadError = ref<string | null>(null)
 const pipelineRows = ref<PipelineRowVm[]>([])
 const templateRows = ref<TemplateRowVm[]>([])
+const machineOverviews = ref<MachinePipelineOverview[]>([])
 
 const canWrite = computed(() => auth.hasPermission('console:pipeline-template:write'))
 
@@ -45,9 +49,14 @@ async function load(): Promise<void> {
   loading.value = true
   loadError.value = null
   try {
-    const [rows, tpls] = await Promise.all([pipelineManageApi.listPipelineRows(), pipelineManageApi.listTemplates()])
+    const [rows, tpls, overs] = await Promise.all([
+      pipelineManageApi.listPipelineRows(),
+      pipelineManageApi.listTemplates(),
+      listMachinePipelineOverviews().catch(() => [] as MachinePipelineOverview[])
+    ])
     pipelineRows.value = mapPipelineRows(rows)
     templateRows.value = mapTemplateRows(tpls)
+    machineOverviews.value = overs
   } catch (err) {
     loadError.value = t('pipelineManage.error.load', { msg: err instanceof Error ? err.message : String(err) })
   } finally {
@@ -58,6 +67,21 @@ onMounted(load)
 
 function openEditor(row: { id: number; profile: string | null; isTemplate: boolean }): void {
   void router.push({ name: 'pipeline', query: toEditorQuery(row) })
+}
+
+async function onValidateRow(row: PipelineRowVm): Promise<void> {
+  try {
+    const detail = await pipelineManageApi.getPipelineRow(row.id)
+    const result = await pipelineManageApi.validateTemplate({ document: detail.document ?? {} })
+    if (result.ok) toast.push(t('pipelineManage.plm.validate.ok'))
+    else toast.push(t('pipelineManage.plm.validate.fail', { count: result.diagnostics.length }))
+  } catch (err) {
+    toast.push(err instanceof Error ? err.message : String(err))
+  }
+}
+
+function onSaveDraft(row: PipelineRowVm): void {
+  openEditor(row)
 }
 
 // ── 另存为模板 ────────────────────────────────────────────────────────────
@@ -153,100 +177,38 @@ async function onDelete(row: TemplateRowVm): Promise<void> {
   }
 }
 
-// ── 模板新增/编辑抽屉 ────────────────────────────────────────────────────
-const formOpen = ref(false)
-const form = reactive({
-  id: null as number | null,
-  name: '',
-  description: '',
-  docText: '',
-  revision: undefined as number | undefined
-})
-const formError = ref<string | null>(null)
-const validating = ref(false)
-const validationResult = ref<TemplateValidateResponse | null>(null)
-// 校验摘要（错误/警告计数）在 setup 侧算好，模板不做 TS 表达式。
-const validationSummary = computed(() => {
-  const result = validationResult.value
-  if (!result) return null
-  const errors = result.diagnostics.filter((d) => d.level === 'error').length
-  return { errors, warnings: result.diagnostics.length - errors, ok: result.ok, mode: result.mode }
-})
+// ── 模板工作台 ────────────────────────────────────────────────────────────
+const workspaceRef = ref<InstanceType<typeof PipelineTemplateWorkspace> | null>(null)
 
 function openCreate(): void {
-  form.id = null
-  form.name = ''
-  form.description = ''
-  form.docText = ''
-  form.revision = undefined
-  validationResult.value = null
-  formError.value = null
-  formOpen.value = true
+  activeTab.value = 'templates'
+  // Tab 面板懒渲染：等工作台挂载后再打开新增模态框。
+  void nextTick(() => workspaceRef.value?.openCreate())
 }
 
-async function openEdit(row: TemplateRowVm): Promise<void> {
-  const detail = await pipelineManageApi.getTemplate(row.id)
-  form.id = row.id
-  form.name = detail.name
-  form.description = detail.description
-  form.docText = JSON.stringify(detail.document ?? {}, null, 2)
-  form.revision = undefined
-  validationResult.value = null
-  formError.value = null
-  formOpen.value = true
+function onWorkspaceApply(row: TemplateRowVm): void {
+  openApply(row)
 }
 
-function parsedDoc(): Record<string, unknown> | null {
-  try {
-    return JSON.parse(form.docText) as Record<string, unknown>
-  } catch (err) {
-    formError.value = t('pipelineManage.form.docInvalid', { msg: err instanceof Error ? err.message : String(err) })
-    return null
-  }
+function onWorkspaceDelete(row: TemplateRowVm): void {
+  void onDelete(row)
 }
 
-async function runValidate(): Promise<void> {
-  const doc = parsedDoc()
-  if (!doc) return
-  validating.value = true
-  formError.value = null
-  try {
-    validationResult.value = await pipelineManageApi.validateTemplate({ document: doc })
-  } catch (err) {
-    formError.value = err instanceof Error ? err.message : String(err)
-  } finally {
-    validating.value = false
-  }
+const dispatchOpen = ref(false)
+const dispatchRow = ref<PipelineRowVm | null>(null)
+const dispatchOvers = ref<MachinePipelineOverview[]>([])
+
+function onDispatchRow(row: PipelineRowVm, machineId?: string): void {
+  dispatchRow.value = row
+  dispatchOvers.value = machineId
+    ? machineOverviews.value.filter((o) => o.machineId === machineId)
+    : machineOverviews.value.filter((o) => o.pipeline.pipelineId === row.id)
+  dispatchOpen.value = true
 }
 
-async function submitForm(): Promise<void> {
-  const doc = parsedDoc()
-  if (!doc) return
-  try {
-    if (form.id === null) await pipelineManageApi.createTemplate({ name: form.name, description: form.description, document: doc })
-    else await pipelineManageApi.updateTemplate(form.id, { name: form.name, description: form.description, document: doc, revision: form.revision })
-    formOpen.value = false
-    toast.push(t('pipelineManage.saveAs.ok', { name: form.name }))
-    activeTab.value = 'templates'
-    await load()
-  } catch (err) {
-    if (isNameConflict(err)) formError.value = t('pipelineManage.error.nameConflict')
-    else formError.value = err instanceof Error ? err.message : String(err)
-  }
-}
-
-async function loadDocFromRow(profile: string): Promise<void> {
-  const rows = await pipelineManageApi.listPipelineRows()
-  const row = rows.find((r) => r.profile === profile)
-  if (!row) return
-  const detail: PipelineRowDetail = await pipelineManageApi.getPipelineRow(row.id)
-  form.docText = JSON.stringify(detail.document ?? {}, null, 2)
-  validationResult.value = null
-}
-
-function templateNameById(id: number): string {
-  const tpl = templateRows.value.find((r) => r.id === id)
-  return tpl ? tpl.name : `#${id}`
+function onDeployed(): void {
+  toast.push(t('pipelineManage.plm.dispatch.ok'))
+  void load()
 }
 </script>
 
@@ -265,118 +227,44 @@ function templateNameById(id: number): string {
     <a-tabs v-model:active-key="activeTab">
       <a-tab-pane key="pipelines" :tab="t('pipelineManage.tabs.pipelines')">
         <a-alert v-if="loadError" type="error" :message="loadError" show-icon class="pm__alert" />
-        <p class="muted small">{{ t('pipelineManage.tabHint.pipelines') }}</p>
-        <a-table
-          :data-source="pipelineRows"
-          :loading="loading"
-          :row-key="(r: PipelineRowVm) => r.id"
-          size="middle"
-          :pagination="{ pageSize: 10 }"
-        >
-          <a-table-column :title="t('pipelineManage.col.pipeline')" data-index="name">
-            <template #default="{ record }">
-              <a @click.prevent="openEditor(record)" href="#">{{ record.name }}</a>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.profile')" data-index="profile" width="110">
-            <template #default="{ record }">
-              <a-tag :color="record.profile === 'prod' ? 'green' : 'orange'">{{ record.profile }}</a-tag>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.published')" width="160">
-            <template #default="{ record }">
-              <template v-if="record.published">
-                <b>v{{ record.published.version }}</b>
-                <a-tag>{{ t(record.statusKey!) }}</a-tag>
-              </template>
-              <span v-else class="muted">{{ t('pipelineManage.published.none') }}</span>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.schema')" width="90">
-            <template #default="{ record }">
-              <a-tag :color="record.schemaVersion === 2 ? 'default' : 'red'">v{{ record.schemaVersion }}</a-tag>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.nodes')" data-index="nodeCount" width="90" />
-          <a-table-column :title="t('pipelineManage.col.rev')" data-index="revision" width="100" />
-          <a-table-column :title="t('pipelineManage.col.template')" width="180">
-            <template #default="{ record }">
-              <span v-if="record.templateId">{{ templateNameById(record.templateId) }}</span>
-              <a-tag v-else color="cyan">{{ t('pipelineManage.source.direct') }}</a-tag>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.machines')" data-index="machineCount" width="100" />
-          <a-table-column :title="t('pipelineManage.col.updatedAt')" width="150">
-            <template #default="{ record }">{{ formatTime(record.updatedAt) }}</template>
-          </a-table-column>
-          <a-table-column :title="t('common.actions')" width="200">
-            <template #default="{ record }">
-              <a-button size="small" type="link" @click="openEditor(record)">{{ t('pipelineManage.action.edit') }}</a-button>
-              <a-button v-if="canWrite" size="small" type="link" @click="openSaveAs(record)">
-                {{ t('pipelineManage.action.saveAsTemplate') }}
-              </a-button>
-            </template>
-          </a-table-column>
-        </a-table>
+        <p class="pm__note">{{ t('pipelineManage.tabHint.pipelines') }}</p>
+        <a-spin :spinning="loading">
+          <PipelineRowWorkspace
+            :rows="pipelineRows"
+            :overs="machineOverviews"
+            :templates="templateRows"
+            :can-write="canWrite"
+            @validate="onValidateRow"
+            @save-as="openSaveAs"
+            @save-draft="onSaveDraft"
+            @dispatch="onDispatchRow"
+            @edit="openEditor"
+          />
+        </a-spin>
       </a-tab-pane>
 
       <a-tab-pane key="templates" :tab="t('pipelineManage.tabs.templates')">
         <a-alert v-if="loadError" type="error" :message="loadError" show-icon class="pm__alert" />
-        <p class="muted small">{{ t('pipelineManage.tabHint.templates') }}</p>
-        <a-table
-          :data-source="templateRows"
+        <p class="pm__note">{{ t('pipelineManage.tabHint.templates') }}</p>
+        <PipelineTemplateWorkspace
+          ref="workspaceRef"
+          :templates="templateRows"
+          :can-write="canWrite"
           :loading="loading"
-          :row-key="(r: TemplateRowVm) => r.id"
-          size="middle"
-          :pagination="{ pageSize: 10 }"
-        >
-          <a-table-column :title="t('pipelineManage.col.pipeline')" data-index="name">
-            <template #default="{ record }">
-              <a @click.prevent="openEditor(record)" href="#"><b>{{ record.name }}</b></a>
-              <div class="muted small">{{ record.description }}</div>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.schema')" width="90">
-            <template #default="{ record }">
-              <a-tag :color="record.schemaVersion === 2 ? 'default' : 'red'">v{{ record.schemaVersion }}</a-tag>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.nodes')" data-index="nodeCount" width="90" />
-          <a-table-column :title="t('pipelineManage.col.usage')" width="200">
-            <template #default="{ record }">
-              <a-tag v-if="record.usageKind === 'referenced'" color="blue">
-                {{ t('pipelineManage.usage.versions', { v: record.usage.referencedVersions, m: record.usage.machineCount }) }}
-              </a-tag>
-              <a-tag v-else color="red">{{ t('pipelineManage.usage.unreferenced') }}</a-tag>
-            </template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.lastPublished')" width="150">
-            <template #default="{ record }">{{ formatTime(record.usage.lastPublishedAt) }}</template>
-          </a-table-column>
-          <a-table-column :title="t('pipelineManage.col.updatedAt')" width="150">
-            <template #default="{ record }">{{ formatTime(record.updatedAt) }}</template>
-          </a-table-column>
-          <a-table-column :title="t('common.actions')" width="240">
-            <template #default="{ record }">
-              <a-button size="small" type="link" @click="openEdit(record)">{{ t('pipelineManage.action.edit') }}</a-button>
-              <a-button v-if="canWrite" size="small" type="link" @click="openApply(record)">
-                {{ t('pipelineManage.action.applyDraft') }}
-              </a-button>
-              <a-button
-                v-if="canWrite"
-                size="small"
-                type="link"
-                danger
-                :disabled="!templateDeletable(record)"
-                @click="onDelete(record)"
-              >
-                {{ t('common.delete') }}
-              </a-button>
-            </template>
-          </a-table-column>
-        </a-table>
+          @apply-draft="onWorkspaceApply"
+          @delete="onWorkspaceDelete"
+          @refresh="load"
+        />
       </a-tab-pane>
     </a-tabs>
+
+    <PipelineRowDispatchModal
+      :open="dispatchOpen"
+      :row="dispatchRow"
+      :overs="dispatchOvers"
+      @close="dispatchOpen = false"
+      @deployed="onDeployed"
+    />
 
     <!-- 另存为模板 -->
     <a-modal v-model:open="saveAsOpen" :title="t('pipelineManage.saveAs.title')" @ok="submitSaveAs">
@@ -417,51 +305,18 @@ function templateNameById(id: number): string {
       </ul>
       <p class="muted small">{{ t('pipelineManage.del.guide') }}</p>
     </a-modal>
-
-    <!-- 模板新增/编辑 -->
-    <a-modal v-model:open="formOpen" :title="form.id === null ? t('pipelineManage.form.newTitle') : t('pipelineManage.form.editTitle', { name: form.name })" width="720px" @ok="submitForm">
-      <a-input v-model:value="form.name" :placeholder="t('pipelineManage.form.name')" class="pm__field" />
-      <a-input v-model:value="form.description" :placeholder="t('pipelineManage.form.desc')" class="pm__field" />
-      <a-select
-        :placeholder="t('pipelineManage.form.loadFromRow')"
-        :options="profileOptions"
-        class="pm__field"
-        @change="(v: unknown) => loadDocFromRow(String(v))"
-      />
-      <a-textarea v-model:value="form.docText" :rows="12" class="pm__doc mono" />
-      <div v-if="validationResult" class="pm__check">
-        <a-tag :color="validationResult.mode === 'engine' ? 'green' : validationResult.mode === 'runtime' ? 'blue' : 'orange'">
-          {{ t(`pipelineManage.validate.mode.${validationResult.mode}`) }}
-        </a-tag>
-        <span v-if="validationSummary?.ok">{{ t('pipelineManage.validate.ok') }}</span>
-        <span v-else>{{ t('pipelineManage.validate.failed', { n: validationSummary?.errors ?? 0, w: validationSummary?.warnings ?? 0 }) }}</span>
-        <a-tag v-if="validationResult.mode === 'structural'" color="orange">{{ t('pipelineManage.validate.structuralNote') }}</a-tag>
-        <ul class="pm__diag">
-          <li v-for="(d, i) in validationResult.diagnostics" :key="i" :class="d.level === 'error' ? 'pm__diag-err' : 'pm__diag-warn'">
-            {{ d.message }}
-          </li>
-        </ul>
-      </div>
-      <a-alert v-if="formError" type="error" :message="formError" show-icon class="pm__alert" />
-      <template #footer>
-        <a-button :loading="validating" @click="runValidate">{{ t('pipelineManage.form.validate') }}</a-button>
-        <a-button @click="formOpen = false">{{ t('common.cancel') }}</a-button>
-        <a-button type="primary" @click="submitForm">{{ t('pipelineManage.form.save') }}</a-button>
-      </template>
-    </a-modal>
   </div>
 </template>
 
 <style scoped>
-.pm__head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.pm__head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+.pm__head h2 { margin: 0 0 6px; font-size: 20px; }
+.pm__head p { margin: 0; font-size: 13px; color: var(--s2s-color-muted); }
+/* 原型 .note（console-refactor-demo.html L110）：warning 色提示条 */
+.pm__note { font-size: 12px; color: var(--s2s-color-warning); background: rgba(232, 179, 57, 0.08); border: 1px solid rgba(232, 179, 57, 0.35); border-radius: var(--s2s-radius-sm); padding: 8px 12px; margin: 0 0 14px; }
 .pm__field { margin-bottom: 8px; display: block; }
 .pm__alert { margin-top: 8px; }
 .pm__refs { margin: 8px 0; padding-left: 18px; }
-.pm__doc { font-family: var(--font-mono, monospace); }
-.pm__check { margin-top: 8px; }
-.pm__diag { margin: 6px 0 0; padding-left: 18px; }
-.pm__diag-err { color: #cf1322; }
-.pm__diag-warn { color: #d46b08; }
 .mono { font-family: var(--font-mono, monospace); }
 .small { font-size: 12px; }
 .muted { color: var(--text-muted, #888); }

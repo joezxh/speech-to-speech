@@ -9,7 +9,9 @@
 3. **env 名对得上 settings**：`env` 必须是 `pydantic-settings` 字段真实读的那个
    变量名（`validation_alias`，没有就用字段名大写），否则播种与兜底都读不到；
 4. **默认值落在取值域内**：settings 的默认值必须满足 `choices` 与
-   `minimum`/`maximum`，否则"库里没值 → 回退 env"这条退路会拿到非法值。
+   `minimum`/`maximum`，否则"库里没值 → 回退 env"这条退路会拿到非法值；
+5. **每个键都有行为消费者**：`app/` 下除配置定义/通用读写层外，至少有一处
+   真实读取该键（`settings.<stage>.<name>` 或键名字面量），防止"存了没人读"回流。
 
 用法（从 `console/backend`）：
 
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, get_args, get_origin
@@ -175,6 +178,62 @@ def check_entry(entry: dict[str, Any], item) -> list[str]:
     return errors
 
 
+# 定义层与通用读写层不算消费者：它们只是把目录里的键搬进库、再按名读出来。
+CONSUMER_EXCLUDED = {
+    "app/routers/cfg_config.py",
+    "app/schemas/cfg_config.py",
+}
+
+# 存量键经派生属性间接消费，字面量扫描看不到；闸只拦新增的无消费者键。
+INDIRECT_CONSUMERS = frozenset({
+    "allocator.console_id",        # resolved_console_id（config/__init__.py）
+    "demo.load_balancer_url",      # effective_lb_url（config/__init__.py）
+    "demo.speech_to_speech_url",   # pinned_url（config/__init__.py）
+    "console.verifier_mode",       # 预留的验证模式开关，待业务确认后收敛
+})
+
+
+def _app_sources() -> list[tuple[str, str]]:
+    sources: list[tuple[str, str]] = []
+    for path in (BACKEND / "app").rglob("*.py"):
+        rel = path.relative_to(BACKEND).as_posix()
+        if rel in CONSUMER_EXCLUDED or rel.startswith("app/config/"):
+            continue
+        sources.append((rel, path.read_text(encoding="utf-8", errors="replace")))
+    return sources
+
+
+def consumer_sources(key: str) -> list[str]:
+    """返回 app/ 下真实读取该键的文件（定义层与通用 CRUD 层除外）。
+
+    消费方有两种写法：完整键字面量（"console.lb_mode"），或模块级 settings
+    单例的属性链（console_settings.lb_mode / settings.console.lb_mode）。两者都认。
+    """
+    stage, _, name = key.partition(".")
+    patterns = (
+        re.compile(re.escape(key)),
+        re.compile(rf"['\"]{re.escape(name)}['\"]"),
+        re.compile(rf"\b[a-z][a-z0-9_]*_settings\.{re.escape(name)}\b"),
+        re.compile(rf"\bsettings\.{re.escape(stage)}\.{re.escape(name)}\b"),
+    )
+    return [
+        rel for rel, source in _app_sources()
+        if any(pattern.search(source) for pattern in patterns)
+    ]
+
+
+def check_consumers(entries: list[dict[str, Any]]) -> list[str]:
+    """每个目录键都必须有行为消费者，否则存了也没人读。"""
+    errors: list[str] = []
+    for entry in entries:
+        key = _key(entry)
+        if key in INDIRECT_CONSUMERS:
+            continue
+        if not consumer_sources(key):
+            errors.append(f"{key}: app/ 下没有真实读取者（存了也没人读）")
+    return errors
+
+
 def check_consistency(entries: list[dict[str, Any]], items) -> list[str]:
     """目录 ↔ 登记表的双向一致性检查。"""
     errors: list[str] = []
@@ -238,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     errors = check_consistency(entries, _schema.ITEMS)
+    errors.extend(check_consumers(entries))
     if errors:
         print(f"参数目录与配置项登记表不一致（{len(errors)} 处）：")
         for error in errors:

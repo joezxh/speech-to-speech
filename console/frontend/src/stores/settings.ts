@@ -15,6 +15,11 @@ export const useFrontSettingsStore = defineStore('frontSettings', () => {
   const defaults = ref<Record<string, FrontSettingValue>>({})
   const updatedAt = ref<string | null>(null)
   const updatedBy = ref<string | null>(null)
+  const applied = ref<string[]>([])
+  const notApplied = ref<string[]>([])
+  const overridden = ref<string[]>([])
+  const hotUpdateError = ref<string | null>(null)
+  const hotUpdateHint = ref<string | null>(null)
   const loading = ref(false)
   const saving = ref(false)
   const error = ref<AppError | null>(null)
@@ -25,12 +30,22 @@ export const useFrontSettingsStore = defineStore('frontSettings', () => {
     defaults?: Record<string, FrontSettingValue>
     updatedAt?: string | null
     updatedBy?: string | null
+    applied?: string[]
+    notApplied?: string[]
+    overridden?: string[]
+    hotUpdateError?: string | null
+    hotUpdateHint?: string | null
   }): void {
     if (snapshot.fields) fields.value = snapshot.fields
     values.value = snapshot.values
     if (snapshot.defaults) defaults.value = snapshot.defaults
     if (snapshot.updatedAt !== undefined) updatedAt.value = snapshot.updatedAt
     if (snapshot.updatedBy !== undefined) updatedBy.value = snapshot.updatedBy
+    applied.value = snapshot.applied ?? []
+    notApplied.value = snapshot.notApplied ?? []
+    overridden.value = snapshot.overridden ?? []
+    hotUpdateError.value = snapshot.hotUpdateError ?? null
+    hotUpdateHint.value = snapshot.hotUpdateHint ?? null
   }
 
   async function load(): Promise<void> {
@@ -73,5 +88,9 @@ export const useFrontSettingsStore = defineStore('frontSettings', () => {
     }
   }
 
-  return { fields, values, defaults, updatedAt, updatedBy, loading, saving, error, load, save, reset }
+  return {
+    fields, values, defaults, updatedAt, updatedBy,
+    applied, notApplied, overridden, hotUpdateError, hotUpdateHint,
+    loading, saving, error, load, save, reset
+  }
 })

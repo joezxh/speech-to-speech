@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator, Sized
+from dataclasses import fields, is_dataclass
 from queue import Empty
 from threading import Lock, Thread
 from time import perf_counter
@@ -206,6 +207,14 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
         load_in_4bit: bool = False,
         current_date: bool = False,
         timezone: Optional[str] = None,
+        # P3 PersonaSupportMixin 字段
+        persona_role: Optional[str] = None,
+        persona_style: Optional[str] = None,
+        persona_template: Optional[str] = None,
+        # P3 AgentSupportMixin 字段
+        default_tools: Optional[list[str]] = None,
+        tool_auto_detect: bool = False,
+        max_tool_rounds: int = 5,
         **_kwargs: Any,
     ) -> None:
         if backend == "transformers":
@@ -229,6 +238,42 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
         # MLXLockContext instead.
         self._transformers_lock = Lock()
         self.compactor = build_compactor(self._build_compaction_generate_fn()) if compact_history else None
+
+        # P3: PersonaSupportMixin 字段 → persona_text（复用 Mixin 方法）
+        self.persona_role = persona_role
+        self.persona_style = persona_style
+        self.persona_template = persona_template
+        self.default_tools = default_tools
+        self.tool_auto_detect = tool_auto_detect
+        self.max_tool_rounds = max_tool_rounds
+        self._persona_text = self._build_persona_text(persona_role, persona_style, persona_template)
+
+    @staticmethod
+    def _build_persona_text(
+        persona_role: Optional[str],
+        persona_style: Optional[str],
+        persona_template: Optional[str],
+    ) -> str | None:
+        """静态方法，避免 setup 必须继承 PersonaSupportMixin 才能调用 build_persona_text。
+
+        和 PersonaSupportMixin.build_persona_text 逻辑一致，但直接传值。
+        """
+        from speech_to_speech.arguments_classes.agent_support import PERSONA_TEMPLATES
+
+        role = persona_role
+        style = persona_style
+        if persona_template and persona_template in PERSONA_TEMPLATES:
+            tpl = PERSONA_TEMPLATES[persona_template]
+            role = role or tpl.get("role")
+            style = style or tpl.get("style")
+        if not role and not style:
+            return None
+        parts = []
+        if role:
+            parts.append(f"You are a {role}.")
+        if style:
+            parts.append(f"Adopt a {style} communication style.")
+        return " ".join(parts)
 
     def _turn_is_latest(self, turn_id: str | None, turn_revision: int | None) -> bool:
         return self.speculative_turns is None or self.speculative_turns.is_latest(turn_id, turn_revision)
@@ -310,8 +355,16 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
         *,
         language_name: str | None = None,
         current_date: str | None = None,
+        persona_text: str | None = None,
     ) -> None:
         raw_tools = raw_tools or []
+
+        # P3: persona_text prepend 到 instructions 前面（角色定义优先）
+        if persona_text:
+            if instructions:
+                instructions = f"{persona_text}\n\n{instructions}"
+            else:
+                instructions = persona_text
 
         function_tools = [FunctionTool(**t.model_dump()) for t in raw_tools if t.type == "function"]
         if not instructions and not language_name and not function_tools and not current_date:
@@ -692,6 +745,7 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
             response_wants_audio(response),
             language_name=lang_name,
             current_date=current_date_for_prompt(enable=self.current_date, timezone=self.current_date_tz),
+            persona_text=self._persona_text,
         )
 
         # Images the model sees this turn; only these are stripped on write-back,
@@ -859,6 +913,37 @@ class BaseLanguageModelHandler(BaseHandler[LLMIn, LLMOut], ABC):
 
     def on_session_end(self) -> None:
         logger.debug("Language model session state reset")
+
+    # ── P0 热更新 apply_config_update 钩子 ──────────────────────────────────
+
+    arguments_class: type | None = None
+
+    def _hot_reloadable_fields(self) -> set[str]:
+        """从 arguments_class metadata 自动提取 hot_reloadable=True 的字段名。"""
+        if self.arguments_class is None or not is_dataclass(self.arguments_class):
+            return set()
+        return {f.name for f in fields(self.arguments_class) if (f.metadata or {}).get("hot_reloadable")}
+
+    def apply_config_update(self, patch: dict[str, Any]) -> tuple[list[str], list[str]]:
+        """热更新 patch 到当前 handler（P0 统一入口）。
+
+        默认行为：白名单校验 + setattr。子类可 override 加额外动作
+        （如重建 OpenAI client、重置 gen_kwargs）。
+        """
+        allowed = self._hot_reloadable_fields()
+        applied: list[str] = []
+        failed: list[str] = []
+        for key, value in patch.items():
+            if key not in allowed:
+                failed.append(key)
+                continue
+            try:
+                setattr(self, key, value)
+                applied.append(key)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("%s: apply_config_update[%s] failed: %s", self.__class__.__name__, key, exc)
+                failed.append(key)
+        return applied, failed
 
 
 # ======================================================================

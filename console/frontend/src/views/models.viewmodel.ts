@@ -4,6 +4,7 @@ import type { ServiceRow } from '@/api/services'
 export interface ModelFilter {
   kind: string
   search: string
+  providerId: string
 }
 
 export interface SchemaField {
@@ -42,10 +43,12 @@ export function kindsOf(row: ModelCard): string[] {
 export function filterModels(rows: ModelCard[], filter: ModelFilter): ModelCard[] {
   const term = filter.search.trim().toLowerCase()
   const kind = filter.kind === 'all' ? '' : filter.kind
+  const providerId = filter.providerId === 'all' ? '' : filter.providerId
   return rows.filter(
     (row) =>
       (!kind || kindsOf(row).includes(kind)) &&
-      (!term || `${row.name} ${row.modelId} ${row.provider} ${row.modelNames ?? ''}`.toLowerCase().includes(term))
+      (!providerId || (row.providerId ?? 'self') === providerId) &&
+      (!term || `${row.name} ${row.modelId} ${row.providerName ?? row.providerId ?? ''} ${row.modelNames ?? ''}`.toLowerCase().includes(term))
   )
 }
 
@@ -247,7 +250,11 @@ export interface ModelEditDraft {
   status: string
   notes: string
   modelNames: string
+  modelFileNames: string
   deployment: string
+  /** kind=tts 时生效：默认音色（逗号/换行分隔），保存后写入音色表。 */
+  defaultVoices: string
+  defaultVoiceLanguage: string
 }
 
 export const KIND_OPTIONS = [
@@ -278,7 +285,11 @@ export function editDraftOf(row: ModelCard): ModelEditDraft {
     status: asText(row.status),
     notes: asText(row.notes),
     modelNames: asText(row.modelNames),
-    deployment: asText(row.deployment)
+    modelFileNames: asText(row.modelFileNames),
+    deployment: asText(row.deployment),
+    // 模型卡不返回默认音色，留空；用户在保存时填写或保持不填。
+    defaultVoices: '',
+    defaultVoiceLanguage: 'auto'
   }
 }
 
@@ -299,10 +310,11 @@ export function validateEditDraft(draft: ModelEditDraft): Partial<Record<keyof M
 }
 
 export function metadataPayloadOf(draft: ModelEditDraft): ModelMetaUpdatePayload {
-  return {
+  const kinds = [...new Set([asText(draft.kind).trim(), ...(draft.kinds ?? [])].filter(Boolean))]
+  const payload: ModelMetaUpdatePayload = {
     name: asText(draft.name).trim(),
     kind: asText(draft.kind).trim(),
-    kinds: [...new Set([asText(draft.kind).trim(), ...(draft.kinds ?? [])].filter(Boolean))],
+    kinds,
     version: asText(draft.version).trim(),
     provider: asText(draft.provider).trim(),
     repoId: asText(draft.repoId).trim(),
@@ -311,8 +323,20 @@ export function metadataPayloadOf(draft: ModelEditDraft): ModelMetaUpdatePayload
     license: asText(draft.license).trim(),
     notes: asText(draft.notes),
     modelNames: asText(draft.modelNames).trim(),
+    modelFileNames: asText(draft.modelFileNames).trim(),
     deployment: asText(draft.deployment).trim()
   }
+  // 只有语音模型才携带默认音色，避免非 tts 卡片误触发音色写入。
+  if (kinds.includes('tts')) {
+    payload.defaultVoices = splitVoiceNames(asText(draft.defaultVoices))
+    payload.defaultVoiceLanguage = asText(draft.defaultVoiceLanguage).trim() || 'auto'
+  }
+  return payload
+}
+
+/** 默认音色输入：逗号（中英文）、分号、换行均可分隔，去空去重。 */
+export function splitVoiceNames(raw: string): string[] {
+  return [...new Set(raw.split(/[,，;；\n\r]+/).map((item) => item.trim()).filter(Boolean))]
 }
 
 export interface CollectMachine {

@@ -32,6 +32,8 @@ class Drama3TTSHandler(OpenAICompatibleTTSHandler):
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
         gen_kwargs: dict[str, Any] | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         if bool(ref_audio) != bool(ref_text and ref_text.strip()):
             raise ValueError("Drama-3 voice cloning requires both --drama3_ref_audio and --drama3_ref_text.")
@@ -56,6 +58,8 @@ class Drama3TTSHandler(OpenAICompatibleTTSHandler):
             cancel_scope=cancel_scope,
             speculative_turns=speculative_turns,
             gen_kwargs=gen_kwargs,
+            pronunciation_dict=pronunciation_dict,
+            tts_instruction=tts_instruction,
         )
 
     def _request_payload(

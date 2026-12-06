@@ -156,7 +156,7 @@ def test_report_upserts_values_and_counts_drift(client, token, db_session):
     assert len(rows) == 1, "密钥键被过滤，不落库"
     assert rows[0].param_key == "vad.min_silence_ms"
     assert rows[0].actual_value == "900"
-    assert rows[0].reported_by == "agent"
+    assert rows[0].observed_at is not None
 
     # 二次上报同键 → upsert 而非新行；回到期望值 → drift 0
     second = client.post(

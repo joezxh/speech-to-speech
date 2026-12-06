@@ -20,20 +20,14 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.repositories.pipe_draft_repository import PipeDraftRepository
-from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.services import validator_service
 
 
 def base_document(db: Session, profile: str) -> dict[str, Any]:
-    """The currently-deployed document for `profile`, as a dict.
+    """当前配置文件（``config/<profile>.yaml``）作为基线文档。
 
-    Prefers the live `CfgVersion.yaml_text`; falls back to the on-disk
-    config file when nothing has been published yet; returns `{}` only when
-    neither exists.
+    发布/版本台账已移除，基线只来自磁盘；文件不存在时返回 ``{}``。
     """
-    live = CfgVersionRepository(db).latest_live(profile)
-    if live is not None and live.yaml_text:
-        return _parse_yaml(live.yaml_text)
     path = _config_path(profile)
     if path.exists():
         return _parse_yaml(path.read_text(encoding="utf-8"))
@@ -41,13 +35,8 @@ def base_document(db: Session, profile: str) -> dict[str, Any]:
 
 
 def base_version(db: Session, profile: str) -> int:
-    """The live version number, or 0 when nothing is live.
-
-    Used by the router to enforce `base_version_conflict`: a draft built
-    against an older live version must not be published.
-    """
-    live = CfgVersionRepository(db).latest_live(profile)
-    return int(live.version) if live is not None else 0
+    """版本台账已移除：草稿基线固定为 0。"""
+    return 0
 
 
 def read_or_init(db: Session, profile: str) -> tuple[dict[str, Any], bool]:

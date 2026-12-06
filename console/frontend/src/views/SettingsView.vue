@@ -49,9 +49,15 @@ const machine = computed(
 const platform = computed(() => machine.value?.platform || 'gpu')
 const fields = computed(() => visibleFields(settingsStore.fields, platform.value))
 const hotFields = computed(() => fields.value.filter((field) => field.hot))
+const nonHotFields = computed(() => fields.value.filter((field) => !field.hot))
 
 function messageOf(caught: unknown): string {
   return caught instanceof Error ? caught.message : String(caught)
+}
+
+function fieldName(key: string): string {
+  const field = settingsStore.fields.find((item) => item.key === key)
+  return field ? String(t(field.labelKey)) : key
 }
 
 /** 表单初值：已存值优先，缺的回落字段默认值。 */
@@ -138,23 +144,26 @@ async function applyHot(): Promise<void> {
     toast.push(settingsStore.error?.message || messageOf(settingsStore.error), 'bad')
     return
   }
-  const { patch, rejected, overridden } = buildSessionPatch(fields.value, draft.value)
-  const count = countLeaves(patch)
-  if (count > 0) {
-    try {
-      await updateSessions({ scope: 'all', session: patch })
-      toast.push(t('tpl.toast.hot', { n: count }))
-    } catch (caught) {
-      toast.push(t('set.toast.pushFailed', { message: messageOf(caught) }), 'bad')
-    }
+  // 后端在落库同一次调用里真实下发并以 ack 回填 applied；前端不再二次推送。
+  const applied = settingsStore.applied
+  if (settingsStore.hotUpdateError) {
+    toast.push(t('set.toast.pushFailed', { message: settingsStore.hotUpdateError }), 'bad')
+  } else if (applied.length) {
+    toast.push(t('tpl.toast.hot', { n: applied.length }))
   } else {
     toast.push(t('set.toast.saved'))
   }
-  if (rejected.length) {
-    toast.push(t('settings.hotRejected', { names: rejected.join('、') }), 'warn')
+  if (settingsStore.notApplied.length) {
+    toast.push(
+      t('set.toast.notApplied', { names: settingsStore.notApplied.map(fieldName).join('、') }),
+      'warn'
+    )
   }
-  if (overridden.length) {
-    toast.push(t('set.toast.overridden', { names: overridden.join('、') }), 'warn')
+  if (settingsStore.overridden.length) {
+    toast.push(
+      t('set.toast.overridden', { names: settingsStore.overridden.map(fieldName).join('、') }),
+      'warn'
+    )
   }
 }
 
@@ -286,6 +295,9 @@ async function saveAsTemplate(): Promise<void> {
         {{ t('tpl.live.edit.label') }}
         <span class="hint">{{ t('tpl.live.edit.hint') }}</span>
       </h3>
+      <div v-if="nonHotFields.length" class="note warn">
+        {{ t('set.notApplied.hint', { names: nonHotFields.map((field) => fieldName(field.key)).join('、') }) }}
+      </div>
       <div class="set-grid">
         <SettingField
           v-for="field in fields"

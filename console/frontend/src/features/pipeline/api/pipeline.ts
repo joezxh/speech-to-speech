@@ -11,16 +11,12 @@ import { api } from '@/api/client'
 
 import type {
   CatalogResponse,
-  DiffBody,
-  DiffResponse,
   DiscardResponse,
   DraftPutBody,
   DraftResponse,
   DraftSaveResponse,
   GraphResponse,
   MergeParamResponse,
-  PublishBody,
-  PublishResponse,
   UpgradePreviewResponse,
   ValidateBody,
   ValidateResponse
@@ -48,19 +44,12 @@ export const pipelineApi = {
   mergeParamDraft: (profile: string): Promise<MergeParamResponse> =>
     api.post<MergeParamResponse>('/pipeline/draft/merge-param', { profile }),
 
-  // ── validate / diff / upgrade ───────────────────────────────────────────
+  // ── validate / upgrade ──────────────────────────────────────────────────
   validate: (profile: string, body: ValidateBody): Promise<ValidateResponse> =>
     api.post<ValidateResponse>(`/pipeline/${encodeURIComponent(profile)}/validate`, body),
 
-  diff: (profile: string, body: DiffBody): Promise<DiffResponse> =>
-    api.post<DiffResponse>(`/pipeline/${encodeURIComponent(profile)}/diff`, body),
-
   upgradePreview: (profile: string): Promise<UpgradePreviewResponse> =>
     api.post<UpgradePreviewResponse>(`/pipeline/${encodeURIComponent(profile)}/upgrade/preview`),
-
-  // ── publish (admin only) ────────────────────────────────────────────────
-  publish: (profile: string, body: PublishBody): Promise<PublishResponse> =>
-    api.post<PublishResponse>(`/pipeline/${encodeURIComponent(profile)}/publish`, body),
 
   // ── M6 replay / dry-run ──────────────────────────────────────────────────
   getArchive: (p: {

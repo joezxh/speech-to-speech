@@ -32,14 +32,14 @@ def _machine_profile(db: Session, machine_id: str) -> str:
     machine = BasMachineRepository(db).get(machine_id)
     if machine is None:
         raise KeyError(machine_id)
-    return machine.profile or "prod"
+    # 与管线关联同口径：机器 profile → 集群基线 → prod（spec §7.2.3 D1）。
+    return agent_config_service.resolve_machine_profile(db, machine)
 
 
-def _locate_live(profile: str, key: str) -> str | None:
-    entry = _catalog_entry(key)
-    if entry is None:
+def _locate_in(base: dict | None, profile: str, entry) -> str | None:
+    """在已加载的 profile 文档里定位一个目录键；定位不到或读不出返回 None。"""
+    if base is None:
         return None
-    base = renderer_service.load_base(publish_flow_service.require_profile(profile))
     located, _reason = layout.locate(base, profile, entry)
     if located is None:
         return None
@@ -50,6 +50,41 @@ def _locate_live(profile: str, key: str) -> str | None:
     except (KeyError, IndexError, TypeError):
         return None
     return str(node)
+
+
+def _locate_live(profile: str, key: str) -> str | None:
+    entry = _catalog_entry(key)
+    if entry is None:
+        return None
+    base = renderer_service.load_base(publish_flow_service.require_profile(profile))
+    return _locate_in(base, profile, entry)
+
+
+def expected_map(db: Session, profile: str) -> dict[str, tuple[str | None, str]]:
+    """一次 load_base 定位全部目录键的期望值：key → (值, 基线来源)。
+
+    列表级聚合按 profile 缓存本结果：逐键定位是纯内存操作，而重复读取
+    profile YAML 会把一次列表请求放大成 N 台机器 × N 个参数的磁盘读。
+    """
+    entries = publish_flow_service.entries()
+    try:
+        base = renderer_service.load_base(publish_flow_service.require_profile(profile))
+    except ApiError:
+        base = None
+    out: dict[str, tuple[str | None, str]] = {}
+    for key, entry in entries.items():
+        live = _locate_in(base, profile, entry)
+        if live is not None:
+            out[key] = (live, SOURCE_PROFILE)
+            continue
+        if entry.default is not None:
+            out[key] = (str(entry.default), SOURCE_DEFAULT)
+            continue
+        from app.services import cfg_param_schema_service  # noqa: PLC0415 - 避免环
+
+        default = cfg_param_schema_service.default_for_key(db, key)
+        out[key] = (None if default is None else str(default), SOURCE_DEFAULT)
+    return out
 
 
 def expected_value(db: Session, machine_id: str, key: str) -> tuple[str | None, str]:
@@ -80,9 +115,12 @@ def config_view(db: Session, machine_id: str) -> list[dict]:
         ).all()
     }
     draft = draft_values(db, machine_id)
+    profile = _machine_profile(db, machine_id)
+    # 一次 load_base 定位全部期望值（逐键定位是内存操作，读文件才是贵的）。
+    expected_all = expected_map(db, profile)
     rows: list[dict] = []
     for entry in publish_flow_service.entries().values():
-        expected, source = expected_value(db, machine_id, entry.key)
+        expected, source = expected_all.get(entry.key, (None, SOURCE_DEFAULT))
         actual = reported.get(entry.key)
         rows.append(
             {

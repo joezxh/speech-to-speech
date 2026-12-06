@@ -49,8 +49,6 @@ def test_the_database_value_wins_over_env(store, db_session):
     CfgConfigRepository(db_session).upsert(
         key="console.lb_mode",
         value="proxy",
-        value_type="str",
-        section="console",
         description="",
         restart_required=False,
         updated_by="tester",
@@ -67,8 +65,6 @@ def test_seeding_only_writes_missing_keys(store, db_session):
     CfgConfigRepository(db_session).upsert(
         key="console.lb_mode",
         value="proxy",
-        value_type="str",
-        section="console",
         description="",
         restart_required=False,
         updated_by="tester",

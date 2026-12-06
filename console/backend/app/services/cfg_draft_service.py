@@ -15,7 +15,6 @@ from app.core.errors import ApiError
 from app.core.exposure import MASK, is_secret, mask
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.repositories.draft_repository import CfgDraftRepository
-from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.schemas.common import iso_utc
 from app.services import publish_flow_service
 
@@ -31,7 +30,7 @@ def read_draft(db, profile: str) -> dict[str, Any]:
     if row is None:
         return {
             "profile": profile,
-            "baseVersion": publish_flow_service.live_version(profile, CfgVersionRepository(db)),
+            "baseVersion": publish_flow_service.live_version(profile),
             "draft": {},
             "masked": [],
             "updatedAt": None,
@@ -65,8 +64,7 @@ def save_draft(
     survive the merge.
     """
     publish_flow_service.require_profile(profile)
-    versions = CfgVersionRepository(db)
-    live = publish_flow_service.live_version(profile, versions)
+    live = publish_flow_service.live_version(profile)
     if base_version is not None and base_version != live:
         raise ApiError(
             "version_conflict",
@@ -95,7 +93,6 @@ def save_draft(
         action="draft.patch",
         profile=profile,
         fields=sorted(patch),
-        version=live,
         duration_s=round(time.monotonic() - started, 3),
         request_id=request_id,
     )
@@ -119,7 +116,7 @@ def save_draft(
 def discard_draft(db, profile: str, *, actor: str, role: str, request_id: str = "") -> dict[str, Any]:
     """Discarding produces no version: `live` is untouched (A.4)."""
     publish_flow_service.require_profile(profile)
-    live = publish_flow_service.live_version(profile, CfgVersionRepository(db))
+    live = publish_flow_service.live_version(profile)
     if not CfgDraftRepository(db).drop(profile):
         raise ApiError("no_draft", f"profile {profile!r} has no draft to discard", 404)
     audit = OpsAuditRepository(db).record(
@@ -128,7 +125,6 @@ def discard_draft(db, profile: str, *, actor: str, role: str, request_id: str = 
         action="draft.discard",
         profile=profile,
         fields=[],
-        version=live,
         request_id=request_id,
     )
     return {

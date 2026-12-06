@@ -33,60 +33,49 @@ class CfgConfigRepository:
         *,
         key: str,
         value: str,
-        value_type: str,
-        section: str,
         description: str,
         restart_required: bool,
         updated_by: str,
     ) -> CfgConfig:
-        """写一个键（运维写入用）：已存在则更新并把版本号 +1。"""
+        """写一个键（运维写入用）：已存在则更新。"""
         row = self.get(key)
         if row is None:
             row = CfgConfig(
                 config_key=key,
                 value=value,
-                value_type=value_type,
-                section=section,
                 description=description,
                 restart_required=restart_required,
                 updated_by=updated_by,
-                version=1,
             )
             self.session.add(row)
             self.session.commit()
             self.session.refresh(row)
             return row
         row.value = value
-        row.value_type = value_type
-        row.section = section
         row.description = description
         row.restart_required = restart_required
         row.updated_by = updated_by
-        row.version = (row.version or 0) + 1
         self.session.commit()
         self.session.refresh(row)
         return row
 
-    def insert_missing(self, rows: Sequence[tuple[str, str, str, str, str, bool]]) -> list[str]:
-        """播种：只插缺失的键。返回真正写入的键列表。
+    def insert_missing(self, rows: Sequence[tuple[str, str, str, bool]]) -> list[str]:
+        """播种：只插缺失的键，返回真正写入的键列表。
 
-        rows 每项是 (key, value, value_type, section, description, restart_required)。
+        rows 每项是 (key, value, description, restart_required)；类型与分组来自目录。
         """
         existing = set(self.values())
         written: list[str] = []
-        for key, value, value_type, section, description, restart_required in rows:
+        for key, value, description, restart_required in rows:
             if key in existing:
                 continue
             self.session.add(
                 CfgConfig(
                     config_key=key,
                     value=value,
-                    value_type=value_type,
-                    section=section,
                     description=description,
                     restart_required=restart_required,
                     updated_by="seed",
-                    version=1,
                 )
             )
             existing.add(key)
@@ -94,11 +83,3 @@ class CfgConfigRepository:
         if written:
             self.session.commit()
         return written
-
-    def delete(self, key: str) -> bool:
-        row = self.get(key)
-        if row is None:
-            return False
-        self.session.delete(row)
-        self.session.commit()
-        return True  

@@ -1,9 +1,26 @@
+"""Pipeline 级参数 — ModuleArguments + Runtime server。
+
+ModuleArguments 继承 Wav2Vec2STVHandlerArguments（viseme 功能）。
+"""
+
 import sys
 from dataclasses import dataclass, field
 from typing import Optional
 
 from speech_to_speech.arguments_classes.w2v_stv_arguments import Wav2Vec2STVHandlerArguments
 from speech_to_speech.backend_registry import LLM_BACKENDS, STT_BACKENDS, TTS_BACKENDS
+
+
+def _meta(**overrides):
+    defaults = {
+        "help": "", "hot_reloadable": False, "apply_target": "restart",
+        "scope": "per-unit", "ui_hints": {"widget": "input", "advanced": False},
+    }
+    defaults.update(overrides)
+    if "hot" in overrides: defaults["hot_reloadable"] = overrides["hot"]
+    if "apply" in overrides: defaults["apply_target"] = overrides["apply"]
+    return defaults
+
 
 _AUDIO_INPUT_LLM_BACKENDS = ", ".join(
     name for name, spec in LLM_BACKENDS.items() if spec.capabilities.supports_audio_input
@@ -13,151 +30,199 @@ _PROXY_LLM_BACKENDS = ", ".join(name for name, spec in LLM_BACKENDS.items() if s
 
 @dataclass
 class ModuleArguments(Wav2Vec2STVHandlerArguments):
-    stt_supported_languages: Optional[list[str]] = field(
-        default=None,
-        metadata={"help": "Declare the active STT model's language coverage when the backend cannot advertise it."},
-    )
-    tts_supported_languages: Optional[list[str]] = field(
-        default=None,
-        metadata={"help": "Declare the active TTS model's language coverage when the backend cannot advertise it."},
-    )
-    stt_auto_language_supported: Optional[bool] = field(
-        default=None,
-        metadata={"help": "Declare whether the active STT model can select its language automatically."},
-    )
-    tts_auto_language_supported: Optional[bool] = field(
-        default=None,
-        metadata={"help": "Declare whether the active TTS model can select its language automatically."},
-    )
-    diarization: bool = field(
-        default=False,
-        metadata={"help": "Enable speaker-aware conversation with Nemotron 3 Diarization."},
-    )
-    diarization_model_name: Optional[str] = field(
-        default=None,
-        metadata={
-            "help": "Optional Transformers streaming diarization checkpoint. Adds session-local speaker metadata to LLM input."
-        },
-    )
-    diarization_revision: Optional[str] = field(default=None, metadata={"help": "Diarization checkpoint revision."})
-    diarization_device: str = field(
-        default="auto",
-        metadata={
-            "help": "Diarization device: auto, cuda, npu, mps, or cpu. Auto selects CUDA, then NPU, then MPS, "
-            "then CPU. The global --device overrides this setting. CUDA, NPU, or MPS is recommended "
-            "for live sessions."
-        },
-    )
-    diarization_dtype: str = field(default="float32", metadata={"choices": ("float32", "float16", "bfloat16")})
-    diarization_streaming_mode: str = field(
-        default="low_latency",
-        metadata={"choices": ("low_latency", "very_low_latency", "ultra_low_latency")},
-    )
-    diarization_threshold: float = field(
-        default=0.5, metadata={"help": "Speaker activity probability cutoff, between 0 and 1."}
-    )
-    detect_llm_output_language: bool = field(
-        default=False,
-        metadata={
-            "help": "Detect the language of each assistant text chunk before TTS and pass that code to the TTS "
-            "backend. Sends no code for an initial chunk that is too short or ambiguous to classify. "
-            "The detector is warmed at startup. Off by default."
-        },
-    )
-    device: Optional[str] = field(
-        default=None,
-        metadata={"help": "If specified, overrides the device for all handlers."},
-    )
-    mac_optimal_settings: bool = field(
-        default=False,
-        metadata={
-            "help": "If specified, provides macOS defaults: Parakeet TDT for STT, MLX LM for the language "
-            "model, Qwen3-TTS for TTS, and MPS for supported component devices. Explicit component, model, "
-            "global-device, and component-device flags override these defaults. It does not select a command.",
-        },
-    )
+    # ---- 后端选择器（必须重启：切换 backend 意味着换整套 VAD/STT/LLM/TTS 实例）----
     stt: Optional[str] = field(
         default="parakeet-tdt",
         metadata={
             "choices": tuple(STT_BACKENDS),
-            "help": "The STT to use. Use 'none' to send VAD audio directly to an audio-input LLM. "
-            f"Audio-input LLM backends: {_AUDIO_INPUT_LLM_BACKENDS}. Select an explicitly audio-capable "
-            "model with --model_name. Default is 'parakeet-tdt'.",
+            "help": "STT backend selector. Use 'none' to bypass STT entirely.",
+            "hot_reloadable": False, "apply_target": "restart", "scope": "global",
+            "ui_hints": {"widget": "select", "advanced": False},
         },
     )
     llm_backend: Optional[str] = field(
         default_factory=lambda: "mlx-lm" if sys.platform == "darwin" else "transformers",
         metadata={
             "choices": tuple(LLM_BACKENDS),
-            "help": "The LLM backend to use. Defaults to local inference: 'mlx-lm' on macOS, "
-            "'transformers' elsewhere. API backends must be selected explicitly.",
+            "help": "LLM backend selector. Default local inference.",
+            "hot_reloadable": False, "apply_target": "restart", "scope": "global",
+            "ui_hints": {"widget": "select", "advanced": False},
         },
     )
     tts: Optional[str] = field(
         default="qwen3",
         metadata={
             "choices": tuple(TTS_BACKENDS),
-            "help": "The TTS backend to use. Default is 'qwen3'.",
-        },
-    )
-    log_level: str = field(
-        default="info",
-        metadata={"help": "Provide logging level. Example --log_level debug, default=info."},
-    )
-    log_transcripts: bool = field(
-        default=False,
-        metadata={
-            "help": (
-                "Write full user and assistant transcript text to the application log, for "
-                "debugging STT, LLM, TTS and Realtime flows. Off by default: logs are often "
-                "retained by service managers, containers and hosted log aggregators, so "
-                "conversation content would outlive the conversation there. Default is False."
-            )
-        },
-    )
-    torch_num_threads: Optional[int] = field(
-        default=None,
-        metadata={
-            "help": "Set PyTorch's CPU intra-op thread count (torch.set_num_threads) for the whole process. "
-            "Unset by default, which keeps the current behaviour: Silero VAD sets PyTorch to one thread "
-            "when it loads. The value is shared by Silero and every other PyTorch CPU model, such as a "
-            "CPU STT, so more threads can speed up CPU STT while slowing Silero; tune it for the whole "
-            "pipeline. It does not configure ONNX Runtime, MLX or other non-PyTorch backends. Must be a "
-            "positive integer."
-        },
-    )
-    enable_live_transcription: bool = field(
-        default=True,
-        metadata={
-            "help": "Enable live transcription display while user is speaking (works with parakeet-tdt). Default is true."
-        },
-    )
-    live_transcription_update_interval: float = field(
-        default=0.5,
-        metadata={"help": "Update interval for live transcription in seconds (default: 0.5s = 500ms)"},
-    )
-    enable_llm_proxy: bool = field(
-        default=False,
-        metadata={
-            "help": f"Expose a proxy-capable LLM backend ({_PROXY_LLM_BACKENDS}) as an "
-            "OpenAI-compatible HTTP endpoint on the realtime server. The server performs no authentication of "
-            "its own: enable it only on a trusted network or behind a gateway that owns access control. Off by "
-            "default."
-        },
-    )
-    llm_proxy_connect_timeout_s: float = field(
-        default=10.0,
-        metadata={
-            "help": "Connect timeout in seconds for LLM proxy requests to the upstream provider. Reads have no "
-            "timeout (generation may take minutes). Default is 10.0."
+            "help": "TTS backend selector.",
+            "hot_reloadable": False, "apply_target": "restart", "scope": "global",
+            "ui_hints": {"widget": "select", "advanced": False},
         },
     )
     num_pipelines: int = field(
         default=1,
         metadata={
-            "help": "Number of isolated pipeline instances in the pool. One uvicorn server listens on "
-            "--port and routes each incoming client to the next free pipeline (each has its own "
-            "VAD/STT/LM/TTS handlers and conversation state). Max concurrent websocket sessions equals "
-            "num_pipelines; further connections are rejected. Default is 1."
+            "help": "Pipeline pool size = max concurrent sessions.",
+            "min": 1, "max": 16,
+            "hot_reloadable": False, "apply_target": "restart", "scope": "global",
+            "ui_hints": {"widget": "number", "advanced": False},
         },
+    )
+    device: Optional[str] = field(
+        default=None,
+        metadata=_meta(help="Override device for all handlers. None = each backend decides.",
+                        hot=False, apply="restart", scope="global", ui_hints={"widget": "input", "advanced": True}),
+    )
+    mac_optimal_settings: bool = field(
+        default=False,
+        metadata=_meta(help="Apply macOS defaults: parakeet-tdt + mlx-lm + qwen3-tts + mps.",
+                        hot=False, apply="restart", scope="global", ui_hints={"widget": "switch", "advanced": True}),
+    )
+
+    # ---- Runtime / 进程级（必须重启）----
+    log_level: str = field(
+        default="info",
+        metadata=_meta(help="Logging level: debug / info / warning / error.",
+                        hot=False, apply="restart", scope="global",
+                        ui_hints={"widget": "select", "advanced": False}),
+    )
+    log_transcripts: bool = field(
+        default=False,
+        metadata=_meta(help="Write full user/assistant transcripts to logs.",
+                        hot=False, apply="restart", scope="global", ui_hints={"widget": "switch", "advanced": True}),
+    )
+    torch_num_threads: Optional[int] = field(
+        default=None,
+        metadata=_meta(help="PyTorch CPU intra-op threads for whole process.",
+                        hot=False, apply="restart", scope="global", ui_hints={"widget": "number", "advanced": True}),
+    )
+
+    # ---- Pipeline options（大部分不热改，少数可热改）----
+    stt_supported_languages: Optional[list[str]] = field(
+        default=None,
+        metadata=_meta(help="Declare active STT's language coverage when backend can't advertise it.",
+                        hot=False, apply="restart", ui_hints={"widget": "textarea", "advanced": True}),
+    )
+    tts_supported_languages: Optional[list[str]] = field(
+        default=None,
+        metadata=_meta(help="Declare active TTS's language coverage when backend can't advertise it.",
+                        hot=False, apply="restart", ui_hints={"widget": "textarea", "advanced": True}),
+    )
+    stt_auto_language_supported: Optional[bool] = field(
+        default=None,
+        metadata=_meta(help="Declare if active STT supports auto language selection.",
+                        hot=False, apply="restart", ui_hints={"widget": "switch", "advanced": True}),
+    )
+    tts_auto_language_supported: Optional[bool] = field(
+        default=None,
+        metadata=_meta(help="Declare if active TTS supports auto language selection.",
+                        hot=False, apply="restart", ui_hints={"widget": "switch", "advanced": True}),
+    )
+    enable_live_transcription: bool = field(
+        default=True,
+        metadata=_meta(help="Live transcription display during speech.",
+                        hot=True, apply="handler", ui_hints={"widget": "switch", "advanced": False}),
+    )
+    live_transcription_update_interval: float = field(
+        default=0.5,
+        metadata={
+            "help": "Live transcription update interval (s).",
+            "min": 0.05, "max": 10.0,
+            "hot_reloadable": True, "apply_target": "handler",
+            "ui_hints": {"widget": "number", "advanced": True},
+        },
+    )
+    detect_llm_output_language: bool = field(
+        default=False,
+        metadata=_meta(help="Detect each assistant chunk's language and pass to TTS.",
+                        hot=False, apply="restart", ui_hints={"widget": "switch", "advanced": True}),
+    )
+    enable_llm_proxy: bool = field(
+        default=False,
+        metadata=_meta(help="Expose proxy-capable LLM as OpenAI-compatible HTTP endpoint.",
+                        hot=False, apply="restart", ui_hints={"widget": "switch", "advanced": True}),
+    )
+    llm_proxy_connect_timeout_s: float = field(
+        default=10.0,
+        metadata={
+            "help": "LLM proxy upstream connect timeout (s).",
+            "min": 1.0, "max": 120.0,
+            "hot_reloadable": True, "apply_target": "handler",
+            "ui_hints": {"widget": "number", "advanced": True},
+        },
+    )
+
+    # ---- Diarization（必须重启，独立模型加载）----
+    diarization: bool = field(
+        default=False,
+        metadata=_meta(help="Enable speaker-aware conversation with Nemotron 3 Diarization.",
+                        hot=False, apply="restart", ui_hints={"widget": "switch", "advanced": True}),
+    )
+    diarization_model_name: Optional[str] = field(
+        default=None,
+        metadata=_meta(help="Streaming diarization HF checkpoint.",
+                        hot=False, apply="restart", ui_hints={"widget": "input", "advanced": True}),
+    )
+    diarization_revision: Optional[str] = field(
+        default=None,
+        metadata=_meta(help="Diarization checkpoint revision.",
+                        hot=False, apply="restart", ui_hints={"widget": "input", "advanced": True}),
+    )
+    diarization_device: str = field(
+        default="auto",
+        metadata=_meta(help="Diarization device: auto/cuda/cpu/mps/npu.",
+                        hot=False, apply="restart", ui_hints={"widget": "select", "advanced": True}),
+    )
+    diarization_dtype: str = field(
+        default="float32",
+        metadata={
+            "choices": ("float32", "float16", "bfloat16"),
+            "help": "Diarization dtype.",
+            "hot_reloadable": False, "apply_target": "restart",
+            "ui_hints": {"widget": "select", "advanced": True},
+        },
+    )
+    diarization_streaming_mode: str = field(
+        default="low_latency",
+        metadata={
+            "choices": ("low_latency", "very_low_latency", "ultra_low_latency"),
+            "help": "Diarization streaming mode.",
+            "hot_reloadable": True, "apply_target": "handler",
+            "ui_hints": {"widget": "select", "advanced": True},
+        },
+    )
+    diarization_threshold: float = field(
+        default=0.5,
+        metadata={
+            "help": "Speaker activity probability cutoff.",
+            "min": 0.0, "max": 1.0,
+            "hot_reloadable": True, "apply_target": "handler",
+            "ui_hints": {"widget": "slider", "advanced": True},
+        },
+    )
+
+
+@dataclass
+class RealtimeServerArguments:
+    # ---- 服务器监听（必须重启）----
+    host: str = field(
+        default="127.0.0.1",
+        metadata=_meta(help="Bind address. Use 0.0.0.0 to expose on network.",
+                        hot=False, apply="restart", scope="global",
+                        ui_hints={"widget": "input", "advanced": False}),
+    )
+    port: int = field(
+        default=8765,
+        metadata=_meta(help="HTTP/WebSocket server port.",
+                        hot=False, apply="restart", scope="global",
+                        ui_hints={"widget": "number", "advanced": False}),
+    )
+
+
+@dataclass
+class LocalRealtimeServerArguments:
+    port: int = field(
+        default=8765,
+        metadata=_meta(help="Loopback port for local demo audio client.",
+                        hot=False, apply="restart", scope="global",
+                        ui_hints={"widget": "number", "advanced": True}),
     )

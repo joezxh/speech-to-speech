@@ -14,7 +14,7 @@ from app.core.permissions import require_permission
 from app.core.security import CurrentUser
 from app.deps import DbSession
 from app.schemas.common import ok
-from app.services import pipe_template_service
+from app.services import pipe_binding_service, pipe_template_service
 
 router = APIRouter(prefix="/api/v1/pipeline/templates", tags=["pipeline"])
 
@@ -24,6 +24,7 @@ class PipeTemplateCreate(BaseModel):
     description: str = ""
     document: dict
     schemaVersion: int = 2
+    scene: str | None = Field(default=None, max_length=32)
 
 
 class PipeTemplateUpdate(BaseModel):
@@ -31,6 +32,7 @@ class PipeTemplateUpdate(BaseModel):
     description: str = ""
     document: dict
     revision: int
+    scene: str | None = Field(default=None, max_length=32)
 
 
 class PipeTemplateValidate(BaseModel):
@@ -39,6 +41,22 @@ class PipeTemplateValidate(BaseModel):
 
 class PipeApplyDraft(BaseModel):
     profile: str = Field(min_length=1, max_length=64)
+
+
+class PipeModelBindingPut(BaseModel):
+    modelId: str | None = None
+    params: dict = Field(default_factory=dict)
+    revision: int
+
+
+class PipeServiceBindingPut(BaseModel):
+    serviceId: str | None = None
+    params: dict = Field(default_factory=dict)
+
+
+class PipeApplyRecommended(BaseModel):
+    ctx: str = Field(min_length=1, max_length=160)
+    revision: int | None = None
 
 
 @router.get("")
@@ -81,6 +99,7 @@ def create_pipe_template(
             document=payload.document,
             schema_version=payload.schemaVersion,
             actor=user.username,
+            scene=payload.scene,
         )
     )
 
@@ -101,6 +120,7 @@ def update_pipe_template(
             document=payload.document,
             revision=payload.revision,
             actor=user.username,
+            scene=payload.scene,
         )
     )
 
@@ -116,6 +136,78 @@ def apply_pipe_template_draft(
     return ok(
         pipe_template_service.apply_draft(
             db, template_id, profile=payload.profile, actor=user.username
+        )
+    )
+
+
+@router.get("/{template_id}/bindings")
+def get_pipe_template_bindings(
+    template_id: int,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:pipeline-template:query")),
+):
+    """模板工作台：模型/服务绑定 + 推荐参数 + 全局参数目录（一次取齐）。"""
+    return ok(pipe_binding_service.get_bindings(db, template_id))
+
+
+@router.put("/{template_id}/bindings/models/{block_id}")
+def put_pipe_model_binding(
+    template_id: int,
+    block_id: str,
+    payload: PipeModelBindingPut,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:pipeline-template:write")),
+):
+    """模型绑定：params 回写文档 settings，revision CAS 递增。"""
+    return ok(
+        pipe_binding_service.put_model_binding(
+            db,
+            template_id,
+            block_id,
+            model_id=payload.modelId,
+            params=payload.params,
+            revision=payload.revision,
+            actor=user.username,
+        )
+    )
+
+
+@router.put("/{template_id}/bindings/services/{target}")
+def put_pipe_service_binding(
+    template_id: int,
+    target: str,
+    payload: PipeServiceBindingPut,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:pipeline-template:write")),
+):
+    """服务绑定：params 独立于文档存储，不触发 revision。"""
+    return ok(
+        pipe_binding_service.put_service_binding(
+            db,
+            template_id,
+            target,
+            service_id=payload.serviceId,
+            params=payload.params,
+            actor=user.username,
+        )
+    )
+
+
+@router.post("/{template_id}/bindings/apply-recommended")
+def apply_pipe_recommended(
+    template_id: int,
+    payload: PipeApplyRecommended,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:pipeline-template:write")),
+):
+    """一键应用推荐：model:<bid>|model:*|service:<target>|service:*|global:*。"""
+    return ok(
+        pipe_binding_service.apply_recommended(
+            db,
+            template_id,
+            payload.ctx,
+            revision=payload.revision,
+            actor=user.username,
         )
     )
 

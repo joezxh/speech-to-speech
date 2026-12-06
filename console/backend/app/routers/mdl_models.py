@@ -22,10 +22,12 @@ def list_mdl_models(
     db: DbSession,
     kind: str = "",
     search: str = "",
+    provider_id: str = "",
     _user=Depends(require_permission("console:model:query")),
 ):
-    items = [repo.card_json(row) for row in repo.list_cards(db, kind=kind, search=search)]
-    return ok({"items": items, "total": len(items)})
+    rows = repo.list_cards(db, kind=kind, search=search, provider_id=provider_id)
+    items = repo.cards_json(rows, db)
+    return ok({"items": items, "total": len(items), "providerId": provider_id})
 
 
 @router.get("/models/backends/{backend_name}")

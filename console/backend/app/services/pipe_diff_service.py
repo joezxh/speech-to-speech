@@ -15,7 +15,6 @@ import yaml
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.services import validator_service
 
 
@@ -33,20 +32,12 @@ def diff(db: Session, profile: str, source: dict[str, Any], target: dict[str, An
 
 
 def _resolve(db: Session, profile: str, ref: dict[str, Any]) -> dict[str, Any]:
+    """版本台账已移除：diff 两端只接受 inline document。"""
     if "document" in ref and ref["document"] is not None:
         return _as_dict(ref["document"])
-    if "version" in ref:
-        row = CfgVersionRepository(db).get(profile, int(ref["version"]))
-        if row is None or not row.yaml_text:
-            raise ApiError(
-                "version_not_found",
-                f"pipeline version {ref['version']!r} not found for profile {profile!r}",
-                404,
-            )
-        return _parse_yaml(row.yaml_text)
     raise ApiError(
         "invalid_parameter",
-        "diff source/target must be {'document': {...}} or {'version': <int>}",
+        "diff source/target must be {'document': {...}}",
         400,
     )
 

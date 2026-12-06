@@ -53,13 +53,28 @@ def _baseline_profile(db: Session, cluster_id: str) -> str:
     return DEFAULT_PROFILE
 
 
-def resolve_machine_profile(db: Session, machine: BasMachine) -> str:
+def resolve_machine_profile(
+    db: Session,
+    machine: BasMachine,
+    *,
+    clusters: dict[str, BasCluster] | None = None,
+) -> str:
     """机器的生效 profile（回落链 §7.2.3 D1：机器 → 集群基线 → prod）。
 
     统一管线表（设计 2026-12-01 §5.4）的机器↔管线关联推导与模板引用
     machine_count 都经此函数计算；保留私有别名兼容既有调用点。
+
+    ``clusters`` 让列表级聚合一次查库即可算出全部机器的 profile，
+    避免逐机器再查一次集群表。
     """
-    return machine.profile or _baseline_profile(db, machine.cluster_id)
+    if machine.profile:
+        return machine.profile
+    if clusters is not None:
+        row = clusters.get(machine.cluster_id or "")
+        if row is not None and row.baseline_profile:
+            return row.baseline_profile
+        return DEFAULT_PROFILE
+    return _baseline_profile(db, machine.cluster_id)
 
 
 _resolve_profile = resolve_machine_profile  # 兼容别名
@@ -249,7 +264,7 @@ def report_values(db: Session, machine_id: str, config_version: int, values: dic
     drift_count = sum(
         1 for key, value in filtered.items() if key in expected and not _values_equal(expected[key], value)
     )
-    CfgMachineConfigRepository(db).upsert_report(machine_id, filtered, config_version)
+    CfgMachineConfigRepository(db).upsert_report(machine_id, filtered)
     return {"accepted": True, "drift_count": drift_count}
 
 

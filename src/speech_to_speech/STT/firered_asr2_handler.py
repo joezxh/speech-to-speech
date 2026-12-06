@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from time import perf_counter
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 
 import numpy as np
 
@@ -49,6 +49,9 @@ class FireRedASR2Handler(BaseSTTHandler):
         language: str = "zh",
         max_utterance_s: float = 30.0,
         gen_kwargs: dict[str, Any] | None = None,
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         logger.info("Loading FireRedASR2-AED STT model: %s", model_name)
         self.model_name = model_name
@@ -57,6 +60,14 @@ class FireRedASR2Handler(BaseSTTHandler):
         self.max_utterance_s = max_utterance_s
         # gen_kwargs is injected by the argument base class; AED decode options
         # are fixed by the official config, so it is accepted and ignored.
+
+        # P2: 热词 / 指令（FireRed-ASR2 AED 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
 
         if _looks_like_local_path(model_name) and not Path(model_name).expanduser().exists():
             raise ModelWeightsMissingError(

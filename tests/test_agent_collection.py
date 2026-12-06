@@ -44,6 +44,23 @@ class _Response:
         return None
 
 
+def test_model_label_strips_windows_and_posix_dirs():
+    assert pipeline_inspect._model_label("D:/work/cache/qwen3-asr-0.6b-hf") == "qwen3-asr-0.6b-hf"
+    assert pipeline_inspect._model_label("/root/.cache/qwen3-tts-model\\") == "qwen3-tts-model"
+    assert pipeline_inspect._model_label("qwen3.5-2b") == "qwen3.5-2b"
+
+
+def test_pipeline_deployment_exposes_model_labels_without_dirs(agent_env, monkeypatch):
+    monkeypatch.setattr(
+        "speech_to_speech.agent.pipeline_inspect._nvidia_smi_vram", lambda: 4.75
+    )
+    snapshot = pipeline_inspect.collect_pipeline_deployment(agent_env)
+    assert snapshot["model_labels"] == {
+        "stt": "asr-1.7b", "llm": "qwen3.8-27b", "tts": "qwen3-tts"
+    }
+    assert snapshot["models"]["stt"] == "/models/asr-1.7b"
+
+
 def test_pipeline_deployment_reads_models_params_and_redacts_secrets(agent_env, monkeypatch):
     monkeypatch.setattr(
         "speech_to_speech.agent.pipeline_inspect._nvidia_smi_vram", lambda: 4.75
@@ -71,13 +88,14 @@ def test_collect_workloads_enriches_declared_services_and_pipeline_row(agent_env
         "speech_to_speech.agent.pipeline_inspect._nvidia_smi_vram", lambda: 4.75
     )
     rows = {row["kind"]: row for row in collectors.collect_workloads(agent_env)}
-    assert rows["asr"]["model"] == "/models/asr-1.7b"
+    assert rows["asr"]["model"] == "asr-1.7b"
     assert rows["asr"]["params"]["qwen3_asr_model_name"] == "/models/asr-1.7b"
     assert rows["asr"]["params"]["backend"] == "qwen3-asr"
     assert rows["llm"]["model"] == "qwen3.8-27b"
     assert "qwen3_tts_model_name" not in rows["llm"]["params"]  # 只带本 block 参数
     pipeline = rows["pipeline"]
     assert pipeline["vram_gb"] == 4.75
+    assert pipeline["model"] == "asr-1.7b · qwen3.8-27b · qwen3-tts"
     assert pipeline["params"]["models"] == {
         "stt": "/models/asr-1.7b", "llm": "qwen3.8-27b", "tts": "/models/qwen3-tts"
     }

@@ -26,7 +26,11 @@ export interface VoiceRow {
   backend: string
   language: string
   status: VoiceStatus
+  /** 所属的语音模型（模型注册表 `mdl_card.model_id`，空串表示未绑定）。 */
+  modelId?: string
   audioSeconds: number
+  /** 磁盘上是否真的有参考音频（内置音色为 false，试听走现场合成）。 */
+  hasAudio?: boolean
   createdAt: string
   createdBy: string
   /** 被多少个 profile 的草稿引用（列表列「引用」用它）。 */
@@ -70,6 +74,8 @@ export interface CreateVoiceForm {
   source: VoiceSource
   backend: string
   language?: string
+  /** 绑定的语音模型（模型注册表 kind=tts），空串表示不绑定。 */
+  modelId?: string
   refText?: string
   instruct?: string
   retentionDays?: number
@@ -94,6 +100,9 @@ export interface UpdateVoiceForm {
   instruct?: string
   retentionDays?: number
   language?: string
+  modelId?: string
+  /** 显式解绑模型：空字符串经 multipart 会被后端视为“未提供”，需要这个标志。 */
+  clearModel?: boolean
   trimStartMs?: number
   trimEndMs?: number | null
   audio?: Blob | null

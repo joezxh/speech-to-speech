@@ -210,6 +210,10 @@ COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档
 
 COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
 
+COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除';
+
+COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除';
+
 COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -253,8 +257,6 @@ COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前
 COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除';
 
 COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除';
-
-COMMENT ON TABLE "cfg_version" IS '配置版本快照，创建后不可变；保存配置全文用于启动自检';
 
 COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值';
 
@@ -307,8 +309,6 @@ COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色';
 COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类';
 
 COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识';
-
-COMMENT ON COLUMN "ops_audit"."version" IS '关联的配置版本号';
 
 COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值';
 
@@ -364,11 +364,13 @@ COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展�
 
 COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
 
-COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）；发布时透传 cfg_version.source_template_id';
+COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）';
 
 COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
 
 COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）';
 
 COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
 
@@ -385,6 +387,38 @@ COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
 
@@ -896,38 +930,6 @@ COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
 
 COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
 
-COMMENT ON COLUMN "cfg_version"."id" IS '主键标识';
-
-COMMENT ON COLUMN "cfg_version"."profile" IS '配置档名';
-
-COMMENT ON COLUMN "cfg_version"."version" IS '版本号，与配置档名组成唯一键';
-
-COMMENT ON COLUMN "cfg_version"."status" IS '发布状态，例如 publishing';
-
-COMMENT ON COLUMN "cfg_version"."note" IS '版本说明';
-
-COMMENT ON COLUMN "cfg_version"."author" IS '发布人';
-
-COMMENT ON COLUMN "cfg_version"."yaml_text" IS '配置全文快照，用于启动自检';
-
-COMMENT ON COLUMN "cfg_version"."yaml_sha256" IS '配置全文的摘要';
-
-COMMENT ON COLUMN "cfg_version"."env_sha256" IS '环境变量摘要';
-
-COMMENT ON COLUMN "cfg_version"."source_pipeline_id" IS '本次发布来自的 pipe_pipeline 非模板行 id（可空，2026-12-01 前的发布为空）';
-
-COMMENT ON COLUMN "cfg_version"."source_template_id" IS '来源模板行 id（冗余自非模板行 template_id，可空），保证线上配置可溯源到模板';
-
-COMMENT ON COLUMN "cfg_version"."spec_hash" IS '对 yaml.safe_load(yaml_text) 的 canonical-JSON sha256，与引擎上报 spec_hash 同形比较判漂移';
-
-COMMENT ON COLUMN "cfg_version"."duration_s" IS '发布耗时（秒）';
-
-COMMENT ON COLUMN "cfg_version"."rolled_back_to" IS '回滚指向的版本号';
-
-COMMENT ON COLUMN "cfg_version"."error_code" IS '发布失败时的错误码';
-
-COMMENT ON COLUMN "cfg_version"."created_at" IS '创建时间（UTC）';
-
 COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一';
 
 COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一';
@@ -993,6 +995,8 @@ COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令';
 COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径';
 
 COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径';
+
+COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）';
 
 COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码';
 
@@ -1628,6 +1632,10 @@ COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档
 
 COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
 
+COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除';
+
+COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除';
+
 COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -1671,8 +1679,6 @@ COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前
 COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除';
 
 COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除';
-
-COMMENT ON TABLE "cfg_version" IS '配置版本快照，创建后不可变；保存配置全文用于启动自检';
 
 COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值';
 
@@ -1725,8 +1731,6 @@ COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色';
 COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类';
 
 COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识';
-
-COMMENT ON COLUMN "ops_audit"."version" IS '关联的配置版本号';
 
 COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值';
 
@@ -1782,11 +1786,13 @@ COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展�
 
 COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
 
-COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）；发布时透传 cfg_version.source_template_id';
+COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）';
 
 COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
 
 COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）';
 
 COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
 
@@ -1803,6 +1809,38 @@ COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
 
@@ -2314,38 +2352,6 @@ COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
 
 COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
 
-COMMENT ON COLUMN "cfg_version"."id" IS '主键标识';
-
-COMMENT ON COLUMN "cfg_version"."profile" IS '配置档名';
-
-COMMENT ON COLUMN "cfg_version"."version" IS '版本号，与配置档名组成唯一键';
-
-COMMENT ON COLUMN "cfg_version"."status" IS '发布状态，例如 publishing';
-
-COMMENT ON COLUMN "cfg_version"."note" IS '版本说明';
-
-COMMENT ON COLUMN "cfg_version"."author" IS '发布人';
-
-COMMENT ON COLUMN "cfg_version"."yaml_text" IS '配置全文快照，用于启动自检';
-
-COMMENT ON COLUMN "cfg_version"."yaml_sha256" IS '配置全文的摘要';
-
-COMMENT ON COLUMN "cfg_version"."env_sha256" IS '环境变量摘要';
-
-COMMENT ON COLUMN "cfg_version"."source_pipeline_id" IS '本次发布来自的 pipe_pipeline 非模板行 id（可空，2026-12-01 前的发布为空）';
-
-COMMENT ON COLUMN "cfg_version"."source_template_id" IS '来源模板行 id（冗余自非模板行 template_id，可空），保证线上配置可溯源到模板';
-
-COMMENT ON COLUMN "cfg_version"."spec_hash" IS '对 yaml.safe_load(yaml_text) 的 canonical-JSON sha256，与引擎上报 spec_hash 同形比较判漂移';
-
-COMMENT ON COLUMN "cfg_version"."duration_s" IS '发布耗时（秒）';
-
-COMMENT ON COLUMN "cfg_version"."rolled_back_to" IS '回滚指向的版本号';
-
-COMMENT ON COLUMN "cfg_version"."error_code" IS '发布失败时的错误码';
-
-COMMENT ON COLUMN "cfg_version"."created_at" IS '创建时间（UTC）';
-
 COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一';
 
 COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一';
@@ -2411,6 +2417,8 @@ COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令';
 COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径';
 
 COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径';
+
+COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）';
 
 COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码';
 
@@ -2938,13 +2946,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-01T12:26:29.662446+00:00', '2026-12-01T12:26:29.662446+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -3001,19 +3009,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
-
 CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
-
-CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
-
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
-
-CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
 CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
 
 CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
+
+CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
+
+CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -3383,6 +3391,10 @@ COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档
 
 COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
 
+COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除';
+
+COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除';
+
 COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
 
 COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
@@ -3426,8 +3438,6 @@ COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前
 COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除';
 
 COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除';
-
-COMMENT ON TABLE "cfg_version" IS '配置版本快照，创建后不可变；保存配置全文用于启动自检';
 
 COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值';
 
@@ -3480,8 +3490,6 @@ COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色';
 COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类';
 
 COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识';
-
-COMMENT ON COLUMN "ops_audit"."version" IS '关联的配置版本号';
 
 COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值';
 
@@ -3537,11 +3545,13 @@ COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展�
 
 COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
 
-COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）；发布时透传 cfg_version.source_template_id';
+COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）';
 
 COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
 
 COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+
+COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）';
 
 COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
 
@@ -3558,6 +3568,38 @@ COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
 COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
 
 COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成';
+
+COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成';
+
+COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）';
 
 COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
 
@@ -4069,38 +4111,6 @@ COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
 
 COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
 
-COMMENT ON COLUMN "cfg_version"."id" IS '主键标识';
-
-COMMENT ON COLUMN "cfg_version"."profile" IS '配置档名';
-
-COMMENT ON COLUMN "cfg_version"."version" IS '版本号，与配置档名组成唯一键';
-
-COMMENT ON COLUMN "cfg_version"."status" IS '发布状态，例如 publishing';
-
-COMMENT ON COLUMN "cfg_version"."note" IS '版本说明';
-
-COMMENT ON COLUMN "cfg_version"."author" IS '发布人';
-
-COMMENT ON COLUMN "cfg_version"."yaml_text" IS '配置全文快照，用于启动自检';
-
-COMMENT ON COLUMN "cfg_version"."yaml_sha256" IS '配置全文的摘要';
-
-COMMENT ON COLUMN "cfg_version"."env_sha256" IS '环境变量摘要';
-
-COMMENT ON COLUMN "cfg_version"."source_pipeline_id" IS '本次发布来自的 pipe_pipeline 非模板行 id（可空，2026-12-01 前的发布为空）';
-
-COMMENT ON COLUMN "cfg_version"."source_template_id" IS '来源模板行 id（冗余自非模板行 template_id，可空），保证线上配置可溯源到模板';
-
-COMMENT ON COLUMN "cfg_version"."spec_hash" IS '对 yaml.safe_load(yaml_text) 的 canonical-JSON sha256，与引擎上报 spec_hash 同形比较判漂移';
-
-COMMENT ON COLUMN "cfg_version"."duration_s" IS '发布耗时（秒）';
-
-COMMENT ON COLUMN "cfg_version"."rolled_back_to" IS '回滚指向的版本号';
-
-COMMENT ON COLUMN "cfg_version"."error_code" IS '发布失败时的错误码';
-
-COMMENT ON COLUMN "cfg_version"."created_at" IS '创建时间（UTC）';
-
 COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一';
 
 COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一';
@@ -4166,6 +4176,8 @@ COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令';
 COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径';
 
 COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径';
+
+COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）';
 
 COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码';
 
@@ -4526,7 +4538,7 @@ CREATE INDEX ix_bas_voice_model_id ON bas_voice (model_id);
 
 UPDATE alembic_version SET version_num='0036_voice_model_id' WHERE alembic_version.version_num = '0035_drop_cfg_release';
 
--- Running upgrade 0036_voice_model_id -> 0036_pipe_pipeline_and_version_source
+-- Running upgrade 0036_voice_model_id -> 0036_pipe_pipeline
 
 CREATE TABLE pipe_pipeline (
     id SERIAL NOT NULL,
@@ -4557,15 +4569,80 @@ ALTER TABLE cfg_version ADD COLUMN spec_hash VARCHAR(64);
 INSERT INTO pipe_pipeline (name, description, is_template, profile, schema_version, base_version, revision, document, patch, created_by) SELECT pipe_draft.profile, pipe_draft.profile AS profile__1, false AS anon_1, pipe_draft.profile AS profile__2, pipe_draft.schema_version, pipe_draft.base_version, pipe_draft.revision, pipe_draft.document, pipe_draft.patch, pipe_draft.updated_by
 FROM pipe_draft;
 
-UPDATE alembic_version SET version_num='0036_pipe_pipeline_and_version_source' WHERE alembic_version.version_num = '0036_voice_model_id';
+UPDATE alembic_version SET version_num='0036_pipe_pipeline' WHERE alembic_version.version_num = '0036_voice_model_id';
 
--- Running upgrade 0036_pipe_pipeline_and_version_source -> 0037_pipe_pipeline_updated_by
+-- Running upgrade 0036_pipe_pipeline -> 0037_pipe_pipeline_updated_by
 
 ALTER TABLE pipe_pipeline ADD COLUMN updated_by VARCHAR(64) DEFAULT '' NOT NULL;
 
 UPDATE pipe_pipeline SET updated_by = created_by;
 
-UPDATE alembic_version SET version_num='0037_pipe_pipeline_updated_by' WHERE alembic_version.version_num = '0036_pipe_pipeline_and_version_source';
+UPDATE alembic_version SET version_num='0037_pipe_pipeline_updated_by' WHERE alembic_version.version_num = '0036_pipe_pipeline';
+
+-- Running upgrade 0037_pipe_pipeline_updated_by -> 0038_model_card_file_names
+
+ALTER TABLE mdl_card ADD COLUMN model_file_names VARCHAR(512) DEFAULT '' NOT NULL;
+
+COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重目录或文件名别名列表，分号分隔，用于对应运行中的模型';
+
+UPDATE alembic_version SET version_num='0038_model_card_file_names' WHERE alembic_version.version_num = '0037_pipe_pipeline_updated_by';
+
+-- Running upgrade 0038_model_card_file_names -> 0039_drop_cfg_version
+
+ALTER TABLE "ops_audit" DROP CONSTRAINT IF EXISTS "fk_ops_audit_profile_version_cfg_version";
+
+ALTER TABLE "ops_audit" DROP COLUMN IF EXISTS "version";
+
+DROP TABLE IF EXISTS "cfg_version";
+
+UPDATE alembic_version SET version_num='0039_drop_cfg_version' WHERE alembic_version.version_num = '0038_model_card_file_names';
+
+-- Running upgrade 0039_drop_cfg_version -> 0040_pipe_bindings
+
+CREATE TABLE pipe_pipeline_model (
+    id SERIAL NOT NULL,
+    pipeline_id INTEGER NOT NULL,
+    block_id VARCHAR(64) NOT NULL,
+    kind VARCHAR(16) DEFAULT '' NOT NULL,
+    backend_name VARCHAR(128) DEFAULT '' NOT NULL,
+    model_id VARCHAR(128),
+    params JSON DEFAULT '{}' NOT NULL,
+    recommended JSON DEFAULT '{}' NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_pipe_pipeline_model PRIMARY KEY (id),
+    CONSTRAINT fk_pipe_pipeline_model_pipeline_id_pipe_pipeline FOREIGN KEY(pipeline_id) REFERENCES pipe_pipeline (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pipe_pipeline_model_model_id_mdl_card FOREIGN KEY(model_id) REFERENCES mdl_card (model_id) ON DELETE SET NULL,
+    CONSTRAINT uq_pipe_pipeline_model_block UNIQUE (pipeline_id, block_id)
+);
+
+CREATE TABLE pipe_pipeline_service (
+    id SERIAL NOT NULL,
+    pipeline_id INTEGER NOT NULL,
+    target VARCHAR(128) NOT NULL,
+    service_id VARCHAR(128),
+    params JSON DEFAULT '{}' NOT NULL,
+    recommended JSON DEFAULT '{}' NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_pipe_pipeline_service PRIMARY KEY (id),
+    CONSTRAINT fk_pipe_pipeline_service_pipeline_id_pipe_pipeline FOREIGN KEY(pipeline_id) REFERENCES pipe_pipeline (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pipe_pipeline_service_service_id_mdl_service FOREIGN KEY(service_id) REFERENCES mdl_service (service_id) ON DELETE SET NULL,
+    CONSTRAINT uq_pipe_pipeline_service_target UNIQUE (pipeline_id, target)
+);
+
+ALTER TABLE pipe_pipeline ADD COLUMN scene VARCHAR(32);
+
+UPDATE alembic_version SET version_num='0040_pipe_bindings' WHERE alembic_version.version_num = '0039_drop_cfg_version';
+
+-- Running upgrade 0040_pipe_bindings -> 0041_drop_unused_config_columns
+
+ALTER TABLE "cfg_config" DROP COLUMN "value_type";
+ALTER TABLE "cfg_config" DROP COLUMN "section";
+ALTER TABLE "cfg_config" DROP COLUMN "version";
+ALTER TABLE "cfg_front_setting" DROP COLUMN "value_type";
+ALTER TABLE "cfg_machine_value" DROP COLUMN "config_version";
+ALTER TABLE "cfg_machine_value" DROP COLUMN "reported_by";
+
+UPDATE alembic_version SET version_num='0041_drop_unused_config_columns' WHERE alembic_version.version_num = '0040_pipe_bindings';
 
 COMMIT;
 

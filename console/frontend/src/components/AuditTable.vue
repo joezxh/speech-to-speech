@@ -16,7 +16,6 @@ const columns = computed(() => [
   { title: t('audit.columns.time'), dataIndex: 'atText', key: 'at', width: 170 },
   { title: t('audit.columns.actor'), dataIndex: 'actor', key: 'actor', width: 120 },
   { title: t('audit.columns.action'), dataIndex: 'action', key: 'action', width: 130 },
-  { title: t('audit.columns.version'), dataIndex: 'version', key: 'version', width: 80 },
   { title: t('audit.columns.result'), key: 'result', width: 100 },
   { title: t('audit.columns.fields'), key: 'fields' },
   { title: t('audit.columns.duration'), key: 'durationS', width: 90 },

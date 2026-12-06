@@ -3,10 +3,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { AppError } from '@/api/client'
-import { fetchVoiceAudio } from '@/api/voices'
+import { fetchVoicePreview } from '@/api/voices'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import VoiceCreateDialog from '@/components/VoiceCreateDialog.vue'
+import VoiceDetailDialog from '@/components/VoiceDetailDialog.vue'
 import VoiceEditDialog from '@/components/VoiceEditDialog.vue'
 import VoiceLibraryTable from '@/components/VoiceLibraryTable.vue'
 import { useConfirm } from '@/composables/useConfirm'
@@ -30,9 +31,11 @@ const createBackend = ref('')
 const editRow = ref<VoiceRow | null>(null)
 const auditionRow = ref<VoiceRow | null>(null)
 const auditionUrl = ref('')
+const auditionLoading = ref(false)
 const auditionError = ref<AppError | null>(null)
 const notice = ref('')
 const deleteError = ref<AppError | null>(null)
+const detailRow = ref<VoiceRow | null>(null)
 
 const backendOptions = computed(() =>
   store.catalogued.map((item) => ({ value: item.backend, label: item.backend }))
@@ -61,7 +64,7 @@ function defaultCreateBackend(): string {
 }
 
 onMounted(async () => {
-  await Promise.all([store.loadBackends(), store.load({})])
+  await Promise.all([store.loadBackends(), store.loadModels(), store.load({})])
   createBackend.value = defaultCreateBackend()
 })
 
@@ -78,10 +81,13 @@ function clearFilter(): void {
 async function audition(row: VoiceRow): Promise<void> {
   closeAudition()
   auditionRow.value = row
+  auditionLoading.value = true
   try {
-    auditionUrl.value = await fetchVoiceAudio(row.id)
+    auditionUrl.value = await fetchVoicePreview(row.id)
   } catch (caught) {
     auditionError.value = caught instanceof AppError ? caught : new AppError('unknown', t('voices.list.auditionFailed'))
+  } finally {
+    auditionLoading.value = false
   }
 }
 
@@ -90,6 +96,7 @@ function closeAudition(): void {
   auditionUrl.value = ''
   auditionRow.value = null
   auditionError.value = null
+  auditionLoading.value = false
 }
 
 async function duplicate(row: VoiceRow): Promise<void> {
@@ -118,6 +125,18 @@ async function remove(row: VoiceRow): Promise<void> {
       : store.error
 }
 
+async function retryVoice(row: VoiceRow): Promise<void> {
+  notice.value = ''
+  deleteError.value = null
+  const confirmed = await askConfirm({
+    title: t('voices.list.retryTitle'),
+    content: t('voices.list.retryConfirm', { name: row.name })
+  })
+  if (!confirmed) return
+  if (await store.retry(row.id)) notice.value = t('voices.list.retried', { name: row.name })
+  else deleteError.value = store.error
+}
+
 function onCreated(): void {
   dialogOpen.value = false
   notice.value = t('voices.list.created')
@@ -127,6 +146,16 @@ function onCreated(): void {
 function edit(row: VoiceRow): void {
   notice.value = ''
   deleteError.value = null
+  editRow.value = row
+}
+
+function viewDetail(row: VoiceRow): void {
+  detailRow.value = row
+}
+
+function onDetailEdit(row: VoiceRow): void {
+  // 详情页点"去编辑" → 关闭详情，打开编辑
+  detailRow.value = null
   editRow.value = row
 }
 
@@ -238,9 +267,11 @@ function onUpdated(voice: VoiceRow): void {
       <VoiceLibraryTable
         :rows="store.enrichedRows"
         :loading="store.loading"
+        @view="viewDetail"
         @audition="audition"
         @edit="edit"
         @duplicate="duplicate"
+        @retry="retryVoice"
         @remove="remove"
       />
 
@@ -265,6 +296,13 @@ function onUpdated(voice: VoiceRow): void {
       @updated="onUpdated"
     />
 
+    <VoiceDetailDialog
+      :open="detailRow !== null"
+      :voice="detailRow"
+      @update:open="(open: boolean) => { if (!open) detailRow = null }"
+      @edit="onDetailEdit"
+    />
+
     <a-modal
       :open="auditionRow !== null"
       :title="auditionRow ? t('voices.list.auditionTitle', { name: auditionRow.name }) : t('voices.list.audition')"
@@ -273,7 +311,8 @@ function onUpdated(voice: VoiceRow): void {
       @cancel="closeAudition"
     >
       <ErrorBanner :error="auditionError" />
-      <audio v-if="auditionUrl" :src="auditionUrl" controls preload="auto" class="voices__player" />
+      <a-spin v-if="auditionLoading" :tip="t('voices.list.auditionLoading')" />
+      <audio v-if="auditionUrl" :src="auditionUrl" controls autoplay preload="auto" class="voices__player" />
       <p class="voices__player-hint">
         {{ t('voices.list.auditionHint') }}
       </p>

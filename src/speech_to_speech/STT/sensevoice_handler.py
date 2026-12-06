@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 
 import numpy as np
 from rich.console import Console
@@ -46,6 +46,9 @@ class SenseVoiceSTTHandler(BaseSTTHandler):
         language: str = "auto",
         use_itn: bool = True,
         gen_kwargs: dict[str, Any] | None = None,
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
         **_ignored: Any,
     ) -> None:
         self.model_name = model_name
@@ -53,6 +56,15 @@ class SenseVoiceSTTHandler(BaseSTTHandler):
         self.language = language
         self.use_itn = use_itn
         self.gen_kwargs = gen_kwargs or {}
+
+        # P2: 热词 / 指令（SenseVoice 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
+
         logger.info("Loading SenseVoice STT model: %s (language=%s)", model_name, language)
         try:
             from funasr import AutoModel

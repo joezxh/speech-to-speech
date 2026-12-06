@@ -10,7 +10,6 @@ from sqlalchemy import text
 from app.config import _schema, allocator, auth, console
 from app.config import store as config_store
 from app.repositories.bas_instance_repository import BasInstanceRepository
-from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.services import catalog_service, ops_instance_monitor, pool, process_probe, validator_service
 
 
@@ -36,7 +35,6 @@ def _pipeline_ok(info, reachable: bool) -> bool:
 def snapshot(db, profile: str) -> dict[str, Any]:
     """Never raises for a downstream failure: A.11 wants a 200 with the facts."""
     db_ok = _db_ok(db)
-    latest = CfgVersionRepository(db).latest_live(profile) if db_ok else None
     info = process_probe.get_probe().state(console.supervisor_program)
     reachable = pool.read_pool().reachable
     # P1.3 (spec §12): allocator/seed state, guarded so a dead DB still yields a 200.
@@ -57,8 +55,6 @@ def snapshot(db, profile: str) -> dict[str, Any]:
     capabilities = sorted({c for s in states for c in s.capabilities})
     return {
         "profile": profile,
-        "version": int(latest.version) if latest else None,
-        "status": latest.status if latest else "unknown",
         "catalogCommit": catalog_service.load().generated_from,
         "validatorMode": validator_service.mode(),
         "db": "ok" if db_ok else "unavailable",

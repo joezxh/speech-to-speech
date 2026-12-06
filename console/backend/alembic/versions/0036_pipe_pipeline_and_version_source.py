@@ -8,7 +8,7 @@
 - cfg_version 加列：source_pipeline_id / source_template_id（溯源）+ spec_hash
   （发布时对 yaml.safe_load(yaml_text) 算 canonical-JSON sha256，供机器快照 drift 对比）。
 
-Revision ID: 0036_pipe_pipeline_and_version_source
+Revision ID: 0036_pipe_pipeline
 Revises: 0036_voice_model_id（同号支线收敛：voice 0036 与本迁移同源于 0035_drop_cfg_release，
 为保持线性链，本迁移改挂 voice 0036 之后）
 """
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0036_pipe_pipeline_and_version_source"
+revision = "0036_pipe_pipeline"
 down_revision = "0036_voice_model_id"
 branch_labels = None
 depends_on = None

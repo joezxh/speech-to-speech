@@ -39,7 +39,14 @@ export interface FrontSettingsSnapshot {
 }
 
 export interface FrontSettingsUpdate extends FrontSettingsSnapshot {
+  /** 真实 ack 成功的键（保存成功不等于生效）。 */
   applied: string[]
+  /** 已落库但热更白名单外的键，需随发布重启。 */
+  notApplied?: string[]
+  /** 共享 patch 路径上被 owner 覆盖的别名键。 */
+  overridden?: string[]
+  hotUpdateError?: string | null
+  hotUpdateHint?: string | null
 }
 
 /** 重置只回值与时间戳（没有字段目录，也没有 defaults）。 */

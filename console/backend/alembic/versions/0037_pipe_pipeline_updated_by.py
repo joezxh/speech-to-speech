@@ -5,7 +5,7 @@ merge_pipe_draft 的末次编辑者都依赖它）。0036 建表时漏了该列�
 回填 created_by 同值。
 
 Revision ID: 0037_pipe_pipeline_updated_by
-Revises: 0036_pipe_pipeline_and_version_source
+Revises: 0036_pipe_pipeline
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0037_pipe_pipeline_updated_by"
-down_revision = "0036_pipe_pipeline_and_version_source"
+down_revision = "0036_pipe_pipeline"
 branch_labels = None
 depends_on = None
 

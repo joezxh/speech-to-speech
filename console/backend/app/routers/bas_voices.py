@@ -15,10 +15,12 @@ from app.services import bas_voice_precompute, bas_voice_service
 router = APIRouter(prefix="/api/v1", tags=["voices"])
 
 
-async def _precompute(voice_id: str) -> None:
+async def _precompute(voice_id: str, backend: str) -> None:
     """Runs after the response: the upload must not wait 60 s for a child.
 
     Its own session, because the request's session is closed by then.
+    ``backend`` is passed through so ``bas_voice_precompute.run`` dispatches
+    to the correct encoder in ``speech_to_speech.voice_precompute``.
     """
     from app.db.database import SessionLocal  # noqa: PLC0415 - avoid import cycle
 
@@ -27,7 +29,7 @@ async def _precompute(voice_id: str) -> None:
         if row is None or row.status == "ready":
             return
         ok_run, code = await bas_voice_precompute.run(
-            voice_id, bas_voice_service.audio_path(row), bas_voice_service.voice_dir(voice_id)
+            voice_id, backend, bas_voice_service.audio_path(row), bas_voice_service.voice_dir(voice_id)
         )
         if ok_run:
             bas_voice_service.mark_ready(
@@ -119,7 +121,7 @@ async def create_bas_voice(
         actor=user.username,
     )
     if row.status == "precomputing":
-        background.add_task(_precompute, row.id)
+        background.add_task(_precompute, row.id, row.backend)
     return JSONResponse(
         status_code=201,
         content=ok({"id": row.id, "status": row.status, "jobId": f"voice-{row.id}"}),
@@ -212,6 +214,7 @@ def update_bas_voice(
     retentionDays: int | None = Form(None),
     language: str | None = Form(None),
     modelId: str | None = Form(None),
+    clearModel: bool = Form(False),
     trimStartMs: int = Form(0),
     trimEndMs: int | None = Form(None),
     audio: UploadFile | None = File(None),
@@ -238,7 +241,8 @@ def update_bas_voice(
         instruct=instruct,
         retention_days=retentionDays,
         language=language,
-        model_id=modelId,
+        # 空字符串会被 FastAPI 的 Optional Form 视为“未提供”，解绑需要显式标志。
+        model_id="" if clearModel else modelId,
         audio=payload,
         trim_start_ms=trimStartMs,
         trim_end_ms=trimEndMs,
@@ -270,3 +274,50 @@ def delete_bas_voice(voice_id: str, db: DbSession, user: CurrentUser = Depends(r
     if user.role != "admin":
         raise ApiError("forbidden", "only an admin may delete a voice", 403)
     return ok(bas_voice_service.remove(db, voice_id))
+
+
+@router.post("/voices/{voice_id}/retry")
+def retry_bas_voice(
+    background: BackgroundTasks,
+    voice_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """Re-run precompute for a failed voice.
+
+    Only voices that have actually failed (status=failed with an error_code)
+    can be retried. Voices without reference audio (builtin) or that never
+    needed precompute (design, ggml clone) are rejected with 400 because
+    retrying would be a silent no-op.
+    """
+    row = bas_voice_service.get_or_404(db, voice_id)
+    if row.status == "ready":
+        raise ApiError(
+            "voice_not_failed",
+            f"voice {row.name!r} is already ready — nothing to retry",
+            400,
+        )
+    if row.status != "failed":
+        raise ApiError(
+            "voice_not_failed",
+            f"voice {row.name!r} is {row.status!r}, not failed — cannot retry",
+            400,
+        )
+    # 需要 precompute 但没音频也是死胡同，直接拒绝；有音频才值得重试。
+    if not row.audio_relpath:
+        raise ApiError(
+            "voice_has_no_audio",
+            f"voice {row.name!r} has no reference audio — nothing to retry",
+            400,
+        )
+    # 不应该出现的情况：needs_precompute 为 false 但 status 是 failed，
+    # 这种状态只能通过外部写入产生，保留失败状态。
+    if not bas_voice_service.needs_precompute(row.source, row.backend):
+        raise ApiError(
+            "voice_not_precomputable",
+            f"voice {row.name!r} does not need precompute — cannot retry",
+            400,
+        )
+    bas_voice_service.mark_precomputing(db, row)
+    background.add_task(_precompute, row.id, row.backend)
+    return ok({"id": row.id, "status": row.status, "jobId": f"voice-{row.id}"})

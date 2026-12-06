@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import nullcontext
+from dataclasses import fields, is_dataclass
+from typing import Any
 
 from speech_to_speech.baseHandler import BaseHandler
 from speech_to_speech.pipeline.cancel_scope import CancelScope
@@ -227,3 +229,40 @@ class BaseTTSHandler(BaseHandler[TTSIn, TTSOut]):
         if tts_input is not None and self._active_tts_input is tts_input:
             self._active_timer = timer
         return timer
+
+    # ── P0 热更新 apply_config_update 钩子 ──────────────────────────────────
+
+    arguments_class: type | None = None
+
+    def _hot_reloadable_fields(self) -> set[str]:
+        """从 arguments_class metadata 自动提取 hot_reloadable=True 的字段名。"""
+        if self.arguments_class is None or not is_dataclass(self.arguments_class):
+            return set()
+        result: set[str] = set()
+        for f in fields(self.arguments_class):
+            meta = f.metadata or {}
+            if meta.get("hot_reloadable") is True:
+                result.add(f.name)
+        return result
+
+    def apply_config_update(self, patch: dict[str, Any]) -> tuple[list[str], list[str]]:
+        """热更新 patch 到当前 handler（P0 统一入口）。
+
+        返回 (已应用字段列表, 失败字段列表)。失败不抛异常，让路由层记录日志。
+        子类可 override 来加额外动作（如重建 client、重置 iterator 等）。
+        默认行为：白名单校验 + setattr。
+        """
+        allowed = self._hot_reloadable_fields()
+        applied: list[str] = []
+        failed: list[str] = []
+        for key, value in patch.items():
+            if key not in allowed:
+                failed.append(key)
+                continue
+            try:
+                setattr(self, key, value)
+                applied.append(key)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("%s: apply_config_update[%s] failed: %s", self.__class__.__name__, key, exc)
+                failed.append(key)
+        return applied, failed

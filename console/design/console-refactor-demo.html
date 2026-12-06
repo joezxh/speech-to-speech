@@ -453,6 +453,51 @@
 .pipe-warn{color:#f5a524}
 .diag-item{cursor:pointer;padding:6px 8px;border-radius:6px}
 .diag-item:hover{background:rgba(22,119,255,.08)}
+/* ── 模板工作台（管线管理 · 模板 Tab）：左侧模板列表 + 右侧五分区工作台 ── */
+.pt-wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1200px){.pt-wrap{grid-template-columns:1fr}}
+.pt-list{display:flex;flex-direction:column;gap:8px}
+.pt-item{padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);cursor:pointer}
+.pt-item:hover{border-color:var(--border-strong)}
+.pt-item.sel{border-color:var(--accent);background:var(--accent-soft)}
+.pt-item .nm{font-weight:600}
+.pt-item .ds{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+.pt-item .mt{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center}
+.pt-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pt-head .fin{width:auto;flex:1;min-width:180px}
+.pt-head .pt-desc{flex-basis:100%}
+.pt-sub{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:12px;flex-wrap:wrap}
+.pt-sub .tabbtn{padding:7px 12px;font-size:12.5px}
+.pt-sub .cnt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--surface-3);font-size:11px;color:var(--muted)}
+.pt-sub .tabbtn.active .cnt{background:var(--accent-soft);color:var(--accent)}
+.pt-grid2{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+@media (max-width:1300px){.pt-grid2{grid-template-columns:1fr}}
+.pt-insp{padding:14px;margin:0}
+.pt-insp h4{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pt-insp .field{margin:9px 0}
+.pt-canvas .pnode{background:var(--surface-2);border-color:var(--border-strong);color:var(--text)}
+.pt-canvas .pnode.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.pt-canvas{padding:14px}
+.pt-canvas .pipe-cols{min-width:0}
+.pt-canvas .pipe-col{min-width:128px}
+.pt-canvas .pipe-arrow{min-width:44px}
+.pt-canvas .pnode{width:120px}
+.pt-in{width:100%;min-width:120px;box-sizing:border-box;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;font:inherit;font-size:12.5px;padding:5px 8px;font-family:var(--mono)}
+.pt-in:focus{outline:none;border-color:var(--accent)}
+tr.pt-diff td{background:rgba(232,179,57,.06)}
+tr.pt-bind{cursor:pointer}
+tr.pt-bind:hover td{background:var(--surface-2)}
+tr.pt-bind.sel td{background:var(--accent-soft)}
+.pt-tbl tr.ghead td{background:var(--surface-3);color:var(--text);font-size:11px;letter-spacing:.06em;padding:7px 10px}
+tr.pt-subrow td{background:var(--surface-2);padding:10px 14px 12px}
+.pt-help{font-size:11px;color:var(--faint);margin-top:2px;max-width:360px;line-height:1.4}
+.pt-faint{color:var(--faint)}
+.pt-pre{margin:0;font-size:12px;line-height:1.55;max-height:560px;overflow:auto;padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);white-space:pre}
+.pt-schemabar{font-size:11.5px;color:var(--faint);margin-top:10px;line-height:1.6}
+.pt-vram{display:flex;align-items:center;gap:10px;font-size:12.5px;flex:1;min-width:240px;max-width:380px}
+.pt-vram .bar{flex:1;min-width:100px}
+.pt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.pt-node-add{font-size:11px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -652,6 +697,28 @@ const I18N = {
     'plm.err.validation': 'parameter validation failed', 'plm.err.engine': 'engine error',
     'plm.pub.affected': 'Affected machines ({n})', 'plm.pub.affectedDetail': 'Machines resolving to this profile via the fallback chain',
     'plm.pub.sourceTpl': 'Source template: {name}',
+    /* ── 管线工作台原型（Pipelines Tab）：与模板工作台同构的列表 + 分区工作台 ── */
+    'plm.ws.pipeline': 'Pipeline', 'plm.ws.globals': 'Global params', 'plm.ws.models': 'Models & deploy', 'plm.ws.services': 'Service nodes', 'plm.ws.doc': 'Document', 'plm.ws.machines': 'Machines & snapshot',
+    'plm.ws.pipeline.hint': 'Trunk and attached nodes of the profile draft. Structural edits stay in the Pipeline editor.',
+    'plm.ws.globals.hint': 'Expected (profile / catalog) vs agent-collected actual values. Collected values are read-only.',
+    'plm.ws.models.hint': 'Model cards and deployment parameters collected by the agent — read-only in console.',
+    'plm.ws.services.hint': 'Service nodes, ports, agent verification and startup parameters collected by the agent.',
+    'plm.ws.doc.hint': 'Publish ledger is gone: document revision and snapshot compare are the live truth. spec_hash is display-only.',
+    'plm.ws.machines.hint': 'Instances are display and dispatch targets only; pipeline ownership is resolved from the machine profile.',
+    'plm.col.expected': 'Expected', 'plm.col.actual': 'Actual (agent)', 'plm.col.draft': 'Draft', 'plm.col.effect': 'Apply mode', 'plm.col.drift': 'Drift',
+    'plm.effect.hot': 'Hot update', 'plm.effect.restart': 'Restart required', 'plm.effect.unknown': 'Unknown',
+    'plm.pub.none2': 'Published status unavailable', 'plm.pub.unsupported': 'publishedUnsupported',
+    'plm.specHash': 'spec_hash', 'plm.digest': 'digest', 'plm.ackAt': 'Last ack',
+    'plm.compare.hint': 'Compared against the last acknowledged dispatch time; spec_hash is shown for reference, not used as the predicate.',
+    'plm.act.validate': 'Validate', 'plm.act.saveDraft': 'Save draft', 'plm.act.dispatch': 'Dispatch…',
+    'plm.validate.done': 'Validation passed · {mode} mode', 'plm.validate.doneBad': '{n} error(s) · {w} warning(s) · {mode} mode',
+    'plm.dispatch.step.deploy': 'deploy', 'plm.dispatch.step.pull': 'agent pull', 'plm.dispatch.step.ack': 'ack', 'plm.dispatch.step.report': 'report', 'plm.dispatch.step.drift': 'drift recheck',
+    'plm.dispatch.state.dispatched': 'dispatched', 'plm.dispatch.state.succeeded': 'succeeded', 'plm.dispatch.state.failed': 'failed',
+    'plm.instances.note': 'Instances are display / dispatch targets. Pipeline ownership comes from the machine profile.',
+    'plm.empty.blocks': 'No blocks in this draft',
+    'plm.kpi.rows': 'Pipeline rows', 'plm.kpi.machines': 'Linked machines', 'plm.kpi.drift': 'Snapshot drift', 'plm.kpi.pending': 'Pending drafts',
+    'plm.search': 'Search pipeline / profile', 'plm.col.param': 'Parameter', 'plm.toast.saved': 'Draft saved as rev {n}',
+    'models.col.kind': 'Kind', 'models.col.backend': 'Backend', 'models.col.vram': 'VRAM', 'models.col.status': 'Status', 'services.col.port': 'Port',
     /* ── 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）── */
     'ml.pipe.btn': 'Conversation pipeline', 'ml.pipe.btn.tip': 'Open the Pipeline editor on {inst} (pipeline {pipeline}) — the ok instance with the fewest in-flight sessions',
     'ml.pipe.none': 'No node instance is registered on this machine', 'ml.inst.count': 'node instances', 'ml.inst.open': 'Open {inst} · pipeline {pipeline} in the Pipeline editor',
@@ -713,7 +780,7 @@ const I18N = {
     'deploy.drift.badge': 'drift', 'deploy.push': 'Push to this machine', 'deploy.rollback': 'Roll back to baseline',
     'deploy.lastpush': 'last push {pushed} by {by}', 'params.by.group': 'Parameter groups', 'param.total': '{n} parameters in effect',
     'voices.desc': 'Timbres available to the cluster and their backends.', 'voice.import': 'Import voice', 'voice.clone': 'Clone',
-    'voice.delete.confirm': 'Delete “{name}”? The prototype removes it immediately.',
+    'voice.delete.confirm': 'Delete "{name}"? The prototype removes it immediately.',
     'voice.test.text': 'Test', 'voice.builtin': 'Built-in', 'external': 'External', 'built.in': 'Built-in',
     'voices.note.external': 'PocketTTS runs on an external inference backend — its latency is outside cluster control.',
     'release.desc': 'Version pipeline across the cluster and per-machine rollout state.', 'release.current': 'Current version',
@@ -845,7 +912,7 @@ const I18N = {
     'settings.f.chat_size': 'How many past turns stay in the context.',
     'settings.f.turn_model': 'Model that decides when the caller finished speaking.',
     'settings.f.stream_batch_sentences': 'Sentences synthesised per chunk.',
-    'settings.f.enable_lang_prompt': 'Adds “answer in the caller language” to every turn.',
+    'settings.f.enable_lang_prompt': 'Adds "answer in the caller language" to every turn.',
     'settings.f.voice': 'Timbre used on the new calls.',
     'settings.f.tts_model': 'TTS engine — read only, it follows the deployment.',
     'settings.f.tts_temperature': 'Higher values make the synthesis less stable.',
@@ -936,13 +1003,13 @@ const I18N = {
     'toast.hist.query': '{n} sessions match the query',
     'toast.tool.saved': 'Tool {name} saved', 'toast.tool.created': 'Tool {name} created',
     'toast.tool.deleted': 'Tool {name} deleted', 'toast.tool.copied': 'Tool {name} copied',
-    'toast.tool.toggled': '“{name}” turned {state}',
+    'toast.tool.toggled': '"{name}" turned {state}',
     'toast.tool.cancelled': 'Cancelled — nothing was changed',
     'toast.set.saved': 'Settings saved', 'toast.set.reset': 'Settings restored to the defaults',
     'tool.search': 'Web search', 'tool.search.desc': 'Attach realtime results to the answer.', 'tool.calendar': 'Calendar',
     'tool.calendar.desc': 'Read the schedule and draft events.', 'tool.weather': 'Weather', 'tool.weather.desc': 'Current conditions and forecast.',
     'tool.kb': 'Knowledge base', 'tool.kb.desc': 'RAG over internal documents.',
-    'toast.mock': 'Prototype only — “{action}” was not sent to a backend.', 'toast.lang': 'Switched to English',
+    'toast.mock': 'Prototype only — "{action}" was not sent to a backend.', 'toast.lang': 'Switched to English',
     'toast.drain': 'Draining {name}…', 'toast.resume': 'Resume requested for {name}', 'toast.reboot': 'Reboot requested for {name}',
     'toast.recover': 'Recovery requested for {name}', 'toast.push': 'Parameters pushed to {name}',
     'toast.rollback': 'Rollback requested for {name}', 'toast.voice.import': 'Import dialog is mocked',
@@ -1102,6 +1169,28 @@ const I18N = {
     'plm.err.validation': '参数校验失败', 'plm.err.engine': '引擎错误',
     'plm.pub.affected': '受影响机器（{n}）', 'plm.pub.affectedDetail': '经回落链解析到该 profile 的机器',
     'plm.pub.sourceTpl': '来源模板：{name}',
+    /* ── 管线工作台原型（Pipelines Tab）：与模板工作台同构的列表 + 分区工作台 ── */
+    'plm.ws.pipeline': '管线编排', 'plm.ws.globals': '全局参数', 'plm.ws.models': '模型与部署', 'plm.ws.services': '服务节点', 'plm.ws.doc': '文档', 'plm.ws.machines': '机器与快照',
+    'plm.ws.pipeline.hint': '该 profile 草稿的主干与挂接节点。结构性修改仍在 Pipeline 编辑页完成。',
+    'plm.ws.globals.hint': '期望值（profile / 目录默认）对比 Agent 采集的实际生效值；采集值只读。',
+    'plm.ws.models.hint': 'Agent 采集的模型卡片与部署参数，console 侧只读。',
+    'plm.ws.services.hint': '服务节点、端口、Agent 验证状态与启动参数，均来自 Agent 采集。',
+    'plm.ws.doc.hint': '发布台账已下线：文档 revision 与快照对比是唯一真值；spec_hash 仅展示不参与判定。',
+    'plm.ws.machines.hint': '实例仅作展示与下发目标；管线归属来自机器 profile 的回落链。',
+    'plm.col.expected': '期望值', 'plm.col.actual': '实际生效值（Agent）', 'plm.col.draft': '草稿值', 'plm.col.effect': '生效方式', 'plm.col.drift': '是否漂移',
+    'plm.effect.hot': '热更新生效', 'plm.effect.restart': '重启生效', 'plm.effect.unknown': '未知',
+    'plm.pub.none2': '发布状态不可用', 'plm.pub.unsupported': 'publishedUnsupported',
+    'plm.specHash': 'spec_hash', 'plm.digest': 'digest', 'plm.ackAt': '最近 ack',
+    'plm.compare.hint': '按最近一次被 agent 确认（ack）的下发时间比对；spec_hash 仅作展示，不作为判定键。',
+    'plm.act.validate': '校验', 'plm.act.saveDraft': '保存草稿', 'plm.act.dispatch': '下发到机器…',
+    'plm.validate.done': '校验通过 · {mode} 模式', 'plm.validate.doneBad': '{n} 个错误 · {w} 个警告 · {mode} 模式',
+    'plm.dispatch.step.deploy': 'deploy', 'plm.dispatch.step.pull': 'agent pull', 'plm.dispatch.step.ack': 'ack', 'plm.dispatch.step.report': 'report', 'plm.dispatch.step.drift': 'drift 回查',
+    'plm.dispatch.state.dispatched': '已下发', 'plm.dispatch.state.succeeded': '已生效', 'plm.dispatch.state.failed': '失败',
+    'plm.instances.note': '实例仅作展示 / 下发目标；管线归属来自机器 profile。',
+    'plm.empty.blocks': '该草稿暂无块',
+    'plm.kpi.rows': '管线行数', 'plm.kpi.machines': '关联机器', 'plm.kpi.drift': '快照漂移', 'plm.kpi.pending': '待下发草稿',
+    'plm.search': '搜索管线 / profile', 'plm.col.param': '参数', 'plm.toast.saved': '草稿已保存为 rev {n}',
+    'models.col.kind': '类型', 'models.col.backend': '后端', 'models.col.vram': '显存', 'models.col.status': '状态', 'services.col.port': '端口',
     /* ── 关联链路：机器管理 → Pipeline 编辑器 → 部署参数 → 服务/模型/参数（权威设计 §0.2 R24–R27）── */
     'ml.pipe.btn': '会话 pipeline', 'ml.pipe.btn.tip': '在 Pipeline 编辑器打开 {inst}（pipeline {pipeline}）——默认取 state=ok 且在途会话最少的实例',
     'ml.pipe.none': '该机器尚未注册任何 node 实例', 'ml.inst.count': '个 node 实例', 'ml.inst.open': '在 Pipeline 编辑器打开 {inst} · pipeline {pipeline}',
@@ -1163,7 +1252,7 @@ const I18N = {
     'deploy.drift.badge': '漂移', 'deploy.push': '下发到该机器', 'deploy.rollback': '回滚到基线',
     'deploy.lastpush': '最近由 {by} 于 {pushed} 下发', 'params.by.group': '参数组', 'param.total': '生效参数共 {n} 项',
     'voices.desc': '集群可用的音色及其后端。', 'voice.import': '导入音色', 'voice.clone': '克隆',
-    'voice.delete.confirm': '删除“{name}”？原型中将直接移除。',
+    'voice.delete.confirm': '删除"{name}"？原型中将直接移除。',
     'voice.test.text': '试听', 'voice.builtin': '内置', 'external': '外部', 'built.in': '内置',
     'voices.note.external': 'PocketTTS 运行在外部推理后端，延迟不受本集群控制。',
     'release.desc': '集群级发布流水线与各机器的版本状态。', 'release.current': '当前版本',
@@ -1189,7 +1278,7 @@ const I18N = {
     'conv.state.thinking': '思考中', 'conv.state.speaking': '播报中', 'conv.routing.title': '接入路由（经负载均衡）',
     'conv.instance': '选中实例', 'conv.endpoint': '接入点', 'conv.voice': '音色', 'conv.lastttft': '最近首包延迟',
     'conv.turn': '轮次判定', 'conv.meta': '负载均衡选路 · least-in-use · {node}', 'conv.calling': '接入中…',
-    'conv.session.started': '会话已开始', 'conv.stopped': '通话已结束', 'conv.hint': '点击“开始通话”播放演示对话。',
+    'conv.session.started': '会话已开始', 'conv.stopped': '通话已结束', 'conv.hint': '点击"开始通话"播放演示对话。',
     'conv.tab.log': '会话记录', 'conv.tab.route': '接入路由',
     'conv.log.hint': '最新记录在最上方 —— 每条记录保留原始语音与识别后的文字。',
     'conv.log.empty': '暂无会话记录。', 'conv.log.count': '共 {n} 条',
@@ -1293,9 +1382,9 @@ const I18N = {
     'settings.f.instructions': '由客户端在首帧下发，会覆盖 role 提示词。',
     'settings.f.temperature': '数值越高，回答越发散。',
     'settings.f.chat_size': '上下文里保留多少轮历史对话。',
-    'settings.f.turn_model': '判定“用户是否说完”的模型。',
+    'settings.f.turn_model': '判定"用户是否说完"的模型。',
     'settings.f.stream_batch_sentences': '每个分块合成的句子数。',
-    'settings.f.enable_lang_prompt': '每一轮都追加“用用户的语言回答”。',
+    'settings.f.enable_lang_prompt': '每一轮都追加"用用户的语言回答"。',
     'settings.f.voice': '新建通话使用的音色。',
     'settings.f.tts_model': 'TTS 引擎 —— 只读，跟随部署版本。',
     'settings.f.tts_temperature': '数值越高，合成越不稳定。',
@@ -1388,21 +1477,21 @@ const I18N = {
     'toast.tool.created': '工具 {name} 已创建',
     'toast.tool.deleted': '工具 {name} 已删除',
     'toast.tool.copied': '工具 {name} 已复制',
-    'toast.tool.toggled': '“{name}”已{state}',
+    'toast.tool.toggled': '"{name}"已{state}',
     'toast.tool.cancelled': '已取消，未做任何修改',
     'toast.set.saved': '设置已保存',
     'toast.set.reset': '设置已恢复默认值',
     'tool.search': '联网搜索', 'tool.search.desc': '为回答附加实时搜索结果。', 'tool.calendar': '日历',
     'tool.calendar.desc': '读取日程并草拟安排。', 'tool.weather': '天气', 'tool.weather.desc': '实时天气与预报。',
     'tool.kb': '知识库', 'tool.kb.desc': '面向内部文档的 RAG 检索。',
-    'toast.mock': '原型演示 —— “{action}”未发送到后端。', 'toast.lang': '已切换为中文',
+    'toast.mock': '原型演示 —— "{action}"未发送到后端。', 'toast.lang': '已切换为中文',
     'toast.drain': '正在排空 {name}…', 'toast.resume': '已请求恢复 {name} 调度', 'toast.reboot': '已请求重启 {name}',
     'toast.recover': '已请求拉起 {name}', 'toast.push': '参数已下发到 {name}',
     'toast.rollback': '已请求回滚 {name}', 'toast.voice.import': '导入弹窗为占位',
     'toast.voice.clone': '已为 {name} 排队克隆任务', 'toast.voice.test': '正在试听 {name}',
     'toast.voice.delete': '{name} 已从音色库移除', 'toast.release.new': '已创建发布草稿',
     'toast.release.rollback': '已请求回滚 node-b01', 'toast.audit.export': 'CSV 导出为占位',
-    'toast.tool': '“{name}”已切换为{state}', 'toast.call.start': '会话已路由到 {node}', 'toast.call.end': '会话已关闭',
+    'toast.tool': '"{name}"已切换为{state}', 'toast.call.start': '会话已路由到 {node}', 'toast.call.end': '会话已关闭',
     'toast.hist.replay': '回放为占位',
   },
 };
@@ -1538,7 +1627,7 @@ Object.assign(I18N.en, {
   'scene.latency': 'Low-latency realtime talk', 'scene.slow': 'Slow speech / long pauses', 'scene.noisy': 'Noisy environment & false triggers',
   'scene.edge': 'Low VRAM / single edge box', 'scene.mix': 'Chinese-English code switching', 'scene.remote': 'Remote API first (no local models)',
   'scene.meeting': 'Multi-speaker meeting & diarization',
-  'toast.param.mock': 'Prototype only — “{p}” keeps its current value; nothing was written.',
+  'toast.param.mock': 'Prototype only — "{p}" keeps its current value; nothing was written.',
   'toast.scene.apply': 'Draft updated — {n} parameters staged for {machine}.', 'toast.scene.clear': 'Draft cleared.',
   'toast.push.one': 'Push requested for {p} on {machine} (mock).', 'toast.rollback.one': 'Rollback requested for {p} on {machine} (mock).',
 });
@@ -1590,7 +1679,7 @@ Object.assign(I18N.zh, {
   'scene.latency': '低延迟实时对话', 'scene.slow': '慢语速 / 长静音停顿', 'scene.noisy': '噪声环境与误触发',
   'scene.edge': '低显存 / 边缘单机', 'scene.mix': '中英混说', 'scene.remote': '远端 API 优先（不本地跑模型）',
   'scene.meeting': '多人会议与说话人分离',
-  'toast.param.mock': '原型演示 —— “{p}”保持当前值，未写入任何后端。',
+  'toast.param.mock': '原型演示 —— "{p}"保持当前值，未写入任何后端。',
   'toast.scene.apply': '草稿已更新：为 {machine} 暂存 {n} 项参数。', 'toast.scene.clear': '草稿已清空。',
   'toast.push.one': '已请求下发 {machine} 的 {p}（Mock）。', 'toast.rollback.one': '已请求回滚 {machine} 的 {p}（Mock）。',
 });
@@ -2149,7 +2238,7 @@ const vcJob = (seed) => 'job-' + vcHash('job:' + seed).toString(36);
 const vcDuration = (seed) => Math.round((6 + (vcHash(seed) % 61) / 10) * 10) / 10;   // 6.0 – 12.0 s
 const VC_WAVE = Array.from({ length: 48 }, (_, i) =>
   Math.max(0.08, Math.min(1, Math.abs(Math.sin(i * 0.72) * 0.62 + Math.sin(i * 0.21 + 0.4) * 0.44))));
-/* the four qwen3 TTS rows whose “actual value” is picked from the voice library */
+/* the four qwen3 TTS rows whose "actual value" is picked from the voice library */
 const VC_PICK = { qwen3_tts_speaker: 'speaker', qwen3_tts_ref_spk: 'spk', qwen3_tts_ref_rvq: 'rvq', qwen3_tts_instruct: 'instruct' };
 const vcPickReady = (v) => v.backend === VC_BACKEND && v.status === 'ready';
 
@@ -2173,7 +2262,7 @@ const CATALOG = [
         x: { en: 'Too small chops slow speech, too large feels dull; charged to every reply', zh: '过小频繁断句（慢语速被切碎），过大迟钝；每轮都摊进响应延迟' }, a: 'vad_arguments.py:34' },
       { p: 'min_speech_ms', d: '384', rg: 'non-negative ms', src: 'ye', ef: 'start', exp: 'basic', s: 'sess', c: 'restart',
         w: { en: 'Shortest valid speech segment', zh: '有效语音段最短长度' },
-        x: { en: 'Large values swallow “mm/ok” style short replies', zh: '过大会吞掉「嗯」「好」这类短应答' }, a: 'vad_arguments.py:40' },
+        x: { en: 'Large values swallow "mm/ok" style short replies', zh: '过大会吞掉「嗯」「好」这类短应答' }, a: 'vad_arguments.py:40' },
       { p: 'min_speech_continuation_ms', d: '192', rg: 'clamped to [100, min_speech_ms]; 0 = off', src: 'ye', ef: 'start', exp: 'advanced', s: 'sess', c: 'restart',
         w: { en: 'Speech length that reopens a continuation turn (hysteresis)', zh: '续说轮重开的语音时长（滞回）' },
         x: { en: 'Works with min_speech_ms; too large treats a continuation as a new turn', zh: '与 min_speech_ms 配合；过大导致续说被当成新一轮' }, a: 'vad_arguments.py:46' },
@@ -2212,7 +2301,7 @@ const CATALOG = [
         w: { en: 'Local ONNX path for Smart Turn', zh: 'Smart Turn 本地 ONNX 路径' },
         x: { en: 'Env-bound: container path; unset means an online download that stalls offline containers', zh: '环境绑定：容器内路径；缺省会联网下载，离线环境启动卡住' }, a: 'vad_arguments.py:104' },
       { p: 'smart_turn_threshold', d: '0.5', rg: '0–1', src: 'ye', ef: 'start', exp: 'expert', s: 'sess', c: 'restart',
-        w: { en: 'Probability of “turn complete” required', zh: '轮次完成概率阈值' },
+        w: { en: 'Probability of "turn complete" required', zh: '轮次完成概率阈值' },
         x: { en: 'Higher waits more and feels dull; out of range raises', zh: '越高越倾向等待，容易显得迟钝；越界直接抛异常' }, a: 'vad_arguments.py:110' },
       { p: 'smart_turn_max_wait_ms', d: '2000', rg: 'positive ms', src: 'ye', ef: 'start', exp: 'advanced', s: 'sess', c: 'restart',
         w: { en: 'Grace for speculatively reopening an incomplete turn', zh: '不完整轮的推测重开宽限' },
@@ -2314,7 +2403,7 @@ const CATALOG = [
         x: { en: 'Some providers ignore it; pair with reasoning_effort', zh: '部分提供商忽略该字段，需配合 reasoning_effort' }, a: 'responses_api_language_model_arguments.py:31' },
       { p: 'responses_api_reasoning_effort', d: 'chat-completions: None (not sent) · responses: none', rg: 'none | low | medium | high | ""', pv: '""', src: 'ye', ef: 'start', exp: 'advanced', s: 'pipe', c: 'restart',
         w: { en: 'Reasoning effort sent upstream', zh: '推理强度' },
-        x: { en: 'Anything but none raises first-token latency; the empty string is asymmetric — chat-completions treats it as “do not send”, responses still sends effort:""', zh: '非 none 明显抬高首 token 延迟；空串按后端不对称：chat-completions 空串＝不下发，responses 仍会下发 reasoning:{effort:""}' }, a: 'responses_api_language_model_arguments.py:38' },
+        x: { en: 'Anything but none raises first-token latency; the empty string is asymmetric — chat-completions treats it as "do not send", responses still sends effort:""', zh: '非 none 明显抬高首 token 延迟；空串按后端不对称：chat-completions 空串＝不下发，responses 仍会下发 reasoning:{effort:""}' }, a: 'responses_api_language_model_arguments.py:38' },
       { p: 'responses_api_audio_max_tokens', d: '256', rg: 'positive int', src: 'ye', ef: 'start', exp: 'advanced', s: 'sess', c: 'restart',
         w: { en: 'Max tokens for audio-input requests', zh: '音频输入请求最大 token' },
         x: { en: 'Only applies to audio-input LLMs (stt=none)', zh: '仅音频输入 LLM（stt=none）生效' }, a: 'responses_api_language_model_arguments.py:46' },
@@ -2601,7 +2690,7 @@ const SCENES = [
       cost: { en: '+0.15–0.35 s on every reply.', zh: '每轮响应延迟增加 0.15–0.35 s。' },
       risk: { en: 'Hot-updatable, so it can be trialled on a live session without restart.', zh: '可会话级热更新，能在在线会话上直接试。' } },
     { p: 'vad:smart_turn', v: 'true', ref: 'catalog §2.4 · §2.7 row 7',
-      why: { en: 'Semantic endpointing decides “not finished yet” instead of trusting raw silence.', zh: '用语义判停代替纯静音来判断「还没说完」。' },
+      why: { en: 'Semantic endpointing decides "not finished yet" instead of trusting raw silence.', zh: '用语义判停代替纯静音来判断「还没说完」。' },
       gain: { en: 'Trailing particles and self-corrections keep their sentence.', zh: '句尾语气词与自我修正不再丢句。' },
       cost: { en: 'One extra ONNX pass per endpoint decision plus the max_wait window.', zh: '每次判停多一次 ONNX 推理，并占用 max_wait 窗口。' },
       risk: { en: 'Start-only, and smart_turn_model_path must point at local weights on an offline host.', zh: '生效方式为启动；离线机器还必须本地预置 smart_turn_model_path。' } },
@@ -2631,7 +2720,7 @@ const SCENES = [
     { p: 'vad:min_speech_ms', v: '500', ref: 'catalog §2.2 · playbook S10 item 2',
       why: { en: 'Short impulsive noises fail the minimum speech length and never open a turn.', zh: '短促脉冲噪声过不了最短语音时长，不会开轮。' },
       gain: { en: 'Keyboards and clicks stop interrupting playback.', zh: '键盘声与杂音不再触发打断。' },
-      cost: { en: '“mm/ok” style short replies are now dropped too — do not combine with the short-answer profile.', zh: '「嗯」「好」这类短应答会被丢弃，不要与短应答场景同时调。' },
+      cost: { en: '"mm/ok" style short replies are now dropped too — do not combine with the short-answer profile.', zh: '「嗯」「好」这类短应答会被丢弃，不要与短应答场景同时调。' },
       risk: { en: 'Start-only; session.update does not carry it.', zh: '生效方式为启动，session.update 不认这一项。' } },
     { p: 'vad:audio_enhancement', v: 'true', ref: 'catalog §2.2 · playbook S10 item 3',
       why: { en: 'DeepFilterNet suppression is the highest-yield item in steady noise.', zh: '稳态噪声下收益最大的是 DeepFilterNet 增强。' },
@@ -2728,7 +2817,7 @@ const SCENES = [
       cost: { en: 'The deployment now depends on the environment being provisioned first.', zh: '部署多了一层环境依赖，须先注入环境变量。' },
       risk: { en: 'ops-level, security class: never commit the .env, and the value is write-only in the console (echoed as ***).', zh: 'ops 级、安全风险类别：.env 不得入仓，控制台侧只写不回显（回显 ***）。' } },
     { p: 'llm:responses_api_reasoning_effort', v: 'none', ref: 'catalog §4.3 · §4.1 · playbook S9',
-      why: { en: 'none is the portable safe value; the empty string only means “do not send” on chat-completions.', zh: 'none 是跨后端安全取值；空串仅在 chat-completions 上等于不下发，responses 后端仍会发出 effort。' },
+      why: { en: 'none is the portable safe value; the empty string only means "do not send" on chat-completions.', zh: 'none 是跨后端安全取值；空串仅在 chat-completions 上等于不下发，responses 后端仍会发出 effort。' },
       gain: { en: 'First-token latency stops being hostage to upstream reasoning.', zh: '首 token 不再被上游推理强度拖住。' },
       cost: { en: 'One fewer hint for gateways that expect an explicit effort.', zh: '对期望显式 effort 的网关少了一个提示。' },
       risk: { en: 'Start-only; copying the other backend’s spelling yields illegal values.', zh: '生效方式为启动；照搬另一后端写法会拿到非法值。' } },
@@ -3024,8 +3113,9 @@ const state = {
   registry: { svcKind: 'all', checks: {}, lastCollect: '' },
   /* Pipeline 编辑器（node 节点编辑）：所选 pipeline / 实例 / 节点、目录来源、校验与草稿状态 */
   pipe: { legacy: false, node: 'node-a01', pipeline: 'prod', inst: 's2s-a1-1', sel: 'vad', src: 'instance', refreshedAt: '2026-11-29 10:12', via: '', diag: null, diagOpen: false, rev: 3, dirty: false, sw: null, assocOpen: false, rowId: null, tplRow: null, machineId: '', tplSaved: false },
-  /* 管线管理页（设计 2026-12-01 §5.2）：双 Tab（管线 / 模板） */
-  plm: { tab: 'pipelines' },
+  /* 管线管理页（设计 2026-12-01 §5.2）：双 Tab（管线 / 模板）
+     管线工作台原型：rowId=选中管线行、ws=工作台子 Tab、diag=校验结果、dispatch=下发状态机 */
+  plm: { tab: 'pipelines', rowId: 101, ws: 'pipeline', q: '', dirty: false, diag: null, dispatch: {}, busy: false },
   /* 部署参数页 Tab（pipeline|services|models|params）+ 服务节点过滤（node_id）+ 上下文（inst / pipeline）——与 hash 查询串同义 */
   deployTab: 'pipeline', deployNode: '', deployInst: '', deployPipeline: '',
   /* 智能设置：agent 拉取 + AI 故障分析（mode=front|deploy） */
@@ -5205,59 +5295,224 @@ function plmTabbar() {
     '<button class="tabbtn' + (state.plm.tab === k ? ' active' : '') + '" role="tab" aria-selected="' + (state.plm.tab === k) +
     '" data-plm-tab="' + k + '">' + esc(t('plm.tab.' + k)) + '</button>').join('') + '</div>';
 }
-function plmPipelineRows() {
-  const rows = PIPE_PIPELINES.map((r) => {
+/* ── 管线工作台原型（Pipelines Tab）──
+   全部为 mock；替换边界见方案 §4：PIPE_ROW_META → GET /api/v1/machines/relation
+   与 GET /pipeline/{profile}/draft。发布台账已下线：只展示 revision + 快照对比 +
+   publishedUnsupported；spec_hash 仅展示，判定用最后 ack 下发时间。 */
+const PIPE_ROW_META = {
+  101: { ackAt: '2026-11-28 18:42', specHash: 'c4d8e1a76b9f…', digest: '9f2b1c…', drift: 2,
+    models: [
+      { id: 'Qwen/Qwen3-ASR-1.7B-hf', kind: 'stt', backend: 'qwen3-asr', vram: 6144, status: 'in use' },
+      { id: 'Qwen3-TTS-1.7B-CustomVoice', kind: 'tts', backend: 'qwen3', vram: 8192, status: 'in use' },
+      { id: 'silero-vad', kind: 'vad', backend: 'silero', vram: 0, status: 'in use' },
+    ],
+    services: [
+      { id: 'vad', kind: 'vad', port: 0, agent: 'online', verified: true, params: 2 },
+      { id: 'stt', kind: 'stt', port: 0, agent: 'online', verified: true, params: 4 },
+      { id: 'tts', kind: 'tts', port: 0, agent: 'degraded', verified: false, params: 5 },
+    ] },
+  102: { ackAt: '2026-11-20 09:14', specHash: '7e3a09d1c4b2…', digest: '2a61fe…', drift: 0,
+    models: [{ id: 'Qwen/Qwen3-ASR-0.6B', kind: 'stt', backend: 'qwen3-asr', vram: 3072, status: 'in use' }],
+    services: [{ id: 'stt', kind: 'stt', port: 0, agent: 'online', verified: true, params: 3 }] },
+  103: { ackAt: '2026-10-02 15:03', specHash: 'aa17c4e8…', digest: 'd0c3a9…', drift: 1,
+    models: [{ id: 'SenseVoiceSmall', kind: 'stt', backend: 'sense-voice', vram: 4096, status: 'legacy' }],
+    services: [{ id: 'stt', kind: 'stt', port: 0, agent: 'offline', verified: false, params: 2 }] },
+};
+const PIPE_ROW_GLOBALS = [
+  { key: 'audio.input.turn_detection.thresh', expected: '0.5', actual: '0.5', draft: '', mode: 'hot' },
+  { key: 'audio.input.turn_detection.min_silence_ms', expected: '700', actual: '900', draft: '', mode: 'hot' },
+  { key: 'audio.output.voice', expected: 'Aiden', actual: 'Ryan', draft: 'Aiden', mode: 'restart' },
+  { key: 'runtime.stream_batch_sentences', expected: '4', actual: '4', draft: '', mode: 'restart' },
+];
+const plmRowMachines = (row) => Object.keys(MACHINE_PIPE_OVERVIEW)
+  .filter((id) => MACHINE_PIPE_OVERVIEW[id].pipeline_id === row.id);
+const plmRowSnapshot = (row) => {
+  const states = plmRowMachines(row).map((id) => MACHINE_PIPE_OVERVIEW[id].snapshot);
+  if (!states.length || states.every((s) => s === 'offline')) return 'offline';
+  if (states.indexOf('drift') >= 0) return 'drift';
+  if (states.indexOf('match') >= 0) return 'match';
+  return 'unknown';
+};
+const plmRowDispatchState = (rowId, machine) => state.plm.dispatch[rowId + ':' + machine] || '';
+
+function plmRowListItems() {
+  const q = state.plm.q.trim().toLowerCase();
+  const list = PIPE_PIPELINES.filter((r) => !r.is_template &&
+    (!q || (r.name + ' ' + r.profile).toLowerCase().indexOf(q) >= 0));
+  const cur = plmRowById(state.plm.rowId) || PIPE_PIPELINES[0];
+  return list.map((r) => {
     const tpl = r.template_id ? plmTemplateById(r.template_id) : null;
-    const pub = r.published
-      ? '<b class="mono">v' + r.published.version + '</b> ' + tag(t('plm.pub.status.' + r.published.status), r.published.status === 'live' ? 'ok' : 'warn') +
-        faintLine(esc(r.published.created_at))
-      : faintLine(esc(t('plm.pub.none')));
-    return '<tr><td><a href="#/pipeline?pipeline_id=' + r.id + '&profile=' + escq(r.profile) + '&sel=vad"><b class="mono">' + esc(r.name) + '</b></a></td>' +
-      '<td>' + tag(r.profile, r.profile === 'prod' ? 'ok' : 'warn') + '</td>' +
-      '<td>' + pub + '</td>' +
-      '<td class="mono">' + (r.schema_version === 2 ? 'v2' : tag('v1', 'warn')) + '</td>' +
-      '<td class="mono">' + r.nodes + '</td>' +
-      '<td class="mono">' + r.revision + '</td>' +
-      '<td>' + (tpl ? '<a href="#/pipeline?pipeline_id=' + tpl.id + '">' + esc(tpl.name) + '</a>' : tag(t('plm.src.direct'), 'accent')) + '</td>' +
-      '<td class="mono">' + r.machine_count + '</td>' +
-      '<td class="mono">' + esc(r.updated_at) + '</td>' +
-      '<td><a class="btn sm" href="#/pipeline?pipeline_id=' + r.id + '&profile=' + escq(r.profile) + '&sel=vad">' + esc(t('plm.act.edit')) + '</a> ' +
-      '<button class="btn sm" data-plm-save-as-open="' + r.id + '">' + esc(t('plm.act.saveAsTpl')) + '</button></td></tr>';
-  }).join('');
-  return '<p class="note">' + esc(t('plm.tab.pipe.hint')) + '</p>' +
-    '<div class="card"><div class="tscroll"><table class="tbl"><thead><tr>' +
-    ['plm.col.pipeline', 'plm.col.profile', 'plm.col.published', 'plm.col.schema', 'plm.col.nodes', 'plm.col.rev', 'plm.col.template', 'plm.col.machines', 'plm.col.updated', 'actions']
-      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
-    (rows || '<tr><td colspan="10" style="color:var(--faint)">' + esc(t('plm.empty.pipelines')) + '</td></tr>') + '</tbody></table></div></div>';
+    const snap = plmRowSnapshot(r);
+    return '<div class="pt-item' + (r.id === cur.id ? ' sel' : '') + '" data-plm-row="' + r.id + '">' +
+      '<div class="nm mono">' + esc(r.name) + '</div>' +
+      '<div class="ds">' + esc(t('plm.col.profile')) + ': ' + esc(r.profile) + '</div>' +
+      '<div class="mt">' + (r.schema_version === 2 ? tag('v2') : tag('v1', 'warn')) +
+      tag('rev ' + r.revision, '') +
+      (tpl ? tag(t('plm.ctx.template', { name: tpl.name }), 'accent') : tag(t('plm.src.direct'), 'orange')) +
+      tag(t('plm.snapshot.' + snap), snap === 'match' ? 'ok' : snap === 'drift' ? 'orange' : 'warn') +
+      '</div></div>';
+  }).join('') || '<p class="note">' + esc(t('plm.empty.pipelines')) + '</p>';
 }
-function plmTemplateRows() {
-  const rows = PIPE_TEMPLATES.map((tpl) => {
-    const usage = tpl.referenced.versions
-      ? tag(t('plm.badge.versions', { v: tpl.referenced.versions, m: tpl.referenced.machines }), 'accent')
-      : tag(t('plm.badge.unreferenced'), 'orange');
-    const refRows = tpl.referenced.versions
-      ? esc(t('plm.del.inuseDetail', { detail: tpl.referenced.profiles.join(', ') + ' · v' + tpl.referenced.versions }))
-      : '';
-    return '<tr><td><a href="#/pipeline?pipeline_id=' + tpl.id + '"><b>' + esc(tpl.name) + '</b></a>' +
-      (tpl.schema_version !== 2 ? ' ' + tag('v' + tpl.schema_version, 'warn') : '') + '</td>' +
-      '<td>' + esc(tpl.description) + '</td>' +
-      '<td class="mono">' + (tpl.schema_version === 2 ? 'v2' : 'v1') + '</td>' +
-      '<td class="mono">' + tpl.nodes + '</td>' +
-      '<td>' + usage + (refRows ? faintLine(refRows) : '') + '</td>' +
-      '<td class="mono">' + (tpl.last_published_at ? esc(tpl.last_published_at) : '—') + '</td>' +
-      '<td class="mono">' + esc(tpl.updated_at) + '</td>' +
-      '<td><button class="btn sm" data-plm-edit-tpl="' + tpl.id + '">' + esc(t('plm.act.edit')) + '</button> ' +
-      '<button class="btn sm" data-plm-apply-open="' + tpl.id + '">' + esc(t('plm.act.applyDraft')) + '</button> ' +
-      '<button class="btn sm" data-plm-del="' + tpl.id + '">' + esc(t('delete')) + '</button></td></tr>';
-  }).join('');
-  return '<p class="note">' + esc(t('plm.tab.tpl.hint')) + '</p>' +
-    '<div class="card"><div class="rowline" style="gap:10px"><h3 style="margin:0">' + esc(t('plm.tab.templates')) + '</h3><span class="spacer"></span>' +
-    '<button class="btn sm primary" data-plm-new="1">' + esc(t('plm.act.newTpl')) + '</button></div>' +
-    '<div class="tscroll" style="margin-top:10px"><table class="tbl"><thead><tr>' +
-    ['plm.col.pipeline', 'plm.col.desc', 'plm.col.schema', 'plm.col.nodes', 'plm.col.usage', 'plm.col.lastpub', 'plm.col.updated', 'actions']
-      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
-    (rows || '<tr><td colspan="8" style="color:var(--faint)">' + esc(t('plm.empty.templates')) + '</td></tr>') + '</tbody></table></div></div>';
+
+function plmPipelineRows() {
+  const row = plmRowById(state.plm.rowId) || PIPE_PIPELINES.find((r) => !r.is_template) || PIPE_PIPELINES[0];
+  if (row) state.plm.rowId = row.id;
+  const machines = row ? plmRowMachines(row) : [];
+  const drifted = machines.filter((id) => MACHINE_PIPE_OVERVIEW[id].snapshot === 'drift').length;
+  return '<p class="note">' + esc(t('plm.tab.pipe.hint')) + ' ' + esc(t('plm.pub.none2')) + '</p>' +
+    '<div class="grid g4">' +
+    kpi(t('plm.kpi.rows'), String(PIPE_PIPELINES.filter((r) => !r.is_template).length), t('plm.tab.pipelines')) +
+    kpi(t('plm.kpi.machines'), String(machines.length), t('plm.col.machines')) +
+    kpi(t('plm.kpi.drift'), String(drifted), t('plm.col.drift'), 'var(--danger)') +
+    kpi(t('plm.kpi.pending'), state.plm.dirty ? '1' : '0', t('plm.col.draft'), 'var(--warning)') +
+    '</div>' +
+    '<div class="pt-wrap" style="margin-top:16px"><div>' +
+    '<div class="rowline" style="margin-bottom:10px"><input id="plm-row-q" class="fin" style="flex:1;min-width:140px;width:auto" placeholder="' +
+    escq(t('plm.search')) + '" value="' + escq(state.plm.q) + '"></div>' +
+    '<div class="pt-list" id="plm-row-list">' + plmRowListItems() + '</div></div>' +
+    '<div>' + (row ? plmRowWorkspace(row) : '<div class="card"><p class="note">' + esc(t('plm.empty.pipelines')) + '</p></div>') + '</div></div>';
 }
+
+function plmRowWorkspace(row) {
+  const meta = PIPE_ROW_META[row.id] || {};
+  const tpl = row.template_id ? plmTemplateById(row.template_id) : null;
+  const snap = plmRowSnapshot(row);
+  const ws = state.plm.ws || 'pipeline';
+  const tabs = [['pipeline', 'plm.ws.pipeline'], ['globals', 'plm.ws.globals'], ['models', 'plm.ws.models'],
+    ['services', 'plm.ws.services'], ['doc', 'plm.ws.doc'], ['machines', 'plm.ws.machines']].map(([k, label]) =>
+    '<button class="tabbtn' + (ws === k ? ' active' : '') + '" role="tab" aria-selected="' + (ws === k) +
+    '" data-plm-ws="' + k + '">' + esc(t(label)) + '</button>').join('');
+  const diag = state.plm.diag && state.plm.diag.rowId === row.id ? state.plm.diag : null;
+  return '<div class="card"><div class="pt-head">' +
+    '<b class="mono">' + esc(row.name) + '</b>' + tag(row.profile, row.profile === 'prod' ? 'ok' : 'warn') +
+    tag('v' + row.schema_version) + tag('rev ' + row.revision, '') +
+    (tpl ? tag(t('plm.ctx.template', { name: tpl.name }), 'accent') : tag(t('plm.src.direct'), 'accent')) +
+    tag(t('plm.pub.none2'), 'warn') + tag(t('plm.pub.unsupported'), 'orange') +
+    tag(t('plm.snapshot.' + snap), snap === 'match' ? 'ok' : snap === 'drift' ? 'orange' : 'warn') +
+    (state.plm.dirty ? tag(t('pt.dirty'), 'orange') : '') +
+    '<span class="spacer"></span>' +
+    '<button class="btn sm" data-plm-row-validate="' + row.id + '">' + esc(t('plm.act.validate')) + '</button>' +
+    '<button class="btn sm" data-plm-save-as-open="' + row.id + '">' + esc(t('plm.act.saveAsTpl')) + '</button>' +
+    '<button class="btn sm" data-plm-row-save="' + row.id + '">' + esc(t('plm.act.saveDraft')) + '</button>' +
+    '<button class="btn sm primary" data-plm-row-dispatch="' + row.id + '">' + esc(t('plm.act.dispatch')) + '</button>' +
+    '<a class="btn sm" href="#/pipeline?pipeline_id=' + row.id + '&profile=' + escq(row.profile) + '&sel=vad">' + esc(t('plm.act.edit')) + '</a>' +
+    '</div><div class="pt-sub" role="tablist">' + tabs + '</div>' +
+    '<p class="note">' + esc(t('plm.ws.' + ws + '.hint')) + '</p>' +
+    (diag ? '<div class="note" style="color:' + (diag.errors ? 'var(--danger)' : 'var(--success)') + '">' +
+      esc(t(diag.errors ? 'plm.validate.doneBad' : 'plm.validate.done', { n: diag.errors, w: diag.warnings, mode: diag.mode })) + '</div>' : '') +
+    plmRowPane(row, meta, ws) + '</div>';
+}
+function plmRowPane(row, meta, ws) {
+  if (ws === 'globals') {
+    const rows = PIPE_ROW_GLOBALS.map((g) => {
+      const drift = String(g.expected) !== String(g.actual);
+      return '<tr><td class="mono">' + esc(g.key) + '</td><td class="mono">' + esc(g.expected) + '</td>' +
+        '<td class="mono">' + esc(g.actual) + '</td><td class="mono">' + esc(g.draft || '—') + '</td>' +
+        '<td>' + tag(t(g.mode === 'hot' ? 'plm.effect.hot' : 'plm.effect.restart'), g.mode === 'hot' ? 'ok' : 'warn') + '</td>' +
+        '<td>' + (drift ? tag(t('plm.col.drift'), 'orange') : tag('—', '')) + '</td></tr>';
+    }).join('');
+    return '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('plm.col.param')) + '</th><th>' +
+      esc(t('plm.col.expected')) + '</th><th>' + esc(t('plm.col.actual')) + '</th><th>' + esc(t('plm.col.draft')) +
+      '</th><th>' + esc(t('plm.col.effect')) + '</th><th>' + esc(t('plm.col.drift')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="note">' + esc(t('plm.ws.globals.hint')) + '</p>';
+  }
+  if (ws === 'models') {
+    const rows = (meta.models || []).map((m) => '<tr><td class="mono">' + esc(m.id) + '</td><td>' + tag(t('wl.' + m.kind) || m.kind, '') +
+      '</td><td class="mono">' + esc(m.backend) + '</td><td class="mono">' + m.vram + ' MB</td><td>' +
+      tag(m.status, m.status === 'in use' ? 'ok' : 'warn') + '</td><td class="mono">' + esc(meta.ackAt || '—') + '</td></tr>').join('');
+    return '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('models.col.id')) + '</th><th>' + esc(t('models.col.kind')) +
+      '</th><th>' + esc(t('models.col.backend')) + '</th><th>' + esc(t('models.col.vram')) + '</th><th>' + esc(t('models.col.status')) +
+      '</th><th>' + esc(t('plm.ackAt')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="note">' + esc(t('plm.ws.models.hint')) + '</p>';
+  }
+  if (ws === 'services') {
+    const rows = (meta.services || []).map((s) => '<tr><td class="mono">' + esc(s.id) + '</td><td>' + tag(t('wl.' + s.kind) || s.kind, '') +
+      '</td><td class="mono">' + (s.port || '—') + '</td><td>' + agentTag(s.agent) + '</td><td>' +
+      (s.verified ? tag(t('agent.verified'), 'ok') : tag(t('agent.unverified'), 'warn')) + '</td><td class="mono">' + s.params + '</td></tr>').join('');
+    return '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('assoc.col.node')) + '</th><th>' + esc(t('services.col.kind')) +
+      '</th><th>' + esc(t('services.col.port')) + '</th><th>' + esc(t('services.col.agent')) + '</th><th>' + esc(t('services.col.verify')) +
+      '</th><th>' + esc(t('services.col.params')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="note">' + esc(t('plm.ws.services.hint')) + '</p>';
+  }
+  if (ws === 'doc') {
+    const pairs = [['schema_version', 'v' + row.schema_version], ['revision', 'r' + row.revision],
+      ['spec_hash', meta.specHash || '—'], ['digest', meta.digest || '—'], ['last_ack', meta.ackAt || '—'],
+      ['published_status', t('plm.pub.none2') + ' (' + t('plm.pub.unsupported') + ')']];
+    return '<div class="tscroll"><table class="tbl"><thead><tr><th>field</th><th>value</th></tr></thead><tbody>' +
+      pairs.map(([k, v]) => '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + esc(v) + '</td></tr>').join('') +
+      '</tbody></table></div><p class="note">' + esc(t('plm.ws.doc.hint')) + '</p>';
+  }
+  if (ws === 'machines') {
+    const rows = plmRowMachines(row).map((id) => {
+      const ov = MACHINE_PIPE_OVERVIEW[id];
+      const inst = instancesOf(id).map((i) => i.id).join(', ') || '—';
+      const st = plmRowDispatchState(row.id, id);
+      return '<tr><td class="mono"><a href="#/machines">' + esc(id) + '</a></td><td>' +
+        statusTag(machineById(id) ? machineById(id).state : 'bad') + '</td><td class="mono">' + esc(inst) + '</td>' +
+        '<td>' + tag(t('plm.snapshot.' + ov.snapshot), ov.snapshot === 'match' ? 'ok' : ov.snapshot === 'drift' ? 'orange' : 'warn') + '</td>' +
+        '<td class="mono">' + esc(ov.lastReport) + '</td><td>' + (st ? tag(t('plm.dispatch.state.' + st), st === 'succeeded' ? 'ok' : st === 'failed' ? 'bad' : 'warn') : tag('—', '')) +
+        '</td><td><button class="btn sm" data-plm-row-dispatch="' + row.id + '" data-plm-machine="' + escq(id) + '">' + esc(t('plm.act.dispatch')) + '</button></td></tr>';
+    }).join('');
+    return '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('nav.machines')) + '</th><th>state</th><th>' +
+      esc(t('assoc.col.inst')) + '</th><th>' + esc(t('plm.col.drift')) + '</th><th>' + esc(t('plm.mach.lastReport')) +
+      '</th><th>' + esc(t('plm.mach.lastCommand')) + '</th><th>actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="note">' + esc(t('plm.instances.note')) + ' ' + esc(t('plm.compare.hint')) + '</p>';
+  }
+  const doc = PIPE_DOC.pipelines[row.name] || PIPE_DOC.pipelines.prod;
+  const blocks = Object.entries(PIPE_DOC.blocks || {});
+  const nodes = Object.entries(PIPE_DOC.nodes || {});
+  return '<div class="tscroll"><table class="tbl"><thead><tr><th>role</th><th>block</th><th>backend / kind</th><th>enabled</th></tr></thead><tbody>' +
+    blocks.map(([bid, b]) => '<tr><td class="mono">' + esc(doc && doc.stages && Object.keys(doc.stages).find((r) => doc.stages[r] === bid) || bid) +
+      '</td><td class="mono">' + esc(bid) + '</td><td class="mono">' + esc(b.backend || b.kind || '—') + '</td><td>' +
+      tag(b.enabled === false ? 'off' : 'on', b.enabled === false ? 'warn' : 'ok') + '</td></tr>').join('') +
+    '</tbody></table></div><p class="note">' + nodes.length + ' nodes · ' + esc(t('plm.ws.pipeline.hint')) + '</p>';
+}
+
+function plmOpenRowDispatch(rowId, machine) {
+  const row = plmRowById(Number(rowId));
+  if (!row) return;
+  const machines = machine ? [machine] : plmRowMachines(row);
+  const steps = ['deploy', 'pull', 'ack', 'report', 'drift'].map((k) => tag(t('plm.dispatch.step.' + k), '')).join(' → ');
+  const list = machines.map((id) => {
+    const ov = MACHINE_PIPE_OVERVIEW[id];
+    const inst = instancesOf(id).map((i) => i.id).join(', ') || '—';
+    return '<tr><td class="mono">' + esc(id) + '</td><td class="mono">' + esc(inst) + '</td><td>' +
+      tag(t('plm.snapshot.' + ov.snapshot), ov.snapshot === 'match' ? 'ok' : 'warn') + '</td><td>' +
+      tag(t('plm.effect.restart'), 'warn') + '</td></tr>';
+  }).join('');
+  openModal(t('plm.dispatch.title', { machine: machine || t('plm.col.machines') }),
+    '<p class="note">' + esc(t('plm.dispatch.warning')) + '</p><div class="chips">' + steps + '</div>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('nav.machines')) + '</th><th>' + esc(t('assoc.col.inst')) +
+    '</th><th>' + esc(t('plm.col.drift')) + '</th><th>' + esc(t('plm.col.effect')) + '</th></tr></thead><tbody>' + list + '</tbody></table></div>' +
+    '<div class="rowline" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-modal-close="1">' + esc(t('confirm.cancel')) +
+    '</button><button class="btn primary" data-plm-row-dispatch-confirm="' + row.id + '" data-plm-machine="' + escq(machine || '') + '">' +
+    esc(t('plm.dispatch.btn')) + '</button></div>');
+}
+function plmDoRowDispatch(rowId, machine) {
+  const row = plmRowById(Number(rowId));
+  if (!row) return;
+  const machines = machine ? [machine] : plmRowMachines(row);
+  machines.forEach((id) => { state.plm.dispatch[row.id + ':' + id] = 'dispatched'; });
+  closeModal(); toast(t('plm.dispatch.ok', { id: 'disp-' + row.id })); renderPage();
+  setTimeout(() => {
+    machines.forEach((id) => { state.plm.dispatch[row.id + ':' + id] = 'succeeded'; });
+    if (state.page === 'pipelines') renderPage();
+  }, 1200);
+}
+function plmRowValidate(rowId) {
+  const row = plmRowById(Number(rowId));
+  if (!row) return;
+  state.plm.diag = { rowId: row.id, errors: row.schema_version === 1 ? 1 : 0, warnings: 1,
+    mode: t('plm.validate.mode.structural') };
+  toast(t('plm.validate.ok')); renderPage();
+}
+function plmRowSave(rowId) {
+  const row = plmRowById(Number(rowId));
+  if (!row) return;
+  row.revision += 1; row.updated_at = new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+  state.plm.dirty = false; toast(t('plm.toast.saved', { n: row.revision })); renderPage();
+}
+
 function renderPipelines() {
   return head('nav.pipelines', 'plm.desc') + plmTabbar() +
     '<div style="margin-top:14px">' + (state.plm.tab === 'templates' ? plmTemplateRows() : plmPipelineRows()) + '</div>';
@@ -5283,6 +5538,8 @@ function plmDoSaveAs() {
   PIPE_TEMPLATES.push({ id: Math.max.apply(null, PIPE_TEMPLATES.map((x) => x.id)) + 1, name: name, description: desc || row.name,
     schema_version: row.schema_version, nodes: row.nodes, referenced: { versions: 0, profiles: [], machines: 0 },
     last_published_at: null, created_by: 'admin', created_at: now, updated_at: now });
+  /* 工作台需要 v2 文档：以默认文档初始化模型 / 服务关联 */
+  ptInitDoc(PIPE_TEMPLATES[PIPE_TEMPLATES.length - 1], ptDefaultDoc(), ptClone(PT_SERVICES_INIT[4]));
   closeModal(); audit('pipeline', 'act.pipe.edit', 'save_as_template:' + row.name, 'ok');
   toast(t('plm.saveAs.ok', { name: name })); renderPage();
 }
@@ -5399,6 +5656,734 @@ function plmSaveTplForm() {
   }
   closeModal(); audit('pipeline', 'act.pipe.edit', 'template:' + name, 'ok'); toast(t('tplmgr.toast.saved'));
   state.plm.tab = 'templates'; renderPage();
+}
+
+/* ───────────────────────── 模板工作台（管线管理 · 模板 Tab 改造）─────────────────────────
+   模板行（pipe_pipeline.is_template）= 可编排的 PipelineSpec v2 文档 + 全局参数 + 两组关联映射：
+   · pipe_pipeline ↔ mdl_registry：每个阶段块经 backend（mdl_backend.backend_name）绑定模型卡（mdl_card.model_id），
+     参数取自 param_schema，推荐值 = schema 默认值 ∪ 卡片 default_load_params ∪ 场景化预设；
+   · pipe_pipeline ↔ mdl_service：每个阶段块 / 挂接节点 / pipeline 进程绑定运行它的服务（mdl_service.service_id），
+     参数取自 reg_info.settings / startup_params，推荐值为标准化预设。
+   实现阶段落库：pipe_pipeline_model / pipe_pipeline_service 两张映射表（均含 params + recommended JSON 字段）。 */
+Object.assign(I18N.en, {
+  'pt.search': 'Search templates…', 'pt.new': 'New template', 'pt.noresults': 'No template matches the filter.',
+  'pt.scene': 'Scene', 'pt.scene.meeting': 'Meeting', 'pt.scene.edge': 'Low-latency edge', 'pt.scene.visual': 'Visual assistant', 'pt.scene.exp': 'Experimental',
+  'pt.schema.legacy': 'This template is still a v1 document. Upgrade it to PipelineSpec v2 before visual configuration.',
+  'pt.ws.pipeline': 'Pipeline', 'pt.ws.globals': 'Global params', 'pt.ws.models': 'Model bindings', 'pt.ws.services': 'Service bindings', 'pt.ws.doc': 'Document',
+  'pt.ws.pipeline.hint': 'Backbone VAD → STT → LLM → TTS with attachable nodes. Select a block or node to edit its backend, attach point and settings; stage parameters are edited with the bound model.',
+  'pt.ws.globals.hint': 'Process-level (runtime.*) and per-pipeline (pipelines.<name>.*) parameters. Each field shows the recommended value and where it lives in the document.',
+  'pt.ws.models.hint': 'pipe_pipeline ↔ mdl_registry mapping: every stage block binds one model card (mdl_card.model_id) through its backend (mdl_backend.backend_name); parameters follow the backend param_schema.',
+  'pt.ws.services.hint': 'pipe_pipeline ↔ mdl_service mapping: every stage block, attached node and the pipeline process bind the service that runs them on a machine (mdl_service.service_id).',
+  'pt.ws.doc.hint': 'The PipelineSpec v2 document generated from this template — the single source of truth written into a profile draft by "Use as draft".',
+  'pt.save': 'Save template', 'pt.validate': 'Validate', 'pt.saved': 'Template "{name}" saved', 'pt.dirty': 'Unsaved changes',
+  'pt.apply.reco': 'Apply recommended', 'pt.apply.reco.all': 'Apply all recommended', 'pt.applied': 'Recommended values applied to {n} field(s)',
+  'pt.reco.equal': 'Matches recommendation', 'pt.reco.diff': '{n} field(s) differ from recommendation',
+  'pt.col.status': 'Status', 'pt.col.field': 'Parameter', 'pt.col.type': 'Type', 'pt.col.cur': 'Current', 'pt.col.reco': 'Recommended', 'pt.col.def': 'Default', 'pt.col.effect': 'Effect', 'pt.col.source': 'Document path',
+  'pt.col.block': 'Stage block', 'pt.col.backend': 'Backend', 'pt.col.model': 'Model card', 'pt.col.vram': 'VRAM',
+  'pt.col.target': 'Target', 'pt.col.service': 'Service', 'pt.col.machine': 'Machine', 'pt.col.engine': 'Engine', 'pt.col.endpoint': 'Endpoint', 'pt.col.state': 'State', 'pt.col.params': 'Params',
+  'pt.effect.process': 'process restart', 'pt.effect.pipeline': 'pipeline restart',
+  'pt.group.process': 'Process level · runtime', 'pt.group.server': 'Server · runtime.server', 'pt.group.worker': 'LiveKit worker · runtime.livekit_worker',
+  'pt.group.pipeline': 'Pipeline options · pipelines.<name>.options', 'pt.group.instances': 'Instance pool · pipelines.<name>.num_pipelines',
+  'pt.vram.total': 'Estimated VRAM', 'pt.vram.budget': 'machine budget {g} GB',
+  'pt.unbound': 'Not bound', 'pt.noCard': 'No model card (built-in)', 'pt.bind': 'Bind',
+  'pt.node.add': 'Add node', 'pt.node.enabled': 'enabled', 'pt.node.disabled': 'disabled', 'pt.enabled': 'Enabled', 'pt.remove': 'Remove node',
+  'pt.attach': 'attach', 'pt.onfailure': 'on failure',
+  'pt.copy': 'Copy JSON', 'pt.copied': 'Document copied to clipboard',
+  'pt.tm.fields': 'Mapping table pipe_pipeline_model: id · pipeline_id → pipe_pipeline.id · block_id · kind · backend_name → mdl_backend.backend_name · model_id → mdl_card.model_id · params (JSON) · recommended (JSON) · updated_at',
+  'pt.ts.fields': 'Mapping table pipe_pipeline_service: id · pipeline_id → pipe_pipeline.id · target (block_id / node_id / process) · service_id → mdl_service.service_id · params (JSON) · recommended (JSON) · updated_at',
+  'pt.reason.why': 'Basis: ', 'pt.reason.default': 'backend param_schema defaults + model card default_load_params',
+  'pt.reason.latency': 'latency-first preset for live conversation', 'pt.reason.quality': 'quality-first preset when VRAM allows',
+  'pt.reason.env': 'resolved from the environment at publish time', 'pt.reason.compute': 'computed: floor(VRAM × 0.85 ÷ per-slot VRAM)',
+  'pt.kpi.templates': 'Templates', 'pt.kpi.scenes': 'scenes', 'pt.kpi.models': 'Model bindings', 'pt.kpi.services': 'Service bindings',
+  'pt.kpi.drift': 'Off recommendation', 'pt.kpi.drift.sub': 'params and bindings to review',
+  'pt.legend.trunk': 'Bold = trunk stage block', 'pt.legend.attach': 'Attached node hangs under its anchor', 'pt.instances': 'Instances',
+  'pt.insp.paramsHint': 'Stage parameters are edited together with the bound model in "Model bindings" and written back to this block.',
+  'pt.diag.ok': 'Document is valid (structural validation)', 'pt.diag.bad': '{n} error(s) · {m} warning(s)',
+  'pt.diag.stage': 'pipeline "{p}" must reference exactly one vad, stt, llm and tts block', 'pt.diag.backend': 'block "{b}" uses unknown backend "{v}"',
+  'pt.diag.node': 'node "{n}" has unknown type "{v}"', 'pt.diag.anchor': 'node "{n}" attaches to an unsupported anchor',
+  'pt.diag.dup': 'node type "{t}" is singleton but declared twice', 'pt.diag.ph': 'placeholder node "{n}" is enabled and will be ignored',
+  'pt.new.title': 'New pipeline template', 'pt.new.from': 'Start from', 'pt.new.blank': 'Low-latency baseline', 'pt.upgraded': 'Template upgraded to v2',
+  'pt.backend.switched': 'Backend switched — rebind the model and service for "{b}"', 'pt.doc.saved': 'Document replaced', 'pt.doc.invalid': 'Invalid JSON: {msg}',
+  'pt.doc.shape': 'The document must contain blocks, pipelines and nodes mappings',
+  'pt.svc.process': 'Pipeline process', 'pt.svc.bind': 'Pick a service…',
+  'pt.g.log_level': 'Log level', 'pt.g.log_transcripts': 'Write transcripts to log', 'pt.g.torch_num_threads': 'torch CPU threads', 'pt.g.host': 'Listen host',
+  'pt.g.port': 'Listen port', 'pt.g.livekit_worker': 'LiveKit worker', 'pt.g.num_pipelines': 'Instances in pool', 'pt.g.device': 'Global device override',
+  'pt.g.enable_live_transcription': 'Live transcription', 'pt.g.live_transcription_update_interval': 'Live transcription interval (s)',
+  'pt.g.enable_llm_proxy': 'Expose OpenAI-compatible LLM proxy', 'pt.g.llm_proxy_connect_timeout_s': 'LLM proxy connect timeout (s)', 'pt.g.detect_llm_output_language': 'Detect LLM output language',
+});
+Object.assign(I18N.zh, {
+  'pt.search': '搜索模板…', 'pt.new': '新增模板', 'pt.noresults': '没有符合筛选条件的模板。',
+  'pt.scene': '场景', 'pt.scene.meeting': '会议基线', 'pt.scene.edge': '低延迟边缘', 'pt.scene.visual': '视觉助手', 'pt.scene.exp': '实验性',
+  'pt.schema.legacy': '该模板仍是 v1 文档，需先升级到 PipelineSpec v2 才能进行可视化配置。',
+  'pt.ws.pipeline': '管线编排', 'pt.ws.globals': '全局参数', 'pt.ws.models': '关联模型', 'pt.ws.services': '关联服务', 'pt.ws.doc': '文档',
+  'pt.ws.pipeline.hint': '主干 VAD → STT → LLM → TTS，可挂接节点。点击阶段块或节点编辑后端、挂接点与设置；阶段参数随关联模型编辑。',
+  'pt.ws.globals.hint': '进程级（runtime.*）与 pipeline 级（pipelines.<name>.*）参数，逐项给出推荐值及其在文档中的位置。',
+  'pt.ws.models.hint': 'pipe_pipeline ↔ mdl_registry 映射：每个阶段块经后端（mdl_backend.backend_name）绑定一张模型卡（mdl_card.model_id），参数遵循后端 param_schema。',
+  'pt.ws.services.hint': 'pipe_pipeline ↔ mdl_service 映射：每个阶段块、挂接节点及 pipeline 进程绑定在机器上运行它的服务（mdl_service.service_id）。',
+  'pt.ws.doc.hint': '由本模板生成的 PipelineSpec v2 文档——"用作草稿"时写入 profile 草稿的唯一事实源。',
+  'pt.save': '保存模板', 'pt.validate': '校验', 'pt.saved': '模板"{name}"已保存', 'pt.dirty': '有未保存修改',
+  'pt.apply.reco': '应用推荐值', 'pt.apply.reco.all': '全部应用推荐值', 'pt.applied': '已应用推荐值：{n} 个字段',
+  'pt.reco.equal': '与推荐一致', 'pt.reco.diff': '{n} 个字段偏离推荐',
+  'pt.col.status': '状态', 'pt.col.field': '参数', 'pt.col.type': '类型', 'pt.col.cur': '当前值', 'pt.col.reco': '推荐值', 'pt.col.def': '默认值', 'pt.col.effect': '生效方式', 'pt.col.source': '文档路径',
+  'pt.col.block': '阶段块', 'pt.col.backend': '后端', 'pt.col.model': '模型卡片', 'pt.col.vram': '显存',
+  'pt.col.target': '绑定目标', 'pt.col.service': '服务', 'pt.col.machine': '机器', 'pt.col.engine': '引擎', 'pt.col.endpoint': '端点', 'pt.col.state': '状态', 'pt.col.params': '参数数',
+  'pt.effect.process': '进程重启', 'pt.effect.pipeline': 'pipeline 重启',
+  'pt.group.process': '进程级 · runtime', 'pt.group.server': '服务监听 · runtime.server', 'pt.group.worker': 'LiveKit Worker · runtime.livekit_worker',
+  'pt.group.pipeline': 'Pipeline 选项 · pipelines.<name>.options', 'pt.group.instances': '实例池 · pipelines.<name>.num_pipelines',
+  'pt.vram.total': '预估显存', 'pt.vram.budget': '机器预算 {g} GB',
+  'pt.unbound': '未绑定', 'pt.noCard': '无模型卡片（内置）', 'pt.bind': '去绑定',
+  'pt.node.add': '添加节点', 'pt.node.enabled': '已启用', 'pt.node.disabled': '已停用', 'pt.enabled': '启用', 'pt.remove': '移除节点',
+  'pt.attach': '挂接', 'pt.onfailure': '失败策略',
+  'pt.copy': '复制 JSON', 'pt.copied': '文档已复制到剪贴板',
+  'pt.tm.fields': '映射表 pipe_pipeline_model：id · pipeline_id → pipe_pipeline.id · block_id · kind · backend_name → mdl_backend.backend_name · model_id → mdl_card.model_id · params（JSON）· recommended（JSON）· updated_at',
+  'pt.ts.fields': '映射表 pipe_pipeline_service：id · pipeline_id → pipe_pipeline.id · target（block_id / node_id / process）· service_id → mdl_service.service_id · params（JSON）· recommended（JSON）· updated_at',
+  'pt.reason.why': '依据：', 'pt.reason.default': '后端 param_schema 默认值 + 模型卡 default_load_params',
+  'pt.reason.latency': '面向实时对话的低延迟预设', 'pt.reason.quality': '显存充足时优先质量的预设',
+  'pt.reason.env': '发布时由环境变量解析', 'pt.reason.compute': '计算得出：floor(显存 × 0.85 ÷ 单路显存)',
+  'pt.kpi.templates': '模板数', 'pt.kpi.scenes': '个场景', 'pt.kpi.models': '模型关联', 'pt.kpi.services': '服务关联',
+  'pt.kpi.drift': '偏离推荐', 'pt.kpi.drift.sub': '待复核的参数与关联',
+  'pt.legend.trunk': '加粗 = 主干阶段块', 'pt.legend.attach': '挂接节点显示在锚点下方', 'pt.instances': '实例路数',
+  'pt.insp.paramsHint': '阶段参数随关联模型在「关联模型」中编辑，并回写到该阶段块。',
+  'pt.diag.ok': '文档校验通过（结构级校验）', 'pt.diag.bad': '{n} 个错误 · {m} 个警告',
+  'pt.diag.stage': 'pipeline"{p}"必须恰好引用 vad、stt、llm、tts 各一个阶段块', 'pt.diag.backend': '阶段块"{b}"使用了未知后端"{v}"',
+  'pt.diag.node': '节点"{n}"的类型"{v}"未知', 'pt.diag.anchor': '节点"{n}"挂接到了不支持的锚点',
+  'pt.diag.dup': '节点类型"{t}"为单例，却被声明了两次', 'pt.diag.ph': '占位节点"{n}"已启用，将被引擎忽略',
+  'pt.new.title': '新增管线模板', 'pt.new.from': '初始文档来源', 'pt.new.blank': '低延迟基线', 'pt.upgraded': '模板已升级到 v2',
+  'pt.backend.switched': '后端已切换——请为"{b}"重新绑定模型与服务', 'pt.doc.saved': '文档已替换', 'pt.doc.invalid': 'JSON 无效：{msg}',
+  'pt.doc.shape': '文档必须包含 blocks、pipelines、nodes 三个映射',
+  'pt.svc.process': 'Pipeline 进程', 'pt.svc.bind': '选择服务…',
+  'pt.g.log_level': '日志级别', 'pt.g.log_transcripts': '记录转写文本到日志', 'pt.g.torch_num_threads': 'torch CPU 线程数', 'pt.g.host': '监听地址',
+  'pt.g.port': '监听端口', 'pt.g.livekit_worker': 'LiveKit Worker', 'pt.g.num_pipelines': '实例路数', 'pt.g.device': '全局设备覆盖',
+  'pt.g.enable_live_transcription': '实时转写', 'pt.g.live_transcription_update_interval': '实时转写刷新间隔（秒）',
+  'pt.g.enable_llm_proxy': '开放 OpenAI 兼容 LLM 代理', 'pt.g.llm_proxy_connect_timeout_s': 'LLM 代理连接超时（秒）', 'pt.g.detect_llm_output_language': '检测 LLM 输出语言',
+});
+Object.assign(state.plm, { tplId: 3, ws: 'pipeline', sel: 'vad', q: '', scene: 'all', openBind: '', dirty: false, diag: null });
+
+const PT_SCENES = ['meeting', 'edge', 'visual', 'exp'];
+const PT_VRAM_BUDGET = 80;
+const ptClone = (o) => JSON.parse(JSON.stringify(o));
+/* 阶段后端参数 schema：优先取引擎真实字段（与 config.py / 种子一致），其次 MODEL_BACKENDS（mdl_backend.param_schema），最后目录 */
+const PT_SCHEMA_EXT = {
+  firered: { min_silence_ms: { type: 'int', def: 500 }, thresh: { type: 'float', def: 0.6 }, min_speech_ms: { type: 'int', def: 250 },
+    short_segment_merge_ms: { type: 'int', def: 800 }, speculative_reopen_ms: { type: 'int', def: 300 }, unanswered_reopen_ms: { type: 'int', def: 7000 } },
+  silero: { min_silence_ms: { type: 'int', def: 700 }, thresh: { type: 'float', def: 0.5 } },
+  'chat-completions': { model_name: { type: 'string' }, responses_api_base_url: { type: 'string' }, responses_api_api_key: { type: 'string' },
+    responses_api_stream: { type: 'bool', def: true }, responses_api_reasoning_effort: { type: 'string', def: '' }, stream_batch_sentences: { type: 'int', def: 1 },
+    init_chat_prompt: { type: 'string' }, enable_lang_prompt: { type: 'bool', def: true } },
+};
+/* 发布时由环境变量解析的字段 */
+const PT_ENV = {
+  'sense-voice': { sense_voice_model_name: 'S2S_SENSEVOICE_MODEL_DIR' },
+  qwen3: { qwen3_tts_model_name: 'S2S_TTS_MODEL_DIR' },
+  'chat-completions': { model_name: 'GPUSTACK_MODEL', responses_api_base_url: 'GPUSTACK_BASE_URL', responses_api_api_key: 'GPUSTACK_API_KEY' },
+};
+/* 标准化推荐参数方案：schema 默认值 → 模型卡 default_load_params → 下表场景化覆盖 */
+const PT_RECO = {
+  silero: { values: { min_silence_ms: 450 }, reason: 'latency' },
+  firered: { values: { min_silence_ms: 500, thresh: 0.6 }, reason: 'latency' },
+  'sense-voice': { values: { sense_voice_language: 'zh' }, reason: 'quality' },
+  'qwen3-asr': { values: { qwen3_asr_language: 'zh', qwen3_asr_gen_max_new_tokens: 256 }, reason: 'quality' },
+  'chat-completions': { values: { responses_api_stream: true, stream_batch_sentences: 1, responses_api_reasoning_effort: '' }, reason: 'latency' },
+  transformers: { values: { torch_dtype: 'bfloat16' }, reason: 'quality' },
+  voxcpm: { values: { stream_batch_sentences: 1 }, reason: 'latency' },
+  qwen3: { values: { qwen3_tts_backend: 'torch', qwen3_tts_streaming_chunk_size: 4 }, reason: 'quality' },
+};
+/* mdl_service 投影（与 seed_data/services.json 同形）：service_id / machine_id / kind / engine / port / endpoint / state / reg_info */
+const PT_SERVICES = [
+  { id: 'endpoint.realtime.ws', targets: ['@process'], kind: 'endpoint', engine: 'realtime', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { server_port: 8765, livekit_worker_enabled: true, log_level: 'info' }, reason: 'default' },
+  { id: 'component.vad.firered', targets: ['block:vad'], kind: 'vad', engine: 'firered', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { min_silence_ms: 500, thresh: 0.6, min_speech_ms: 250 }, reason: 'latency' },
+  { id: 'component.stt.sense-voice', targets: ['block:stt'], kind: 'stt', engine: 'sense-voice', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { sense_voice_stt_device: 'cuda', sense_voice_stt_language: 'zh' }, reason: 'quality' },
+  { id: 'component.llm.chat-completions', targets: ['block:llm'], kind: 'llm', engine: 'chat-completions', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { responses_api_stream: true, stream_batch_sentences: 1, responses_api_reasoning_effort: '' }, reason: 'latency' },
+  { id: 'component.tts.qwen3', targets: ['block:tts'], kind: 'tts', engine: 'qwen3', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { qwen3_tts_backend: 'torch', qwen3_tts_device: 'cuda', qwen3_tts_non_streaming_mode: false, qwen3_tts_streaming_chunk_size: 4 }, reason: 'quality' },
+  { id: 'component.ser.sense-voice', targets: ['node:vision_captioner'], kind: 'ser', engine: 'sense-voice', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { ser_device: 'cuda', ser_proxy: false }, reason: 'default' },
+  { id: 'component.voiceprint.qwen3-speaker', targets: ['node:speaker_diarization'], kind: 'voiceprint', engine: 'qwen3-speaker-encoder', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { voiceprint_device: 'cuda', voiceprint_dim: 2048 }, reason: 'default' },
+  { id: 'endpoint.audio.visemes', targets: ['node:lipsync'], kind: 'endpoint', engine: 'stv', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { device: 'cpu' }, reason: 'latency' },
+  { id: 'endpoint.audio.transcriptions', targets: ['block:stt'], kind: 'endpoint', engine: 'sense-voice', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { language: 'zh', timeout_s: 30 }, reason: 'quality' },
+  { id: 'endpoint.llm.passthrough', targets: ['block:llm'], kind: 'endpoint', engine: 'chat-completions', machine: 'pipeline-1', port: 8765, state: 'registered',
+    reco: { connect_timeout_s: 10 }, reason: 'default' },
+];
+const ptServiceById = (id) => PT_SERVICES.find((s) => s.id === id) || null;
+/* 全局参数目录：进程级写入 runtime.*，pipeline 级写入 pipelines.<name>.options / num_pipelines */
+const PT_GLOBALS = [
+  { key: 'log_level', group: 'process', path: ['runtime', 'log_level'], type: 'string', choices: ['debug', 'info', 'warning', 'error'], def: 'info', reco: 'info' },
+  { key: 'log_transcripts', group: 'process', path: ['runtime', 'log_transcripts'], type: 'bool', def: false, reco: false },
+  { key: 'torch_num_threads', group: 'process', path: ['runtime', 'torch_num_threads'], type: 'int', def: null, reco: null },
+  { key: 'host', group: 'server', path: ['runtime', 'server', 'host'], type: 'string', def: '0.0.0.0', reco: '0.0.0.0' },
+  { key: 'port', group: 'server', path: ['runtime', 'server', 'port'], type: 'int', def: 8765, reco: 8765 },
+  { key: 'livekit_worker', group: 'worker', path: ['runtime', 'livekit_worker', 'enabled'], type: 'bool', def: false, reco: true },
+  { key: 'num_pipelines', group: 'instances', path: ['pipelines', '*', 'num_pipelines'], type: 'int', def: 1, reco: 1, effect: 'process', compute: true },
+  { key: 'device', group: 'pipeline', path: ['pipelines', '*', 'options', 'device'], type: 'string', choices: ['auto', 'cuda', 'npu', 'mps', 'cpu'], def: null, reco: null },
+  { key: 'enable_live_transcription', group: 'pipeline', path: ['pipelines', '*', 'options', 'enable_live_transcription'], type: 'bool', def: true, reco: false },
+  { key: 'live_transcription_update_interval', group: 'pipeline', path: ['pipelines', '*', 'options', 'live_transcription_update_interval'], type: 'float', def: 0.5, reco: 0.5 },
+  { key: 'enable_llm_proxy', group: 'pipeline', path: ['pipelines', '*', 'options', 'enable_llm_proxy'], type: 'bool', def: false, reco: false },
+  { key: 'llm_proxy_connect_timeout_s', group: 'pipeline', path: ['pipelines', '*', 'options', 'llm_proxy_connect_timeout_s'], type: 'float', def: 10, reco: 10 },
+  { key: 'detect_llm_output_language', group: 'pipeline', path: ['pipelines', '*', 'options', 'detect_llm_output_language'], type: 'bool', def: false, reco: true },
+];
+
+function ptSchemaFor(name) {
+  const mb = modelBackendByName(name);
+  const ext = PT_SCHEMA_EXT[name];
+  const src = ext || (mb && mb.paramSchema) || ((PIPE_CATALOG.backends.find((b) => b.name === name) || {}).paramSchema) || {};
+  /* 目录 / mdl_backend 的键带 <config_prefix>. 前缀；扩展 schema 的键已是原始字段名 */
+  return Object.entries(src).map(([key, f]) => ({ rk: ext ? key : rawKey(key), type: f.type, choices: f.choices || null, def: f.default, help: f.help || '' }));
+}
+function ptModelReco(backend, fields, modelId) {
+  const card = MODEL_CARDS.find((c) => c.id === modelId) || null;
+  const pre = PT_RECO[backend] || { values: {}, reason: 'default' };
+  const values = {};
+  fields.forEach((f) => {
+    let v = card && card.defaultLoad && card.defaultLoad[f.rk] !== undefined ? card.defaultLoad[f.rk] : f.def;
+    if (pre.values[f.rk] !== undefined) v = pre.values[f.rk];
+    const env = (PT_ENV[backend] || {})[f.rk];
+    if (env) values[f.rk] = { env: env };
+    else if (v !== undefined) values[f.rk] = v;   /* 无默认值且无预设 → 不给出推荐 */
+  });
+  return { values: values, reason: pre.reason };
+}
+function ptModelBinding(tpl, bid) {
+  if (!tpl.models) tpl.models = {};
+  if (!tpl.models[bid]) tpl.models[bid] = { modelId: null, params: tpl.doc.blocks[bid].settings };
+  return tpl.models[bid];
+}
+function ptServiceBinding(tpl, target) {
+  if (!tpl.services) tpl.services = [];
+  let b = tpl.services.find((x) => x.target === target);
+  if (!b) { b = { target: target, serviceId: null, params: {} }; tpl.services.push(b); }
+  return b;
+}
+function ptTargets(tpl) {
+  return ['@process'].concat(Object.keys(tpl.doc.blocks), Object.keys(tpl.doc.nodes));
+}
+function ptDiff(fields, cur, reco) {
+  /* 仅对存在推荐值的字段做偏离比较 */
+  return fields.filter((f) => f.rk in reco && JSON.stringify(cur[f.rk]) !== JSON.stringify(reco[f.rk]));
+}
+function ptOffCount(tpl) {
+  if (!tpl || !tpl.doc) return 0;
+  let n = 0;
+  Object.entries(tpl.doc.blocks).forEach(([bid, blk]) => {
+    const mb = ptModelBinding(tpl, bid), fields = ptSchemaFor(blk.backend);
+    n += ptDiff(fields, mb.params, ptModelReco(blk.backend, fields, mb.modelId).values).length;
+  });
+  (tpl.services || []).forEach((b) => { const s = ptServiceById(b.serviceId); if (s) n += ptDiff(Object.keys(s.reco).map((rk) => ({ rk: rk })), b.params, s.reco).length; });
+  PT_GLOBALS.forEach((g) => { if (JSON.stringify(ptPath(tpl.doc, g.path)) !== JSON.stringify(ptGlobalReco(tpl, g))) n += 1; });
+  return n;
+}
+function ptPath(doc, path, value) {
+  const p = path.map((x) => (x === '*' ? Object.keys(doc.pipelines)[0] : x));
+  let o = doc;
+  for (let i = 0; i < p.length - 1; i += 1) { if (!o[p[i]] || typeof o[p[i]] !== 'object') o[p[i]] = {}; o = o[p[i]]; }
+  const last = p[p.length - 1];
+  if (arguments.length > 2) { o[last] = value; return value; }
+  return o[last];
+}
+function ptGlobalReco(tpl, g) {
+  if (!g.compute) return g.reco;
+  const per = ptVram(tpl);
+  return per ? Math.max(1, Math.floor(PT_VRAM_BUDGET * 0.85 / per)) : g.reco;
+}
+function ptVram(tpl) {
+  return Object.values(tpl.models || {}).reduce((s, mb) => { const c = MODEL_CARDS.find((x) => x.id === mb.modelId); return s + ((c && c.minVram) || 0); }, 0);
+}
+function ptStageMap(tpl) {
+  const name = Object.keys(tpl.doc.pipelines)[0];
+  return Object.assign({ name: name }, (tpl.doc.pipelines[name] || {}).stages || {});
+}
+function ptBlockRole(tpl, bid) {
+  const sg = ptStageMap(tpl);
+  return Object.keys(sg).find((r) => r !== 'name' && sg[r] === bid) || '';
+}
+function ptCoerce(val, type) {
+  if (val === '') return null;
+  if (type === 'int' && /^\d+$/.test(val)) return parseInt(val, 10);
+  if (type === 'float' && val !== '' && !isNaN(Number(val))) return Number(val);
+  if (type === 'bool') return val === 'true' || val === true;
+  return val;
+}
+function ptVal(v) {
+  if (v === undefined || v === null) return '—';
+  if (typeof v === 'object' && v.env) return '{env:' + v.env + '}';
+  return typeof v === 'boolean' ? String(v) : String(v);
+}
+const ptNow = () => new Date().toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US');
+function ptTouch(tpl) { state.plm.dirty = true; state.plm.diag = null; if (tpl) tpl.updated_at = ptNow(); }
+
+/* 模板文档（PipelineSpec v2，与 pipe_pipeline.document 同形）——参数值里故意保留了若干偏离推荐项用于演示 */
+function ptDefaultDoc() {
+  return ptClone({
+    schema_version: 2, models: {},
+    blocks: {
+      vad: { kind: 'vad', backend: 'silero', settings: { min_silence_ms: 700, thresh: 0.5 } },
+      stt: { kind: 'stt', backend: 'qwen3-asr', settings: { qwen3_asr_model_name: 'Qwen/Qwen3-ASR-1.7B-hf', qwen3_asr_language: 'zh' } },
+      llm: { kind: 'llm', backend: 'transformers', settings: { model_name: 'Qwen/Qwen3.5-4B', torch_dtype: 'bfloat16' } },
+      tts: { kind: 'tts', backend: 'voxcpm', settings: { voxcpm_tts_model_name: 'voxcpm2-2b', stream_batch_sentences: 1 } },
+    },
+    nodes: {},
+    runtime: { log_level: 'info', log_transcripts: false, server: { host: '0.0.0.0', port: 8765 }, livekit_worker: { enabled: true } },
+    pipelines: { prod: { stages: { vad: 'vad', stt: 'stt', llm: 'llm', tts: 'tts' }, num_pipelines: 1,
+      options: { device: null, enable_live_transcription: false, live_transcription_update_interval: 0.5, enable_llm_proxy: false, llm_proxy_connect_timeout_s: 10, detect_llm_output_language: true } } },
+  });
+}
+const PT_DOCS = {
+  3: {
+    schema_version: 2, models: {},
+    blocks: {
+      vad: { kind: 'vad', backend: 'firered', settings: { min_silence_ms: 500, thresh: 0.6, min_speech_ms: 250, short_segment_merge_ms: 800, speculative_reopen_ms: 300 } },
+      stt: { kind: 'stt', backend: 'sense-voice', settings: { sense_voice_model_name: { env: 'S2S_SENSEVOICE_MODEL_DIR' }, sense_voice_language: 'auto' } },
+      llm: { kind: 'llm', backend: 'chat-completions', settings: { model_name: { env: 'GPUSTACK_MODEL' }, responses_api_base_url: { env: 'GPUSTACK_BASE_URL' }, responses_api_api_key: { env: 'GPUSTACK_API_KEY' },
+        responses_api_stream: true, responses_api_reasoning_effort: 'low', stream_batch_sentences: 2, init_chat_prompt: '你是一个语音助手。请简短回答。', enable_lang_prompt: true } },
+      tts: { kind: 'tts', backend: 'qwen3', settings: { qwen3_tts_model_name: { env: 'S2S_TTS_MODEL_DIR' }, qwen3_tts_backend: 'ggml', qwen3_tts_speaker: 'Aiden', qwen3_tts_max_new_tokens: 1536 } },
+    },
+    nodes: {
+      diarization: { type: 'speaker_diarization', enabled: true, attach: { node: 'vad', point: 'post' }, settings: { model: 'cache/nemotron3-diarization', dtype: 'bfloat16' }, on_failure: 'skip' },
+      visemes: { type: 'lipsync', enabled: true, attach: { node: 'tts', point: 'inline_post' }, settings: { model: { env: 'S2S_STV_MODEL_DIR' }, device: 'cpu' }, on_failure: 'pass_through' },
+    },
+    runtime: { log_level: 'debug', log_transcripts: true, server: { host: '0.0.0.0', port: 8765 }, livekit_worker: { enabled: true } },
+    pipelines: { prod: { stages: { vad: 'vad', stt: 'stt', llm: 'llm', tts: 'tts' }, num_pipelines: 1,
+      options: { device: null, enable_live_transcription: true, live_transcription_update_interval: 0.5, enable_llm_proxy: false, llm_proxy_connect_timeout_s: 10, detect_llm_output_language: false } } },
+  },
+  4: null,   /* 低延迟边缘 = 默认文档 */
+  6: {
+    schema_version: 2, models: {},
+    blocks: {
+      vad: { kind: 'vad', backend: 'firered', settings: { min_silence_ms: 500, thresh: 0.6, min_speech_ms: 250, short_segment_merge_ms: 800, speculative_reopen_ms: 300 } },
+      stt: { kind: 'stt', backend: 'sense-voice', settings: { sense_voice_model_name: { env: 'S2S_SENSEVOICE_MODEL_DIR' }, sense_voice_language: 'zh' } },
+      llm: { kind: 'llm', backend: 'transformers', settings: { model_name: 'Qwen/Qwen3.5-4B', torch_dtype: 'auto' } },
+      tts: { kind: 'tts', backend: 'qwen3', settings: { qwen3_tts_model_name: { env: 'S2S_TTS_MODEL_DIR' }, qwen3_tts_backend: 'torch', qwen3_tts_speaker: 'Aiden', qwen3_tts_max_new_tokens: 1536 } },
+    },
+    nodes: {
+      visemes: { type: 'lipsync', enabled: true, attach: { node: 'tts', point: 'inline_post' }, settings: { model: { env: 'S2S_STV_MODEL_DIR' }, device: 'cpu' }, on_failure: 'pass_through' },
+      frame_extractor: { type: 'frame_extractor', enabled: false, attach: { node: 'vad', point: 'post' }, settings: { strategy: 'on_speech_start', max_fps: 1 }, on_failure: null },
+      vision_captioner: { type: 'vision_captioner', enabled: false, attach: { node: 'llm', point: 'pre' }, settings: { model: null }, on_failure: null },
+    },
+    runtime: { log_level: 'info', log_transcripts: false, server: { host: '0.0.0.0', port: 8765 }, livekit_worker: { enabled: true } },
+    pipelines: { prod: { stages: { vad: 'vad', stt: 'stt', llm: 'llm', tts: 'tts' }, num_pipelines: 2,
+      options: { device: null, enable_live_transcription: false, live_transcription_update_interval: 0.5, enable_llm_proxy: true, llm_proxy_connect_timeout_s: 10, detect_llm_output_language: true } } },
+  },
+};
+const PT_SERVICES_INIT = {
+  3: [ ['@process', 'endpoint.realtime.ws', { server_port: 8765, livekit_worker_enabled: true, log_level: 'debug' }],
+    ['vad', 'component.vad.firered', { min_silence_ms: 500, thresh: 0.5, min_speech_ms: 250 }],
+    ['stt', 'component.stt.sense-voice', { sense_voice_stt_device: 'cuda', sense_voice_stt_language: 'auto' }],
+    ['llm', 'component.llm.chat-completions', { responses_api_stream: true, stream_batch_sentences: 2, responses_api_reasoning_effort: 'low' }],
+    ['tts', 'component.tts.qwen3', { qwen3_tts_backend: 'torch', qwen3_tts_device: 'cuda', qwen3_tts_non_streaming_mode: false, qwen3_tts_streaming_chunk_size: 4 }],
+    ['diarization', 'component.voiceprint.qwen3-speaker', { voiceprint_device: 'cpu', voiceprint_dim: 2048 }],
+    ['visemes', 'endpoint.audio.visemes', { device: 'cpu' }] ],
+  4: [ ['@process', 'endpoint.realtime.ws', { server_port: 8765, livekit_worker_enabled: true, log_level: 'info' }],
+    ['vad', null, {}], ['stt', null, {}], ['llm', null, {}], ['tts', null, {}] ],
+  6: [ ['@process', 'endpoint.realtime.ws', { server_port: 8765, livekit_worker_enabled: false, log_level: 'info' }],
+    ['vad', 'component.vad.firered', { min_silence_ms: 500, thresh: 0.6, min_speech_ms: 250 }],
+    ['stt', 'component.stt.sense-voice', { sense_voice_stt_device: 'cuda', sense_voice_stt_language: 'zh' }],
+    ['llm', 'component.llm.chat-completions', { responses_api_stream: true, stream_batch_sentences: 1, responses_api_reasoning_effort: '' }],
+    ['tts', 'component.tts.qwen3', { qwen3_tts_backend: 'torch', qwen3_tts_device: 'cuda', qwen3_tts_non_streaming_mode: false, qwen3_tts_streaming_chunk_size: 4 }],
+    ['visemes', 'endpoint.audio.visemes', { device: 'cpu' }] ],
+};
+function ptInitDoc(tpl, doc, services) {
+  tpl.doc = doc;
+  tpl.models = {};
+  Object.keys(doc.blocks).forEach((bid) => {
+    const blk = doc.blocks[bid];
+    const card = MODEL_CARDS.find((c) => c.backend === blk.backend && c.status === 'available') || MODEL_CARDS.find((c) => c.backend === blk.backend) || null;
+    tpl.models[bid] = { modelId: card ? card.id : null, params: blk.settings };
+  });
+  tpl.services = (services || []).map((s) => (Array.isArray(s) ? { target: s[0], serviceId: s[1], params: ptClone(s[2] || {}) } : s));
+  return tpl;
+}
+PIPE_TEMPLATES.forEach((tpl) => {
+  tpl.scene = tpl.scene || ({ 3: 'meeting', 4: 'edge', 5: 'meeting', 6: 'visual' })[tpl.id] || 'edge';
+  if (tpl.schema_version === 2) ptInitDoc(tpl, ptClone(PT_DOCS[tpl.id] || ptDefaultDoc()), ptClone(PT_SERVICES_INIT[tpl.id] || []));
+});
+
+/* ── 模板列表（左）── */
+function ptListItems() {
+  const q = state.plm.q.trim().toLowerCase();
+  const list = PIPE_TEMPLATES.filter((x) => (state.plm.scene === 'all' || x.scene === state.plm.scene) && (!q || (x.name + ' ' + x.description).toLowerCase().indexOf(q) >= 0));
+  const cur = plmTemplateById(state.plm.tplId) || PIPE_TEMPLATES[0];
+  return list.map((x) => {
+    const off = ptOffCount(x);
+    return '<div class="pt-item' + (x.id === cur.id ? ' sel' : '') + '" data-pt-tpl="' + x.id + '"><div class="nm">' + esc(x.name) + '</div>' +
+      '<div class="ds">' + esc(x.description) + '</div><div class="mt">' + (x.scene ? tag(t('pt.scene.' + x.scene), 'accent') : '') +
+      (x.schema_version === 2 ? tag('v2') : tag('v' + x.schema_version, 'warn')) +
+      (x.referenced.versions ? tag(t('plm.badge.versions', { v: x.referenced.versions, m: x.referenced.machines })) : tag(t('plm.badge.unreferenced'), 'orange')) +
+      (off ? tag(t('pt.reco.diff', { n: off }), 'warn') : '') + '</div></div>';
+  }).join('') || '<p class="note">' + esc(t('pt.noresults')) + '</p>';
+}
+/* ── 工作台（右）── */
+function ptWorkspace(tpl) {
+  if (!tpl) return '<div class="card"><p class="note">' + esc(t('pt.noresults')) + '</p></div>';
+  if (!tpl.doc) ptInitDoc(tpl, ptDefaultDoc(), []);
+  if (tpl.schema_version !== 2) return '<div class="card"><h3>' + esc(tpl.name) + ' ' + tag('v' + tpl.schema_version, 'warn') + '</h3><p class="note">' + esc(t('pt.schema.legacy')) + '</p>' +
+    '<button class="btn primary" data-pt-upgrade="' + tpl.id + '">' + esc(t('pipe.upgrade.confirm')) + '</button></div>';
+  const ws = state.plm.ws, off = ptOffCount(tpl);
+  const mb = Object.keys(tpl.doc.blocks).filter((bid) => tpl.models[bid] && tpl.models[bid].modelId).length;
+  const sb = (tpl.services || []).filter((b) => b.serviceId).length;
+  const cnt = { models: mb + '/' + Object.keys(tpl.doc.blocks).length, services: sb + '/' + ptTargets(tpl).length };
+  const tabs = [['pipeline', 'pt.ws.pipeline'], ['globals', 'pt.ws.globals'], ['models', 'pt.ws.models'], ['services', 'pt.ws.services'], ['doc', 'pt.ws.doc']].map(([k, label]) =>
+    '<button class="tabbtn' + (ws === k ? ' active' : '') + '" role="tab" aria-selected="' + (ws === k) + '" data-pt-ws="' + k + '">' + esc(t(label)) +
+    (cnt[k] ? '<span class="cnt">' + cnt[k] + '</span>' : '') + '</button>').join('');
+  return '<div class="card"><div class="pt-head">' +
+    '<input id="pt-name" class="fin" value="' + escq(tpl.name) + '" aria-label="' + escq(t('plm.tplDrawer.name')) + '">' +
+    '<select id="pt-scene" class="fin" aria-label="' + escq(t('pt.scene')) + '">' + PT_SCENES.map((k) => pipeOption(k, t('pt.scene.' + k), tpl.scene)).join('') + '</select>' +
+    (off ? tag(t('pt.reco.diff', { n: off }), 'warn') : tag(t('pt.reco.equal'), 'ok')) + (state.plm.dirty ? tag(t('pt.dirty'), 'orange') : '') + '<span class="spacer"></span>' +
+    '<button class="btn sm" data-pt-validate="1">' + esc(t('pt.validate')) + '</button>' +
+    '<button class="btn sm" data-pt-json="' + tpl.id + '">' + esc(t('plm.tplDrawer.doc')) + '</button>' +
+    '<button class="btn sm" data-plm-apply-open="' + tpl.id + '">' + esc(t('plm.act.applyDraft')) + '</button>' +
+    '<button class="btn sm" data-plm-del="' + tpl.id + '">' + esc(t('delete')) + '</button>' +
+    '<button class="btn sm primary" data-pt-save="1">' + esc(t('pt.save')) + '</button>' +
+    '<input id="pt-desc" class="fin pt-desc" value="' + escq(tpl.description) + '" placeholder="' + escq(t('plm.tplDrawer.desc')) + '" aria-label="' + escq(t('plm.tplDrawer.desc')) + '"></div>' +
+    '<div class="pt-sub" role="tablist">' + tabs + '</div>' +
+    '<p class="note" style="margin-bottom:12px">' + esc(t('pt.ws.' + ws + '.hint')) + '</p>' +
+    (ws === 'pipeline' ? ptPipelinePane(tpl) : ws === 'globals' ? ptGlobalsPane(tpl) : ws === 'models' ? ptModelsPane(tpl) : ws === 'services' ? ptServicesPane(tpl) : ptDocPane(tpl)) +
+    '</div>';
+}
+function ptVramBar(tpl) {
+  const v = ptVram(tpl), pct = Math.min(100, v / PT_VRAM_BUDGET * 100);
+  return '<div class="pt-vram"><span>' + esc(t('pt.vram.total')) + ' <b class="mono">' + v + ' GB</b></span><div class="bar"><i style="width:' + pct.toFixed(1) + '%' + (v > PT_VRAM_BUDGET ? ';background:var(--danger)' : '') + '"></i></div>' +
+    '<span class="mono muted">' + esc(t('pt.vram.budget', { g: PT_VRAM_BUDGET })) + '</span></div>';
+}
+/* ① 管线编排：主干 + 挂接节点画布 + 检视器 */
+function ptPipelinePane(tpl) {
+  const sg = ptStageMap(tpl), sel = state.plm.sel, order = PIPE_CATALOG.trunkOrder;
+  const cols = order.map((role, i) => {
+    const bid = sg[role], blk = tpl.doc.blocks[bid] || {}, mb = tpl.models[bid] || {};
+    const nodes = Object.entries(tpl.doc.nodes).filter(([, n]) => n.attach && n.attach.node === bid).map(([nid, n]) =>
+      '<div class="pnode' + (n.enabled ? '' : ' off') + (sel === nid ? ' sel' : '') + '" data-pt-sel="' + escq(nid) + '"><div class="nm">' + esc(nid) + '</div><div class="sub">' + esc(n.type) + '</div></div>').join('');
+    return '<div class="pipe-col"><div class="pipe-slot"><div class="pnode trunk' + (sel === bid ? ' sel' : '') + '" data-pt-sel="' + escq(bid) + '"><div class="nm">' + esc(role.toUpperCase()) + '</div>' +
+      '<div class="sub">' + esc(blk.backend || '—') + (mb.modelId ? '<br>' + esc(mb.modelId) : '') + '</div></div>' +
+      '<button class="btn sm pt-node-add" data-pt-add="' + escq(bid) + '">+ ' + esc(t('pt.node.add')) + '</button></div>' +
+      (nodes ? '<div class="pipe-arrow"><b>↳</b>' + esc(t('pt.attach')) + '</div><div class="pipe-slot below">' + nodes + '</div>' : '') + '</div>' +
+      (i < order.length - 1 ? '<div class="pipe-arrow"><b>→</b>' + esc((PIPE_CATALOG.trunkWiring[i] || {}).carries || '') + '</div>' : '');
+  }).join('');
+  return '<div class="pt-grid2"><div class="card pipe-canvas pt-canvas" style="margin:0"><div class="pipe-cols">' + cols + '</div>' +
+    '<div class="pt-legend"><span>' + esc(t('pt.legend.trunk')) + '</span><span>' + esc(t('pt.legend.attach')) + '</span><span>' + esc(t('pt.instances')) + ': <b class="mono">' +
+    esc(ptPath(tpl.doc, ['pipelines', '*', 'num_pipelines'])) + '</b></span></div></div>' +
+    '<div class="card pt-insp">' + ptInspector(tpl, sel, sg) + '</div></div>';
+}
+function ptInspector(tpl, sel, sg) {
+  const nd = tpl.doc.nodes[sel];
+  if (nd) {
+    const spec = pipeType(nd.type) || { settingsSchema: {}, runtimeFailure: [] };
+    const set = (key, label, ctl) => '<div class="field"><label>' + esc(label) + '</label>' + ctl.replace('%K', key) + '</div>';
+    const fields = Object.entries(spec.settingsSchema || {}).map(([rk, f]) => set('set:' + rk, rk, f.choices
+      ? '<select class="fin" data-pt-nset="%K">' + f.choices.map((x) => pipeOption(x, x, nd.settings[rk])).join('') + '</select>'
+      : '<input class="fin mono" data-pt-nset="%K" data-type="' + esc(f.type) + '" value="' + escq(nd.settings[rk] === undefined || nd.settings[rk] === null ? '' : String(nd.settings[rk])) + '">')).join('');
+    return '<h4>' + esc(sel) + ' ' + tag(nd.type, 'accent') + '</h4>' +
+      set('enabled', t('pt.enabled'), '<select class="fin" data-pt-nset="%K">' + pipeOption('1', t('pt.node.enabled'), nd.enabled ? '1' : '0') + pipeOption('0', t('pt.node.disabled'), nd.enabled ? '1' : '0') + '</select>') +
+      set('attach', t('pt.attach'), '<select class="fin" data-pt-nset="%K">' + spec.anchors.map((a) => pipeOption(a[0] + ':' + a[1], a[0] + ' · ' + a[1], nd.attach ? nd.attach.node + ':' + nd.attach.point : '')).join('') + '</select>') +
+      ((spec.runtimeFailure || []).length ? set('on_failure', t('pt.onfailure'), '<select class="fin" data-pt-nset="%K">' + spec.runtimeFailure.map((p) => pipeOption(p, p, nd.on_failure || '')).join('') + '</select>') : '') +
+      fields + '<button class="btn sm" data-pt-remove="' + escq(sel) + '">' + esc(t('pt.remove')) + '</button>';
+  }
+  const blk = tpl.doc.blocks[sel];
+  if (!blk) return '<p class="note">—</p>';
+  const mb = ptModelBinding(tpl, sel), card = MODEL_CARDS.find((c) => c.id === mb.modelId);
+  return '<h4>' + esc(ptBlockRole(tpl, sel).toUpperCase()) + ' <span class="mono muted">' + esc(sel) + '</span></h4>' +
+    '<dl class="kv"><dt>' + esc(t('pt.col.backend')) + '</dt><dd><select class="fin" data-pt-backend="' + escq(sel) + '">' +
+    pipeBackends(blk.kind).map((b) => pipeOption(b.name, b.name + ' · ' + b.vramMb + ' MB', blk.backend)).join('') + '</select></dd>' +
+    '<dt>' + esc(t('pt.col.model')) + '</dt><dd class="mono">' + (card ? esc(card.id) : '<span class="pt-faint">' + esc(blk.kind === 'vad' ? t('pt.noCard') : t('pt.unbound')) + '</span>') + '</dd>' +
+    '<dt>' + esc(t('pt.col.params')) + '</dt><dd class="mono">' + Object.keys(blk.settings || {}).length + '</dd></dl>' +
+    '<p class="pt-schemabar" style="margin-top:12px">' + esc(t('pt.insp.paramsHint')) + '</p>' +
+    '<button class="btn sm" data-pt-goto="models" style="margin-top:8px">' + esc(t('pt.ws.models')) + ' →</button>';
+}
+/* 参数表：当前值可编辑 · 推荐值 · 默认值 · 是否偏离推荐 */
+function ptParamTable(fields, cur, reco, ctx, reason) {
+  const heads = ['pt.col.field', 'pt.col.type', 'pt.col.cur', 'pt.col.reco', 'pt.col.def', 'pt.col.status'];
+  return '<div class="rowline" style="margin-bottom:8px"><span class="muted" style="font-size:12px">' + esc(t('pt.reason.why')) + esc(t('pt.reason.' + reason)) + '</span><span class="spacer"></span>' +
+    '<button class="btn sm primary" data-pt-apply="' + escq(ctx) + '">' + esc(t('pt.apply.reco')) + '</button></div>' +
+    '<div class="tscroll"><table class="tbl pt-tbl"><thead><tr>' + heads.map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' +
+    fields.map((f) => {
+      const c = cur[f.rk], r = reco[f.rk], env = c && typeof c === 'object' && c.env, diff = JSON.stringify(c) !== JSON.stringify(r);
+      const ctl = env ? '<span class="mono">{env:' + esc(c.env) + '}</span>'
+        : f.choices ? '<select class="pt-in" data-pt-param="' + escq(ctx) + '" data-rk="' + escq(f.rk) + '">' + f.choices.map((x) => pipeOption(x, x, c)).join('') + '</select>'
+        : '<input class="pt-in" data-pt-param="' + escq(ctx) + '" data-rk="' + escq(f.rk) + '" data-type="' + esc(f.type || 'string') + '" value="' + escq(c === undefined || c === null ? '' : String(c)) + '">';
+      return '<tr' + (diff ? ' class="pt-diff"' : '') + '><td class="mono"><b>' + esc(f.rk) + '</b>' + (f.help ? '<div class="pt-help">' + esc(f.help) + '</div>' : '') + '</td>' +
+        '<td class="mono">' + esc(f.type || typeof r) + '</td><td>' + ctl + '</td><td class="mono">' + esc(ptVal(r)) + '</td><td class="mono">' + esc(ptVal(f.def)) + '</td>' +
+        '<td>' + (diff ? tag(t('pt.reco.diff', { n: 1 }), 'warn') : tag(t('pt.reco.equal'), 'ok')) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+/* ③ 关联模型：pipe_pipeline_model */
+function ptModelsPane(tpl) {
+  const rows = Object.entries(tpl.doc.blocks).map(([bid, blk]) => {
+    const mb = ptModelBinding(tpl, bid), fields = ptSchemaFor(blk.backend), reco = ptModelReco(blk.backend, fields, mb.modelId);
+    const off = ptDiff(fields, mb.params, reco.values).length, open = state.plm.openBind === 'model:' + bid;
+    const card = MODEL_CARDS.find((c) => c.id === mb.modelId);
+    return '<tr class="pt-bind' + (open ? ' sel' : '') + '" data-pt-open="model:' + escq(bid) + '"><td class="mono"><b>' + esc(bid) + '</b><div class="pt-help">' + esc(blk.kind) + '</div></td>' +
+      '<td class="mono">' + esc(blk.backend) + '</td>' +
+      '<td>' + (card ? esc(card.name) + faintLine(esc(card.id)) : '<span class="pt-faint">' + esc(blk.kind === 'vad' ? t('pt.noCard') : t('pt.unbound')) + '</span>') + '</td>' +
+      '<td class="mono">' + (card && card.minVram ? card.minVram + ' GB' : '—') + '</td><td class="mono">' + fields.length + '</td>' +
+      '<td>' + (off ? tag(t('pt.reco.diff', { n: off }), 'warn') : tag(t('pt.reco.equal'), 'ok')) + '</td>' +
+      '<td>' + (blk.kind === 'vad' ? '' : '<select class="fin" data-pt-model="' + escq(bid) + '"><option value="">' + esc(t('pt.unbound')) + '</option>' +
+        MODEL_CARDS.filter((c) => c.backend === blk.backend).map((c) => pipeOption(c.id, c.id, mb.modelId || '')).join('') + '</select> ') +
+        '<button class="btn sm" data-pt-apply="model:' + escq(bid) + '"' + (mb.modelId || blk.kind === 'vad' ? '' : ' disabled') + '>' + esc(t('pt.apply.reco')) + '</button></td></tr>' +
+      (open ? '<tr class="pt-subrow"><td colspan="7">' + ptParamTable(fields, mb.params, reco.values, 'model:' + bid, reco.reason) + '</td></tr>' : '');
+  }).join('');
+  return '<div class="card" style="margin:0"><div class="rowline"><h3 style="margin:0">' + esc(t('pt.ws.models')) + '</h3>' + ptVramBar(tpl) + '<span class="spacer"></span>' +
+    '<button class="btn sm primary" data-pt-apply="model:*">' + esc(t('pt.apply.reco.all')) + '</button></div>' +
+    '<div class="tscroll" style="margin-top:10px"><table class="tbl pt-tbl"><thead><tr>' +
+    ['pt.col.block', 'pt.col.backend', 'pt.col.model', 'pt.col.vram', 'pt.col.params', 'pt.col.status', 'actions'].map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="pt-schemabar">' + esc(t('pt.tm.fields')) + '</div></div>';
+}
+/* ④ 关联服务：pipe_pipeline_service */
+function ptTargetLabel(tpl, tg) {
+  if (tg === '@process') return t('pt.svc.process');
+  if (tpl.doc.blocks[tg]) return tg + ' · ' + tpl.doc.blocks[tg].kind;
+  return tpl.doc.nodes[tg] ? tg + ' · ' + tpl.doc.nodes[tg].type : tg;
+}
+function ptServicesPane(tpl) {
+  const rows = ptTargets(tpl).map((tg) => {
+    const b = ptServiceBinding(tpl, tg), svc = ptServiceById(b.serviceId), open = state.plm.openBind === 'service:' + tg;
+    const mk = tg === '@process' ? '@process' : tpl.doc.blocks[tg] ? 'block:' + tpl.doc.blocks[tg].kind : 'node:' + ((tpl.doc.nodes[tg] || {}).type || '');
+    const opts = PT_SERVICES.filter((s) => s.targets.indexOf(mk) >= 0);
+    const fields = svc ? Object.keys(svc.reco).map((rk) => ({ rk: rk })) : [];
+    const off = svc ? ptDiff(fields, b.params, svc.reco).length : 0;
+    return '<tr class="pt-bind' + (open ? ' sel' : '') + '" data-pt-open="service:' + escq(tg) + '"><td class="mono"><b>' + esc(ptTargetLabel(tpl, tg)) + '</b></td>' +
+      '<td class="mono">' + (svc ? esc(svc.id) : '<span class="pt-faint">' + esc(t('pt.unbound')) + '</span>') + '</td>' +
+      '<td class="mono">' + esc(svc ? svc.machine : '—') + '</td><td class="mono">' + esc(svc ? svc.engine : '—') + '</td>' +
+      '<td class="mono">' + esc(svc ? 'http://127.0.0.1:' + svc.port : '—') + '</td>' +
+      '<td>' + (svc ? tag(svc.state, svc.state === 'registered' ? 'ok' : 'warn') : '—') + '</td><td class="mono">' + (svc ? Object.keys(b.params).length : '—') + '</td>' +
+      '<td>' + (svc ? (off ? tag(t('pt.reco.diff', { n: off }), 'warn') : tag(t('pt.reco.equal'), 'ok')) : '<span class="pt-faint">' + esc(t('pt.bind')) + '</span>') + '</td>' +
+      '<td><select class="fin" data-pt-service="' + escq(tg) + '"><option value="">' + esc(t('pt.svc.bind')) + '</option>' + opts.map((s) => pipeOption(s.id, s.id, b.serviceId || '')).join('') + '</select> ' +
+      '<button class="btn sm" data-pt-apply="service:' + escq(tg) + '"' + (svc ? '' : ' disabled') + '>' + esc(t('pt.apply.reco')) + '</button></td></tr>' +
+      (open && svc ? '<tr class="pt-subrow"><td colspan="9">' + ptParamTable(fields, b.params, svc.reco, 'service:' + tg, svc.reason) + '</td></tr>' : '');
+  }).join('');
+  return '<div class="card" style="margin:0"><div class="rowline"><h3 style="margin:0">' + esc(t('pt.ws.services')) + '</h3><span class="spacer"></span>' +
+    '<button class="btn sm primary" data-pt-apply="service:*">' + esc(t('pt.apply.reco.all')) + '</button></div>' +
+    '<div class="tscroll" style="margin-top:10px"><table class="tbl pt-tbl"><thead><tr>' +
+    ['pt.col.target', 'pt.col.service', 'pt.col.machine', 'pt.col.engine', 'pt.col.endpoint', 'pt.col.state', 'pt.col.params', 'pt.col.status', 'actions'].map((k) => '<th>' + esc(t(k)) + '</th>').join('') +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div><div class="pt-schemabar">' + esc(t('pt.ts.fields')) + '</div></div>';
+}
+/* ② 全局参数：runtime.* 与 pipelines.<name>.* */
+function ptGlobalsPane(tpl) {
+  let off = 0;
+  const body = ['process', 'server', 'worker', 'pipeline', 'instances'].map((g) => '<tr class="ghead"><td colspan="7">' + esc(t('pt.group.' + g)) + '</td></tr>' + PT_GLOBALS.filter((x) => x.group === g).map((f) => {
+    const cur = ptPath(tpl.doc, f.path), reco = ptGlobalReco(tpl, f), diff = JSON.stringify(cur) !== JSON.stringify(reco);
+    if (diff) off += 1;
+    const ctl = f.choices ? '<select class="pt-in" data-pt-gparam="' + f.key + '">' + f.choices.map((x) => pipeOption(x, x, cur === null ? '' : cur)).join('') + '</select>'
+      : f.type === 'bool' ? '<select class="pt-in" data-pt-gparam="' + f.key + '" data-type="bool">' + pipeOption('true', 'true', cur ? 'true' : 'false') + pipeOption('false', 'false', cur ? 'true' : 'false') + '</select>'
+      : '<input class="pt-in" data-pt-gparam="' + f.key + '" data-type="' + f.type + '" value="' + escq(cur === undefined || cur === null ? '' : String(cur)) + '">';
+    return '<tr' + (diff ? ' class="pt-diff"' : '') + '><td class="mono"><b>' + esc(f.key) + '</b><div class="pt-help">' + esc(t('pt.g.' + f.key)) + '</div></td><td class="mono">' + esc(f.type) + '</td>' +
+      '<td>' + ctl + '</td><td class="mono">' + esc(ptVal(reco)) + '</td><td class="mono">' + esc(ptVal(f.def)) + '</td>' +
+      '<td>' + tag(t('pt.effect.' + (f.effect || (g === 'pipeline' || g === 'instances' ? 'pipeline' : 'process'))), 'warn') + '</td>' +
+      '<td class="mono">' + esc(f.path.map((x) => (x === '*' ? ptStageMap(tpl).name : x)).join('.')) + (f.compute ? '<div class="pt-help">' + esc(t('pt.reason.compute')) + '</div>' : '') + '</td></tr>';
+  }).join('')).join('');
+  return '<div class="card" style="margin:0"><div class="rowline"><h3 style="margin:0">' + esc(t('pt.ws.globals')) + '</h3><span class="spacer"></span>' +
+    '<button class="btn sm primary" data-pt-apply="global:*">' + esc(t('pt.apply.reco.all')) + '</button></div>' +
+    '<div class="tscroll" style="margin-top:10px"><table class="tbl pt-tbl"><thead><tr>' +
+    ['pt.col.field', 'pt.col.type', 'pt.col.cur', 'pt.col.reco', 'pt.col.def', 'pt.col.effect', 'pt.col.source'].map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div></div>';
+}
+/* ⑤ 文档：生成的 PipelineSpec v2 */
+function ptDocPane(tpl) {
+  const d = state.plm.diag;
+  return '<div class="rowline" style="margin-bottom:10px"><button class="btn sm" data-pt-copy="1">' + esc(t('pt.copy')) + '</button>' +
+    (d ? (d.errors ? tag(t('pt.diag.bad', { n: d.errors, m: d.warns }), 'bad') : tag(t('pt.diag.ok'), 'ok')) : '') + '</div>' +
+    (d && d.list.length ? '<ul style="margin:0 0 10px;padding-left:16px">' + d.list.map((x) => '<li class="' + (x.level === 'error' ? 'pipe-err' : 'pipe-warn') + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
+    '<pre class="pt-pre mono">' + esc(JSON.stringify(tpl.doc, null, 2)) + '</pre>';
+}
+function ptDiagnose(tpl) {
+  const list = [], doc = tpl.doc, seen = {};
+  Object.entries(doc.pipelines).forEach(([p, pf]) => {
+    const sg = (pf && pf.stages) || {};
+    if (Object.keys(sg).length !== 4 || PIPE_CATALOG.trunkOrder.some((r) => !sg[r] || !doc.blocks[sg[r]] || doc.blocks[sg[r]].kind !== r)) list.push({ level: 'error', msg: t('pt.diag.stage', { p: p }) });
+  });
+  Object.entries(doc.blocks).forEach(([b, blk]) => { if (!pipeBackends(blk.kind).some((x) => x.name === blk.backend)) list.push({ level: 'error', msg: t('pt.diag.backend', { b: b, v: blk.backend }) }); });
+  Object.entries(doc.nodes).forEach(([n, nd]) => {
+    const spec = pipeType(nd.type);
+    if (!spec) { list.push({ level: 'error', msg: t('pt.diag.node', { n: n, v: nd.type }) }); return; }
+    const role = nd.attach ? ptBlockRole(tpl, nd.attach.node) : '';
+    if (!nd.attach || !role || !spec.anchors.some((a) => a[0] === role && a[1] === nd.attach.point)) list.push({ level: 'error', msg: t('pt.diag.anchor', { n: n }) });
+    if (spec.singleton) { if (seen[nd.type]) list.push({ level: 'error', msg: t('pt.diag.dup', { t: nd.type }) }); seen[nd.type] = 1; }
+    if (spec.impl === 'placeholder' && nd.enabled) list.push({ level: 'warning', msg: t('pt.diag.ph', { n: n }) });
+  });
+  const errors = list.filter((x) => x.level === 'error').length;
+  return { list: list, errors: errors, warns: list.length - errors };
+}
+/* ── 交互 ── */
+function ptApplyReco(tpl, ctx) {
+  if (!tpl || !tpl.doc) return;
+  let n = 0;
+  const setAll = (fields, cur, reco) => fields.forEach((f) => { if (f.rk in reco && JSON.stringify(cur[f.rk]) !== JSON.stringify(reco[f.rk])) { cur[f.rk] = ptClone(reco[f.rk]); n += 1; } });
+  const one = (c) => {
+    if (c.indexOf('model:') === 0) {
+      const bid = c.slice(6), blk = tpl.doc.blocks[bid];
+      if (!blk) return;
+      const mb = ptModelBinding(tpl, bid), fields = ptSchemaFor(blk.backend), reco = ptModelReco(blk.backend, fields, mb.modelId);
+      setAll(fields, mb.params, reco.values);
+    } else if (c.indexOf('service:') === 0) {
+      const b = ptServiceBinding(tpl, c.slice(8)), svc = ptServiceById(b.serviceId);
+      if (svc) setAll(Object.keys(svc.reco).map((rk) => ({ rk: rk })), b.params, svc.reco);
+    }
+  };
+  if (ctx === 'model:*') Object.keys(tpl.doc.blocks).forEach((bid) => one('model:' + bid));
+  else if (ctx === 'service:*') ptTargets(tpl).forEach((tg) => one('service:' + tg));
+  else if (ctx === 'global:*') PT_GLOBALS.forEach((f) => { const reco = ptGlobalReco(tpl, f); if (JSON.stringify(ptPath(tpl.doc, f.path)) !== JSON.stringify(reco)) { ptPath(tpl.doc, f.path, reco); n += 1; } });
+  else one(ctx);
+  if (n) { ptTouch(tpl); audit('pipeline', 'act.pipe.edit', 'apply_recommended:' + tpl.name + ':' + ctx, 'ok'); }
+  toast(t('pt.applied', { n: n })); renderPage();
+}
+function ptSetParam(tpl, ctx, rk, val, type) {
+  const v = ptCoerce(val, type);
+  if (ctx.indexOf('model:') === 0) ptModelBinding(tpl, ctx.slice(6)).params[rk] = v;
+  else ptServiceBinding(tpl, ctx.slice(8)).params[rk] = v;
+  ptTouch(tpl); renderPage();
+}
+function ptSetGlobal(tpl, key, val, type) {
+  const f = PT_GLOBALS.find((x) => x.key === key);
+  if (!f) return;
+  ptPath(tpl.doc, f.path, ptCoerce(val, type)); ptTouch(tpl); renderPage();
+}
+function ptSetBackend(tpl, bid, name) {
+  const blk = tpl.doc.blocks[bid];
+  if (!blk || blk.backend === name) return;
+  blk.backend = name;
+  const fields = ptSchemaFor(name), reco = ptModelReco(name, fields, null), settings = {};
+  fields.forEach((f) => { settings[f.rk] = ptClone(reco.values[f.rk]); });
+  blk.settings = settings;
+  const mb = ptModelBinding(tpl, bid);
+  mb.modelId = null; mb.params = settings;
+  const sb = ptServiceBinding(tpl, bid);
+  sb.serviceId = null; sb.params = {};
+  ptTouch(tpl); audit('pipeline', 'act.pipe.edit', 'template_backend:' + bid + '=' + name, 'ok');
+  toast(t('pt.backend.switched', { b: bid })); renderPage();
+}
+function ptSetNode(tpl, id, key, val) {
+  const nd = tpl.doc.nodes[id];
+  if (!nd) return;
+  if (key === 'enabled') nd.enabled = val === '1';
+  else if (key === 'attach') { const p = val.split(':'); nd.attach = { node: p[0], point: p[1] }; }
+  else if (key === 'on_failure') nd.on_failure = val || null;
+  else if (key.indexOf('set:') === 0) { const rk = key.slice(4), f = ((pipeType(nd.type) || {}).settingsSchema || {})[rk] || {}; nd.settings[rk] = ptCoerce(val, f.type || 'string'); }
+  ptTouch(tpl); renderPage();
+}
+function ptOpenAdd(tpl, bid) {
+  const role = ptBlockRole(tpl, bid);
+  const list = PIPE_CATALOG.nodeTypes.filter((n) => n.anchors.some((a) => a[0] === role));
+  openModal(t('pipe.add.title', { a: role }), '<div class="set-grid">' + list.map((n) => '<div class="sfield"><b class="mono">' + esc(n.type) + '</b> ' + tag(n.impl, 'accent') +
+    '<div class="muted" style="font-size:12px">' + esc(n.anchors.map((a) => a.join(' · ')).join(', ')) + '</div>' +
+    '<button class="btn sm" style="margin-top:6px" data-pt-add-type="' + escq(n.type) + '" data-anchor="' + escq(bid) + '" data-role="' + escq(role) + '">' + esc(t('pipe.add.add')) + '</button></div>').join('') + '</div>');
+}
+function ptAddNode(tpl, type, bid, role) {
+  const spec = pipeType(type);
+  if (!spec || !tpl) return;
+  const id = pipeSuggestNodeId(type, tpl.doc), settings = {};
+  Object.entries(spec.settingsSchema || {}).forEach(([k, f]) => { if (f.default !== null && f.default !== undefined) settings[k] = f.default; });
+  const point = spec.anchors.filter((a) => a[0] === role)[0][1];
+  tpl.doc.nodes[id] = { type: type, enabled: spec.impl !== 'placeholder', attach: { node: bid, point: point }, settings: settings, on_failure: (spec.runtimeFailure || [])[0] || null };
+  ptServiceBinding(tpl, id);
+  closeModal(); state.plm.sel = id; ptTouch(tpl); toast(t('pipe.toast.added', { id: id })); renderPage();
+}
+function ptRemoveNode(tpl, id) {
+  const nd = tpl.doc.nodes[id];
+  if (!nd) return;
+  delete tpl.doc.nodes[id];
+  tpl.services = (tpl.services || []).filter((b) => b.target !== id);
+  state.plm.sel = nd.attach ? nd.attach.node : 'vad';
+  ptTouch(tpl); toast(t('pipe.toast.removed', { id: id })); renderPage();
+}
+function ptValidate() {
+  const tpl = plmTemplateById(state.plm.tplId);
+  if (!tpl || !tpl.doc) return;
+  state.plm.diag = ptDiagnose(tpl); state.plm.ws = 'doc';
+  audit('pipeline', 'act.pipe.validate', 'template:' + tpl.name, state.plm.diag.errors ? 'bad' : 'ok');
+  renderPage();
+}
+function ptSave() {
+  const tpl = plmTemplateById(state.plm.tplId);
+  if (!tpl || !tpl.doc) return;
+  tpl.schema_version = 2;
+  tpl.nodes = Object.keys(tpl.doc.blocks).length + Object.keys(tpl.doc.nodes).length;
+  tpl.updated_at = ptNow(); state.plm.dirty = false;
+  audit('pipeline', 'act.pipe.edit', 'template:' + tpl.name, 'ok'); toast(t('pt.saved', { name: tpl.name })); renderPage();
+}
+function ptCopy() {
+  const tpl = plmTemplateById(state.plm.tplId);
+  if (!tpl || !tpl.doc) return;
+  const text = JSON.stringify(tpl.doc, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(t('pt.copied')), () => toast(t('toast.clip')));
+  else toast(t('toast.clip'));
+}
+function ptOpenJson(tpl) {
+  if (!tpl) return;
+  state.plm.editId = tpl.id;
+  openModal(t('plm.editTpl.title', { name: tpl.name }),
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.doc')) + '</label><textarea id="pt-json" class="fin" rows="18">' + esc(JSON.stringify(tpl.doc, null, 2)) + '</textarea></div>' +
+    '<div id="pt-json-check"></div><div class="rowline" style="justify-content:flex-end;margin-top:12px">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('plm.saveAs.cancel')) + '</button><button class="btn primary" data-pt-json-save="1">' + esc(t('plm.tplDrawer.save')) + '</button></div>');
+}
+function ptSaveJson() {
+  const tpl = plmTemplateById(state.plm.editId), ta = $('#pt-json');
+  if (!tpl || !ta) return;
+  const fail = (msg) => { const box = $('#pt-json-check'); if (box) box.innerHTML = '<p class="note" style="color:#e53935">✗ ' + esc(msg) + '</p>'; };
+  let doc;
+  try { doc = JSON.parse(ta.value); } catch (err) { return fail(t('pt.doc.invalid', { msg: err.message })); }
+  if (!doc || typeof doc !== 'object' || !doc.blocks || !doc.pipelines || !doc.nodes) return fail(t('pt.doc.shape'));
+  const models = {};
+  Object.keys(tpl.models || {}).forEach((bid) => { if (doc.blocks[bid] && doc.blocks[bid].settings) models[bid] = { modelId: tpl.models[bid].modelId, params: doc.blocks[bid].settings }; });
+  tpl.doc = doc; tpl.models = models;
+  (tpl.services || []).forEach((b) => { if (b.target !== '@process' && !doc.blocks[b.target] && !doc.nodes[b.target]) b.serviceId = null; });
+  closeModal(); ptTouch(tpl); state.plm.diag = ptDiagnose(tpl); state.plm.ws = 'doc';
+  toast(t('pt.doc.saved')); renderPage();
+}
+function ptOpenCreate() {
+  const opts = [{ id: 0, name: t('pt.new.blank') }].concat(PIPE_TEMPLATES.filter((x) => x.schema_version === 2).map((x) => ({ id: x.id, name: x.name })));
+  openModal(t('pt.new.title'),
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.name')) + '</label><input id="pt-n-name" class="fin"></div>' +
+    '<div class="field"><label>' + esc(t('plm.tplDrawer.desc')) + '</label><input id="pt-n-desc" class="fin"></div>' +
+    '<div class="field"><label>' + esc(t('pt.scene')) + '</label><select id="pt-n-scene" class="fin">' + PT_SCENES.map((k) => pipeOption(k, t('pt.scene.' + k), 'edge')).join('') + '</select></div>' +
+    '<div class="field"><label>' + esc(t('pt.new.from')) + '</label><select id="pt-n-from" class="fin">' + opts.map((o) => pipeOption(o.id, o.name, 0)).join('') + '</select></div>' +
+    '<div id="pt-n-err"></div><div class="rowline" style="justify-content:flex-end;margin-top:12px">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('plm.saveAs.cancel')) + '</button><button class="btn primary" data-pt-create="1">' + esc(t('plm.tplDrawer.save')) + '</button></div>');
+}
+function ptCreate() {
+  const name = (($('#pt-n-name') || {}).value || '').trim(), desc = ($('#pt-n-desc') || {}).value || '';
+  const scene = ($('#pt-n-scene') || {}).value || 'edge', from = Number(($('#pt-n-from') || {}).value) || 0;
+  const err = (msg) => { const box = $('#pt-n-err'); if (box) box.innerHTML = '<p class="note" style="color:#e53935">✗ ' + esc(msg) + '</p>'; };
+  if (!name) return err(t('tplmgr.err.name'));
+  if (PIPE_TEMPLATES.some((x) => x.name === name)) return err(t('plm.toast.nameConflict'));
+  const src = plmTemplateById(from), now = ptNow();
+  const tpl = { id: Math.max.apply(null, PIPE_TEMPLATES.map((x) => x.id)) + 1, name: name, description: desc, schema_version: 2, nodes: 4, scene: scene,
+    referenced: { versions: 0, profiles: [], machines: 0 }, last_published_at: null, created_by: 'admin', created_at: now, updated_at: now };
+  PIPE_TEMPLATES.push(tpl);
+  if (src) { ptInitDoc(tpl, ptClone(src.doc), ptClone(src.services || [])); Object.keys(tpl.models).forEach((bid) => { tpl.models[bid].modelId = (src.models[bid] || {}).modelId || null; }); }
+  else ptInitDoc(tpl, ptDefaultDoc(), []);
+  Object.keys(tpl.doc.nodes).forEach((id) => ptServiceBinding(tpl, id));
+  closeModal(); state.plm.tab = 'templates'; state.plm.tplId = tpl.id; state.plm.ws = 'pipeline'; state.plm.sel = 'vad'; state.plm.dirty = false; state.plm.scene = 'all';
+  audit('pipeline', 'act.pipe.edit', 'template:' + name, 'ok'); toast(t('pt.saved', { name: name })); renderPage();
+}
+async function ptUpgrade(id) {
+  const tpl = plmTemplateById(id), src = plmTemplateById(4);
+  if (!tpl || !src) return;
+  const ok = await askConfirm({ title: t('pipe.upgrade.title'), body: t('pt.schema.legacy'), okLabel: t('pipe.upgrade.confirm') });
+  if (!ok) return;
+  tpl.schema_version = 2;
+  ptInitDoc(tpl, ptClone(src.doc), ptClone(src.services || []));
+  Object.keys(tpl.models).forEach((bid) => { tpl.models[bid].modelId = (src.models[bid] || {}).modelId || null; });
+  closeModal(); state.plm.ws = 'pipeline'; state.plm.sel = 'vad'; state.plm.diag = null;
+  audit('pipeline', 'act.pipe.upgrade', 'template:' + tpl.name, 'ok'); toast(t('pt.upgraded')); renderPage();
+}
+function plmTemplateRows() {
+  const cur = plmTemplateById(state.plm.tplId) || PIPE_TEMPLATES[0];
+  if (cur) state.plm.tplId = cur.id;
+  const bound = (fn) => PIPE_TEMPLATES.reduce((n, x) => n + (x.doc ? fn(x) : 0), 0);
+  return '<p class="note">' + esc(t('plm.tab.tpl.hint')) + '</p><div class="grid g4">' +
+    kpi(t('pt.kpi.templates'), String(PIPE_TEMPLATES.length), t('pt.kpi.scenes') + ': ' + PT_SCENES.length) +
+    kpi(t('pt.kpi.models'), String(bound((x) => Object.values(x.models).filter((m) => m.modelId).length)), 'mdl_registry') +
+    kpi(t('pt.kpi.services'), String(bound((x) => x.services.filter((b) => b.serviceId).length)), 'mdl_service') +
+    kpi(t('pt.kpi.drift'), String(PIPE_TEMPLATES.reduce((n, x) => n + ptOffCount(x), 0)), t('pt.kpi.drift.sub')) + '</div>' +
+    '<div class="pt-wrap" style="margin-top:16px"><div>' +
+    '<div class="rowline" style="margin-bottom:10px"><input id="pt-q" class="fin" style="flex:1;min-width:140px;width:auto" placeholder="' + escq(t('pt.search')) + '" value="' + escq(state.plm.q) + '">' +
+    '<button class="btn primary sm" data-plm-new="1">' + esc(t('pt.new')) + '</button></div>' +
+    '<div class="chips">' + ['all'].concat(PT_SCENES).map((k) => '<button class="chip' + (state.plm.scene === k ? ' active' : '') + '" data-pt-scene="' + k + '">' +
+      esc(k === 'all' ? t('all') : t('pt.scene.' + k)) + '</button>').join('') + '</div>' +
+    '<div class="pt-list" id="pt-list">' + ptListItems() + '</div></div>' +
+    '<div>' + ptWorkspace(cur) + '</div></div>';
 }
 
 /* ───────────────────────── 服务注册页（R2：机器 ↔ 服务 ↔ 模型，agent 通信验证）──────── */
@@ -5661,6 +6646,12 @@ function applyRoute() {
   const r = parseHash(), q = r.q;
   state.page = PAGES[r.page] ? r.page : 'overview';
   if (state.page === 'pipeline' && Object.keys(q).length) pipeApplyContext(q);
+  /* 管线工作台上下文：#/pipelines?tab=pipelines&pipeline_id=101&ws=machines 可刷新/后退恢复 */
+  if (state.page === 'pipelines' && Object.keys(q).length) {
+    state.plm.tab = q.tab === 'templates' ? 'templates' : 'pipelines';
+    if (q.pipeline_id && plmRowById(Number(q.pipeline_id))) state.plm.rowId = Number(q.pipeline_id);
+    if (q.ws) state.plm.ws = q.ws;
+  }
   if (state.page === 'deploy') {
     /* 无查询串（导航/拓扑进入）→ 回到 Pipeline Tab 全量视图；有查询串 → 按 node/tab/node_id/inst/pipeline 定位 */
     const has = Object.keys(q).length > 0;
@@ -6375,7 +7366,7 @@ function stepTalk() {
     }, 600);
   }
 }
-/* 实时会话写入右侧“会话记录”列表（新记录置顶） */
+/* 实时会话写入右侧"会话记录"列表（新记录置顶） */
 const sessStamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0');
   return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 function pushLiveLine(l) {
@@ -7421,9 +8412,59 @@ document.addEventListener('click', (e) => {
   const pDiag = el.closest('[data-pipe-diag]');
   if (pDiag) { state.pipe.sel = pDiag.dataset.pipeDiag; renderPage(); return; }
   if (el.closest('[data-pipe-diag-toggle]')) { state.pipe.diagOpen = !state.pipe.diagOpen; renderPage(); return; }
+  /* ── 模板工作台（管线管理 · 模板 Tab）：接管 新增 / 编辑 入口 ── */
+  const ptTplEl = el.closest('[data-pt-tpl]');
+  if (ptTplEl) { state.plm.tplId = Number(ptTplEl.dataset.ptTpl); state.plm.sel = 'vad'; state.plm.diag = null; renderPage(); return; }
+  const ptSceneEl = el.closest('[data-pt-scene]');
+  if (ptSceneEl) { state.plm.scene = ptSceneEl.dataset.ptScene; renderPage(); return; }
+  const ptWsEl = el.closest('[data-pt-ws]');
+  if (ptWsEl) { state.plm.ws = ptWsEl.dataset.ptWs; renderPage(); return; }
+  const ptGotoEl = el.closest('[data-pt-goto]');
+  if (ptGotoEl) { state.plm.ws = ptGotoEl.dataset.ptGoto; renderPage(); return; }
+  const ptSelEl = el.closest('[data-pt-sel]');
+  if (ptSelEl) { state.plm.sel = ptSelEl.dataset.ptSel; renderPage(); return; }
+  const ptOpenEl = el.closest('[data-pt-open]');
+  if (ptOpenEl && !el.closest('button,select,input,a')) { const k = ptOpenEl.dataset.ptOpen; state.plm.openBind = state.plm.openBind === k ? '' : k; renderPage(); return; }
+  const ptApplyEl = el.closest('[data-pt-apply]');
+  if (ptApplyEl) return ptApplyReco(plmTemplateById(state.plm.tplId), ptApplyEl.dataset.ptApply);
+  const ptAddEl = el.closest('[data-pt-add]');
+  if (ptAddEl) { const tpl = plmTemplateById(state.plm.tplId); if (tpl && tpl.doc) ptOpenAdd(tpl, ptAddEl.dataset.ptAdd); return; }
+  const ptAddTypeEl = el.closest('[data-pt-add-type]');
+  if (ptAddTypeEl) return ptAddNode(plmTemplateById(state.plm.tplId), ptAddTypeEl.dataset.ptAddType, ptAddTypeEl.dataset.anchor, ptAddTypeEl.dataset.role);
+  const ptRemoveEl = el.closest('[data-pt-remove]');
+  if (ptRemoveEl) return ptRemoveNode(plmTemplateById(state.plm.tplId), ptRemoveEl.dataset.ptRemove);
+  if (el.closest('[data-pt-save]')) return ptSave();
+  if (el.closest('[data-pt-validate]')) return ptValidate();
+  if (el.closest('[data-pt-copy]')) return ptCopy();
+  const ptJsonEl = el.closest('[data-pt-json]');
+  if (ptJsonEl) return ptOpenJson(plmTemplateById(Number(ptJsonEl.dataset.ptJson)));
+  if (el.closest('[data-pt-json-save]')) return ptSaveJson();
+  const ptUpEl = el.closest('[data-pt-upgrade]');
+  if (ptUpEl) return ptUpgrade(Number(ptUpEl.dataset.ptUpgrade));
+  if (el.closest('[data-plm-new]')) return ptOpenCreate();
+  if (el.closest('[data-pt-create]')) return ptCreate();
+  const ptEditEl = el.closest('[data-plm-edit-tpl]');
+  if (ptEditEl) { state.plm.tab = 'templates'; state.plm.tplId = Number(ptEditEl.dataset.plmEditTpl); state.plm.ws = 'pipeline'; state.plm.sel = 'vad'; renderPage(); return; }
+  /* ── 管线工作台原型（Pipelines Tab）── */
+  const plmRowEl = el.closest('[data-plm-row]');
+  if (plmRowEl) { state.plm.rowId = Number(plmRowEl.dataset.plmRow); state.plm.ws = 'pipeline'; state.plm.diag = null; renderPage(); return; }
+  const plmWsEl = el.closest('[data-plm-ws]');
+  if (plmWsEl) { state.plm.ws = plmWsEl.dataset.plmWs; renderPage(); return; }
+  const plmValidateEl = el.closest('[data-plm-row-validate]');
+  if (plmValidateEl) return plmRowValidate(plmValidateEl.dataset.plmRowValidate);
+  const plmSaveEl = el.closest('[data-plm-row-save]');
+  if (plmSaveEl) return plmRowSave(plmSaveEl.dataset.plmRowSave);
+  const plmDispatchEl = el.closest('[data-plm-row-dispatch]');
+  if (plmDispatchEl) return plmOpenRowDispatch(plmDispatchEl.dataset.plmRowDispatch, plmDispatchEl.dataset.plmMachine || '');
+  const plmDispatchOk = el.closest('[data-plm-row-dispatch-confirm]');
+  if (plmDispatchOk) return plmDoRowDispatch(plmDispatchOk.dataset.plmRowDispatchConfirm, plmDispatchOk.dataset.plmMachine || '');
   /* ── 管线管理（管线/模板统一表）── */
   const plmTabEl = el.closest('[data-plm-tab]');
-  if (plmTabEl) { state.plm.tab = plmTabEl.dataset.plmTab; renderPage(); return; }
+  if (plmTabEl) {
+    state.plm.tab = plmTabEl.dataset.plmTab;
+    gotoHash('#/pipelines?tab=' + state.plm.tab + '&pipeline_id=' + state.plm.rowId + '&ws=' + state.plm.ws);
+    return;
+  }
   if (el.closest('[data-plm-new]')) return plmOpenTplForm(null);
   const plmEditTplEl = el.closest('[data-plm-edit-tpl]');
   if (plmEditTplEl) return plmOpenTplForm(Number(plmEditTplEl.dataset.plmEditTpl));
@@ -7464,6 +8505,34 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  /* ── 模板工作台表单：块后端 / 绑定模型 / 绑定服务 / 节点设置 / 参数编辑 / 全局参数 ── */
+  const ptTpl = state.page === 'pipelines' ? plmTemplateById(state.plm.tplId) : null;
+  if (ptTpl && ptTpl.doc && e.target.closest) {
+    const ptBackend = e.target.closest('[data-pt-backend]');
+    if (ptBackend) return ptSetBackend(ptTpl, ptBackend.dataset.ptBackend, ptBackend.value);
+    const ptModel = e.target.closest('[data-pt-model]');
+    if (ptModel) { ptModelBinding(ptTpl, ptModel.dataset.ptModel).modelId = ptModel.value || null; ptTouch(ptTpl); renderPage(); return; }
+    const ptSvc = e.target.closest('[data-pt-service]');
+    if (ptSvc) {
+      const b = ptServiceBinding(ptTpl, ptSvc.dataset.ptService), svc = ptServiceById(ptSvc.value);
+      b.serviceId = svc ? svc.id : null; b.params = svc ? ptClone(svc.reco) : {};
+      state.plm.openBind = svc ? 'service:' + b.target : ''; ptTouch(ptTpl); renderPage(); return;
+    }
+    const ptNset = e.target.closest('[data-pt-nset]');
+    if (ptNset) return ptSetNode(ptTpl, state.plm.sel, ptNset.dataset.ptNset, ptNset.value);
+    const ptParam = e.target.closest('[data-pt-param]');
+    if (ptParam) return ptSetParam(ptTpl, ptParam.dataset.ptParam, ptParam.dataset.rk, ptParam.value, ptParam.dataset.type);
+    const ptGlobal = e.target.closest('[data-pt-gparam]');
+    if (ptGlobal) return ptSetGlobal(ptTpl, ptGlobal.dataset.ptGparam, ptGlobal.value, ptGlobal.dataset.type);
+    if (e.target.id === 'pt-name') {
+      const v = e.target.value.trim();
+      if (!v) return renderPage();
+      if (PIPE_TEMPLATES.some((x) => x.name === v && x.id !== ptTpl.id)) { toast(t('plm.toast.nameConflict')); return renderPage(); }
+      ptTpl.name = v; ptTouch(ptTpl); audit('pipeline', 'act.pipe.edit', 'template_rename:' + v, 'ok'); return renderPage();
+    }
+    if (e.target.id === 'pt-desc') { ptTpl.description = e.target.value; ptTouch(ptTpl); return renderPage(); }
+    if (e.target.id === 'pt-scene') { ptTpl.scene = e.target.value; ptTouch(ptTpl); return renderPage(); }
+  }
   /* ── Pipeline 编辑器表单（node 节点编辑）── */
   const pField = e.target.closest && e.target.closest('[data-pipe-field]');
   if (pField) return pipeSetField(pField.dataset.pipeField, pField.value, pField.dataset.pipeType);
@@ -7511,6 +8580,19 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('input', (e) => {
+  /* 模板工作台：模板搜索只重绘左侧列表，输入框不丢焦点 */
+  if (e.target.id === 'plm-row-q') {
+    state.plm.q = e.target.value;
+    const box = $('#plm-row-list');
+    if (box) box.innerHTML = plmRowListItems();
+    return;
+  }
+  if (e.target.id === 'pt-q') {
+    state.plm.q = e.target.value;
+    const box = $('#pt-list');
+    if (box) box.innerHTML = ptListItems();
+    return;
+  }
   if (e.target.id === 'tpl-q') {
     state.tpl.q = e.target.value;
     const tb = $('#tpl-tbody');

@@ -1,9 +1,8 @@
 """Integration tests for the pipeline editor API (M3 Task E).
 
 Covers the draft CRUD + CAS conflict surface, the validate/diff/upgrade/
-catalog/graph route wiring, and the publish_document flow (admin gate,
-no-draft 404, happy path clears the draft). Heavy engine/runtime seams are
-stubbed so the tests assert HTTP contracts, not model loading.
+catalog/graph route wiring. Heavy engine/runtime seams are stubbed so the
+tests assert HTTP contracts, not model loading.
 """
 from __future__ import annotations
 
@@ -184,49 +183,6 @@ def test_graph_route_503_without_instance(client):
     resp = client.get("/api/v1/pipeline/prod/graph", headers=_auth(client))
     assert resp.status_code == 503
     assert resp.json()["code"] == "graph_unavailable"
-
-
-def test_publish_happy_path_clears_draft(client):
-    h = _auth(client)
-    client.put(DRAFT_URL, json={"document": V2_DOC, "baseVersion": 0}, headers=h)
-    body = client.post(
-        "/api/v1/pipeline/prod/publish", json={"note": "ship v2"}, headers=h
-    ).json()
-    assert body["data"]["status"] == "live"
-    assert body["data"]["version"] == 1
-
-    # Publishing consumed the draft.
-    after = client.get(DRAFT_URL, headers=h).json()
-    assert after["data"]["fromDraft"] is False
-    assert after["data"]["draftRevision"] is None
-
-
-def test_publish_stale_base_version_is_409(client, db_session):
-    h = _auth(client)
-    # Simulate the live version moving after the draft was opened: plant a draft
-    # whose base_version points at a now-dead live version.
-    from app.repositories.pipe_draft_repository import PipeDraftRepository
-
-    client.put(DRAFT_URL, json={"document": V2_DOC, "baseVersion": 0}, headers=h)
-    draft = PipeDraftRepository(db_session).get("prod")
-    PipeDraftRepository(db_session).update_if_revision(
-        "prod", draft.revision, base_version=42, schema_version=2, document=V2_DOC, actor="alice"
-    )
-    resp = client.post("/api/v1/pipeline/prod/publish", json={}, headers=h)
-    assert resp.status_code == 409
-    assert resp.json()["code"] == "base_version_conflict"
-
-
-def test_operator_cannot_publish(client):
-    resp = client.post("/api/v1/pipeline/prod/publish", json={}, headers=_auth(client, username="bob"))
-    assert resp.status_code == 403
-    assert resp.json()["code"] == "forbidden"
-
-
-def test_publish_no_draft_is_404(client):
-    resp = client.post("/api/v1/pipeline/prod/publish", json={}, headers=_auth(client))
-    assert resp.status_code == 404
-    assert resp.json()["code"] == "no_draft"
 
 
 def test_discard_requires_admin(client):

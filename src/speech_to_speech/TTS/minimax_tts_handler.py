@@ -57,6 +57,8 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
         gen_kwargs: dict[str, Any] | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         api_key = api_key or os.getenv("MINIMAX_API_KEY")
         if not api_key:
@@ -86,6 +88,8 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
             cancel_scope=cancel_scope,
             speculative_turns=speculative_turns,
             gen_kwargs=gen_kwargs,
+            pronunciation_dict=pronunciation_dict,
+            tts_instruction=tts_instruction,
         )
         self.endpoint_url = f"{self.base_url}/v1/t2a_v2"
 

@@ -166,7 +166,6 @@ export interface ValidateBody {
 
 export interface DiffRef {
   document?: PipelineDocument
-  version?: number
 }
 
 export interface DiffBody {
@@ -189,19 +188,6 @@ export interface UpgradeChange {
 export interface UpgradePreviewResponse {
   document: PipelineDocument
   changes: UpgradeChange[]
-}
-
-// ── Publish ─────────────────────────────────────────────────────────────────
-
-export interface PublishBody {
-  baseVersion?: number | null
-  note?: string
-}
-
-export interface PublishResponse {
-  status: string
-  version: number
-  [key: string]: unknown
 }
 
 // ── Live graph (engine `/internal/graph` passthrough, spec §8.2) ────────────

@@ -75,11 +75,18 @@ class FacebookMMSTTSHandler(BaseTTSHandler):
         chunk_size: int = 512,
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
         **kwargs: Any,
     ) -> None:
         self.should_listen = should_listen
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
+        # P4: PronunciationSupportMixin 字段（无原生支持）
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
+        if pronunciation_dict or tts_instruction:
+            logger.debug("Pronunciation dict / instruction set but no native support in FacebookMMSTTSHandler")
         self.device = resolve_device(device, TORCH_DEVICES, "Facebook MMS TTS")
         self.torch_dtype = getattr(torch, torch_dtype)
         self.stream = stream

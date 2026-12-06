@@ -92,6 +92,18 @@ def test_model_metadata_edit_persists_all_fields_without_touching_source(db_sess
     assert stored.managed_status == card.managed_status
 
 
+def test_model_file_names_alias_is_editable_and_persisted(db_session, monkeypatch, tmp_path):
+    client = _client(db_session, monkeypatch, tmp_path)
+    model_id = db_session.query(MdlCard).first().model_id
+    body = {"modelFileNames": "qwen3-asr-0.6b-hf;asr-1.7b"}
+
+    updated = client.put(f"/api/v1/models/{model_id}", json=body, headers=_headers(client)).json()["data"]
+    assert updated["modelFileNames"] == "qwen3-asr-0.6b-hf;asr-1.7b"
+    listed = client.get("/api/v1/models", headers=_headers(client)).json()["data"]["items"]
+    assert next(card for card in listed if card["modelId"] == model_id)["modelFileNames"] == body["modelFileNames"]
+    assert db_session.query(MdlCard).filter_by(model_id=model_id).one().model_file_names == body["modelFileNames"]
+
+
 def test_model_sync_accepts_machine_ids(db_session, monkeypatch, tmp_path):
     client = _client(db_session, monkeypatch, tmp_path)
     captured: dict = {}

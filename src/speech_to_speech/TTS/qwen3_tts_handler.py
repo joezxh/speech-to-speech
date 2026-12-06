@@ -149,6 +149,8 @@ class Qwen3TTSHandler(BaseTTSHandler):
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
         detect_llm_output_language: bool = False,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
@@ -160,7 +162,10 @@ class Qwen3TTSHandler(BaseTTSHandler):
         self.language = self._normalize_language(language)
         self.detect_llm_output_language = detect_llm_output_language
         self.speaker = speaker
-        self.instruct = instruct
+        self.instruct = instruct if instruct is not None else tts_instruction
+        # P4: PronunciationSupportMixin 字段
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
         self.xvec_only = xvec_only
         self.parity_mode = parity_mode
         self.non_streaming_mode = non_streaming_mode

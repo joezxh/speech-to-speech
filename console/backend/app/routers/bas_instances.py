@@ -14,7 +14,6 @@ from app.repositories.ops_instance_metric_repository import OpsInstanceMetricRep
 from app.repositories.bas_instance_repository import BasInstanceRepository
 from app.repositories.ops_instance_runtime_repository import OpsInstanceRuntimeRepository
 from app.repositories.ops_proxy_metric_repository import OpsProxyMetricRepository
-from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.schemas.common import ok
 from app.schemas.bas_instance import (
     WINDOWS,
@@ -38,8 +37,7 @@ def get_instances(
     user: CurrentUser = Depends(require_user),
 ):
     """A.10: a degraded read is still a 200. cluster 缺省 = 全部行（现状不变）。"""
-    latest = CfgVersionRepository(db).latest_live(profile)
-    return ok(bas_instance_service.collect(profile, int(latest.version) if latest else None, db=db, cluster=cluster))
+    return ok(bas_instance_service.collect(profile, None, db=db, cluster=cluster))
 
 
 @router.put("/instances/{instance_id}/machine")

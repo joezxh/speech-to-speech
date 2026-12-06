@@ -32,10 +32,17 @@ class ChatTTSHandler(BaseTTSHandler):
         chunk_size: int = 512,
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         self.should_listen = should_listen
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
+        # P4: PronunciationSupportMixin 字段（无原生支持）
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
+        if pronunciation_dict or tts_instruction:
+            logger.debug("Pronunciation dict / instruction set but no native support in ChatTTSHandler")
         validate_device(device, ("cuda", "npu", "mps", "cpu"), "ChatTTS")
         self.model = ChatTTS.Chat()
         # With "auto", ChatTTS picks CUDA/NPU (by free memory) or CPU; it skips MPS as slower than CPU.

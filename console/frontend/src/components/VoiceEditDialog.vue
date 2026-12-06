@@ -47,6 +47,34 @@ const backend = computed(() => props.voice?.backend ?? '')
 const isClone = computed(() => source.value === 'clone')
 const isDesign = computed(() => source.value === 'design')
 
+const STATUS_COLOR: Record<string, string> = {
+  ready: 'green',
+  precomputing: 'blue',
+  failed: 'red',
+  draft: 'default'
+}
+
+function formatDate(iso?: string): string {
+  if (!iso) return '—'
+  try { return new Date(iso).toLocaleString() } catch { return iso }
+}
+
+/** 只读元信息行（表格状：label + value） */
+const metaFields = computed(() => {
+  if (!detail.value) return []
+  const d = detail.value
+  return [
+    { label: t('voices.fields.id'), value: d.id, mono: true },
+    { label: t('voices.fields.status'), value: d.status },
+    { label: t('voices.fields.backend'), value: d.backend },
+    { label: t('voices.fields.source'), value: d.source },
+    { label: t('voices.fields.createdAt'), value: formatDate(d.createdAt) },
+    { label: t('voices.fields.createdBy'), value: d.createdBy || '—' },
+    { label: t('voices.fields.refCount'), value: String(d.refCount ?? 0) },
+    { label: t('voices.fields.audioSeconds'), value: d.audioSeconds ? `${d.audioSeconds}s` : '—' },
+  ]
+})
+
 /** 内置音色的可选模型（= 该后端注册的内置音色名）；默认前 10 个，输入即过滤。 */
 const builtinVoices = computed(
   () => store.catalogued.find((item) => item.backend === backend.value)?.builtinVoices ?? []
@@ -58,6 +86,17 @@ const builtinOptions = computed(() => {
     ? builtinVoices.value.filter((voice) => voice.toLowerCase().includes(keyword))
     : builtinVoices.value.slice(0, 10)
   return list.map((voice) => ({ value: voice, label: voice }))
+})
+
+/** 可绑定的语音模型（模型注册表 kind=tts）：默认前 10 个，输入即过滤。 */
+const modelId = ref('')
+const modelSearch = ref('')
+const modelOptions = computed(() => {
+  const keyword = modelSearch.value.trim().toLowerCase()
+  const matched = keyword
+    ? store.models.filter((item) => `${item.name} ${item.modelId}`.toLowerCase().includes(keyword))
+    : store.models
+  return (keyword ? matched : matched.slice(0, 10)).map((item) => ({ value: item.modelId, label: item.name }))
 })
 
 /** 音色语言，落库到 `language`。 */
@@ -89,6 +128,8 @@ watch(
       const row = await getVoice(props.voice.id)
       detail.value = row
       name.value = row.name
+      modelId.value = row.modelId ?? ''
+      modelSearch.value = ''
       language.value = row.language || 'auto'
       modelQuery.value = ''
       refText.value = row.refText ?? ''
@@ -167,8 +208,10 @@ async function submit(): Promise<void> {
   const form: UpdateVoiceForm = {
     name: name.value.trim(),
     language: language.value,
+    modelId: modelId.value,
     retentionDays: retentionDays.value,
   }
+  if (!modelId.value) form.clearModel = true
   if (isClone.value) {
     form.refText = refText.value.trim()
     if (audio.value) {
@@ -199,13 +242,56 @@ function close(): void {
     <a-spin :spinning="loading">
       <div v-if="detail" class="voice-edit">
         <p class="voice-edit__hint">{{ t('voices.edit.readonlyHint') }}</p>
+
+        <!-- 只读元信息表格 -->
+        <div class="voice-edit__meta">
+          <div
+            v-for="field in metaFields"
+            :key="field.label"
+            class="voice-edit__meta-row"
+          >
+            <span class="voice-edit__meta-label">{{ field.label }}</span>
+            <span
+              class="voice-edit__meta-value"
+              :class="{ 'voice-edit__meta-value--mono': field.mono }"
+            >{{ field.value }}</span>
+          </div>
+        </div>
+
+        <!-- 预计算进度 -->
+        <template v-if="detail.precompute">
+          <div class="voice-edit__precompute">
+            <a-progress
+              :percent="detail.precompute.progress"
+              :status="detail.status === 'failed' ? 'exception' : detail.status === 'ready' ? 'success' : 'active'"
+              size="small"
+            />
+            <span v-if="detail.precompute.errorCode" class="voice-edit__precompute-error">
+              {{ detail.precompute.errorCode }}
+            </span>
+          </div>
+        </template>
+
         <div class="voice-edit__row">
           <a-tag>{{ sourceLabel(source) }}</a-tag>
           <a-tag>{{ backend }}</a-tag>
+          <a-tag :color="STATUS_COLOR[detail.status] ?? 'default'">{{ detail.status }}</a-tag>
         </div>
 
+        <label class="voice-edit__label">{{ t('voices.edit.model') }}</label>
+        <a-select
+          :value="modelId"
+          :options="modelOptions"
+          :filter-option="false"
+          :placeholder="t('voices.edit.modelPlaceholder')"
+          allow-clear
+          show-search
+          @search="(value: string) => (modelSearch = value)"
+          @change="(value: unknown) => { modelId = value ? String(value) : ''; modelSearch = '' }"
+        />
+
         <template v-if="source === 'builtin'">
-          <label class="voice-edit__label">{{ t('voices.edit.model') }}</label>
+          <label class="voice-edit__label">{{ t('voices.edit.builtinVoice') }}</label>
           <a-select
             v-if="builtinVoices.length > 0"
             :value="name"
@@ -326,6 +412,47 @@ function close(): void {
     color: #8b93a7;
     font-size: 12px;
     margin: 0;
+  }
+
+  &__meta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px 16px;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border, rgba(255,255,255,0.06));
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  &__meta-row {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__meta-label {
+    flex: 0 0 80px;
+    color: var(--s2s-color-faint, rgba(245,246,250,0.42));
+  }
+  &__meta-value {
+    flex: 1;
+    word-break: break-all;
+    color: var(--text);
+    &--mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+  }
+
+  &__precompute {
+    padding: 8px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+  }
+  &__precompute-error {
+    display: block;
+    margin-top: 6px;
+    color: #d4380d;
+    font-size: 12px;
   }
 
   &__actions {

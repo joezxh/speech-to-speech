@@ -14,16 +14,34 @@ export default {
     source: '来源',
     effect: '生效',
     exposure: '暴露',
-    risk: '风险'
+    risk: '风险',
+    actions: '操作',
+    role: '角色',
+    node: '节点',
+    backend: '后端',
+    hook: '挂接点',
+    lifecycle: '生命周期',
+    params: '参数数',
+    model: '关联模型',
+    runtime: '运行态',
+    service: '服务',
+    modelType: '类型',
+    modelParams: '启动参数',
+    checkTime: '采集时间',
+    checkStatus: '校验状态',
+    interface: '接口'
   },
   kpi: {
-    params: '参数行', drift: '漂移参数', ops: '运维参数', opsHint: '仅运维可见',
-    hot: '热更新参数', hotHint: '秒级生效', scene: '当前场景', sceneTitle: '场景顾问'
+    params: '参数行', drift: '漂移参数', ops: '运维参数', opsHint: '重启才生效',
+    hot: '热更新参数', hotHint: '秒级生效', model: '模型参数', modelHint: '模型重载生效',
+    scene: '当前场景', sceneTitle: '场景顾问'
   },
   stack: '部署栈',
   field: {
     machine: '机器', version: '版本', deployedAt: '部署时间', configSource: '配置来源',
-    gpu: 'GPU', status: '状态', lastPush: '最近配置下发', draftVersion: '草稿版本'
+    gpu: 'GPU', status: '状态', lastPush: '最近配置下发', draftVersion: '草稿版本',
+    instanceId: '实例 ID', profile: '配置形态', baseUrl: 'Base URL', engineVersion: '引擎版本',
+    drift: '漂移', digest: '摘要', generatedAt: '生成时间', actions: '操作', state: '状态'
   },
   utilizationUnknown: '利用率不可得',
   lastPush: '最近由 {by} 于 {pushed} 下发',
@@ -35,11 +53,43 @@ export default {
     mem: '内存 已用/总量',
     gpuMem: 'GPU 显存 已用/总量',
     pipelineVram: 'Pipeline 进程显存',
-    collectedAt: '采集时间'
+    collectedAt: '采集时间',
+    levelHint: '读写级别'
   },
   params: {
     title: '部署参数', runtime: '运行时生效', declared: '仓库声明',
-    key: '参数', value: '值'
+    key: '参数', value: '值',
+    count: '项',
+    none: '暂无参数',
+    draft: '草稿中有 {n} 项未下发',
+    emptyPatch: '当前区块没有草稿改动',
+    applyFailed: '下发失败',
+    template: {
+      title: '参数模板',
+      placeholder: '选择模板',
+      runtime: '运行时生效',
+      restart: '重启生效',
+      apply: '应用模板',
+      hint: '选择模板后点击应用，参数将写入对应区块的草稿，再由各区块独立生效。'
+    },
+    hot: {
+      title: '热更新参数',
+      hint: '点击生效后调用 agent 热更新，秒级生效，不重启。',
+      apply: '热更新生效',
+      applied: '热更新已下发，agent 正在应用…'
+    },
+    ops: {
+      title: '运维参数',
+      hint: '点击生效后将自动重启 agent 进程，请确认可以中断运行。',
+      apply: '重启生效',
+      applied: 'agent 重启命令已下发…'
+    },
+    model: {
+      title: '模型参数',
+      hint: '点击生效后触发模型重载，重建 ASR/LLM/TTS 后端。',
+      apply: '模型重载生效',
+      applied: '模型重载已下发…'
+    }
   },
   logs: { title: '容器日志与服务端分析' },
   groups: '参数分组',
@@ -61,7 +111,7 @@ export default {
   },
   scope: { profile: '环境', hint: '切换 pipeline 配置形态' },
   drift: { note: '检测到 {n} 项参数漂移（{machine}）：预期值与实际值不一致，请确认后下发。' },
-  paramsTitle: '运行时参数',
+  paramsTitle: '运维参数',
   all: '全部',
   exposure: {
     basic: 'basic · 直出',
@@ -142,11 +192,28 @@ export default {
     collecting: '正在拉取…',
     fetched: '已拉取 · {time}',
     degraded: 'Agent 降级：{reason}',
+    keepInitialWorkloads: '保留初始负载数据',
     sharedNote: '参数同时关联 pipeline 与模型'
   },
   multiInstanceHint: '机器级采集，本机挂 {n} 个 pipeline 实例共享',
   instanceLevel: '实例',
   machineLevel: '机器',
+  servicesHint: '来自 pipeline 文档与 agent 上报的服务节点',
+  trunk: '主干',
+  attach: '挂接',
+  edit: '编辑',
+  readOnly: '只读',
+  editInEditor: '在编辑器打开',
+  openNodeInEditor: '在编辑器打开节点',
+  viewParams: '查看参数',
+  noWorkloads: '暂无负载数据',
+  runtimeNotInstantiated: '未实例化',
+  pipelineDoc: 'Pipeline 文档',
+  pipelineDocNote: 'Pipeline 文档只读，来自引擎快照与仓库声明。',
+  level: {
+    readOnly: '只读', configurable: '可配置',
+    restartRequired: '需重启', hotReloadable: '可热更'
+  },
   paramScope: {
     title: '使用范围',
     global: '机器全局',
@@ -155,6 +222,15 @@ export default {
     service: '服务',
     count: '{n} 项'
   },
+  paramCategory: {
+    title: '生效方式',
+    all: '全部',
+    hot: '热更新参数',
+    ops: '运维参数 · 重启生效',
+    model: '模型参数 · 模型重载生效',
+    count: '{n} 项'
+  },
+  pager: { prev: '上一页', next: '下一页' },
   paramsFor: '{name} 的参数',
   noObjectParams: '选中对象暂无参数，可先执行 Agent 同步获取关联',
   selectObjectHint: '在左侧选中 Pipeline / 模型 / 服务查看其对应参数',
@@ -180,6 +256,7 @@ export default {
       machineDiagnose: '机器诊断'
     },
     empty: '暂无同步记录，点击「Agent 同步」开始',
+    expandHint: '悬停查看详情',
     failed: '同步失败：{message}',
     success: '同步完成'
   },
@@ -187,5 +264,18 @@ export default {
     confirmApply: '确认应用到机器',
     applied: '模板参数已应用并下发到机器',
     appliedFailed: '应用失败：{message}'
+  },
+  modelDetail: {
+    title: '注册模型详情',
+    noRegistry: '该模型未关联到模型注册表中的条目',
+    registry: '注册表条目',
+    loadParams: '加载参数',
+    backendSchema: '后端参数定义',
+    backend: '后端',
+    provider: '提供方',
+    version: '版本',
+    status: '状态',
+    notes: '备注',
+    empty: '无数据'
   }
 }

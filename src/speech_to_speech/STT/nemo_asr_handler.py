@@ -95,6 +95,9 @@ class NemoASRSTTHandler(BaseSTTHandler):
         checkpoint_filename: str | None = None,
         checkpoint_revision: str | None = None,
         detect_language_from_text: bool = False,
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         logger.info("Loading NeMo ASR STT model: %s", model_name)
         self.device = resolve_device(device, SUPPORTED_DEVICES, "NeMo ASR")
@@ -111,6 +114,15 @@ class NemoASRSTTHandler(BaseSTTHandler):
         self.language = _reported_language_code(self.start_language)
         self.last_language = self.language
         self.gen_kwargs = dict(gen_kwargs or {})
+
+        # P2: 热词 / 指令（NeMo ASR 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
+
         if self._detect_language_from_text:
             self._language_detector = warm_language_detector(tuple(TEXT_DETECTION_LANGUAGES))
 

@@ -11,7 +11,7 @@ export default {
   services: '服务注册',
   templates: '模板管理',
   pipelines: '管线管理',
-  pipeline: '管线编辑',
+  pipeline: '管线管理',
   sessionUpdate: '会话热更新',
   voices: '音色库',
   release: '发布与版本管理',

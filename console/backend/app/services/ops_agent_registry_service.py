@@ -131,8 +131,8 @@ def register(db: Session, body) -> dict:
 
 MACHINE_RESOURCE_FIELDS = (
     "version", "gpu_util_pct", "cpu_pct", "mem_total_gb", "mem_used_gb",
-    "mem_pct", "gpu_mem_used_gb", "gpu_mem_total_gb", "pipeline_vram_gb",
-    "collected_at",
+    "mem_pct", "gpu_mem_used_gb", "gpu_mem_total_gb", "gpu_total_gb",
+    "pipeline_vram_gb", "collected_at",
 )
 
 
@@ -156,6 +156,10 @@ def apply_machine_resources(row, machine, deployment=None) -> None:
     load_avg = _source_value(machine, "load_avg")
     if load_avg:
         row.load_avg = load_avg
+    # 协议字段是 driver_version，机器列名是 driver（自由文本）；旧值不覆盖为空。
+    driver = _source_value(machine, "driver_version")
+    if driver:
+        row.driver = driver
     if isinstance(deployment, dict):
         row.deployment_json = deployment
 

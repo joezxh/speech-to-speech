@@ -77,8 +77,30 @@ export function deleteVoice(id: string): Promise<{ deleted: boolean }> {
   return api.delete<{ deleted: boolean }>(`/voices/${id}`)
 }
 
+/** 对 failed 状态的音色重新执行预计算。 */
+export function retryVoice(id: string): Promise<{ id: string; status: string; jobId: string }> {
+  return api.post<{ id: string; status: string; jobId: string }>(`/voices/${id}/retry`)
+}
+
 export function voiceAudioUrl(id: string): string {
   return `/api/v1/voices/${id}/audio`
+}
+
+/** 统一试听地址：有参考音频回放它，内置音色由后端现场合成。 */
+export function voicePreviewUrl(id: string): string {
+  return `/api/v1/voices/${id}/preview`
+}
+
+export interface VoiceModelOption {
+  modelId: string
+  name: string
+  backend: string
+}
+
+/** 可绑定到音色的语音模型（模型注册表 kind=tts）。 */
+export async function listVoiceModels(): Promise<VoiceModelOption[]> {
+  const data = await api.get<{ items: VoiceModelOption[] }>('/voices/models')
+  return data.items ?? []
 }
 
 /**
@@ -87,5 +109,17 @@ export function voiceAudioUrl(id: string): string {
  */
 export async function fetchVoiceAudio(id: string): Promise<string> {
   const response = await client.get(voiceAudioUrl(id), { responseType: 'blob' })
+  return URL.createObjectURL(response.data as Blob)
+}
+
+/**
+ * 统一试听：有参考音频就回放它，没有（内置音色）由后端用固定示例文本现场合成。
+ * 后端可能较慢（TTS 推理），给一个高于默认 30 s 的预算。
+ */
+export async function fetchVoicePreview(id: string): Promise<string> {
+  const response = await client.get(voicePreviewUrl(id), {
+    responseType: 'blob',
+    timeout: 120_000
+  })
   return URL.createObjectURL(response.data as Blob)
 }

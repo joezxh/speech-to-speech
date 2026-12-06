@@ -384,6 +384,8 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
         speculative_turns: SpeculativeTurnTracker | None = None,
         detect_llm_output_language: bool = False,
         gen_kwargs: dict[str, Any] | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         if response_format not in {"pcm", "wav"}:
             raise ValueError("OpenAI-compatible TTS currently supports response_format 'pcm' or 'wav'")
@@ -410,7 +412,10 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
             )
         self.language = language
         self.task_type = task_type
-        self.instructions = instructions
+        self.instructions = instructions if instructions is not None else tts_instruction
+        # P4: PronunciationSupportMixin 字段
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
         self.response_format = response_format
         self.sample_rate = sample_rate
         self.speed = speed

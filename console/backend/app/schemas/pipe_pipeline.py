@@ -23,10 +23,6 @@ class PipeDiffRequest(BaseModel):
     target: dict[str, Any]
 
 
-class PipePublishRequest(BaseModel):
-    baseVersion: int | None = None
-    note: str = Field(default="", max_length=500)
-
 
 class PipeMergeParamRequest(BaseModel):
     profile: str

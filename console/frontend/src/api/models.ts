@@ -7,6 +7,9 @@ export interface ModelCard {
   kinds: string[]
   version: string
   provider: string
+  providerId: string | null
+  providerName: string | null
+  providerType: string | null
   repoId: string
   backendName: string
   weightFormat: string
@@ -16,6 +19,7 @@ export interface ModelCard {
   status: string
   notes: string
   modelNames: string
+  modelFileNames: string
   deployment: string
   managedStatus: string
   managedNotes: string
@@ -35,6 +39,7 @@ export interface BackendDetail {
 export interface ModelList {
   items: ModelCard[]
   total: number
+  providerId?: string
 }
 
 export interface SyncDetail {
@@ -83,15 +88,19 @@ export interface ModelMetaUpdatePayload {
   kinds?: string[]
   version?: string
   provider?: string
+  providerId?: string
   repoId?: string
   weightFormat?: string
   minVramGb?: number | null
   license?: string
   notes?: string
   modelNames?: string
+  modelFileNames?: string
   deployment?: string
   managedStatus?: string
   managedNotes?: string
+  defaultVoices?: string[]
+  defaultVoiceLanguage?: string
 }
 
 export interface SyncModelsPayload {
@@ -99,8 +108,60 @@ export interface SyncModelsPayload {
   timeoutSec?: number
 }
 
-export function listModels(params: { kind?: string; search?: string } = {}): Promise<ModelList> {
-  return api.get<ModelList>('/models', { params })
+export type ProviderType = 'self' | 'openai' | 'bailian' | 'azure' | 'anthropic' | 'custom'
+
+export interface Provider {
+  id: number
+  providerId: string
+  name: string
+  type: ProviderType
+  apikey: string | null
+  baseurl: string | null
+  timeoutSec: number | null
+  retryPolicy: Record<string, unknown>
+  extraConfig: Record<string, unknown>
+  notes: string
+  source: string
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export interface ProviderList {
+  items: Provider[]
+  total: number
+}
+
+export interface ProviderCreatePayload {
+  providerId: string
+  name?: string
+  type?: ProviderType
+  apikey?: string | null
+  baseurl?: string | null
+  timeoutSec?: number | null
+  retryPolicy?: Record<string, unknown>
+  extraConfig?: Record<string, unknown>
+  notes?: string
+}
+
+export interface ProviderUpdatePayload {
+  name?: string
+  type?: ProviderType
+  apikey?: string | null
+  baseurl?: string | null
+  timeoutSec?: number | null
+  retryPolicy?: Record<string, unknown>
+  extraConfig?: Record<string, unknown>
+  notes?: string
+}
+
+export function listModels(
+  params: { kind?: string; search?: string; provider_id?: string } = {}
+): Promise<ModelList> {
+  const q: Record<string, unknown> = {}
+  if (params.kind) q.kind = params.kind
+  if (params.search) q.search = params.search
+  if (params.provider_id) q.provider_id = params.provider_id
+  return api.get<ModelList>('/models', { params: q })
 }
 
 export function getBackend(key: string): Promise<BackendDetail> {
@@ -113,4 +174,24 @@ export function updateModel(modelId: string, body: ModelMetaUpdatePayload): Prom
 
 export function syncModels(payload: SyncModelsPayload = {}): Promise<SyncResult> {
   return api.post<SyncResult>('/models/sync', payload)
+}
+
+export function listProviders(): Promise<ProviderList> {
+  return api.get<ProviderList>('/providers')
+}
+
+export function getProvider(providerId: string): Promise<Provider> {
+  return api.get<Provider>(`/providers/${encodeURIComponent(providerId)}`)
+}
+
+export function createProvider(body: ProviderCreatePayload): Promise<Provider> {
+  return api.post<Provider>('/providers', body)
+}
+
+export function updateProvider(providerId: string, body: ProviderUpdatePayload): Promise<Provider> {
+  return api.put<Provider>(`/providers/${encodeURIComponent(providerId)}`, body)
+}
+
+export function deleteProvider(providerId: string): Promise<{ deleted: boolean; providerId: string }> {
+  return api.delete<{ deleted: boolean; providerId: string }>(`/providers/${encodeURIComponent(providerId)}`)
 }

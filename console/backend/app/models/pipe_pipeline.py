@@ -17,8 +17,7 @@ class PipePipeline(Base):
       ``patch`` 是未提交的 R4 扁平参数补丁。
     - 模板行（``is_template=True``）：可命名的管线文档快照，``profile`` 恒为空，
       仅作配置来源；``template_id`` 恒为空。
-    - 非模板行的 ``template_id`` 指向来源模板（可空），发布时透传到
-      ``cfg_version.source_pipeline_id`` / ``source_template_id``。
+    - 非模板行的 ``template_id`` 指向来源模板（可空）。
     """
 
     __tablename__ = "pipe_pipeline"
@@ -30,6 +29,8 @@ class PipePipeline(Base):
     template_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     profile: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    # 模板场景标签（meeting/edge/visual/exp 等，0040 补列；非模板行恒为空）。
+    scene: Mapped[str | None] = mapped_column(String(32), nullable=True)
     base_version: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     document: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=dict)

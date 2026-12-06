@@ -7,6 +7,10 @@ export default {
     saved: 'Settings saved',
     reset: 'Settings restored to the defaults',
     pushFailed: 'Settings saved, but the hot update failed: {message}',
-    overridden: '{names} were overridden by the preferred field of the same group'
+    overridden: '{names} were overridden by the preferred field of the same group',
+    notApplied: '{names} were saved but cannot be hot-updated; they apply after the next publish/restart'
+  },
+  notApplied: {
+    hint: 'Not hot-updatable: {names}. These values are stored but only apply after the next publish/restart.'
   }
 }

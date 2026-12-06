@@ -60,6 +60,8 @@ class CosyVoiceTTSHandler(BaseHandler[TTSIn, TTSOut]):
         cancel_scope: CancelScope | None = None,
         speculative_turns: SpeculativeTurnTracker | None = None,
         gen_kwargs: dict[str, Any] | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
         **_ignored: Any,
     ) -> None:
         self.should_listen = should_listen
@@ -67,7 +69,10 @@ class CosyVoiceTTSHandler(BaseHandler[TTSIn, TTSOut]):
         self.speculative_turns = speculative_turns
         self.device = device
         self.speaker = speaker
-        self.instruct = instruct or ""
+        self.instruct = instruct or tts_instruction or ""
+        # P4: PronunciationSupportMixin 字段
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
         self.stream = stream
         self.chunk_size = chunk_size
         self.gen_kwargs = gen_kwargs or {}

@@ -291,6 +291,8 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
         max_output_tokens: int = 384,
         instruction: str = "",
         drop_filler_only: bool = False,
+        # P2 HotwordSupportMixin 字段（可选）
+        hotwords: Optional[list[str] | str] = None,
     ) -> None:
         if profile not in {"transcription", "nemotron"}:
             raise ValueError("OpenAI-compatible STT profile must be 'transcription' or 'nemotron'")
@@ -321,9 +323,20 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
         self.endpoint_url = f"{self.base_url}/audio/transcriptions"
         self.profile = profile
         self.recognition_context = recognition_context.strip()
-        self.context_terms = tuple(context_terms or ())
+        # P2: HotwordSupportMixin.hotwords → context_terms（merge 去重）
+        mixin_hotwords = self._load_hotwords(hotwords)
+        existing_terms = list(context_terms or ())
+        if mixin_hotwords:
+            seen = set(existing_terms)
+            for h in mixin_hotwords:
+                if h not in seen:
+                    existing_terms.append(h)
+                    seen.add(h)
+        self.context_terms = tuple(existing_terms)
         self.max_output_tokens = max_output_tokens
         self.instruction = instruction.strip()
+        # P2: 同时把 HotwordSupportMixin 的字段存到 self 上（apply_config_update 需要）
+        self.hotwords = mixin_hotwords
         self.drop_filler_only = drop_filler_only
         if profile == "nemotron":
             from speech_to_speech.STT.nemotron_transcribe import build_prompt

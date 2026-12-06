@@ -17,7 +17,7 @@ class CfgMachineConfigRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def upsert_report(self, machine_id: str, values: dict, config_version: int) -> int:
+    def upsert_report(self, machine_id: str, values: dict) -> int:
         """逐键 upsert；返回落库键数。值统一按字符串存（actual_value 列口径）。"""
         for key, value in values.items():
             row = self.session.scalar(
@@ -30,8 +30,6 @@ class CfgMachineConfigRepository:
                 row = CfgMachineValue(machine_id=machine_id, param_key=key)
                 self.session.add(row)
             row.actual_value = str(value)
-            row.config_version = config_version
             row.observed_at = utcnow()
-            row.reported_by = "agent"
         self.session.commit()
         return len(values)

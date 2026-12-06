@@ -12,7 +12,7 @@ class CfgFrontSetting(Base):
     """前台设置：对话态热更参数的账号级取值（spec 2026-11-28 §后端 1）。
 
     全局一份，不按机器分列：语义对齐原型的 `state.settings` —— 改一次全站生效。
-    值按字符串存（`value` + `value_type` 配对），与 `param_config` 同一思路；
+    值按字符串存，类型由 `cfg_front_setting_catalog.py` 的字段目录决定；
     这里放宽到 2048 以容下 2000 字的提示词。
     """
 
@@ -23,7 +23,6 @@ class CfgFrontSetting(Base):
     # 列名不叫 key：SQLite 把 KEY 当保留字（见 param_config 的同款说明）。
     config_key: Mapped[str] = mapped_column(String(128), nullable=False)
     value: Mapped[str] = mapped_column(String(2048), nullable=False, default="")
-    value_type: Mapped[str] = mapped_column(String(16), nullable=False, default="str")
     updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow

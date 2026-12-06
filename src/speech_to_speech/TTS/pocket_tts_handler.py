@@ -45,6 +45,8 @@ class PocketTTSHandler(BaseTTSHandler):
         model_name: str | None = None,
         temperature: float | None = None,
         eos_threshold: float | None = None,
+        pronunciation_dict: Optional[dict[str, str] | str] = None,
+        tts_instruction: Optional[str] = None,
     ) -> None:
         """
         Initialize Pocket TTS handler.
@@ -67,6 +69,11 @@ class PocketTTSHandler(BaseTTSHandler):
         self.should_listen = should_listen
         self.cancel_scope = cancel_scope
         self.speculative_turns = speculative_turns
+        # P4: PronunciationSupportMixin 字段（无原生支持）
+        self.pronunciation_dict = pronunciation_dict
+        self.tts_instruction = tts_instruction
+        if pronunciation_dict or tts_instruction:
+            logger.debug("Pronunciation dict / instruction set but no native support in PocketTTSHandler")
         self._failed_responses: set[tuple[int | None, str | None, str | None, int | None]] = set()
         self.device = resolve_device(device, TORCH_DEVICES, "Pocket TTS")
         self.voice = voice

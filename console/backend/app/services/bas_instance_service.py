@@ -43,6 +43,18 @@ def derive_machine_counts(rows: list, status_lookup) -> tuple[int, int]:
     return len(hosts), len(online_hosts)
 
 
+def _probe_error_key(last_error: str) -> str:
+    """把巡检异常文本收敛成稳定短 key，保持告警三段式（spec §11）。"""
+    text = last_error.lower()
+    if "getaddrinfo" in text or "name resolution" in text or "dns" in text:
+        return "dns_failed"
+    if "connecterror" in text or "connection refused" in text or "connectionerror" in text:
+        return "connect_failed"
+    if "timeout" in text or "timed out" in text:
+        return "probe_timeout"
+    return "probe_failed"
+
+
 def _alloc_window(db, cluster: str | None) -> list[dict]:
     since = datetime.now(UTC) - timedelta(seconds=ERROR_RATE_WINDOW_S)
     return OpsInstanceMetricRepository(db).alloc_window_by_cluster(cluster, since=since)
@@ -150,7 +162,14 @@ def _collect_registry(
         state = view.get(row.instance_id)
         reachable = state is not None and state.pool is not None
         if not reachable:
-            error = state.pool.error if state is not None and state.pool else "not_observed"
+            # state 存在但 pool=None 是"已探测、探测失败"，不是"没观测到"；
+            # 后者只在注册表里完全没有该实例（或从未探测过）时才成立。
+            if state is None:
+                error = "not_observed"
+            elif state.pool is not None:
+                error = state.pool.error
+            else:
+                error = _probe_error_key(state.last_error) if state.last_error else "not_observed"
             alerts.append(f"pool_unreachable:{row.instance_id}:{error}")
         elif state.pool.stuck:
             alerts.append(f"pool_stuck:{row.instance_id}")

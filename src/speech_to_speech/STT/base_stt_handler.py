@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import logging
 from collections import Counter, OrderedDict
+from dataclasses import fields, is_dataclass
+from pathlib import Path
 from time import monotonic, perf_counter
-from typing import Any
+from typing import Any, Optional
 
 from speech_to_speech.baseHandler import BaseHandler
 from speech_to_speech.pipeline.handler_types import STTIn, STTOut
@@ -309,3 +311,109 @@ class BaseSTTHandler(BaseHandler[STTIn, STTOut]):
         if hasattr(self, "_completed_final_revision_keys"):
             self._completed_final_revision_keys.clear()
         self.reset_session_language()
+
+    # ── P0 热词 / 指令适配辅助 ─────────────────────────────────────────────
+
+    # HotwordSupportMixin 的两个字段，子类 setup() 里赋值
+    hotwords: Optional[list[str]] = None
+    instruction: Optional[str] = None
+
+    def _load_hotwords(self, raw: Any) -> list[str]:
+        """把 setup() 接收到的 hotwords 值规范化为 list[str]。
+
+        支持三种输入：
+          - list[str]      → 直接返回
+          - str 且以 .txt 结尾 → 按行加载文件
+          - str 且不是文件 → 按逗号/split 切分
+        None / 空 → 返回空列表。自动去重保序，上限 1000 条（避免服务端拒绝）。
+        """
+        if raw is None:
+            return []
+        if isinstance(raw, str):
+            raw = raw.strip()
+            if not raw:
+                return []
+            if raw.endswith(".txt"):
+                try:
+                    lines = Path(raw).read_text(encoding="utf-8").splitlines()
+                    raw = lines
+                except OSError:
+                    logger.warning("%s: hotwords file not found: %s", self.__class__.__name__, raw)
+                    return []
+            else:
+                raw = [w.strip() for w in raw.split(",") if w.strip()]
+        if isinstance(raw, list):
+            seen: set[str] = set()
+            result: list[str] = []
+            for item in raw:
+                if item is None:
+                    continue
+                s = str(item).strip()
+                if not s or s in seen:
+                    continue
+                seen.add(s)
+                result.append(s)
+                if len(result) >= 1000:
+                    logger.warning("%s: hotwords truncated at 1000 entries (server limit).", self.__class__.__name__)
+                    break
+            return result
+        return []
+
+    def build_whisper_initial_prompt(self) -> str | None:
+        """Whisper/FasterWhisper 风格的 initial_prompt 字符串。
+
+        格式示例：'Vocabulary: Quilter, apostle, quilting\nInstruction: ...'
+        只在 hotwords 或 instruction 有值时返回非 None。
+        """
+        parts: list[str] = []
+        if self.hotwords:
+            parts.append("Vocabulary: " + ", ".join(self.hotwords))
+        if self.instruction:
+            parts.append(self.instruction.strip())
+        if not parts:
+            return None
+        return "\n".join(parts)
+
+    def build_context_terms(self) -> tuple[str, ...]:
+        """OpenAI-compatible STT 的 context_terms 元组。"""
+        if not self.hotwords:
+            return ()
+        return tuple(self.hotwords)
+
+    # ── P0 热更新 apply_config_update 钩子 ──────────────────────────────────
+
+    # 子类的 arguments_class（BaseHandler 会从 BackendSpec.config_type 自动推断）
+    arguments_class: type | None = None
+
+    def _hot_reloadable_fields(self) -> set[str]:
+        """从 arguments_class metadata 自动提取 hot_reloadable=True 的字段名。"""
+        if self.arguments_class is None or not is_dataclass(self.arguments_class):
+            return set()
+        result: set[str] = set()
+        for f in fields(self.arguments_class):
+            meta = f.metadata or {}
+            if meta.get("hot_reloadable") is True:
+                result.add(f.name)
+        return result
+
+    def apply_config_update(self, patch: dict[str, Any]) -> tuple[list[str], list[str]]:
+        """热更新 patch 到当前 handler（P0 统一入口）。
+
+        返回 (已应用字段列表, 失败字段列表)。失败不抛异常，让路由层记录日志。
+        子类可 override 来加额外动作（如重建 client、重置 iterator 等）。
+        默认行为：白名单校验 + setattr。
+        """
+        allowed = self._hot_reloadable_fields()
+        applied: list[str] = []
+        failed: list[str] = []
+        for key, value in patch.items():
+            if key not in allowed:
+                failed.append(key)
+                continue
+            try:
+                setattr(self, key, value)
+                applied.append(key)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("%s: apply_config_update[%s] failed: %s", self.__class__.__name__, key, exc)
+                failed.append(key)
+        return applied, failed

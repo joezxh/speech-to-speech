@@ -69,9 +69,15 @@ def _model_of(block: dict) -> str:
     return ""
 
 
+def _model_label(value: Any) -> str:
+    """取权重路径的末段作为展示名，同时兼容 POSIX 与 Windows 分隔符。"""
+    text = str(value or "").strip().rstrip("/\\").replace("\\", "/")
+    return text.rsplit("/", 1)[-1]
+
+
 def collect_pipeline_deployment(settings: Any, *, probe_vram: bool = True, vram_gb: float | None = None) -> dict:
-    """返回 {models: {block: model}, params: {flat_key: value}, vram_gb: float|None}。"""
-    result: dict = {"models": {}, "params": {}, "vram_gb": None}
+    """返回 {models: 原值, model_labels: 去目录展示名, params, vram_gb}。"""
+    result: dict = {"models": {}, "model_labels": {}, "params": {}, "vram_gb": None}
     path = Path(getattr(settings, "target_yaml", "") or "")
     if not path.is_file():
         return result
@@ -93,6 +99,7 @@ def collect_pipeline_deployment(settings: Any, *, probe_vram: bool = True, vram_
         model = _model_of(block)
         if model:
             result["models"][str(name)] = model
+            result["model_labels"][str(name)] = _model_label(model)
         if block.get("backend"):
             flat[f"{name}.backend"] = block["backend"]
         _flatten(block.get("settings") or {}, str(name), flat)
@@ -176,17 +183,18 @@ SERVICE_BLOCK = {
 
 def enrich_workload(row: dict, snapshot: dict) -> dict:
     """声明式服务行补对应 block 的模型与参数；pipeline 行承载全量与实测显存。"""
+    labels = snapshot.get("model_labels") or {}
     block = SERVICE_BLOCK.get(str(row.get("kind") or ""))
     if block:
         if not row.get("model"):
-            row["model"] = snapshot["models"].get(block, "")[:128]
+            row["model"] = labels.get(block, "")[:128]
         row["params"] = {
             key.split(".", 1)[1]: value
             for key, value in snapshot["params"].items()
             if key.startswith(f"{block}.")
         }
     if row.get("kind") == "pipeline":
-        row["model"] = " · ".join(snapshot["models"].values())[:128]
+        row["model"] = " · ".join(labels.values())[:128]
         row["vram_gb"] = snapshot["vram_gb"]
         row["params"] = {**snapshot["params"], "models": snapshot["models"]}
     return row
@@ -219,7 +227,8 @@ def collect_node_metrics() -> dict:
     result: dict = {
         "cpu_pct": None, "load_avg": [], "mem_total_gb": None, "mem_used_gb": None,
         "mem_pct": None, "gpu_name": None, "gpu_util_pct": None,
-        "gpu_mem_used_gb": None, "gpu_mem_total_gb": None, "pipeline_vram_gb": None,
+        "gpu_mem_used_gb": None, "gpu_mem_total_gb": None, "gpu_total_gb": None,
+        "pipeline_vram_gb": None, "driver_version": None,
         "collected_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
     }
     result.update(_cpu_mem())
@@ -228,7 +237,7 @@ def collect_node_metrics() -> dict:
         gpus = subprocess.run(
             [
                 "nvidia-smi",
-                "--query-gpu=index,uuid,name,utilization.gpu,memory.total,memory.used",
+                "--query-gpu=index,uuid,name,utilization.gpu,memory.total,memory.used,driver_version",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True, text=True, timeout=3.0, check=False,
@@ -280,6 +289,9 @@ def collect_node_metrics() -> dict:
     result["gpu_util_pct"] = int(_numeric(util) or 0)
     result["gpu_mem_total_gb"] = round((_numeric(total) or 0) / 1024, 2)
     result["gpu_mem_used_gb"] = round((_numeric(used) or 0) / 1024, 2)
+    result["gpu_total_gb"] = result["gpu_mem_total_gb"]
+    if len(selected) >= 7:
+        result["driver_version"] = selected[6].strip() or None
     return result
 
 

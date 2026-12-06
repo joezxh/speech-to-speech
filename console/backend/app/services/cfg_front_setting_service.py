@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.errors import ApiError
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.repositories.cfg_front_setting_repository import CfgFrontSettingRepository
 from app.schemas.common import iso_utc
@@ -20,7 +21,7 @@ from app.services.cfg_front_setting_catalog import (
     defaults,
     field_out,
 )
-from app.services.hot_update_service import hot_whitelisted
+from app.services import hot_update_service
 
 VALUE_TYPES = {"number": "float", "select": "str", "textarea": "str", "text": "str", "switch": "bool"}
 
@@ -95,6 +96,42 @@ def read_front(db: Session) -> dict[str, Any]:
     }
 
 
+def _set_path(target: dict[str, Any], path: str, value: Any) -> None:
+    parts = path.split(".")
+    node = target
+    for part in parts[:-1]:
+        child = node.get(part)
+        if not isinstance(child, dict):
+            child = {}
+            node[part] = child
+        node = child
+    node[parts[-1]] = value
+
+
+def build_session_patch(values: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """本次变更 → session.update patch；共享路径由 patchOwner 优先。
+
+    只收集白名单字段：voice / speaker 等 audio.output.* 不可热更，绝不拼进 patch。
+    返回 (patch, overridden)，overridden 是被 owner 覆盖、未下发的别名键。
+    """
+    hot_keys = {
+        key for key in values
+        if key in FIELD_BY_KEY and FIELD_BY_KEY[key]["hot"]
+    }
+    session: dict[str, Any] = {}
+    overridden: list[str] = []
+    for key, value in values.items():
+        if key not in hot_keys:
+            continue
+        field = FIELD_BY_KEY[key]
+        owner = field["patchOwner"]
+        if key != owner and owner in values:
+            overridden.append(key)
+            continue
+        _set_path(session, field["patch"], value)
+    return session, sorted(overridden)
+
+
 def update_front(db: Session, payload: dict[str, Any], *, actor: str) -> dict[str, Any]:
     repo = CfgFrontSettingRepository(db)
     # 先整批校验：任一项非法就整批拒绝，一项都不落库。
@@ -111,17 +148,49 @@ def update_front(db: Session, payload: dict[str, Any], *, actor: str) -> dict[st
         if value_type == "":
             repo.delete(key)
         else:
-            repo.upsert(config_key=key, value=value, value_type=value_type, actor=actor)
-    applied = sorted(
-        key for key, _, value_type in planned
-        if value_type != "" and hot_whitelisted(FIELD_BY_KEY[key]["patch"])
-    )
+            repo.upsert(config_key=key, value=value, actor=actor)
+
     OpsAuditRepository(db).record(
         actor=actor, role="", action="settings.front.update", profile="console",
         fields=sorted(payload.keys()),
     )
     snapshot = read_front(db)
+
+    # 保存成功不等于生效：只有真实 ack 的字段才进 applied；白名单外显式 notApplied。
+    hot_keys = sorted(
+        key for key, _, value_type in planned
+        if value_type != "" and FIELD_BY_KEY[key]["hot"]
+    )
+    not_applied = sorted(
+        key for key, _, value_type in planned
+        if value_type != "" and not FIELD_BY_KEY[key]["hot"]
+    )
+    changed = _cast_back({key: value for key, value, vt in planned if vt != ""})
+    session_patch, overridden = build_session_patch(changed)
+    applied: list[str] = []
+    hot_error: str | None = None
+    if session_patch:
+        try:
+            result = hot_update_service.update(
+                db, "console", scope="all", target=None,
+                session=session_patch, actor=actor, role="",
+            )
+        except ApiError as exc:
+            hot_error = f"{exc.code}: {exc.message}"
+        else:
+            failed = result.get("failed") or []
+            if failed:
+                hot_error = f"{len(failed)} 个连接未生效"
+            else:
+                applied = [key for key in hot_keys if key not in overridden]
+
     snapshot["applied"] = applied
+    snapshot["notApplied"] = not_applied
+    snapshot["overridden"] = overridden
+    snapshot["hotUpdateError"] = hot_error
+    snapshot["hotUpdateHint"] = (
+        hot_update_service.HINT if (not_applied or hot_error) else None
+    )
     return snapshot
 
 

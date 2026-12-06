@@ -12,7 +12,6 @@ from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
 from app.repositories.bas_user_repository import BasUserRepository
-from app.repositories.cfg_version_repository import CfgVersionRepository
 from app.repositories.draft_repository import CfgDraftRepository
 from app.services import bas_voice_service
 from app.services.auth_service import hash_password
@@ -74,7 +73,7 @@ def _auth(client, username: str = "alice") -> dict[str, str]:
 def _upload(client, monkeypatch, **overrides):
     calls: list[str] = []
 
-    async def fake_run(voice_id, ref_wav, out_dir):
+    async def fake_run(voice_id, _backend, ref_wav, out_dir):
         calls.append(voice_id)
         return (True, None)
 
@@ -95,9 +94,18 @@ def _upload(client, monkeypatch, **overrides):
 
 
 def test_upload_runs_precompute_and_becomes_ready(client, monkeypatch):
-    # Precompute is opt-in (`voice_precompute_enabled`, default off because the
-    # runtime has no speaker encoder). This test exercises the opt-in path.
+    """ggml backend clone: precompute path is required.
+
+    ``needs_precompute()`` now delegates to ``speech_to_speech.voice_precompute``
+    — the canonical registry that pairs production (encoders) with consumption
+    (handlers).  We mock the registry function to return True here, simulating
+    a ggml environment that actually needs .npy precompute artifacts.
+    """
     monkeypatch.setattr(console_settings, "voice_precompute_enabled", True)
+    monkeypatch.setattr(
+        "speech_to_speech.voice_precompute.needs_precompute",
+        lambda source, backend: source == "clone" and backend == "qwen3",
+    )
     response, calls = _upload(client, monkeypatch)
     assert response.status_code == 201
     data = response.json()["data"]
@@ -109,6 +117,25 @@ def test_upload_runs_precompute_and_becomes_ready(client, monkeypatch):
     assert detail["status"] == "ready"
     assert detail["precompute"] == {"stage": "done", "progress": 100, "errorCode": None}
     assert detail["refText"] == "这是一段用于克隆的逐字转写。"
+
+
+def test_upload_clone_goes_directly_ready_on_torch_backend(client, monkeypatch):
+    """torch backend clone: ready immediately, no precompute required.
+
+    The registry returns False because ``qwentts_cpp`` is not installed —
+    torch runtime encodes ref_audio on the fly and actively rejects
+    ref_spk/ref_rvq when ref_audio is present.
+    """
+    monkeypatch.setattr(console_settings, "voice_precompute_enabled", True)
+    monkeypatch.setattr(
+        "speech_to_speech.voice_precompute.needs_precompute",
+        lambda source, backend: False,  # simulate torch runtime — no encoder registered
+    )
+    response, calls = _upload(client, monkeypatch)
+    assert response.status_code == 201
+    data = response.json()["data"]
+    assert data["status"] == "ready"  # ← direct ready, no precomputing
+    assert calls == []  # ← precompute.run() never called
 
 
 def test_missing_consent_is_refused_before_anything_else(client, monkeypatch):
@@ -165,7 +192,7 @@ def test_oversized_audio_is_413_with_the_voice_code(client, monkeypatch):
 def test_wrong_sample_rate_is_audio_invalid(client, monkeypatch):
     calls: list[str] = []
 
-    async def fake_run(voice_id, ref_wav, out_dir):  # pragma: no cover - not reached
+    async def fake_run(voice_id, _backend, ref_wav, out_dir):  # pragma: no cover - not reached
         calls.append(voice_id)
         return (True, None)
 
@@ -209,23 +236,11 @@ def test_delete_refuses_a_voice_a_draft_still_uses(client, monkeypatch, db_sessi
     blocked = client.delete(f"/api/v1/voices/{voice_id}", headers=_auth(client))
     assert blocked.status_code == 409
     assert blocked.json()["code"] == "voice_in_use"
-    assert blocked.json()["detail"] == [
-        {"field": "profiles", "value": ["prod"]},
-        {"field": "versions", "value": 0},
-    ]
+    assert blocked.json()["detail"] == [{"field": "profiles", "value": ["prod"]}]
 
     CfgDraftRepository(db_session).drop("prod")
-    CfgVersionRepository(db_session).create(
-        "prod",
-        status="live",
-        yaml_text=f"spk: /app/data/voices/{voice_id}/spk.npy\n",
-        env_sha256="",
-        note="",
-        author="alice",
-    )
-    still_blocked = client.delete(f"/api/v1/voices/{voice_id}", headers=_auth(client))
-    assert still_blocked.status_code == 409
-    assert still_blocked.json()["detail"][1] == {"field": "versions", "value": 1}
+    freed = client.delete(f"/api/v1/voices/{voice_id}", headers=_auth(client))
+    assert freed.status_code == 200
 
 
 def test_model_id_round_trips_and_model_options_come_from_tts_cards(client, db_session):
@@ -253,12 +268,19 @@ def test_model_id_round_trips_and_model_options_come_from_tts_cards(client, db_s
     detail = client.get(f"/api/v1/voices/{voice_id}", headers=_auth(client)).json()["data"]
     assert detail["modelId"] == "qwen3-tts-1.7b"
 
-    # 编辑可改模型，空串表示解绑。
-    patched = client.patch(
-        f"/api/v1/voices/{voice_id}", data={"modelId": ""}, headers=_auth(client)
+    # 只改别的字段时不要顺手解绑。
+    renamed = client.patch(
+        f"/api/v1/voices/{voice_id}", data={"name": "Aiden2"}, headers=_auth(client)
     )
-    assert patched.status_code == 200
-    assert patched.json()["data"]["modelId"] == ""
+    assert renamed.status_code == 200
+    assert renamed.json()["data"]["modelId"] == "qwen3-tts-1.7b"
+
+    # 编辑可改模型，clearModel 显式解绑（空字符串会被 Form 当作未提供）。
+    cleared = client.patch(
+        f"/api/v1/voices/{voice_id}", data={"clearModel": "true"}, headers=_auth(client)
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["data"]["modelId"] == ""
 
     items = client.get("/api/v1/voices/models", headers=_auth(client)).json()["data"]["items"]
     assert {"modelId": "qwen3-tts-1.7b", "name": "Qwen3 TTS", "backend": "qwen3"} in items
@@ -410,11 +432,16 @@ def test_patch_rejects_a_duplicate_name_from_another_voice(client, monkeypatch):
 
 
 def test_patch_qwen3_clone_audio_recomputes_and_cleans_staging(client, monkeypatch):
+    """ggml clone audio patch triggers re-precompute; torch clone just swaps ref.wav."""
     monkeypatch.setattr(console_settings, "voice_precompute_enabled", True)
-    uploaded, _ = _upload(client, monkeypatch)  # qwen3 clone → ready via faked create precompute
+    monkeypatch.setattr(
+        "speech_to_speech.voice_precompute.needs_precompute",
+        lambda source, backend: source == "clone" and backend == "qwen3",
+    )
+    uploaded, _ = _upload(client, monkeypatch)  # qwen3 ggml clone → ready via faked create precompute
     voice_id = uploaded.json()["data"]["id"]
 
-    async def fake_run(_voice_id, _ref_wav, out_dir):
+    async def fake_run(_voice_id, _backend, _ref_wav, out_dir):
         out = Path(out_dir)
         (out / "spk.npy").write_bytes(b"spk")
         (out / "rvq.npy").write_bytes(b"rvq")

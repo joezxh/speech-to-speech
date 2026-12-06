@@ -46,6 +46,9 @@ class LightningWhisperSTTHandler(BaseSTTHandler):
         compile_mode: Optional[str] = None,
         language: Optional[str] = None,
         gen_kwargs: dict[str, Any] = {},
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         if len(model_name.split("/")) > 1:
             model_name = model_name.split("/")[-1]
@@ -54,6 +57,14 @@ class LightningWhisperSTTHandler(BaseSTTHandler):
         language = self.canonical_language(language)
         self.start_language = language
         self.last_language = language
+
+        # P2: 热词 / 指令（LightningWhisperMLX 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
 
         self.warmup()
 

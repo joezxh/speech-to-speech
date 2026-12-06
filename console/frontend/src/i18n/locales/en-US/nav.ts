@@ -11,7 +11,7 @@ export default {
   services: 'Service Registry',
   templates: 'Template Management',
   pipelines: 'Pipeline Management',
-  pipeline: 'Pipeline Editor',
+  pipeline: 'Pipeline Management',
   sessionUpdate: 'Session Hot Update',
   voices: 'Voice Library',
   release: 'Releases & Versions',

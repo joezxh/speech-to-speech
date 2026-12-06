@@ -80,6 +80,37 @@ def get_machine_pipeline_overview(
     return ok(machine_pipeline_overview_service.build_overview(db, machine))
 
 
+# 机器关联视图（2026-12-03）：机器 → node 实例 → 管线 / 引擎快照 → 模型与服务 → 集群 / 参数。
+# 列表级只回摘要（计数与标识），详情级才回快照三段 JSON，避免 5s 轮询放大流量。
+@router.get("/relation")
+def list_machine_relations(
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+):
+    from app.services import machine_relation_service  # noqa: PLC0415
+
+    return ok(machine_relation_service.list_relation_summaries(db))
+
+
+@router.get("/{machine_id}/relation")
+def get_machine_relation(
+    machine_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+    all_params: bool = False,
+):
+    from app.services import machine_relation_service  # noqa: PLC0415
+
+    try:
+        return ok(
+            machine_relation_service.build_relation_detail(
+                db, machine_id, include_all_params=all_params
+            )
+        )
+    except KeyError:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404) from None
+
+
 @router.get("")
 def list_bas_machines(
     db: DbSession,

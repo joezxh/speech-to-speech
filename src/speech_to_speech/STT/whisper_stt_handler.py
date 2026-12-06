@@ -59,6 +59,9 @@ class WhisperSTTHandler(BaseSTTHandler):
         compile_mode: Optional[str] = None,
         language: Optional[str] = None,
         gen_kwargs: dict[str, Any] = {},
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         self.device = resolve_device(device, TORCH_DEVICES, "Whisper STT")
         self.torch_dtype = getattr(torch, torch_dtype)
@@ -70,6 +73,15 @@ class WhisperSTTHandler(BaseSTTHandler):
         self.last_language = language if language != "auto" else None
         if self.last_language is not None:
             self.gen_kwargs["language"] = self.last_language
+
+        # P2: 热词 / 指令 → initial_prompt
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        initial_prompt = self.build_whisper_initial_prompt()
+        if initial_prompt:
+            self.gen_kwargs["initial_prompt"] = initial_prompt
+        elif "initial_prompt" in self.gen_kwargs:
+            self.gen_kwargs.pop("initial_prompt")  # 清空上次可能的残留（热改场景）
 
         self.processor = AutoProcessor.from_pretrained(model_name)
         self.model = AutoModelForSpeechSeq2Seq.from_pretrained(

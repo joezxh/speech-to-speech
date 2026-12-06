@@ -48,15 +48,14 @@ def test_rvq_requires_spk_and_text():
     ) == []
 
 
-def test_reference_count_includes_draft_and_versions():
+def test_reference_count_includes_draft():
     """Drafts count too, or deleting a voice silently breaks that draft (§3.11.4)."""
     voice_id = "01JABC"
     refs = bas_voice_service.count_references(
         voice_id,
         drafts={"prod": {"qwen3_tts_ref_spk": f"/app/data/voices/{voice_id}/spk.npy"}},
-        versions=[("prod", 11, "unrelated: true\n"), ("prod", 12, f"spk: /app/data/voices/{voice_id}/spk.npy")],
     )
-    assert refs == {"profiles": ["prod"], "versions": [12]}
+    assert refs == {"profiles": ["prod"], "versions": []}
 
 
 def test_validate_wav_accepts_sixteen_k_mono_pcm16():

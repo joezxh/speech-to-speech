@@ -42,6 +42,12 @@ def test_all_builtin_cards_are_exported_once():
     assert len(expected) >= 17
 
 
+def test_export_includes_local_weight_file_names():
+    cards = {card["id"]: card for card in build_model_cards()["cards"]}
+    assert "qwen3-asr-0.6b-hf" in cards["qwen3-asr-1.7b-hf"]["modelFileNames"]
+    assert "qwen3.5-2b" in cards["qwen3.5-4b-transformers"]["modelFileNames"]
+
+
 def test_qwen3_tts_backend_exposes_literal_choices():
     backends = build_model_cards()["backends"]
     qwen3 = next(b for b in backends if b["kind"] == "tts" and b["name"] == "qwen3")

@@ -35,7 +35,8 @@ export default {
     notes: '备注',
     deployed: '部署机器',
     deployment: '部署形态',
-    modelNames: '可用模型名'
+    modelNames: '可用模型名',
+    modelFileNames: '权重文件名'
   },
   kind: {
     stt: '语音识别',
@@ -107,6 +108,7 @@ export default {
     primaryKind: '主类型',
     kindsHint: '一个模型可支持多个类别；保存时会自动包含主类型。',
     modelNamesHint: '云端 API 可用模型名，用分号分隔，例如 gpt-4o-transcribe;whisper-1',
+    modelFileNamesHint: '本地权重目录或文件名，分号分隔；用于机器页对应注册模型名',
     defaultVoices: '默认音色',
     defaultVoicesPlaceholder: '例如 Aiden, Cherry, Ethan（逗号或换行分隔）',
     defaultVoicesHint: '保存后写入音色库（来源=内置），已在参数页下拉中可直接选用；同名音色只补关联模型，不覆盖已有设置。',
@@ -169,6 +171,36 @@ export default {
     synced: '同步完成 · 新增 {a} / 变更 {b} / 移除 {c}',
     enabled: '{id} 已启用（可参与部署校验）',
     disabled: '{id} 已停用（部署将被拒绝）'
+  },
+  provider: {
+    label: '供应商',
+    create: '新增供应商',
+    edit: '编辑供应商',
+    delete: '删除供应商',
+    needSelect: '请先选中一个供应商',
+    cannotEditSelf: 'self 供应商不可编辑',
+    cannotDeleteSelf: 'self 供应商不可删除',
+    created: '供应商已创建',
+    updated: '供应商已更新',
+    deleted: '供应商已删除',
+    saveFailed: '保存失败：{message}',
+    deleteTitle: '删除 {name}',
+    deleteBody: '确定要删除供应商「{name}」吗？该供应商下关联了 {count} 个模型，删除后这些模型将无法正常部署。',
+    deleteFailed: '删除失败：{message}',
+    fields: {
+      providerId: '供应商 ID',
+      providerIdPlaceholder: '如 openai / bailian / custom',
+      name: '显示名称',
+      namePlaceholder: '如 阿里百炼',
+      type: '类型',
+      apikey: 'API Key',
+      apikeyHint: '留空则保持原值不变',
+      apikeyPlaceholder: '输入 API Key',
+      baseurl: 'Base URL',
+      baseurlPlaceholder: 'https://api.example.com/v1',
+      timeoutSec: '超时（秒）',
+      notes: '备注'
+    }
   },
   err: {
     load: '模型列表加载失败：{message}',

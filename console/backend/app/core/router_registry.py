@@ -25,6 +25,7 @@ def register_api_routers(app: FastAPI) -> None:
         logs,
         bas_machines,
         mdl_models,
+        mdl_providers,
         pipe_pipeline,
         pipe_templates,
         cfg_profiles,
@@ -79,6 +80,7 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(cfg_templates.router)
     # 模型/服务注册（Phase A）：模型元数据只读 + 受管字段写；服务 CRUD 仅管理员。
     app.include_router(mdl_models.router)
+    app.include_router(mdl_providers.router)
     app.include_router(mdl_services.router)
     # 会话工具（原型「工具」页）：启停只要求登录，边界由 service 校验。
     app.include_router(tool_definitions.router)

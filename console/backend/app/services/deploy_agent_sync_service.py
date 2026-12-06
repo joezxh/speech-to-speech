@@ -166,6 +166,7 @@ def _pull_pipeline_inspect(
                 pipe_agent_sync_service.handle_report(db, machine_id, kind, digest, payload)
             except Exception as exc:  # noqa: BLE001 - 快照落库失败不阻断同步
                 logger.warning("agent sync persist snapshot {} on {} failed: {}", kind, machine_id, exc)
+                db.rollback()
     return result, None
 
 
@@ -177,6 +178,7 @@ def _pull_model_sync(
         out = mdl_registry_sync_service.sync_all(db, machine_ids=[machine_id], timeout_s=timeout_s)
     except Exception as exc:  # noqa: BLE001
         logger.warning("agent sync model sync on {} failed: {}", machine_id, exc)
+        db.rollback()
         return None, str(exc)
     degraded = out.get("degraded") or []
     reason: str | None = None
@@ -234,6 +236,7 @@ def _build_associations(
     catalog_keys = set(catalog.keys())
 
     cards = {row.model_id: row for row in db.scalars(select(MdlCard)).all()}
+    cards_lc = {mid.lower(): mid for mid in cards}
     services = list(db.scalars(select(MdlService).where(MdlService.machine_id == machine_id)).all())
     service_ids = {s.service_id for s in services}
     deployments = list(
@@ -248,12 +251,30 @@ def _build_associations(
         ).all()
     )
 
+    def _resolve_card_id(raw: str) -> str:
+        if raw in cards:
+            return raw
+        lc = raw.lower()
+        if lc in cards_lc:
+            return cards_lc[lc]
+        return raw
+
     # ---- 模型：workload 声明 + diagnose 上报 ----
+    # pipeline workload.model 是 agent 用 " · " 拼接的子模型集合（pipeline_inspect.py:197），
+    # 粒度与 mdl_card 不一致。先尝试原始串匹配（兼容未来 pipeline 级卡片），
+    # 匹配不上再按分隔符拆分，逐个子模型去注册表查（exact → lower-case 归一 fallback）。
     reported_models: dict[str, str] = {}
     for w in workloads:
         model = (w.model or "").strip()
-        if model:
+        if not model:
+            continue
+        if model in cards:
             reported_models.setdefault(model, "workload")
+        else:
+            for token in model.split(" · "):
+                token = token.strip()
+                if token:
+                    reported_models.setdefault(token, "workload")
     diag = diagnose_result if isinstance(diagnose_result, dict) else {}
     diag_pipeline = diag.get("pipeline") if isinstance(diag.get("pipeline"), dict) else None
     if diag_pipeline is not None:
@@ -263,31 +284,52 @@ def _build_associations(
     models_out: list[dict] = []
     unregistered_models: list[str] = []
     for mid in sorted(reported_models):
-        card = cards.get(mid)
+        resolved_id = _resolve_card_id(mid)
+        card = cards.get(resolved_id)
         in_registry = card is not None
         if not in_registry:
             unregistered_models.append(mid)
         models_out.append(
             {
                 "modelId": mid,
+                "resolvedId": resolved_id if resolved_id != mid else "",
                 "inRegistry": in_registry,
                 "kind": card.kind if card else "",
                 "name": card.name if card else "",
-                "services": sorted({d.service_id for d in deployments if d.model_card_id == mid}),
+                "services": sorted(
+                    {d.service_id for d in deployments if d.model_card_id in (mid, resolved_id)}
+                ),
             }
         )
 
     # ---- 参数：workload params_json + diagnose pipeline.params ----
+    # agent 上报的 config.yaml 扁平化里混有 pipeline/runtime/top-level 配置键，
+    # 这些不是 stage 级参数，catalog 不覆盖，同步时应过滤掉。
+    _NON_PARAM_PREFIXES = ("pipelines.", "runtime.")
+    _NON_PARAM_KEYS = {"models"}
+
+    def _is_stage_param_key(k: str) -> bool:
+        if k in _NON_PARAM_KEYS:
+            return False
+        for p in _NON_PARAM_PREFIXES:
+            if k.startswith(p):
+                return False
+        return True
+
     param_sources: dict[str, set[str]] = {}
     for w in workloads:
         pj = w.params_json if isinstance(w.params_json, dict) else {}
         for key in pj:
-            param_sources.setdefault(str(key), set()).add("workload")
+            k = str(key)
+            if _is_stage_param_key(k):
+                param_sources.setdefault(k, set()).add("workload")
     if diag_pipeline is not None:
         dparams = diag_pipeline.get("params")
         if isinstance(dparams, dict):
             for key in dparams:
-                param_sources.setdefault(str(key), set()).add("diagnose")
+                k = str(key)
+                if _is_stage_param_key(k):
+                    param_sources.setdefault(k, set()).add("diagnose")
     unmapped_params = sorted(k for k in param_sources if k not in catalog_keys)
     params_out: list[dict] = []
     for key in sorted(param_sources):
@@ -465,6 +507,17 @@ def run_agent_sync(
                 "done",
                 item=_stage_item("machine_diagnose", {"models": diag_models, "params": diag_params}),
             )
+            # 采集顺带刷新机器硬件快照：驱动版本 + 显存水位（含 pipeline 进程占用）。
+            # 复用心跳同一落库口径；采集失败 resources={} 时保留上一轮真值。
+            if diag.get("resources"):
+                from app.services.ops_agent_registry_service import (  # noqa: PLC0415
+                    apply_machine_resources,
+                )
+
+                machine_row = BasMachineRepository(db).get(machine_id)
+                if machine_row is not None:
+                    apply_machine_resources(machine_row, diag["resources"], diag.get("deployment"))
+                    db.commit()
 
         current_stage = "persist"
         _advance_progress(machine_id, "persist", "running")
@@ -527,6 +580,10 @@ def run_agent_sync(
             error={"stage": current_stage, "message": str(exc)},
             status="failed",
         )
+        try:
+            db.rollback()
+        except Exception:  # noqa: BLE001 - rollback 本身炸了也别吞原始异常
+            pass
         raise
 
     first_failed_stage = next(

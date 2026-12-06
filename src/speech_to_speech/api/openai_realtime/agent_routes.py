@@ -43,16 +43,11 @@ CONFIG_SYNC_PATH = "/v1/agent/config/sync"
 COMMANDS_POLL_PATH = "/v1/agent/commands/poll"
 COMMANDS_PATH = "/v1/agent/commands"
 REGISTER_PATH = "/v1/agent/register"
-DRAIN_PATH = "/v1/agent/drain"
 LOGS_PATH = "/v1/agent/logs"
 
 #: The machine-command whitelist (see ``agent/commands.py``).
 COMMAND_KINDS = (
-    "drain",
-    "resume",
     "reboot",
-    "config_restart",
-    "recover",
     "health_check",
     "model_reload",
     "machine_diagnose",
@@ -70,7 +65,6 @@ _AGENT_PATHS = (
     COMMANDS_POLL_PATH,
     COMMANDS_PATH,
     REGISTER_PATH,
-    DRAIN_PATH,
     LOGS_PATH,
 )
 
@@ -146,12 +140,6 @@ class _CommandRequest(BaseModel):
     )
 
 
-class _DrainRequest(BaseModel):
-    drain: bool = Field(
-        default=True, description="`true` 排空本机实例（新会话不再进入），`false` 恢复。"
-    )
-
-
 _STATUS_DESCRIPTION = """
 **agent 运行态快照**。免鉴权。
 
@@ -175,7 +163,7 @@ _CAPABILITY_DESCRIPTION = """
 令牌是否就绪、本机 pipeline 是否可达。
 
 > `restart_supported=false` 表示当前是**内嵌形态**：pipeline 就是这个进程，
-> 从进程内部重启自己不可行，因此 `reboot` / `config_restart` 命令会被明确拒绝。
+> 从进程内部重启自己不可行，因此 `reboot` / `model_reload` 命令会被明确拒绝。
 
 ```bash
 curl http://localhost:8765/v1/agent/capability
@@ -273,7 +261,7 @@ _COMMANDS_POLL_DESCRIPTION = """
 立刻从 console 拉取本机待办的机器命令并逐条执行、回执，返回每条命令的
 `command_id`、`kind`、`ok`、`result` 与 `error`。
 
-* 命令类型白名单：`drain`、`resume`、`reboot`、`config_restart`、`recover`、`health_check`、`model_reload`。
+* 命令类型白名单：`reboot`、`health_check`、`model_reload`、`machine_diagnose`。
 * 命令「领到即被 console 标记 dispatched」，因此不会重复执行同一条。
 * 同一时刻只允许一个动作在跑；并发触发返回 409 `agent_busy`。
 * 需要 `Authorization: Bearer <S2S_ADMIN_TOKEN>`；未配置令牌时返回 503 `admin_disabled`。
@@ -291,13 +279,10 @@ _COMMANDS_DESCRIPTION = """
 
 | `kind` | 作用 | `payload` |
 |---|---|---|
-| `drain` | 排空本机实例 | 无 |
-| `resume` | 恢复本机实例 | 无 |
 | `reboot` | 经 supervisor 重启 pipeline | 无（内嵌形态不支持） |
-| `config_restart` | 先同步配置再重启 pipeline | 无（内嵌形态不支持） |
-| `recover` | 恢复调度并巡检实例 | 无 |
 | `health_check` | 真探测某个服务的健康端点 | `service_id`（必填） |
 | `model_reload` | 进程内重建 ASR/LLM/TTS 单模块或组合 | `modules`（`asr`/`llm`/`tts`）、`scope`、`unitIndex` 等 |
+| `machine_diagnose` | 机器端诊断与采集 | 无 |
 
 * 未知 `kind` 返回 400 `invalid_request_error`。
 * 需要 `Authorization: Bearer <S2S_ADMIN_TOKEN>`；未配置令牌时返回 503 `admin_disabled`。
@@ -323,23 +308,6 @@ _REGISTER_DESCRIPTION = """
 ```bash
 curl -X POST http://localhost:8765/v1/agent/register \\
   -H "Authorization: Bearer $S2S_ADMIN_TOKEN"
-```
-"""
-
-_DRAIN_DESCRIPTION = """
-**排空 / 恢复本机实例**。需要鉴权。
-
-把「本机实例应不应该接收新会话」这个期望态写进 console（console 侧的实例注册表
-与内存状态同步生效），agent 侧的巡检会照此执行。
-
-* `drain=true` 排空，`drain=false` 恢复；缺省为 `true`。
-* 需要 `Authorization: Bearer <S2S_ADMIN_TOKEN>`；未配置令牌时返回 503 `admin_disabled`。
-
-```bash
-curl -X POST http://localhost:8765/v1/agent/drain \\
-  -H "Authorization: Bearer $S2S_ADMIN_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '{"drain": true}'
 ```
 """
 
@@ -934,82 +902,6 @@ def mount_agent(
         except Exception as exc:  # noqa: BLE001
             return _action_error(exc)
 
-    @app.post(
-        DRAIN_PATH,
-        summary="排空 / 恢复本机实例",
-        description=_DRAIN_DESCRIPTION,
-        tags=[AGENT_TAG],
-        response_description="排空结果",
-        responses={
-            200: {
-                "description": "期望态已写入。",
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "drain": {"type": "boolean", "example": True},
-                                "console": {"type": "object", "additionalProperties": True},
-                            },
-                        }
-                    }
-                },
-            },
-            400: admin_error_response("请求体非法。", "invalid_request_error"),
-            401: admin_error_response("缺少或错误的 Bearer 令牌。", "unauthorized"),
-            409: admin_error_response("另一个 agent 动作正在执行。", "agent_busy"),
-            502: admin_error_response("console 不可达。", "console_unreachable"),
-            503: admin_error_response(
-                "未开启 `--with-agent` 或未配置 `S2S_ADMIN_TOKEN`。", "admin_disabled"
-            ),
-        },
-        openapi_extra={
-            "requestBody": {
-                "required": False,
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "drain": {
-                                    "type": "boolean",
-                                    "description": "`true` 排空本机实例，`false` 恢复；缺省为 `true`。",
-                                    "example": True,
-                                }
-                            },
-                        },
-                        "example": {"drain": True},
-                    }
-                },
-            }
-        },
-    )
-    async def agent_drain(request: Request) -> Response:
-        refusal = _guard() or _require_admin(request)
-        if refusal is not None:
-            return refusal
-        drain = True
-        raw = await request.body()
-        if raw:
-            try:
-                body = json.loads(raw)
-            except ValueError:
-                return _error(400, "invalid_request_error", "body must be a JSON object")
-            if not isinstance(body, dict):
-                return _error(400, "invalid_request_error", "body must be a JSON object")
-            try:
-                drain = _DrainRequest.model_validate(body).drain
-            except ValidationError as exc:
-                return _error(
-                    400,
-                    "invalid_request_error",
-                    f"invalid drain payload ({exc.error_count()} field error(s))",
-                )
-        try:
-            return JSONResponse(await asyncio.to_thread(agent.set_drain, drain))
-        except Exception as exc:  # noqa: BLE001
-            return _action_error(exc)
-
     @app.get(
         LOGS_PATH,
         summary="读取容器日志",
@@ -1068,7 +960,6 @@ __all__ = [
     "COMMANDS_POLL_PATH",
     "CONFIG_SYNC_PATH",
     "DEPLOYMENT_PATH",
-    "DRAIN_PATH",
     "HEARTBEAT_PATH",
     "LOGS_PATH",
     "METRICS_PATH",
@@ -1078,4 +969,3 @@ __all__ = [
     "WORKLOADS_PATH",
     "mount_agent",
 ]
-

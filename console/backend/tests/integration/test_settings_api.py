@@ -34,6 +34,22 @@ def _auth(client: TestClient, username: str = "alice") -> dict:
     return {"Authorization": f"Bearer {tokens['accessToken']}"}
 
 
+@pytest.fixture(autouse=True)
+def fake_hot_update(monkeypatch):
+    """设置页保存走真实下发链路；测试用假 ack 隔离 agent，记录 patch 供断言。"""
+    calls: list[dict] = []
+
+    def fake(db, profile, *, scope, target, session, actor, role, request_id=""):
+        calls.append({"scope": scope, "target": target, "session": session})
+        return {
+            "updated": [], "failed": [], "perMachine": [],
+            "auditId": "fake-audit", "hint": "",
+        }
+
+    monkeypatch.setattr("app.services.hot_update_service.update", fake)
+    return calls
+
+
 @pytest.fixture
 def auth(client):
     return _auth(client)
@@ -57,7 +73,7 @@ def test_get_front_returns_the_seven_fields_and_defaults(client, auth):
     assert data["updatedAt"] is None
 
 
-def test_put_stores_values_and_audits_only_keys(client, auth, db_session):
+def test_put_stores_values_and_dispatches_a_real_patch(client, auth, db_session, fake_hot_update):
     resp = client.put(
         "/api/v1/settings/front",
         headers=auth,
@@ -67,11 +83,60 @@ def test_put_stores_values_and_audits_only_keys(client, auth, db_session):
     data = resp.json()["data"]
     assert data["values"]["thresh"] == 0.8
     assert data["applied"] == ["init_chat_prompt", "thresh"]
+    assert data["notApplied"] == []
+    assert data["hotUpdateError"] is None
+    assert fake_hot_update == [{
+        "scope": "all", "target": None,
+        "session": {
+            "audio": {"input": {"turn_detection": {"threshold": 0.8}}},
+            "instructions": "你是客服助手",
+        },
+    }]
     assert data["updatedAt"] is not None
     rows = db_session.query(CfgFrontSetting).all()
     assert {row.config_key for row in rows} == {"thresh", "init_chat_prompt"}
     audit = db_session.query(OpsAudit).filter(OpsAudit.action == "settings.front.update").one()
     assert sorted(audit.fields) == ["init_chat_prompt", "thresh"]
+
+
+def test_voice_is_stored_but_reported_as_not_applied(client, auth, fake_hot_update):
+    resp = client.put(
+        "/api/v1/settings/front", headers=auth, json={"values": {"voice": "aiden"}}
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["values"]["voice"] == "aiden"
+    assert data["applied"] == []
+    assert data["notApplied"] == ["voice"]
+    assert "重启" in data["hotUpdateHint"]
+    assert fake_hot_update == []  # 白名单外字段绝不进入 patch
+
+
+def test_hot_update_failure_keeps_the_stored_value_but_not_applied(client, auth, db_session, monkeypatch):
+    from app.core.errors import ApiError
+
+    def fail(*args, **kwargs):
+        raise ApiError("agent_unreachable", "no agent acknowledged the update", 502)
+
+    monkeypatch.setattr("app.services.hot_update_service.update", fail)
+    resp = client.put(
+        "/api/v1/settings/front", headers=auth, json={"values": {"thresh": 0.7}}
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["values"]["thresh"] == 0.7
+    assert data["applied"] == []
+    assert "agent_unreachable" in data["hotUpdateError"]
+    assert db_session.query(CfgFrontSetting).filter_by(config_key="thresh").one().value == "0.7"
+
+
+def test_patch_owner_wins_when_two_aliases_share_a_path(client, auth, fake_hot_update):
+    client.put(
+        "/api/v1/settings/front",
+        headers=auth,
+        json={"values": {"init_chat_prompt": "owner", "instructions": "alias"}},
+    )
+    assert fake_hot_update[-1]["session"]["instructions"] == "owner"
 
 
 def test_put_rejects_the_whole_batch_on_a_bad_value(client, auth, db_session):

@@ -24,7 +24,6 @@ from app.services import (
     ops_instance_monitor,
     bas_instance_seed,
     metering_service,
-    publish_flow_service,
     ops_route_log_writer,
     seed_service,
     ops_turn_latency_indexer,
@@ -104,15 +103,6 @@ async def lifespan(app: FastAPI):
             session.rollback()
             logger.error("default admin bootstrap skipped: {}", exc)
 
-        # The previous container may have been cut between publish steps 6 and 9;
-        # settle those rows before accepting requests.
-        try:
-            outcomes = publish_flow_service.recover_pending(session)
-            for outcome in outcomes:
-                logger.warning("recovered an interrupted publish: {}", outcome)
-        except Exception as exc:  # noqa: BLE001 - a bad DB must not stop the API from booting
-            logger.error("startup recovery skipped: {}", exc)
-
         # P1.0: declarative seed is idempotent; a missing/empty path is a no-op.
         try:
             for alert in bas_instance_seed.apply_seed(session):
@@ -124,7 +114,7 @@ async def lifespan(app: FastAPI):
         # Model registry seeds: registry snapshot + config templates, first boot only.
         try:
             seeded = seed_service.apply_seeds(session, seed_service.DEFAULT_SEED_DIR)
-            if any(seeded[key] for key in ("cards", "backends", "templates", "services", "deployments", "drafts")):
+            if any(seeded[key] for key in ("cards", "backends", "templates", "services", "deployments", "drafts", "pipelineTemplates")):
                 logger.info("model registry seeded: {}", seeded)
             # 增量同步种子卡（新增/状态变更，如 sensevoice-large 标未启用）；
             # 只作用于 builtin_seed 来源的行，不动 agent / 用户维护的卡。

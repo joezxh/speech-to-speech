@@ -46,6 +46,7 @@ class ModelCard:
     status: ModelStatus = "available"
     notes: str = ""
     model_names: str = ""
+    model_file_names: str = ""
     deployment: Literal["local", "cloud"] = "local"
 
 

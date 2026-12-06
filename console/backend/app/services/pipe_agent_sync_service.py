@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.db.base import utcnow
 from app.models.bas_instance import BasInstance
 from app.models.pipe_engine_snapshot import PipeEngineSnapshot
 from app.repositories.ops_audit_repository import OpsAuditRepository
@@ -46,12 +47,18 @@ def handle_report(
     setattr(row, kind, dict(payload or {}))
     if digest:
         row.digest = digest
+        row.payload_digest = digest
     generated_at = (payload or {}).get("generatedAt")
     version = (payload or {}).get("pipelineVersion")
     if generated_at:
         row.generated_at = str(generated_at)[:40]
     if version:
         row.pipeline_version = str(version)[:64]
+    # 上报时间必须跟着每次上报刷新：快照新鲜度（180s 阈值）据此判断，
+    # 停在首次上报会让还在正常上报的机器被判成 offline。
+    row.reported_at = utcnow()
+    row.updated_at = utcnow()
+    row.state = "ok"
     OpsAuditRepository(db).record(
         actor=machine_id,
         role="",
@@ -76,13 +83,19 @@ def digest_matches(db: Session, instance_id: str, reported_digest: str) -> bool:
 
 
 def on_heartbeat(db: Session, machine_id: str, reported_digest: str) -> None:
-    """摘要漂移时下发一次 pipeline_inspect；采集失败的空摘要也触发。"""
+    """心跳驱动的快照维护：
+
+    - digest 稳定 → 轻量 touch reported_at（agent 在确认快照仍然有效），不触发全量采集
+    - digest 漂移或为空 → 下发 pipeline_inspect 走全量采集
+    """
     row = db.scalar(
-        select(PipeEngineSnapshot.digest).where(
+        select(PipeEngineSnapshot).where(
             PipeEngineSnapshot.machine_id == machine_id
         )
     )
-    if row and reported_digest and row == reported_digest:
+    if row and reported_digest and row.digest == reported_digest:
+        row.reported_at = utcnow()
+        db.commit()
         return
     active = machine_command_service.list_for_machine(db, machine_id, limit=20)
     if any(item["kind"] == "pipeline_inspect" and item["status"] == "pending" for item in active):

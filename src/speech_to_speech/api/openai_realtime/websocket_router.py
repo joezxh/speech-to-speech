@@ -1091,6 +1091,92 @@ def create_app(
                     failed.append({"session_id": session_id, "error": str(code)})
         return JSONResponse({"updated": updated, "failed": failed})
 
+    # ── P0 热更新路由 ─────────────────────────────────────────────────────────
+
+    class _ConfigPatchPayload(BaseModel):
+        stage: Literal["stt", "vad", "llm", "tts", "*"] | list[Literal["stt", "vad", "llm", "tts"]] = "*"
+        unit_index: Optional[int] = None
+        patch: dict[str, Any]
+
+    @app.post("/internal/config/patch", include_in_schema=False)
+    async def internal_config_patch(request: Request) -> JSONResponse:
+        """P0 热更新入口 — 把 patch 下发到指定 stage 的 handler.apply_config_update。
+
+        Payload::
+
+            {"stage": "stt",              // or "vad"/"llm"/"tts"/"*" or ["stt","tts"]
+             "unit_index": 0,             // null = 所有 pipeline unit
+             "patch": {"hotwords": [...]}}
+
+        Response::
+
+            {"results": [{"unit_index": 0, "stage": "stt",
+                          "applied": ["hotwords"], "failed": []}]}
+
+        Fail-closed: 复用 S2S_INTERNAL_TOKEN 鉴权（同 /internal/sessions/update）。
+        patch 里每个字段会被 `Base*Handler._hot_reloadable_fields()` 白名单过滤，
+        所以 YAML 里没有标 hot_reloadable=True 的字段会自动落到 failed 列表。
+        """
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+
+        try:
+            payload = _ConfigPatchPayload.model_validate(await request.json())
+        except ValidationError as exc:
+            detail = exc.errors()[0] if exc.errors() else {}
+            return _internal_error(400, "invalid_request_error", str(detail.get("msg", "invalid payload")))
+
+        patch = payload.patch
+        if not patch:
+            return _internal_error(400, "invalid_request_error", "patch must be non-empty")
+
+        # 展开 stage 列表
+        if isinstance(payload.stage, str):
+            stages = ["stt", "vad", "llm", "tts"] if payload.stage == "*" else [payload.stage]
+        else:
+            stages = list(payload.stage)
+
+        results: list[dict[str, Any]] = []
+        target_units = (
+            [u for u in pool if u.index == payload.unit_index]
+            if payload.unit_index is not None
+            else list(pool)
+        )
+
+        for unit in target_units:
+            for stage in stages:
+                try:
+                    handler = unit.by_role(stage)
+                except KeyError:
+                    results.append({
+                        "unit_index": unit.index,
+                        "stage": stage,
+                        "applied": [],
+                        "failed": [f"stage_not_registered:{stage}"],
+                    })
+                    continue
+
+                apply_fn = getattr(handler, "apply_config_update", None)
+                if not callable(apply_fn):
+                    results.append({
+                        "unit_index": unit.index,
+                        "stage": stage,
+                        "applied": [],
+                        "failed": ["handler_missing_apply_config_update"],
+                    })
+                    continue
+
+                applied, failed = apply_fn(patch)
+                results.append({
+                    "unit_index": unit.index,
+                    "stage": stage,
+                    "applied": applied,
+                    "failed": failed,
+                })
+
+        return JSONResponse({"results": results})
+
     @app.get("/internal/model-cards", include_in_schema=False)
     async def internal_model_cards(request: Request) -> JSONResponse:
         """Registry snapshot for the local agent; console never calls this directly."""

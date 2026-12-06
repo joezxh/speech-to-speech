@@ -1,4 +1,4 @@
-"""模型注册快照：后端参数 schema、卡片、机器上报（pipeline 为真源）。"""
+"""模型注册快照：后端参数 schema、供应商配置、卡片、机器上报（pipeline 为真源）。"""
 
 from __future__ import annotations
 
@@ -7,7 +7,29 @@ from datetime import datetime
 from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.secrets import EncryptedString
 from app.db.base import Base, utcnow
+
+
+class MdlProvider(Base):
+    __tablename__ = "mdl_provider"
+    __table_args__ = (UniqueConstraint("provider_id", name="uq_mdl_provider_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    provider_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    type: Mapped[str] = mapped_column(String(32), nullable=False, default="self")
+    apikey: Mapped[str | None] = mapped_column(EncryptedString(2048), nullable=True)
+    baseurl: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    timeout_sec: Mapped[float | None] = mapped_column(nullable=True)
+    retry_policy: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    extra_config: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    notes: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="builtin_seed")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
 
 
 class MdlBackend(Base):
@@ -36,7 +58,11 @@ class MdlCard(Base):
     kind: Mapped[str] = mapped_column(String(16), nullable=False, default="")
     kinds: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     version: Mapped[str] = mapped_column(String(64), nullable=False, default="")
-    provider: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    provider_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("mdl_provider.provider_id", name="fk_mdl_card_provider_id_mdl_provider", ondelete="SET NULL"),
+        nullable=True,
+    )
     repo_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     backend_name: Mapped[str] = mapped_column(
         String(128),
@@ -51,6 +77,7 @@ class MdlCard(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="available")
     notes: Mapped[str] = mapped_column(String(2048), nullable=False, default="")
     model_names: Mapped[str] = mapped_column(String(2048), nullable=False, default="")
+    model_file_names: Mapped[str] = mapped_column(String(512), nullable=False, default="")
     deployment: Mapped[str] = mapped_column(String(16), nullable=False, default="local")
     managed_status: Mapped[str] = mapped_column(String(16), nullable=False, default="enabled")
     managed_notes: Mapped[str] = mapped_column(String(512), nullable=False, default="")
@@ -61,4 +88,3 @@ class MdlCard(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )
-

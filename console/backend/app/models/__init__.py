@@ -11,9 +11,8 @@ from .cfg_front_setting import CfgFrontSetting
 from .cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachineValue
 from .cfg_template import CfgTemplate
 from .deploy_agent_sync_run import DeployAgentSyncRun
-from .cfg_version import CfgVersion
 from .comments import apply_comments
-from .mdl_registry import MdlBackend, MdlCard
+from .mdl_registry import MdlBackend, MdlCard, MdlProvider
 from .mdl_service import MdlDeployment, MdlService
 from .ops_audit import OpsAudit
 from .ops_backend_metric import OpsBackendMetric
@@ -25,6 +24,7 @@ from .ops_proxy_metric import OpsProxyMetric
 from .ops_token_metric import OpsTokenMetric
 from .ops_turn_latency import OpsTurnLatency
 from .ops_allocator_lease import OpsAllocatorLease
+from .pipe_binding import PipePipelineModel, PipePipelineService
 from .pipe_draft import PipeDraft
 from .pipe_engine_snapshot import PipeEngineSnapshot
 from .pipe_pipeline import PipePipeline
@@ -46,7 +46,6 @@ __all__ = [
     "CfgMachineDraft",
     "CfgMachineValue",
     "CfgTemplate",
-    "CfgVersion",
     "DeployAgentSyncRun",
     "MdlBackend",
     "MdlCard",
@@ -68,6 +67,8 @@ __all__ = [
     "PipeDraft",
     "PipeEngineSnapshot",
     "PipePipeline",
+    "PipePipelineModel",
+    "PipePipelineService",
     "PipeTurnEvent",
     "SessClip",
     "SessMessage",

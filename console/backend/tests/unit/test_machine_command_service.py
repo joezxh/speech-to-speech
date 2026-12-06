@@ -33,11 +33,11 @@ def machines(db_session):
 
 
 def test_issue_persists_pending_command_with_audit_and_expiry(db_session, machines):
-    row = svc.issue(db_session, "m-01", "drain", actor="alice")
+    row = svc.issue(db_session, "m-01", "reboot", actor="alice")
 
     assert row["status"] == "pending"
     assert row["machine_id"] == "m-01"
-    assert row["kind"] == "drain"
+    assert row["kind"] == "reboot"
     assert row["expires_at"] > utcnow()
     assert db_session.scalar(
         select(OpsAudit).where(OpsAudit.action == "machine.command.issue")
@@ -64,22 +64,22 @@ def test_issue_rejects_unknown_machine(db_session, machines):
 
 
 def test_issue_rejects_duplicate_active_command(db_session, machines):
-    svc.issue(db_session, "m-01", "drain", actor="alice")
+    svc.issue(db_session, "m-01", "reboot", actor="alice")
     with pytest.raises(ValueError, match="in_flight"):
-        svc.issue(db_session, "m-01", "drain", actor="alice")
+        svc.issue(db_session, "m-01", "reboot", actor="alice")
 
 
 def test_poll_claims_only_pending_commands_for_its_machine(db_session, machines):
-    svc.issue(db_session, "m-01", "drain", actor="alice")
     svc.issue(db_session, "m-01", "reboot", actor="alice")
-    svc.issue(db_session, "m-02", "drain", actor="alice")
+    svc.issue(db_session, "m-01", "health_check", actor="alice")
+    svc.issue(db_session, "m-02", "reboot", actor="alice")
 
     claimed = svc.poll(db_session, "m-01", limit=1)
 
     assert len(claimed) == 1
-    assert claimed[0]["kind"] in {"drain", "reboot"}
+    assert claimed[0]["kind"] in {"reboot", "health_check"}
     assert svc.poll(db_session, "m-01")[0]["kind"] != claimed[0]["kind"]
-    assert [c["kind"] for c in svc.poll(db_session, "m-02")] == ["drain"]
+    assert [c["kind"] for c in svc.poll(db_session, "m-02")] == ["reboot"]
 
 
 def test_report_moves_dispatched_command_to_succeeded_with_result(db_session, machines):
@@ -106,7 +106,7 @@ def test_report_rejects_wrong_machine(db_session, machines):
 
 
 def test_expire_stale_marks_old_commands_and_poll_skips_them(db_session, machines):
-    svc.issue(db_session, "m-01", "drain", actor="alice")
+    svc.issue(db_session, "m-01", "reboot", actor="alice")
     row = db_session.scalars(select(svc.OpsMachineCommand)).one()
     row.expires_at = utcnow() - timedelta(seconds=1)
     db_session.commit()

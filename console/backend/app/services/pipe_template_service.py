@@ -7,8 +7,7 @@
 约定：
 - 模板 name 全表唯一（409 ``NAME_CONFLICT``）；
 - 更新走 revision CAS（409 ``REVISION_CONFLICT``）；
-- 删除守卫从严：任何状态的 ``cfg_version.source_template_id`` 引用都拒绝
-  （409 ``TEMPLATE_IN_USE``），保证已发布配置永远可溯源到模板；
+- 删除守卫：任何非模板行的 ``template_id`` 引用都拒绝（409 ``TEMPLATE_IN_USE``）；
 - 校验复用三级降级：模板行无 profile，用默认 profile（prod）作 environ
   上下文，engine 档通过只对该 profile 环境有 advisory 意义。
 """
@@ -22,9 +21,13 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models.bas_machine import BasMachine
-from app.models.cfg_version import CfgVersion
 from app.models.pipe_pipeline import PipePipeline
-from app.services import pipe_document_service, pipe_validate_service, renderer_service
+from app.services import (
+    pipe_binding_service,
+    pipe_document_service,
+    pipe_validate_service,
+    renderer_service,
+)
 
 DEFAULT_VALIDATE_PROFILE = "prod"
 
@@ -52,23 +55,25 @@ def node_count(document: dict[str, Any] | None) -> int:
 
 
 def usage_summary(db: Session, template_id: int) -> dict[str, Any]:
-    """引用摘要（推导值）：引用的发布版本 → profile → 经回落链反推机器数。"""
-    versions = (
+    """引用摘要（推导值）：非模板行的 template_id → profile → 机器数。
+
+    版本台账已移除，引用直接取当前管线行；没有 lastPublishedAt。
+    """
+    rows = (
         db.scalars(
-            select(CfgVersion)
-            .where(CfgVersion.source_template_id == template_id)
-            .order_by(CfgVersion.created_at.desc())
+            select(PipePipeline).where(
+                PipePipeline.is_template.is_(False), PipePipeline.template_id == template_id
+            )
         )
         .all()
     )
-    profiles = sorted({v.profile for v in versions})
+    profiles = sorted({row.profile for row in rows if row.profile})
     machines = machines_resolving_to_profiles(db, profiles)
-    last = versions[0] if versions else None
     return {
-        "referencedVersions": len(versions),
+        "referencedVersions": 0,
         "profiles": profiles,
         "machineCount": len(machines),
-        "lastPublishedAt": last.created_at.isoformat() if last else None,
+        "lastPublishedAt": None,
     }
 
 
@@ -78,6 +83,7 @@ def _summary(db: Session, row: PipePipeline) -> dict[str, Any]:
         "name": row.name,
         "description": row.description or "",
         "schemaVersion": row.schema_version,
+        "scene": row.scene,
         "revision": row.revision,
         "nodeCount": node_count(row.document),
         "createdAt": row.created_at.isoformat() if row.created_at else None,
@@ -106,6 +112,7 @@ def create_template(
     document: dict[str, Any],
     schema_version: int,
     actor: str,
+    scene: str | None = None,
 ) -> dict[str, Any]:
     normalized = pipe_document_service.normalize_document(document)
     existing = db.scalar(select(PipePipeline).where(PipePipeline.name == name))
@@ -118,6 +125,7 @@ def create_template(
         template_id=None,
         profile=None,
         schema_version=int(normalized.get("schema_version", schema_version)),
+        scene=scene,
         base_version=None,
         revision=1,
         document=normalized,
@@ -125,6 +133,7 @@ def create_template(
         updated_by=actor,
     )
     db.add(row)
+    pipe_binding_service.sync_bindings(db, row)
     db.commit()
     db.refresh(row)
     return _summary(db, row)
@@ -139,6 +148,7 @@ def update_template(
     document: dict[str, Any],
     revision: int,
     actor: str,
+    scene: str | None = None,
 ) -> dict[str, Any]:
     row = _row(db, template_id)
     if row.revision != revision:
@@ -155,9 +165,11 @@ def update_template(
     row.name = name
     row.description = description
     row.schema_version = int(normalized.get("schema_version", row.schema_version))
+    row.scene = scene
     row.document = normalized
     row.revision += 1
     row.updated_by = actor
+    pipe_binding_service.sync_bindings(db, row)
     db.commit()
     db.refresh(row)
     return _summary(db, row)
@@ -165,28 +177,25 @@ def update_template(
 
 def delete_template(db: Session, template_id: int, actor: str) -> dict[str, Any]:
     row = _row(db, template_id)
-    versions = (
-        db.scalars(
-            select(CfgVersion).where(CfgVersion.source_template_id == template_id)
+    used = db.scalars(
+        select(PipePipeline).where(
+            PipePipeline.is_template.is_(False), PipePipeline.template_id == template_id
         )
-        .all()
-    )
-    if versions:
-        # 从严口径：任何状态（live/publishing/失败/rolled_back）的引用都阻止删除。
+    ).all()
+    if used:
+        profiles = sorted({r.profile for r in used if r.profile})
         raise ApiError(
             "template_in_use",
-            f"pipeline template {row.name} is referenced by published versions",
+            f"pipeline template {row.name} is referenced by pipeline rows",
             409,
             detail=[
                 {
-                    "versions": [
-                        {"version": v.version, "profile": v.profile, "status": v.status}
-                        for v in versions
-                    ],
-                    "guide": "release new versions from a different source (direct edit or another template); deletion becomes available once nothing references it",
+                    "profiles": profiles,
+                    "guide": "switch those pipelines to another source before deleting this template",
                 }
             ],
         )
+    pipe_binding_service.delete_bindings(db, template_id)
     db.delete(row)
     db.commit()
     return {"deleted": row.id, "name": row.name, "by": actor}
@@ -235,6 +244,7 @@ def save_as_template(
         updated_by=actor,
     )
     db.add(tpl)
+    pipe_binding_service.sync_bindings(db, tpl)
     db.commit()
     db.refresh(tpl)
     return _summary(db, tpl)

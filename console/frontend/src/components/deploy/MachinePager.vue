@@ -1,6 +1,17 @@
 <template>
-  <div class="card" style="padding: 10px 14px">
-    <div class="chips">
+  <div class="card pager-panel">
+    <button
+      class="pager-arrow"
+      type="button"
+      :disabled="page <= 1"
+      :aria-label="t('deploy.pager.prev')"
+      :title="t('deploy.pager.prev')"
+      @click="$emit('update:page', page - 1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+    </button>
+
+    <div class="chips machine-chips">
       <button
         v-for="item in items"
         :key="item.machineId"
@@ -13,17 +24,17 @@
       </button>
       <span v-if="!items.length" class="hint">{{ DASH }}</span>
     </div>
-    <div class="rowline pager" v-if="total > pageSize || pageSize === 0">
-      <label class="hint">每页
-        <select :value="effectivePageSize" @change="$emit('update:pageSize', Number(($event.target as HTMLSelectElement).value))">
-          <option v-for="n in pageSizeOptions" :key="n" :value="n">{{ n }}</option>
-        </select>
-      </label>
-      <span class="hint">共 {{ total }} 台</span>
-      <button class="btn sm" :disabled="page <= 1" @click="$emit('update:page', page - 1)">‹ 上一页</button>
-      <span class="hint">{{ page }} / {{ totalPages }}</span>
-      <button class="btn sm" :disabled="page >= totalPages" @click="$emit('update:page', page + 1)">下一页 ›</button>
-    </div>
+
+    <button
+      class="pager-arrow"
+      type="button"
+      :disabled="page >= totalPages"
+      :aria-label="t('deploy.pager.next')"
+      :title="t('deploy.pager.next')"
+      @click="$emit('update:page', page + 1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+    </button>
   </div>
 </template>
 
@@ -48,11 +59,9 @@ const props = defineProps<{
 defineEmits<{
   (e: 'update:selectedId', v: string): void
   (e: 'update:page', v: number): void
-  (e: 'update:pageSize', v: number): void
 }>()
 
 const { t } = useI18n()
-const pageSizeOptions = [10, 20, 50]
 const effectivePageSize = computed(() => (props.pageSize === 0 ? 20 : props.pageSize))
 const totalPages = computed(() =>
   props.total === 0 ? 1 : Math.max(1, Math.ceil(props.total / effectivePageSize.value))
@@ -65,11 +74,47 @@ function dotState(state: string): string {
 </script>
 
 <style scoped lang="less">
-.pager {
-  margin-top: 6px;
+.pager-panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
 }
-.pager select {
-  margin-left: 4px;
+.machine-chips {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.pager-arrow {
+  flex: 0 0 28px;
+  inline-size: 28px;
+  block-size: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+  background: transparent;
+  color: var(--s2s-color-text);
+  cursor: pointer;
+
+  svg {
+    inline-size: 16px;
+    block-size: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  &:hover:not(:disabled) {
+    color: var(--s2s-color-primary);
+    border-color: var(--s2s-color-primary);
+  }
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
 }
 .hint {
   color: var(--s2s-color-faint);

@@ -59,6 +59,9 @@ class ParakeetTDTSTTHandler(BaseSTTHandler):
         gen_kwargs: dict[str, Any] = {},
         enable_live_transcription: bool = False,
         live_transcription_update_interval: float = 0.5,
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         """
         Initialize the Parakeet TDT model.
@@ -72,6 +75,14 @@ class ParakeetTDTSTTHandler(BaseSTTHandler):
             gen_kwargs: Additional generation kwargs
         """
         self.gen_kwargs = gen_kwargs
+
+        # P2: 热词 / 指令（Parakeet 无原生热词支持，暂存字段但 warn）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        if self.hotwords:
+            logger.debug("%s: hotwords set but backend has no native hotword support", self.__class__.__name__)
+        if self.instruction:
+            logger.debug("%s: instruction set but backend has no native instruction support", self.__class__.__name__)
         self.start_language = self._normalize_language(language)
         self.last_language = None
         if self.start_language:

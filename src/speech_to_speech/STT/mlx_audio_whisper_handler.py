@@ -44,6 +44,9 @@ class MLXAudioWhisperSTTHandler(BaseSTTHandler):
         model_name: str = "mlx-community/whisper-large-v3-turbo",
         language: Optional[str] = None,
         gen_kwargs: dict[str, Any] = {},
+        # P2 HotwordSupportMixin 字段（可选，默认 None 表示不生效）
+        hotwords: Optional[list[str] | str] = None,
+        instruction: Optional[str] = None,
     ) -> None:
         from mlx_audio.stt.generate import load_model
         from transformers import WhisperProcessor
@@ -55,6 +58,11 @@ class MLXAudioWhisperSTTHandler(BaseSTTHandler):
         # last_language -- it would fail every SUPPORTED_LANGUAGES check downstream.
         self.last_language = language if language != "auto" else None
         self.gen_kwargs = gen_kwargs
+
+        # P2: 热词 / 指令 → initial_prompt（MLX Audio Whisper 原生支持）
+        self.hotwords = self._load_hotwords(hotwords)
+        self.instruction = instruction.strip() if instruction else None
+        self._initial_prompt = self.build_whisper_initial_prompt()
 
         # Load the model directly
         logger.info(f"Loading model {model_name}...")
@@ -144,6 +152,10 @@ class MLXAudioWhisperSTTHandler(BaseSTTHandler):
         forced_language = self._forced_language() if selected is None else None if selected == "auto" else selected
         if forced_language is not None:
             gen_kwargs["language"] = forced_language
+
+        # P2: 注入热词 / 指令 initial_prompt
+        if self._initial_prompt:
+            gen_kwargs["initial_prompt"] = self._initial_prompt
 
         try:
             # MLX models share a single Metal command queue, so concurrent inference from

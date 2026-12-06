@@ -15,22 +15,6 @@ from app.core.errors import ApiError
 from app.services import pipe_document_service as pds
 
 
-class _FakeVersion:
-    def __init__(self, version: int, yaml_text: str) -> None:
-        self.version = version
-        self.yaml_text = yaml_text
-
-
-class _FakeVersionRepo:
-    live = None
-
-    def __init__(self, db: object) -> None:
-        self.db = db
-
-    def latest_live(self, profile: str, *, exclude: int | None = None):
-        return self.live
-
-
 class _FakeDraftRepo:
     draft = None
 
@@ -41,10 +25,10 @@ class _FakeDraftRepo:
         return self.draft
 
 
-def test_base_document_parses_live_yaml_text(monkeypatch):
-    repo = _FakeVersionRepo(None)
-    repo.live = _FakeVersion(3, "schema_version: 2\nnodes: {}\n")
-    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: repo)
+def test_base_document_parses_config_yaml(monkeypatch, tmp_path):
+    config = tmp_path / "base-document.yaml"
+    config.write_text("schema_version: 2\nnodes: {}\n", encoding="utf-8")
+    monkeypatch.setattr(pds, "_config_path", lambda profile: config)
 
     doc = pds.base_document(None, "default")
 
@@ -52,25 +36,14 @@ def test_base_document_parses_live_yaml_text(monkeypatch):
     assert "nodes" in doc
 
 
-def test_base_document_falls_back_to_empty_when_no_live_and_missing_file(monkeypatch):
-    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: _FakeVersionRepo(None))
+def test_base_document_falls_back_to_empty_when_file_missing(monkeypatch):
     monkeypatch.setattr(pds, "_config_path", lambda profile: Path("/nonexistent/does-not-exist.yaml"))
 
     assert pds.base_document(None, "default") == {}
 
 
-def test_base_version_returns_zero_when_no_live(monkeypatch):
-    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: _FakeVersionRepo(None))
-
+def test_base_version_is_always_zero():
     assert pds.base_version(None, "default") == 0
-
-
-def test_base_version_returns_live_version(monkeypatch):
-    repo = _FakeVersionRepo(None)
-    repo.live = _FakeVersion(7, "x: 1\n")
-    monkeypatch.setattr(pds, "CfgVersionRepository", lambda db: repo)
-
-    assert pds.base_version(None, "default") == 7
 
 
 def test_normalize_document_preserves_insertion_order_and_deep_copies():

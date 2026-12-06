@@ -1,23 +1,20 @@
 """机器 pipeline-overview（设计 2026-12-01 §5.4 / 计划 Task 6）。
 
-四态参数化：match/drift/offline/unknown + 模板名回填 + 列表端点。
-对比键是 cfg_version.spec_hash ↔ 快照 graph.spec_hash（同形 64 位）。
+发布/版本台账已移除：快照对比按「最后一次被 agent 确认（ack）的下发时间」
+判定，spec_hash 仅展示；未拿到 ack 或 spec_hash 时一律 unknown。
+测试覆盖快照缺失、过期、无可用 spec_hash 与列表端点。
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
 from app.models.bas_machine import BasMachine
-from app.models.cfg_version import CfgVersion
 from app.models.pipe_engine_snapshot import PipeEngineSnapshot
 from app.models.pipe_pipeline import PipePipeline
 from app.repositories.bas_user_repository import BasUserRepository
@@ -29,22 +26,6 @@ DOC = {
     "blocks": {"tts-main": {"kind": "tts", "backend": "qwen3"}},
     "nodes": {"vad": {"type": "vad", "backend": "silero", "enabled": True}},
 }
-YAML_TEXT = "schema_version: 2\npipelines:\n  prod:\n    num_pipelines: 1\n"
-
-
-def _engine_spec_hash(text: str) -> str:
-    canonical = json.dumps(
-        yaml.safe_load(text) or {},
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        default=str,
-    )
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-MATCH_HASH = _engine_spec_hash(YAML_TEXT)
-DRIFT_HASH = "f" * 64
 
 
 @pytest.fixture
@@ -71,7 +52,7 @@ def _auth(client, username="alice"):
     return {"Authorization": f"Bearer {tokens['accessToken']}"}
 
 
-def _seed(db_session, *, machine_id="node-a01", graph_spec_hash=MATCH_HASH, fresh=True, with_snapshot=True, profile="prod"):
+def _seed(db_session, *, machine_id="node-a01", fresh=True, with_snapshot=True, profile="prod"):
     machine = BasMachine(machine_id=machine_id, addr=f"{machine_id}.lan", profile=profile, state="ok")
     db_session.add(machine)
     template = PipePipeline(
@@ -86,14 +67,6 @@ def _seed(db_session, *, machine_id="node-a01", graph_spec_hash=MATCH_HASH, fres
     db_session.commit()
     row.template_id = template.id
     db_session.commit()
-    db_session.add(
-        CfgVersion(
-            profile=profile, version=1, status="live",
-            yaml_text=YAML_TEXT, yaml_sha256="0" * 64, env_sha256="0" * 64,
-            source_pipeline_id=row.id, source_template_id=template.id,
-            spec_hash=MATCH_HASH,
-        )
-    )
     if with_snapshot:
         db_session.add(
             PipeEngineSnapshot(
@@ -104,7 +77,6 @@ def _seed(db_session, *, machine_id="node-a01", graph_spec_hash=MATCH_HASH, fres
                 catalog={},
                 engine_info={"capabilities": {"models": ["qwen3-tts"]}},
                 graph={
-                    "spec_hash": graph_spec_hash,
                     "schema_version": 2,
                     "nodes": [{"id": "vad", "backend": "silero"}],
                 },
@@ -119,25 +91,20 @@ def _seed(db_session, *, machine_id="node-a01", graph_spec_hash=MATCH_HASH, fres
     return machine_id
 
 
-@pytest.mark.parametrize(
-    ("graph_spec_hash", "expected"),
-    [
-        pytest.param(MATCH_HASH, "match", id="match"),
-        pytest.param(DRIFT_HASH, "drift", id="drift"),
-    ],
-)
-def test_snapshot_compare_match_and_drift(client, db_session, graph_spec_hash, expected):
-    _seed(db_session, graph_spec_hash=graph_spec_hash)
+def test_snapshot_compare_unknown_with_fresh_snapshot(client, db_session):
+    _seed(db_session)
     data = client.get(
         "/api/v1/machines/node-a01/pipeline-overview", headers=_auth(client)
     ).json()["data"]
-    assert data["snapshotCompare"] == expected
+    assert data["snapshotCompare"] == "unknown"
     assert data["profile"] == "prod"
-    assert data["pipeline"]["templateName"] == "tpl-src-prod"
-    assert data["pipeline"]["source"] == "template"
     assert data["pipeline"]["pipelineId"] is not None
+    assert data["pipeline"]["templateId"] is not None
+    assert data["pipeline"]["version"] is None
     assert data["servicesSummary"] == ["silero"]
-    assert data["modelsSummary"] == ["qwen3-tts"]
+    # capabilities.models 并不存在（/v1/realtime/capabilities 只回 pipelines[]），
+    # 机器未上报 workload 时摘要应为 None，不得拿不存在的字段伪装非空。
+    assert data["modelsSummary"] is None
     assert data["lastReportAt"] is not None
 
 
@@ -154,27 +121,19 @@ def test_offline_when_stale(client, db_session):
     data = client.get(
         "/api/v1/machines/node-a01/pipeline-overview", headers=_auth(client)
     ).json()["data"]
-    assert data["snapshotCompare"] == "offline"
-
-
-def test_unknown_when_graph_has_no_usable_spec_hash(client, db_session):
-    _seed(db_session)
-    snap = db_session.query(PipeEngineSnapshot).one()
-    snap.graph = {"schema_version": 2, "spec_hash": "deadbeef"}
-    db_session.commit()
-    data = client.get(
-        "/api/v1/machines/node-a01/pipeline-overview", headers=_auth(client)
-    ).json()["data"]
+    # 快照新鲜度是 stale，但没有 ack 下发记录可比 → 比对结论为 unknown，
+    # 不得把「快照过期」说成「已确认漂移」或伪装正常。
+    assert data["snapshotState"] == "stale"
     assert data["snapshotCompare"] == "unknown"
 
 
 def test_list_endpoint_covers_all_machines(client, db_session):
     _seed(db_session, machine_id="node-a01")
-    _seed(db_session, machine_id="node-b01", graph_spec_hash=DRIFT_HASH, profile="canary")
+    _seed(db_session, machine_id="node-b01", profile="canary")
     rows = client.get("/api/v1/machines/pipeline-overview", headers=_auth(client)).json()["data"]
     ids = {r["machineId"] for r in rows}
     assert ids == {"node-a01", "node-b01"}
     by_id = {r["machineId"]: r for r in rows}
-    assert by_id["node-a01"]["snapshotCompare"] == "match"
-    assert by_id["node-b01"]["snapshotCompare"] == "drift"
+    assert by_id["node-a01"]["snapshotCompare"] == "unknown"
+    assert by_id["node-b01"]["snapshotCompare"] == "unknown"
     assert by_id["node-a01"]["lastCommand"] is None

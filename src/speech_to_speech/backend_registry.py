@@ -9,11 +9,26 @@ from queue import Queue
 from threading import Event
 from typing import Any, Literal
 
+from speech_to_speech.arguments_classes.anthropic_llm_arguments import (
+    AnthropicLLMHandlerArguments,
+)
+from speech_to_speech.arguments_classes.audio_llm_arguments import (
+    AudioLLMArguments,
+)
 from speech_to_speech.arguments_classes.chat_completions_language_model_arguments import (
     ChatCompletionsLanguageModelHandlerArguments,
 )
 from speech_to_speech.arguments_classes.chat_tts_arguments import ChatTTSHandlerArguments
 from speech_to_speech.arguments_classes.cosyvoice_tts_arguments import CosyVoiceTTSHandlerArguments
+from speech_to_speech.arguments_classes.dashscope_llm_arguments import (
+    DashScopeLLMHandlerArguments,
+)
+from speech_to_speech.arguments_classes.dashscope_stt_arguments import (
+    DashScopeSTTHandlerArguments,
+)
+from speech_to_speech.arguments_classes.dashscope_tts_arguments import (
+    DashScopeTTSHandlerArguments,
+)
 from speech_to_speech.arguments_classes.drama3_tts_arguments import Drama3TTSHandlerArguments
 from speech_to_speech.arguments_classes.facebookmms_tts_arguments import FacebookMMSTTSHandlerArguments
 from speech_to_speech.arguments_classes.faster_whisper_stt_arguments import (
@@ -25,6 +40,9 @@ from speech_to_speech.arguments_classes.kokoro_tts_arguments import KokoroTTSHan
 from speech_to_speech.arguments_classes.language_model_arguments import (
     LanguageModelHandlerArguments,
     MLXLanguageModelHandlerArguments,
+)
+from speech_to_speech.arguments_classes.moshi_llm_arguments import (
+    MoshiHandlerArguments,
 )
 from speech_to_speech.arguments_classes.minimax_tts_arguments import MiniMaxTTSHandlerArguments
 from speech_to_speech.arguments_classes.mlx_audio_whisper_arguments import (
@@ -590,6 +608,21 @@ STT_BACKENDS = build_backend_registry(
             config_prefix="vllm_realtime_stt",
             capabilities=BackendCapabilities(streams_audio_chunks=True),
         ),
+        BackendSpec(
+            "dashscope",
+            "stt",
+            DashScopeSTTHandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.STT.dashscope_compatible_handler",
+                "DashScopeSTTHandler",
+                attach_speculative_turns=True,
+            ),
+            config_prefix="dashscope_stt",
+            capabilities=BackendCapabilities(
+                bypasses_transcription_notifier=False,
+                supports_audio_input=False,
+            ),
+        ),
     ],
 )
 
@@ -646,6 +679,58 @@ LLM_BACKENDS = build_backend_registry(
             ),
             config_prefix="responses_api",
             capabilities=BackendCapabilities(supports_audio_input=True, supports_llm_proxy=True),
+        ),
+        BackendSpec(
+            "dashscope",
+            "llm",
+            DashScopeLLMHandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.LLM.dashscope_compatible_llm_handler",
+                "DashScopeLLMHandler",
+                context_kwargs=True,
+            ),
+            config_prefix="dashscope_llm",
+            capabilities=BackendCapabilities(supports_audio_input=True, supports_llm_proxy=True),
+        ),
+        BackendSpec(
+            "anthropic",
+            "llm",
+            AnthropicLLMHandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.LLM.anthropic_compatible_llm_handler",
+                "AnthropicLLMHandler",
+                context_kwargs=True,
+            ),
+            config_prefix="anthropic_llm",
+            capabilities=BackendCapabilities(supports_audio_input=False, supports_llm_proxy=True),
+        ),
+        BackendSpec(
+            "audio-llm",
+            "llm",
+            AudioLLMArguments,
+            _simple_handler_factory(
+                "speech_to_speech.LLM.audio_llm_handler",
+                "AudioLLMHandler",
+                context_kwargs=True,
+            ),
+            config_prefix="audio_llm",
+            capabilities=BackendCapabilities(supports_audio_input=True, supports_llm_proxy=True),
+        ),
+        BackendSpec(
+            "moshi",
+            "llm",
+            MoshiHandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.LLM.moshi_handler",
+                "MoshiHandler",
+                context_kwargs=True,
+            ),
+            config_prefix="moshi_llm",
+            capabilities=BackendCapabilities(
+                supports_audio_input=True,
+                streams_audio_chunks=True,
+                bypasses_transcription_notifier=True,
+            ),
         ),
     ],
 )
@@ -901,6 +986,19 @@ TTS_BACKENDS = build_backend_registry(
             ),
             config_prefix="voxcpm_tts",
             required_extra="voxcpm",
+        ),
+        BackendSpec(
+            "dashscope",
+            "tts",
+            DashScopeTTSHandlerArguments,
+            _simple_handler_factory(
+                "speech_to_speech.TTS.dashscope_compatible_tts_handler",
+                "DashScopeTTSHandler",
+                setup_should_listen=True,
+                context_kwargs=True,
+                pass_assistant_language_flag=True,
+            ),
+            config_prefix="dashscope_tts",
         ),
         BackendSpec(
             "firered-tts3",

@@ -1,7 +1,7 @@
 """管线模板 CRUD + 统一管线表行端点（设计 2026-12-01 §5.3 / 计划 Task 3）。
 
 覆盖：CRUD 全链、name 冲突 409、revision CAS 409、校验降级 mode 透传、
-删除守卫（任何状态 cfg_version 引用拒绝 + 引用明细）、operator 权限边界、
+删除守卫（任何管线行引用拒绝 + 引用明细）、operator 权限边界、
 GET /pipeline/pipelines 行列表与详情。
 """
 from __future__ import annotations
@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from app.config import console as console_settings
 from app.db.database import get_db
 from app.main import create_app
-from app.models.cfg_version import CfgVersion
 from app.models.pipe_pipeline import PipePipeline
 from app.repositories.bas_user_repository import BasUserRepository
 from app.services.auth_service import hash_password, throttle
@@ -124,11 +123,16 @@ def test_template_delete_guard_blocks_when_referenced(client, db_session):
     h = _auth(client)
     body = client.post(TEMPLATE_URL, json={"name": "used", "document": V2_DOC}, headers=h).json()["data"]
     db_session.add(
-        CfgVersion(
+        PipePipeline(
+            name="prod",
             profile="prod",
-            version=1,
-            status="live",
-            source_template_id=body["id"],
+            is_template=False,
+            template_id=body["id"],
+            schema_version=2,
+            revision=1,
+            document=V2_DOC,
+            created_by="seed",
+            updated_by="seed",
         )
     )
     db_session.commit()
@@ -136,14 +140,13 @@ def test_template_delete_guard_blocks_when_referenced(client, db_session):
     blocked = client.delete(f"{TEMPLATE_URL}/{body['id']}", headers=h)
     assert blocked.status_code == 409
     assert blocked.json()["code"] == "template_in_use"
-    # ApiError.detail 是 list[dict]：引用明细 + 解除指引在首元素。
     detail = blocked.json()["detail"][0]
-    versions = detail["versions"]
-    assert "release new versions" in detail["guide"]
-    assert versions == [{"version": 1, "profile": "prod", "status": "live"}]
-    assert db_session.query(PipePipeline).count() >= 1
+    assert detail["profiles"] == ["prod"]
+    assert "switch those pipelines" in detail["guide"]
 
-    db_session.query(CfgVersion).filter(CfgVersion.source_template_id == body["id"]).delete()
+    db_session.query(PipePipeline).filter(
+        PipePipeline.is_template.is_(False), PipePipeline.template_id == body["id"]
+    ).delete()
     db_session.commit()
     freed = client.delete(f"{TEMPLATE_URL}/{body['id']}", headers=h)
     assert freed.status_code == 200
@@ -183,16 +186,12 @@ def test_pipeline_rows_list_and_detail(client, db_session):
             updated_by="seed",
         )
     )
-    db_session.add(
-        CfgVersion(profile="prod", version=7, status="live", yaml_text="", yaml_sha256="")
-    )
     db_session.commit()
 
     rows = client.get(ROWS_URL, headers=h).json()["data"]
     assert [r["profile"] for r in rows] == ["prod"]
     row = rows[0]
-    assert row["published"]["version"] == 7
-    assert row["published"]["status"] == "live"
+    assert row["published"] is None
     assert row["nodeCount"] == 2
     assert row["revision"] == 3
 

@@ -156,8 +156,6 @@ class ConfigStore:
         row = CfgConfigRepository(session).upsert(
             key=key,
             value=render(item, typed),
-            value_type=item.value_type,
-            section=item.section,
             description=item.description,
             restart_required=item.restart_required,
             updated_by=actor,
@@ -169,14 +167,7 @@ class ConfigStore:
     def seed_missing(self, session: Session) -> list[str]:
         """把 env 默认值写进配置表（只写缺失的键）。返回写入的键列表。"""
         rows = [
-            (
-                item.key,
-                self.env_value(item.key),
-                item.value_type,
-                item.section,
-                item.description,
-                item.restart_required,
-            )
+            (item.key, self.env_value(item.key), item.description, item.restart_required)
             for item in ITEMS
         ]
         written = CfgConfigRepository(session).insert_missing(rows)

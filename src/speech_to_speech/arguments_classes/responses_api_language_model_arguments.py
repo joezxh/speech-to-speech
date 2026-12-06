@@ -4,83 +4,119 @@ from typing import Literal, Optional
 from speech_to_speech.arguments_classes.language_model_base_arguments import LanguageModelBaseArguments
 
 
+def _meta(**overrides):
+    defaults = {
+        "help": "",
+        "hot_reloadable": False,
+        "apply_target": "restart",
+        "scope": "per-unit",
+        "ui_hints": {"widget": "input", "advanced": False},
+    }
+    defaults.update(overrides)
+    if "hot" in overrides:
+        defaults["hot_reloadable"] = overrides["hot"]
+    if "apply" in overrides:
+        defaults["apply_target"] = overrides["apply"]
+    return defaults
+
+
 @dataclass
 class ResponsesApiLanguageModelHandlerArguments(LanguageModelBaseArguments):
+    """OpenAI-compatible Responses API / Chat Completions backend.
+
+    注：本类**继承** LanguageModelBaseArguments 的字段（model_name, init_chat_prompt, chat_size 等）。
+    继承字段的 hot_reloadable 状态由基类决定（默认 False）；如需标记某继承字段为热改，
+    请在本类中重新声明并覆盖 metadata，或在基类统一调整。
+    """
+
+    # ---- 远程 API 连接（均可热改：handler 重建 client 即可）----
     model_name: str = field(
         default="gpt-5.6-terra",
-        metadata={
-            "help": "The model to use with the OpenAI-compatible API. Default is 'gpt-5.6-terra', "
-            "which is not audio-capable; --stt none requires an explicitly selected audio-input model."
-        },
+        metadata=_meta(
+            help="Model identifier for the OpenAI-compatible API. "
+                 "Default 'gpt-5.6-terra' is not audio-capable; --stt none requires an audio-input model.",
+            hot=True, apply="handler", scope="per-unit",
+            ui_hints={"widget": "input", "advanced": False},
+        ),
     )
     responses_api_api_key: Optional[str] = field(
         default=None,
-        metadata={"help": "API key used to authenticate access to the OpenAI-compatible API. Default is None."},
+        metadata=_meta(help="API key for authentication. Default None.",
+                        hot=True, apply="handler", scope="per-unit",
+                        ui_hints={"widget": "password", "advanced": False}),
     )
     responses_api_base_url: Optional[str] = field(
         default=None,
-        metadata={"help": "Base URL for the OpenAI-compatible API endpoint. Default is None (uses OpenAI)."},
+        metadata=_meta(help="Base URL for the OpenAI-compatible endpoint. None = OpenAI default.",
+                        hot=True, apply="handler", scope="per-unit",
+                        ui_hints={"widget": "input", "advanced": False}),
     )
     responses_api_stream: bool = field(
         default=True,
-        metadata={
-            "help": "The stream parameter typically indicates whether data should be transmitted in a continuous flow rather"
-            " than in a single, complete response, often used for handling large or real-time data.Default is True"
-        },
+        metadata=_meta(help="Enable streaming responses. Default True.",
+                        hot=True, apply="handler", scope="per-unit",
+                        ui_hints={"widget": "switch", "advanced": True}),
     )
     responses_api_disable_thinking: bool = field(
         default=True,
-        metadata={
-            "help": "Disable provider-side thinking/reasoning when supported by the OpenAI-compatible backend. "
-            "For Together Qwen3.5 models this sends chat_template_kwargs.enable_thinking=false."
-        },
+        metadata=_meta(help="Disable provider-side thinking/reasoning when supported.",
+                        hot=True, apply="handler", scope="per-unit",
+                        ui_hints={"widget": "switch", "advanced": True}),
     )
     responses_api_reasoning_effort: Optional[str] = field(
         default="none",
-        metadata={
-            "help": "Reasoning effort for the OpenAI-compatible API. The Responses backend sends "
-            "reasoning={'effort': <value>}; Chat Completions sends reasoning_effort. Default is 'none', "
-            "preserving the previous gpt-5.4-mini reasoning behavior. Pass an empty value to omit it for models "
-            "without reasoning support, such as gpt-4.1."
-        },
+        metadata=_meta(help="Reasoning effort level. 'none', 'low', 'medium', 'high'. Empty string omits it.",
+                        hot=True, apply="handler", scope="per-unit",
+                        ui_hints={"widget": "select", "advanced": True}),
     )
     responses_api_audio_max_tokens: int = field(
         default=256,
-        metadata={"help": "Maximum chat completion tokens for audio-input LLM requests. Default is 256."},
+        metadata={
+            "help": "Max tokens for audio-input LLM requests.",
+            "min": 16, "max": 8192,
+            "hot_reloadable": True, "apply_target": "handler", "scope": "per-unit",
+            "ui_hints": {"widget": "number", "advanced": True},
+        },
     )
     responses_api_audio_temperature: float = field(
         default=0.0,
-        metadata={"help": "Chat completion temperature for audio-input LLM requests. Default is 0.0."},
+        metadata={
+            "help": "Temperature for audio-input requests.",
+            "min": 0.0, "max": 2.0,
+            "hot_reloadable": True, "apply_target": "handler", "scope": "per-unit",
+            "ui_hints": {"widget": "slider", "advanced": True},
+        },
     )
     responses_api_audio_content_type: Literal["input_audio", "audio_url"] = field(
         default="input_audio",
         metadata={
-            "help": "Chat Completions content representation for audio: 'input_audio' embeds WAV base64 directly; "
-            "'audio_url' sends a base64 data URL. Default is 'input_audio'."
+            "choices": ("input_audio", "audio_url"),
+            "help": "Audio content representation. Default 'input_audio'.",
+            "hot_reloadable": True, "apply_target": "handler", "scope": "per-unit",
+            "ui_hints": {"widget": "select", "advanced": True},
         },
     )
     responses_api_audio_history_turns: int = field(
         default=1,
         metadata={
-            "help": "Number of recent completed audio user turns retained in history. Older audio is replaced with "
-            "a role-preserving placeholder. Set to 0 to replace every completed audio turn. Default is 1."
+            "help": "Recent completed audio user turns retained in history.",
+            "min": 0, "max": 10,
+            "hot_reloadable": True, "apply_target": "handler", "scope": "per-unit",
+            "ui_hints": {"widget": "number", "advanced": True},
         },
     )
     responses_api_provider_unavailable_message: Optional[str] = field(
         default=None,
-        metadata={
-            "help": "Spoken message used when the upstream LLM endpoint is unavailable (HTTP 5xx, connection "
-            "failure) instead of the generic provider-failure fallback. The upstream status code and response "
-            "body are always logged regardless of this setting. Default is None (use the generic fallback)."
-        },
+        metadata=_meta(help="Spoken message when upstream LLM endpoint is unavailable.",
+                        hot=True, apply="handler", scope="per-unit",
+                        ui_hints={"widget": "textarea", "advanced": True}),
     )
     responses_api_request_timeout_s: float = field(
         default=20.0,
         metadata={
-            "help": "Timeout in seconds for each request to the OpenAI-compatible API, including warmup and history "
-            "compaction. It bounds every wait for data: the first response bytes and each gap between streamed "
-            "chunks; the connect timeout stays capped at 10s. The OpenAI SDK retries a timed-out turn request "
-            "twice, so a provider that never responds takes about 3x this value before the fallback reply. Raise "
-            "it for slow upstreams such as agent servers that run tools before replying. Default is 20.0."
+            "help": "Request timeout (s). OpenAI SDK retries 2x, so provider silence ≈ 3x this.",
+            "min": 1.0, "max": 300.0,
+            "hot_reloadable": True, "apply_target": "handler", "scope": "per-unit",
+            "ui_hints": {"widget": "number", "advanced": True},
         },
     )

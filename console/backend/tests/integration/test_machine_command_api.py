@@ -50,7 +50,7 @@ def _machine_and_token(client, db_session, machine_id="node-a01"):
     return response.json()["data"]["machine_token"]
 
 
-def _issue(client, headers, kind="drain", **payload):
+def _issue(client, headers, kind="reboot", **payload):
     return client.post(
         "/api/v1/machines/node-a01/commands",
         json={"kind": kind, **payload},
@@ -58,11 +58,11 @@ def _issue(client, headers, kind="drain", **payload):
     )
 
 
-def test_config_restart_is_supported_command(client, db_session):
+def test_reboot_is_supported_command(client, db_session):
     _machine_and_token(client, db_session)
-    created = _issue(client, _auth(client), kind="config_restart")
+    created = _issue(client, _auth(client), kind="reboot")
     assert created.status_code == 200
-    assert created.json()["data"]["kind"] == "config_restart"
+    assert created.json()["data"]["kind"] == "reboot"
 
 
 def test_model_reload_payload_survives_issue_pull_and_report(client, db_session):
@@ -111,7 +111,7 @@ def test_admin_can_issue_and_list_commands(client, db_session):
 
     listed = client.get("/api/v1/machines/node-a01/commands", headers=auth)
     assert listed.status_code == 200
-    assert [row["kind"] for row in listed.json()["data"]] == ["drain"]
+    assert [row["kind"] for row in listed.json()["data"]] == ["reboot"]
 
 
 def test_operator_cannot_issue_commands(client, db_session):
@@ -123,7 +123,7 @@ def test_issue_rejects_unknown_machine_kind_and_duplicate(client, db_session):
     _machine_and_token(client, db_session)
     auth = _auth(client)
     assert client.post(
-        "/api/v1/machines/missing/commands", json={"kind": "drain"}, headers=auth
+        "/api/v1/machines/missing/commands", json={"kind": "reboot"}, headers=auth
     ).status_code == 404
     assert _issue(client, auth, kind="rm -rf").status_code == 400
     assert _issue(client, auth).status_code == 200
@@ -203,4 +203,3 @@ def test_agent_can_apply_drain_to_its_bound_instances(client, db_session):
     row = db_session.query(BasInstance).filter_by(instance_id="pipe-a").one()
     assert row.drain_requested is True
     assert client.get("/api/v1/machines/node-a01/commands", headers=_auth(client)).status_code == 200
-

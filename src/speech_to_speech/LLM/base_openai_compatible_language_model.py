@@ -7,6 +7,7 @@ import os
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Generator, Iterator
+from dataclasses import fields, is_dataclass
 from queue import Empty, Full, Queue
 from threading import BoundedSemaphore, Lock, RLock, Thread, current_thread
 from threading import Event as ThreadingEvent
@@ -294,6 +295,14 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         provider_unavailable_message: Optional[str] = None,
         llm_current_date: bool = False,
         llm_timezone: Optional[str] = None,
+        # P3 PersonaSupportMixin 字段
+        persona_role: Optional[str] = None,
+        persona_style: Optional[str] = None,
+        persona_template: Optional[str] = None,
+        # P3 AgentSupportMixin 字段
+        default_tools: Optional[list[str]] = None,
+        tool_auto_detect: bool = False,
+        max_tool_rounds: int = 5,
         **_kwargs: Any,
     ) -> None:
         self.cancel_scope = cancel_scope
@@ -322,6 +331,14 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         )
 
         self.user_role = user_role
+        # P3: Persona/Agent 字段存储 + persona_text 构建
+        self.persona_role = persona_role
+        self.persona_style = persona_style
+        self.persona_template = persona_template
+        self.default_tools = default_tools
+        self.tool_auto_detect = tool_auto_detect
+        self.max_tool_rounds = max_tool_rounds
+        self._persona_text = self._build_persona_text(persona_role, persona_style, persona_template)
         # 保存连接参数供模型重载时受锁重建客户端（D8）；不含凭据日志。
         self._connection_kwargs = {
             "model_name": model_name,
@@ -841,12 +858,42 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         *,
         language_name: str | None = None,
         current_date: str | None = None,
+        persona_text: str | None = None,
     ) -> None:
+        # P3: persona_text prepend 到 instructions 前面
+        if persona_text:
+            instructions = (
+                f"{persona_text}\n\n{instructions}" if instructions else persona_text
+            )
         if not instructions and not language_name and not current_date:
             return
         builder = build_voice_system_prompt if wants_audio else build_text_system_prompt
         full_instructions = builder(instructions or "", language_name=language_name, current_date=current_date)
         chat.prepend_instructions(full_instructions)
+
+    @staticmethod
+    def _build_persona_text(
+        persona_role: Optional[str],
+        persona_style: Optional[str],
+        persona_template: Optional[str],
+    ) -> str | None:
+        """与 BaseLanguageModelHandler._build_persona_text 同逻辑（避免跨类依赖）。"""
+        from speech_to_speech.arguments_classes.agent_support import PERSONA_TEMPLATES
+
+        role = persona_role
+        style = persona_style
+        if persona_template and persona_template in PERSONA_TEMPLATES:
+            tpl = PERSONA_TEMPLATES[persona_template]
+            role = role or tpl.get("role")
+            style = style or tpl.get("style")
+        if not role and not style:
+            return None
+        parts = []
+        if role:
+            parts.append(f"You are a {role}.")
+        if style:
+            parts.append(f"Adopt a {style} communication style.")
+        return " ".join(parts)
 
     # ── output helpers ──────────────────────────────────────────────────────--
 
@@ -1508,6 +1555,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             wants_audio,
             language_name=lang_name,
             current_date=current_date_for_prompt(enable=self.current_date, timezone=self.current_date_tz),
+            persona_text=self._persona_text,
         )
 
         optional_kwargs = self._build_audio_optional_kwargs(
@@ -1624,6 +1672,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
             wants_audio,
             language_name=lang_name,
             current_date=current_date_for_prompt(enable=self.current_date, timezone=self.current_date_tz),
+            persona_text=self._persona_text,
         )
 
         optional_kwargs = self._build_optional_kwargs(
@@ -1654,3 +1703,46 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
 
     def should_log_timing(self, output: LLMOut) -> bool:
         return isinstance(output, LLMResponseChunk) and self.last_time > self.min_time_to_debug
+
+    # ── P0 热更新 apply_config_update 钩子 ──────────────────────────────────
+
+    arguments_class: type | None = None
+
+    def _hot_reloadable_fields(self) -> set[str]:
+        """从 arguments_class metadata 自动提取 hot_reloadable=True 的字段名。"""
+        if self.arguments_class is None or not is_dataclass(self.arguments_class):
+            return set()
+        return {f.name for f in fields(self.arguments_class) if (f.metadata or {}).get("hot_reloadable")}
+
+    def apply_config_update(self, patch: dict[str, Any]) -> tuple[list[str], list[str]]:
+        """热更新 patch 到当前 handler（P0 统一入口）。
+
+        额外处理：如果 api_key / base_url 变了，重建 OpenAI client。
+        """
+        allowed = self._hot_reloadable_fields()
+        applied: list[str] = []
+        failed: list[str] = []
+        client_keys = {"api_key", "base_url", "responses_api_key", "responses_api_base_url"}
+        need_rebuild_client = bool(set(patch.keys()) & client_keys & allowed)
+
+        for key, value in patch.items():
+            if key not in allowed:
+                failed.append(key)
+                continue
+            try:
+                setattr(self, key, value)
+                applied.append(key)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("%s: apply_config_update[%s] failed: %s", self.__class__.__name__, key, exc)
+                failed.append(key)
+                need_rebuild_client = False
+
+        if need_rebuild_client:
+            try:
+                # reconfigure() 会重建 client + 更新 _connection_kwargs
+                self.reconfigure(api_key=patch.get("api_key") or patch.get("responses_api_key"),
+                                 base_url=patch.get("base_url") or patch.get("responses_api_base_url"))
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("%s: client rebuild failed after config update: %s", self.__class__.__name__, exc)
+                failed.append("(client_rebuild)")
+        return applied, failed

@@ -19,7 +19,6 @@ class ConsoleSettings(BaseSettings):
     # never talks to docker; the label exists so the voice page can say *which*
     # pipeline it is bound to instead of showing a bare host:port.
     pipeline_container: str = "speech-to-speech-local-pipeline-1"
-    pipeline_timeout_s: float = 180.0
     supervisor_socket: str = "/run/s2s-console/supervisor.sock"
     supervisor_program: str = "pipeline"
     restart_mode: str = "supervisor"
@@ -56,9 +55,6 @@ class ConsoleSettings(BaseSettings):
     # `recording_disabled` no matter what the browser checkbox says. Off by
     # default, so an unconfigured deployment records nothing.
     session_record_enabled: bool = False
-    # Same class as `data_dir`: the /app default resolves to <cwd drive>:\app on
-    # Windows, so a local checkout has to set an absolute path.
-    session_data_dir: str = "/app/data/sessions"
     # The page's retention copy and the sweep both read these, so neither number
     # is a constant baked into the bundle. The max is the ceiling an operator
     # cannot exceed; the two audio limits are what the API enforces with a 413.

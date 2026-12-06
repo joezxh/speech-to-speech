@@ -7,6 +7,10 @@ export default {
     saved: '设置已保存',
     reset: '设置已恢复默认值',
     pushFailed: '设置已保存，但下发失败：{message}',
-    overridden: '{names} 已被同组的优先字段覆盖'
+    overridden: '{names} 已被同组的优先字段覆盖',
+    notApplied: '{names} 已保存，但不支持热更，需随发布重启后生效'
+  },
+  notApplied: {
+    hint: '不支持热更：{names}。这些值会落库，但需随发布重启后生效。'
   }
 }

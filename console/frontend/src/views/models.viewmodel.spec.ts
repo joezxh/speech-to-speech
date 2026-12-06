@@ -44,6 +44,9 @@ function card(overrides: Partial<ModelCard> = {}): ModelCard {
     kinds: ['stt'],
     version: '1.7b',
     provider: 'Qwen',
+    providerId: 'self',
+    providerName: 'Local Self-Hosted',
+    providerType: 'self',
     repoId: 'Qwen/Qwen3-ASR-1.7B-hf',
     backendName: 'qwen3-asr',
     weightFormat: 'safetensors',
@@ -53,6 +56,7 @@ function card(overrides: Partial<ModelCard> = {}): ModelCard {
     status: 'available',
     notes: '',
     modelNames: '',
+    modelFileNames: '',
     deployment: 'local',
     managedStatus: 'enabled',
     managedNotes: '',
@@ -81,11 +85,17 @@ function service(overrides: Partial<ServiceRow> = {}): ServiceRow {
 describe('models viewmodel', () => {
   it('筛选支持 all 与关键字，选项与旧调用保持兼容', () => {
     const rows = [card(), card({ modelId: 'voxcpm2-2b', name: 'VoxCPM 2 2B', kind: 'tts' })]
-    expect(filterModels(rows, { kind: 'all', search: '' })).toHaveLength(2)
-    expect(filterModels(rows, { kind: 'tts', search: '' })).toHaveLength(1)
-    expect(filterModels(rows, { kind: 'all', search: 'Qwen3' })).toHaveLength(1)
-    expect(filterModels([card({ modelNames: 'gpt-4o-transcribe;whisper-1' })], { kind: 'all', search: 'whisper-1' })).toHaveLength(1)
+    expect(filterModels(rows, { kind: 'all', search: '', providerId: 'all' })).toHaveLength(2)
+    expect(filterModels(rows, { kind: 'tts', search: '', providerId: 'all' })).toHaveLength(1)
+    expect(filterModels(rows, { kind: 'all', search: 'Qwen3', providerId: 'all' })).toHaveLength(1)
+    expect(filterModels([card({ modelNames: 'gpt-4o-transcribe;whisper-1' })], { kind: 'all', search: 'whisper-1', providerId: 'all' })).toHaveLength(1)
     expect(modelOptions(rows)[1].label).toBe('VoxCPM 2 2B · 1.7b')
+  })
+
+  it('本地权重别名在工作台草稿与提交载荷中往返保留', () => {
+    const draft = editDraftOf(card({ modelFileNames: 'qwen3-asr-0.6b-hf;asr-1.7b' }))
+    expect(draft.modelFileNames).toBe('qwen3-asr-0.6b-hf;asr-1.7b')
+    expect(metadataPayloadOf(draft).modelFileNames).toBe('qwen3-asr-0.6b-hf;asr-1.7b')
   })
 
   it('chip 计数支持一个模型多类别与旧数据回退', () => {
@@ -102,8 +112,8 @@ describe('models viewmodel', () => {
 
   it('按多类别筛选可命中非主类型', () => {
     const rows = [card({ modelId: 'qwen3.5-2b', kind: 'llm', kinds: ['llm', 'vision'] }), card()]
-    expect(filterModels(rows, { kind: 'vision', search: '' }).map((row) => row.modelId)).toEqual(['qwen3.5-2b'])
-    expect(filterModels(rows, { kind: 'llm', search: '' })).toHaveLength(1)
+    expect(filterModels(rows, { kind: 'vision', search: '', providerId: 'all' }).map((row) => row.modelId)).toEqual(['qwen3.5-2b'])
+    expect(filterModels(rows, { kind: 'llm', search: '', providerId: 'all' })).toHaveLength(1)
   })
 
   it('徽标样式与受管状态取值对齐原型', () => {

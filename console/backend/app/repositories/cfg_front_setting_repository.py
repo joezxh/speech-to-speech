@@ -20,13 +20,12 @@ class CfgFrontSettingRepository:
             select(CfgFrontSetting).where(CfgFrontSetting.config_key == config_key)
         )
 
-    def upsert(self, *, config_key: str, value: str, value_type: str, actor: str) -> CfgFrontSetting:
+    def upsert(self, *, config_key: str, value: str, actor: str) -> CfgFrontSetting:
         row = self.get(config_key)
         if row is None:
             row = CfgFrontSetting(config_key=config_key)
             self.session.add(row)
         row.value = value
-        row.value_type = value_type
         row.updated_by = actor
         self.session.commit()
         self.session.refresh(row)

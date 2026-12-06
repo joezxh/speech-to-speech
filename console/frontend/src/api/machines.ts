@@ -3,6 +3,8 @@ import { api } from './client'
 import type {
   MachineCommandView,
   MachineDiagnosticDetail,
+  MachineRelationDetail,
+  MachineRelationRow,
   MachineRow,
   TestStepIn,
   WorkloadRow
@@ -33,6 +35,32 @@ export interface ListMachinesParams {
 }
 
 /** 机器 ↔ 管线关联聚合（设计 2026-12-01 §5.4）。 */
+export interface MachineParamRow {
+  key: string
+  expected: string | null
+  actual: string | null
+  draft: string | null
+  drift: boolean
+  source: string
+  effect: string
+  exposure: string
+  risk: string
+  anchor: string | null
+  default: unknown
+  what: string
+  type: string
+  choices: string[]
+  scope: string
+  impact: string
+  changeCost: string
+  sourceRef: string
+}
+
+export interface MachineParamSummary {
+  drift_count: number
+  rows: MachineParamRow[]
+}
+
 export interface MachinePipelineOverview {
   machineId: string
   name: string
@@ -42,8 +70,11 @@ export interface MachinePipelineOverview {
   pipeline: {
     name: string
     pipelineId: number | null
+    /** 发布台账已下线：version/status/publishedAt 恒为 null，真值看 revision + 对比。 */
     version: number | null
     status: string | null
+    revision: number | null
+    publishedUnsupported: boolean
     schemaVersion: number | null
     publishedAt: string | null
     templateId: number | null
@@ -51,9 +82,12 @@ export interface MachinePipelineOverview {
     source: 'template' | 'direct' | null
   }
   snapshotCompare: 'match' | 'drift' | 'offline' | 'unknown'
-  modelsSummary: unknown[] | null
+  pipelineCompare: 'match' | 'drift' | 'offline' | 'unknown'
+  snapshotState: 'online' | 'stale' | 'offline' | 'unknown'
+  specHash: string | null
+  modelsSummary: string[] | null
   servicesSummary: string[] | null
-  paramsSummary: unknown
+  paramsSummary: MachineParamSummary | null
   lastReportAt: string | null
   lastCommand: {
     commandId: string
@@ -69,6 +103,19 @@ export const listMachinePipelineOverviews = (): Promise<MachinePipelineOverview[
 
 export const getMachinePipelineOverview = (machineId: string): Promise<MachinePipelineOverview> =>
   api.get<MachinePipelineOverview>(`/machines/${encodeURIComponent(machineId)}/pipeline-overview`)
+
+/** 机器关联视图（2026-12-03）：列表只回摘要，详情按需拉取快照三段全文。 */
+export const listMachineRelations = (): Promise<MachineRelationRow[]> =>
+  api.get<MachineRelationRow[]>('/machines/relation')
+
+export const getMachineRelation = (
+  machineId: string,
+  allParams = false
+): Promise<MachineRelationDetail> =>
+  api.get<MachineRelationDetail>(
+    `/machines/${encodeURIComponent(machineId)}/relation`,
+    allParams ? { params: { all_params: true } } : undefined
+  )
 
 export const listMachines = (
   params: ListMachinesParams = {}

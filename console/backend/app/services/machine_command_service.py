@@ -21,11 +21,7 @@ from app.repositories.bas_machine_repository import BasMachineRepository
 
 KINDS = frozenset(
     {
-        "drain",
-        "resume",
         "reboot",
-        "config_restart",
-        "recover",
         "health_check",
         "model_reload",
         "pipeline_inspect",

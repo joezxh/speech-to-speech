@@ -15,7 +15,6 @@
             <th>{{ t('deploy.field.profile') }}</th>
             <th>{{ t('deploy.field.baseUrl') }}</th>
             <th>{{ t('deploy.field.engineVersion') }}</th>
-            <th>{{ t('deploy.field.drift') }}</th>
             <th>{{ t('deploy.field.actions') }}</th>
           </tr>
         </thead>
@@ -30,21 +29,19 @@
             <td><span class="tag" :class="row.state === 'ok' ? 'ok' : 'warn'">{{ row.state }}</span></td>
             <td class="mono">{{ profile }}</td>
             <td class="mono">{{ row.baseUrl || DASH }}</td>
-            <td class="mono">{{ snapshot?.pipeline_version || DASH }}</td>
-            <td>{{ row.drift ? '⚠' : DASH }}</td>
+            <td class="mono">{{ row.engineVersion || snapshot?.pipeline_version || DASH }}</td>
             <td>
-              <button class="btn sm" @click="$emit('gotoEditor', row.instanceId, profile)">{{ t('deploy.editInEditor') }}</button>
               <button class="btn sm" @click="$emit('gotoParams', row.instanceId, profile)">{{ t('deploy.viewParams') }}</button>
             </td>
           </tr>
-          <tr v-if="!instances.length"><td colspan="7" class="hint">{{ DASH }}</td></tr>
+          <tr v-if="!instances.length"><td colspan="6" class="hint">{{ DASH }}</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
   <div class="card" v-if="snapshot">
-    <h3>{{ t('deploy.pipelineDoc') }} <span class="hint">{{ t('acc.ro') }}</span></h3>
+    <h3>{{ t('deploy.pipelineDoc') }} <span class="hint">{{ t('deploy.acc.ro') }}</span></h3>
     <dl class="kv">
       <dt>{{ t('deploy.field.version') }}</dt><dd class="mono">{{ snapshot.pipeline_version || DASH }}</dd>
       <dt>{{ t('deploy.field.digest') }}</dt><dd class="mono">{{ snapshot.digest || DASH }}</dd>
@@ -61,12 +58,11 @@ import { useI18n } from 'vue-i18n'
 const props = defineProps<{
   machineId: string
   profile: string
-  instances: { instanceId: string; state: string; baseUrl?: string; drift?: boolean }[]
+  instances: { instanceId: string; state: string; baseUrl?: string; engineVersion?: string }[]
   snapshot?: { pipeline_version?: string; digest?: string; generated_at?: string | null } | null
   selectedId?: string
 }>()
 defineEmits<{
-  (e: 'gotoEditor', instanceId: string, profile: string): void
   (e: 'gotoParams', instanceId: string, profile: string): void
   (e: 'select', instanceId: string): void
 }>()
