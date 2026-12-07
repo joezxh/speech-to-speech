@@ -84,9 +84,16 @@ def test_a_catalog_entry_without_a_registry_item_fails(entries):
     assert any("console.ghost" in error and "登记表没有" in error for error in errors)
 
 
-def test_a_registry_item_without_a_catalog_entry_fails(entries):
+def test_a_registry_item_without_a_catalog_entry_is_legal(entries):
+    # DB 是元数据真源，登记表（DB）可以有 YAML 没有的条目（前端 CRUD 新增的）。
+    # 只有 YAML 有但登记表（DB 真源）没有才算漂移。
     errors = validator.check_consistency(entries[:-1], _schema.items())
-    assert any("目录里没有" in error for error in errors)
+    assert not any("目录里没有" in error for error in errors)
+    # 反向：YAML 有但登记表没有才报错（ghost 条目）
+    ghost = copy.deepcopy(entries[:-1])
+    ghost.append({"stage": "console", "name": "ghost", "type": "string", "env": "GHOST", "what": "ghost"})
+    errors = validator.check_consistency(ghost, _schema.items())
+    assert any("登记表没有" in error for error in errors)
 
 
 def test_a_type_that_contradicts_the_settings_fails(entries):
