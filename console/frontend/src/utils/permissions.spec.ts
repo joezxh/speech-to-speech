@@ -30,6 +30,8 @@ describe('permission mirror', () => {
       'console:audit:query',
       'console:callback:manage',
       'console:callback:query',
+      'console:catalog:query',
+      'console:catalog:write',
       'console:cluster:create',
       'console:cluster:delete',
       'console:cluster:query',
