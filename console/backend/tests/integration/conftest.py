@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from app.db.database import get_db
 from app.main import create_app
 from app.repositories.bas_user_repository import BasUserRepository
+from app.services import catalog_service
 from app.services.auth_service import hash_password, throttle
 
 
@@ -34,4 +35,10 @@ def client(db_session, monkeypatch, tmp_path):
     # Same function object as `app.deps.get_db`, so the override really applies.
     app.dependency_overrides[get_db] = lambda: db_session
     BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
-    return TestClient(app)
+    # catalog_service 的缓存是进程级的（DB 侧 2 秒 TTL）：上一个测试的目录会漏进
+    # 下一个测试，改了 param_catalog_path 也照样命中旧缓存，所以前后都失效一次。
+    catalog_service.invalidate()
+    try:
+        yield TestClient(app)
+    finally:
+        catalog_service.invalidate()

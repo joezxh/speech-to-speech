@@ -8,6 +8,8 @@ grouping rather than a location.
 
 from __future__ import annotations
 
+import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -137,32 +139,176 @@ class Catalog:
 
 
 # Parsing 88 KB of YAML on every console refresh is wasteful, and the file only
-# changes when someone edits it, so cache on (path, mtime).
-_cache: dict[Path, tuple[float, Catalog]] = {}
+# changes when someone edits it, so cache on (path, mtime). The DB side reads the
+# whole table, so it is cached under (source, version) with a short TTL that
+# `invalidate()` drops immediately after a write.
+_TTL_S = 2.0
+_lock = threading.Lock()
+_cache: tuple[str, tuple[int, str], Catalog] | None = None
+_cached_until = 0.0
+_file_cache: dict[Path, tuple[float, Catalog]] = {}
 
 
-def load(path: Path | None = None) -> Catalog:
-    target = path or default_path()
-    if target is None:
-        return Catalog(
-            available=False,
-            hint="no parameter-catalog.yaml found; set PARAM_CATALOG_PATH",
+def _default_session_factory():
+    # 延迟导入：app.db.database 依赖 app.config.database，模块级导入会成环。
+    from app.db.database import SessionLocal
+
+    return SessionLocal
+
+
+def invalidate() -> None:
+    """写端点调用后立即失效本进程缓存。"""
+    global _cache, _cached_until
+    with _lock:
+        _cache = None
+        _cached_until = 0.0
+        _file_cache.clear()
+
+
+def _db_version(session) -> tuple[int, str]:
+    """未软删行的 (行数, 最大 updated_at)，只做缓存键。
+
+    刻意不用 `coalesce(max(updated_at), '')`：那在 PostgreSQL 上是
+    `coalesce(timestamp, text)`，直接类型报错，DB 优先会静默降级回文件。
+    """
+    from sqlalchemy import func, select
+
+    from app.models.meta_catalog import MetaCatalogEntry
+
+    row = session.execute(
+        select(func.count(), func.max(MetaCatalogEntry.updated_at))
+        .select_from(MetaCatalogEntry)
+        .where(MetaCatalogEntry.is_deleted.is_(False))
+    ).one()
+    return int(row[0]), str(row[1] or "")
+
+
+def _entry_from_row(row, position: int) -> Entry:
+    return Entry(
+        stage=row.stage,
+        backend=row.backend,
+        name=row.name,
+        type=row.param_type,
+        default=row.default_value,
+        choices=tuple(row.choices_json or ()),
+        required=bool(row.is_required),
+        effect=row.effect or "",
+        exposure=row.exposure,
+        impact=row.impact or "",
+        change_cost=row.change_cost or "",
+        risk=row.risk or "",
+        source_ref=row.source_ref or "",
+        source_priority=tuple(row.source_priority or ()),
+        what=row.what or "",
+        scope=row.scope or "",
+        product_baseline=row.product_baseline,
+        anchor=row.anchor or "",
+    )
+
+
+def _load_from_db() -> tuple[tuple[int, str], Catalog | None]:
+    """从 meta_catalog_entry 读全部未删除条目；表空返回 (版本, None)。
+
+    版本查询与读行共用一个 session：`_default_session_factory()()` 单独开一次
+    会在生产上漏一个不关闭的 session。
+    """
+    from sqlalchemy import select
+
+    from app.models.meta_catalog import MetaCatalogEntry
+
+    factory = _default_session_factory()
+    with factory() as session:
+        version = _db_version(session)
+        rows = session.scalars(
+            select(MetaCatalogEntry)
+            .where(MetaCatalogEntry.is_deleted.is_(False))
+            .order_by(MetaCatalogEntry.id)
+        ).all()
+        if not rows:
+            return version, None
+
+        entries: list[Entry] = []
+        variants: list[str] = []
+        seen: set[str] = set()
+        for position, row in enumerate(rows):
+            entry = _entry_from_row(row, position)
+            if entry.key in seen and entry.key not in variants:
+                variants.append(entry.key)
+            seen.add(entry.key)
+            entries.append(entry)
+
+        return version, Catalog(
+            available=True,
+            path="db",
+            schema=EXPECTED_SCHEMA,
+            generated_from=str(rows[0].generated_from or ""),
+            generated_at=str(rows[0].generated_at or ""),
+            entries=entries,
+            variant_keys=variants,
         )
+
+
+def _load_file(target: Path) -> tuple[float | None, Catalog]:
+    """按 (path, mtime) 缓存读文件；stat 不到时返回 (None, 不可用目录)。"""
     try:
         mtime = target.stat().st_mtime
     except OSError as exc:
-        return Catalog(available=False, hint=f"cannot stat {target}: {exc}")
+        return None, Catalog(available=False, hint=f"cannot stat {target}: {exc}")
 
-    cached = _cache.get(target)
+    cached = _file_cache.get(target)
     if cached and cached[0] == mtime:
-        return cached[1]
+        return mtime, cached[1]
 
     try:
         loaded = _read(target)
     except CatalogError as exc:
         logger.warning("catalog {} rejected: {}", target, exc)
         loaded = Catalog(available=False, path=str(target), hint=str(exc))
-    _cache[target] = (mtime, loaded)
+    _file_cache[target] = (mtime, loaded)
+    return mtime, loaded
+
+
+def load(path: Path | None = None) -> Catalog:
+    """无 path 时 DB 优先（整表），表空或读库失败回退文件。
+
+    显式 `path` 是「就按这个文件读」的契约（离线校验脚本与目录单测依赖它），
+    所以它完全跳过 DB，也不进全局 TTL 缓存。
+    """
+    global _cache, _cached_until
+
+    if path is not None:
+        return _load_file(path)[1]
+
+    now = time.monotonic()
+    with _lock:
+        if _cache is not None and now < _cached_until:
+            return _cache[2]
+
+    try:
+        version, loaded = _load_from_db()
+        source = "db"
+    except Exception as exc:  # 读库失败不是故障：降级到文件
+        logger.warning("读取元数据表失败，本次回退参数目录文件：{}", exc)
+        version = (0, "")
+        loaded = None
+        source = "file"
+
+    if loaded is None:
+        target = default_path()
+        if target is None:
+            loaded = Catalog(
+                available=False,
+                hint="no parameter-catalog.yaml found; set PARAM_CATALOG_PATH",
+            )
+            source = "none"
+        else:
+            mtime, loaded = _load_file(target)
+            source = "none" if mtime is None else "file"
+            version = (0, "" if mtime is None else str(mtime))
+
+    with _lock:
+        _cache = (source, version, loaded)
+        _cached_until = time.monotonic() + _TTL_S
     return loaded
 
 
