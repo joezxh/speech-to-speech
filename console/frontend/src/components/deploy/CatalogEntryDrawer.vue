@@ -13,7 +13,14 @@
       <h4>{{ t('deploy.catalog.group.basic') }}</h4>
       <label>
         <span>{{ t('deploy.catalog.field.stage') }}</span>
-        <input v-model.trim="form.stage" class="inp" data-test="field-stage" />
+        <LabelledSelect
+          v-model="form.stage"
+          :options="stageOptions"
+          :meanings="STAGE_MEANINGS"
+          :group-label="t('deploy.catalog.field.stage')"
+          :show-null="false"
+          data-test="field-stage"
+        />
       </label>
       <label>
         <span>{{ t('deploy.catalog.field.name') }}</span>
@@ -172,7 +179,13 @@ import {
   EXPOSURE_MEANINGS,
   BACKEND_MEANINGS,
   SCOPE_MEANINGS,
+  STAGE_MEANINGS,
 } from './catalogMeanings'
+
+const STAGES: Record<string, readonly string[]> = {
+  parameters: ['client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad'],
+  console: ['allocator', 'console', 'demo', 'app', 'bootstrap'],
+}
 
 const PARAM_TYPES = ['string', 'integer', 'float', 'boolean', 'array', 'object', 'fixed', 'list']
 const EFFECTS = ['startup', 'hot', 'both']
@@ -198,6 +211,8 @@ const choicesText = ref('')
 const priorityText = ref('')
 const error = ref('')
 
+// stage 候选集：按 source 分，parameters 段 9 个，console 段 5 个
+const stageOptions = computed(() => [...(STAGES[props.source] ?? [])])
 // backend 候选集：仅引擎层 stage 有
 const backendOptions = computed(() => [...(BACKENDS_BY_STAGE[form.stage] ?? [])])
 const showBackend = computed(

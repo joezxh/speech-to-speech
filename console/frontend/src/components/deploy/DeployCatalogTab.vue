@@ -34,10 +34,14 @@
         :placeholder="t('deploy.catalog.searchPlaceholder')"
         data-test="filter-q"
       />
-      <select v-model="stage" class="inp" data-test="filter-stage">
-        <option value="">{{ t('deploy.catalog.allStages') }}</option>
-        <option v-for="s in stageOptions" :key="s" :value="s">{{ s }}</option>
-      </select>
+      <LabelledSelect
+        v-model="stage"
+        :options="stageOptions"
+        :meanings="STAGE_MEANINGS"
+        :group-label="t('deploy.catalog.stage')"
+        :null-label="t('deploy.catalog.allStages')"
+        data-test="filter-stage"
+      />
       <LabelledSelect
         v-if="showBackendFilter"
         v-model="backend"
@@ -138,7 +142,7 @@ import { metaCatalogApi } from '@/api/metaCatalog'
 import CatalogEntryDrawer from './CatalogEntryDrawer.vue'
 import LabelledSelect from './LabelledSelect.vue'
 import type { MetaCatalogSource } from '@/types/metaCatalog'
-import { BACKEND_MEANINGS, EXPOSURE_MEANINGS } from './catalogMeanings'
+import { BACKEND_MEANINGS, EXPOSURE_MEANINGS, STAGE_MEANINGS } from './catalogMeanings'
 
 const EXPOSURES = ['basic', 'advanced', 'expert', 'ops']
 const PAGE_SIZE = 10
