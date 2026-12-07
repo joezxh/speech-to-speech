@@ -177,13 +177,12 @@ def _db_version(session) -> tuple[int, str]:
 
     row = session.execute(
         select(func.count(), func.max(MetaCatalogEntry.updated_at))
-        .select_from(MetaCatalogEntry)
         .where(MetaCatalogEntry.is_deleted.is_(False))
     ).one()
     return int(row[0]), str(row[1] or "")
 
 
-def _entry_from_row(row, position: int) -> Entry:
+def _entry_from_row(row) -> Entry:
     return Entry(
         stage=row.stage,
         backend=row.backend,
@@ -230,8 +229,8 @@ def _load_from_db() -> tuple[tuple[int, str], Catalog | None]:
         entries: list[Entry] = []
         variants: list[str] = []
         seen: set[str] = set()
-        for position, row in enumerate(rows):
-            entry = _entry_from_row(row, position)
+        for row in rows:
+            entry = _entry_from_row(row)
             if entry.key in seen and entry.key not in variants:
                 variants.append(entry.key)
             seen.add(entry.key)
@@ -249,22 +248,30 @@ def _load_from_db() -> tuple[tuple[int, str], Catalog | None]:
 
 
 def _load_file(target: Path) -> tuple[float | None, Catalog]:
-    """按 (path, mtime) 缓存读文件；stat 不到时返回 (None, 不可用目录)。"""
+    """按 (path, mtime) 缓存读文件；stat 不到时返回 (None, 不可用目录)。
+
+    stat 和 YAML 解析（~88KB）放在锁外，避免长持锁阻塞其他 load() 调用；
+    只有 cache dict 的 get/set 用 `_lock` 保护（invalidate() 也在同一把锁里
+    做 clear）。
+    """
     try:
         mtime = target.stat().st_mtime
     except OSError as exc:
         return None, Catalog(available=False, hint=f"cannot stat {target}: {exc}")
 
-    cached = _file_cache.get(target)
-    if cached and cached[0] == mtime:
-        return mtime, cached[1]
+    with _lock:
+        cached = _file_cache.get(target)
+        if cached and cached[0] == mtime:
+            return mtime, cached[1]
 
     try:
         loaded = _read(target)
     except CatalogError as exc:
         logger.warning("catalog {} rejected: {}", target, exc)
         loaded = Catalog(available=False, path=str(target), hint=str(exc))
-    _file_cache[target] = (mtime, loaded)
+
+    with _lock:
+        _file_cache[target] = (mtime, loaded)
     return mtime, loaded
 
 
