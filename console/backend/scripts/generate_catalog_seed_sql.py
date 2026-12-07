@@ -69,8 +69,9 @@ def cfg_value_type(catalog_type: str) -> str:
 def emit_meta_entries(params, schema, gen_from, gen_at, out):
     out.write(f"-- ==================================================================\n")
     out.write(f"-- meta_catalog_entry  (parameters 段, {len(params)} 行)\n")
+    out.write(f"-- DB 是元数据真源，前端可 CRUD，这里用 ON CONFLICT DO NOTHING 幂等播种\n")
+    out.write(f"-- 需要整体重置时：TRUNCATE meta_catalog_entry RESTART IDENTITY;\n")
     out.write(f"-- ==================================================================\n")
-    out.write("TRUNCATE TABLE meta_catalog_entry;\n\n")
     out.write("INSERT INTO meta_catalog_entry\n")
     out.write("    (catalog_version, stage, backend, name, param_type, default_value,\n")
     out.write("     choices_json, is_required, source_priority, effect, exposure, impact,\n")
@@ -118,14 +119,16 @@ def emit_meta_entries(params, schema, gen_from, gen_at, out):
             text_esc(gen_at),                                     # generated_at
         ])
         rows.append("    (" + row + ")")
-    out.write(",\n".join(rows) + ";\n\n")
+    out.write(",\n".join(rows) + "\n")
+    out.write("ON CONFLICT (stage, backend, name) WHERE is_deleted = FALSE DO NOTHING;\n\n")
 
 
 def emit_meta_console(console, schema, out):
     out.write(f"-- ==================================================================\n")
     out.write(f"-- meta_catalog_console_entry  (console_parameters 段, {len(console)} 行)\n")
+    out.write(f"-- DB 是元数据真源，前端可 CRUD，这里用 ON CONFLICT DO NOTHING 幂等播种\n")
+    out.write(f"-- 需要整体重置时：TRUNCATE meta_catalog_console_entry RESTART IDENTITY;\n")
     out.write(f"-- ==================================================================\n")
-    out.write("TRUNCATE TABLE meta_catalog_console_entry;\n\n")
     out.write("INSERT INTO meta_catalog_console_entry\n")
     out.write("    (catalog_version, stage, name, env_name, param_type, choices_json,\n")
     out.write("     minimum, maximum, is_required, source_priority, effect, exposure,\n")
@@ -156,7 +159,8 @@ def emit_meta_console(console, schema, out):
             text_esc(e.get("what", "")),                # what
         ])
         rows.append("    (" + row + ")")
-    out.write(",\n".join(rows) + ";\n\n")
+    out.write(",\n".join(rows) + "\n")
+    out.write("ON CONFLICT (stage, name) WHERE is_deleted = FALSE DO NOTHING;\n\n")
 
 
 def emit_cfg_config_seed(console, out):
@@ -226,6 +230,7 @@ def main() -> int:
     with open(out_path, "w", encoding="utf-8") as out:
         out.write(f"-- ==================================================================\n")
         out.write(f"-- parameter-catalog.yaml → PostgreSQL 播种 SQL\n")
+        out.write(f"-- DB 是元数据真源，前端可 CRUD，这里用 ON CONFLICT DO NOTHING 幂等播种\n")
         out.write(f"-- 生成源: {CATALOG_PATH}\n")
         out.write(f"-- catalog schema  : {schema}\n")
         out.write(f"-- generated_from  : {gen_from}\n")
@@ -234,6 +239,10 @@ def main() -> int:
         out.write(f"-- console_parameters 段: {len(console)} 行 → meta_catalog_console_entry + cfg_config\n")
         out.write(f"-- 目标方言: PostgreSQL 14+\n")
         out.write(f"-- 执行顺序: 先跑 Alembic 0044_meta_catalog 建表, 再执行本文件\n")
+        out.write(f"-- 幂等策略: meta_catalog 两张表 ON CONFLICT DO NOTHING;\n")
+        out.write(f"--           cfg_config ON CONFLICT DO UPDATE (保留用户值)\n")
+        out.write(f"-- 整体重置: TRUNCATE meta_catalog_entry, meta_catalog_console_entry RESTART IDENTITY;\n")
+        out.write(f"--           cfg_config 手动删除后重新播种\n")
         out.write(f"-- ==================================================================\n\n")
 
         emit_meta_entries(params, schema, gen_from, gen_at, out)

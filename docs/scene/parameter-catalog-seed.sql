@@ -1,5 +1,6 @@
 -- ==================================================================
 -- parameter-catalog.yaml → PostgreSQL 播种 SQL
+-- DB 是元数据真源，前端可 CRUD，这里用 ON CONFLICT DO NOTHING 幂等播种
 -- 生成源: D:\work\qwen-audio-agent\speech-to-speech-src\docs\scene\parameter-catalog.yaml
 -- catalog schema  : s2s-parameter-catalog-v1
 -- generated_from  : speech-to-speech-src@f2267d8
@@ -8,13 +9,17 @@
 -- console_parameters 段: 58 行 → meta_catalog_console_entry + cfg_config
 -- 目标方言: PostgreSQL 14+
 -- 执行顺序: 先跑 Alembic 0044_meta_catalog 建表, 再执行本文件
+-- 幂等策略: meta_catalog 两张表 ON CONFLICT DO NOTHING;
+--           cfg_config ON CONFLICT DO UPDATE (保留用户值)
+-- 整体重置: TRUNCATE meta_catalog_entry, meta_catalog_console_entry RESTART IDENTITY;
+--           cfg_config 手动删除后重新播种
 -- ==================================================================
 
 -- ==================================================================
 -- meta_catalog_entry  (parameters 段, 228 行)
+-- DB 是元数据真源，前端可 CRUD，这里用 ON CONFLICT DO NOTHING 幂等播种
+-- 需要整体重置时：TRUNCATE meta_catalog_entry RESTART IDENTITY;
 -- ==================================================================
-TRUNCATE TABLE meta_catalog_entry;
-
 INSERT INTO meta_catalog_entry
     (catalog_version, stage, backend, name, param_type, default_value,
      choices_json, is_required, source_priority, effect, exposure, impact,
@@ -248,13 +253,14 @@ VALUES
     ('s2s-parameter-catalog-v1', 'vad', NULL, 'unanswered_reopen_ms', 'integer', '7000', '[]'::jsonb, FALSE, '["yaml", "env", "default"]'::jsonb, 'startup', 'advanced', 'session', 'restart', '受 Smart Turn 上限钳制；过大拖慢提交', 'arguments_classes/vad_arguments.py:unanswered_reopen_ms', 'session', 'vad', NULL, 'arguments_classes/vad_arguments.py:unanswered_reopen_ms', 'speech-to-speech-src@f2267d8', '2026-10-23'),
     ('s2s-parameter-catalog-v1', 'vad', 'firered', 'vad_firered_model_dir', 'string', NULL, '[]'::jsonb, TRUE, '["yaml", "env", "default"]'::jsonb, 'startup', 'ops', 'pipeline', 'restart', '环境绑定：容器内路径；相对路径按 YAML 目录解析，错路径启动失败（vad=firered 时必填）', 'arguments_classes/vad_arguments.py:vad_firered_model_dir', 'pipeline', 'vad', NULL, 'arguments_classes/vad_arguments.py:vad_firered_model_dir', 'speech-to-speech-src@f2267d8', '2026-10-23'),
     ('s2s-parameter-catalog-v1', 'vad', 'firered', 'vad_firered_use_gpu', 'boolean', 'False', '[]'::jsonb, FALSE, '["yaml", "env", "default"]'::jsonb, 'startup', 'expert', 'pipeline', 'restart', '占用 GPU 显存，与 STT/TTS 争抢', 'arguments_classes/vad_arguments.py:vad_firered_use_gpu', 'pipeline', 'vad', NULL, 'arguments_classes/vad_arguments.py:vad_firered_use_gpu', 'speech-to-speech-src@f2267d8', '2026-10-23'),
-    ('s2s-parameter-catalog-v1', 'vad', NULL, 'backend', 'string', 'silero', '["silero", "firered"]'::jsonb, FALSE, '["yaml", "default"]'::jsonb, 'startup', 'ops', 'pipeline', 'restart', '选错后端直接启动失败；firered 精度更高但占显存', 'config.py:blocks.{stage}.backend', 'pipeline', 'global', NULL, 'config.py:blocks.vad.backend', 'speech-to-speech-src@f2267d8', '2026-10-23');
+    ('s2s-parameter-catalog-v1', 'vad', NULL, 'backend', 'string', 'silero', '["silero", "firered"]'::jsonb, FALSE, '["yaml", "default"]'::jsonb, 'startup', 'ops', 'pipeline', 'restart', '选错后端直接启动失败；firered 精度更高但占显存', 'config.py:blocks.{stage}.backend', 'pipeline', 'global', NULL, 'config.py:blocks.vad.backend', 'speech-to-speech-src@f2267d8', '2026-10-23')
+ON CONFLICT (stage, backend, name) WHERE is_deleted = FALSE DO NOTHING;
 
 -- ==================================================================
 -- meta_catalog_console_entry  (console_parameters 段, 58 行)
+-- DB 是元数据真源，前端可 CRUD，这里用 ON CONFLICT DO NOTHING 幂等播种
+-- 需要整体重置时：TRUNCATE meta_catalog_console_entry RESTART IDENTITY;
 -- ==================================================================
-TRUNCATE TABLE meta_catalog_console_entry;
-
 INSERT INTO meta_catalog_console_entry
     (catalog_version, stage, name, env_name, param_type, choices_json,
      minimum, maximum, is_required, source_priority, effect, exposure,
@@ -317,7 +323,8 @@ VALUES
     ('s2s-parameter-catalog-v1', 'demo', 'rtc_ice_servers', 'RTC_ICE_SERVERS', 'string', '[]'::jsonb, NULL, NULL, FALSE, '["db", "env", "default"]'::jsonb, 'hot', 'expert', 'session', 'seconds', '', 'console/backend/app/config/_demo.py:DemoSettings.rtc_ice_servers', 'WebRTC 的 ICE 服务器列表'),
     ('s2s-parameter-catalog-v1', 'demo', 'space_id', 'SPACE_ID', 'string', '[]'::jsonb, NULL, NULL, FALSE, '["db", "env", "default"]'::jsonb, 'hot', 'expert', 'platform', 'seconds', '', 'console/backend/app/config/_demo.py:DemoSettings.space_id', '演示空间标识'),
     ('s2s-parameter-catalog-v1', 'demo', 'speech_to_speech_url', 'SPEECH_TO_SPEECH_URL', 'string', '[]'::jsonb, NULL, NULL, FALSE, '["db", "env", "default"]'::jsonb, 'hot', 'expert', 'platform', 'seconds', '', 'console/backend/app/config/_demo.py:DemoSettings.speech_to_speech_url', '钉死的直连地址；留空表示走同源反代'),
-    ('s2s-parameter-catalog-v1', 'demo', 'startup_greeting', 'STARTUP_GREETING', 'string', '[]'::jsonb, NULL, NULL, FALSE, '["db", "env", "default"]'::jsonb, 'hot', 'expert', 'session', 'seconds', '', 'console/backend/app/config/_demo.py:DemoSettings.startup_greeting', '开场问候语');
+    ('s2s-parameter-catalog-v1', 'demo', 'startup_greeting', 'STARTUP_GREETING', 'string', '[]'::jsonb, NULL, NULL, FALSE, '["db", "env", "default"]'::jsonb, 'hot', 'expert', 'session', 'seconds', '', 'console/backend/app/config/_demo.py:DemoSettings.startup_greeting', '开场问候语')
+ON CONFLICT (stage, name) WHERE is_deleted = FALSE DO NOTHING;
 
 -- ==================================================================
 -- cfg_config  (console_parameters 段默认值播种, 58 行)
