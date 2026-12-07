@@ -9,6 +9,13 @@ import DeployServicesTab from '@/components/deploy/DeployServicesTab.vue'
 import DeployModelsTab from '@/components/deploy/DeployModelsTab.vue'
 import SmartSettingsPanel from '@/components/proto/SmartSettingsPanel.vue'
 import DeployCatalogTab from '@/components/deploy/DeployCatalogTab.vue'
+import LabelledSelect from '@/components/deploy/LabelledSelect.vue'
+import {
+  BACKEND_MEANINGS,
+  BACKENDS_BY_STAGE,
+  EXPOSURE_MEANINGS,
+  STAGE_MEANINGS,
+} from '@/components/deploy/catalogMeanings'
 import { machineConfigApi, type AgentSyncRun, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
 import { listServiceDeployments, listServices, type ServiceRow as RegistryServiceRow } from '@/api/services'
 import { templatesApi, type TemplateRow } from '@/api/templates'
@@ -59,10 +66,130 @@ const notice = ref('')
 const scenes = SCENES
 const selectedScene = ref('')
 
-// ===== 参数模板下拉选择 =====
+// ===== 参数 Tab：子 Tab + 完整过滤 =====
+const PARAM_SUB_TABS = ['engine', 'console'] as const
+type ParamSubTab = (typeof PARAM_SUB_TABS)[number]
+const paramSubTab = ref<ParamSubTab>('engine')
+
+// 引擎阶段（有 backend 的 stage）与控制台阶段
+const ENGINE_STAGES_SET = new Set(['vad', 'stt', 'llm', 'tts', 'runtime'])
+function _classifyRowIntoSubTab(row: ParamRow): ParamSubTab {
+  const cat = categoryOf(row)
+  if (cat === 'model') return 'engine'
+  if (cat === 'hot') return 'engine'
+  if (row.stage && ENGINE_STAGES_SET.has(row.stage) && row.backend) return 'engine'
+  return 'console'
+}
+const engineRows = computed(() => rows.value.filter((r) => _classifyRowIntoSubTab(r)))
+const consoleRows = computed(() => rows.value.filter((r) => _classifyRowIntoSubTab(r) === 'console'))
+
+// 过滤状态
+const pQ = ref('')
+const pStage = ref('')
+const pBackend = ref('')
+const pExposure = ref('')
+const pService = ref('')
+const pModel = ref('')
+
+// —— 过滤下拉的枚举（全部复用 catalogMeanings.ts，确保与 DeployCatalogTab 完全对齐）——
+// stage：与 DeployCatalogTab 的 STAGES['parameters'] 完全一致（保持原始顺序）
+const PARAM_STAGES: ReadonlyArray<string> = [
+  'client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad',
+]
+// exposure：后端 EXPOSURE_LEVELS 顺序（basic→advanced→expert→ops，累计含义）
+const PARAM_EXPOSURES: ReadonlyArray<string> = ['basic', 'advanced', 'expert', 'ops']
+// backend 全集：所有 stage 下的 backend 展开
+const PARAM_BACKENDS: ReadonlyArray<string> = [
+  ...BACKENDS_BY_STAGE.vad,
+  ...BACKENDS_BY_STAGE.llm,
+  ...BACKENDS_BY_STAGE.stt,
+  ...BACKENDS_BY_STAGE.tts,
+]
+const pStageOptions = computed<string[]>(() => [...PARAM_STAGES])
+const pBackendOptions = computed<string[]>(() => [...PARAM_BACKENDS])
+const pExposureOptions = computed<string[]>(() => [...PARAM_EXPOSURES])
+const pServiceOptions = computed<string[]>(() => {
+  // 与 "部署参数 · 服务" Tab 完全同数据源：allServiceRows 是该机器的全部服务行
+  const set = new Set<string>()
+  for (const s of allServiceRows.value) if (s.nodeId) set.add(s.nodeId)
+  return [...set].sort()
+})
+const pModelOptions = computed<string[]>(() => {
+  // 与 "部署参数 · 模型" Tab 完全同数据源：displayedModels 就是传入 DeployModelsTab 的 workloads
+  const set = new Set<string>()
+  for (const m of displayedModels.value) if (m.modelId) set.add(m.modelId)
+  return [...set].sort()
+})
+
+// 过滤后行
+function _matchParamFilters(r: ParamRow): boolean {
+  if (pQ.value) {
+    const q = pQ.value.toLowerCase()
+    const haystack = [
+      r.key, r.stage ?? '', r.backend ?? '', r.what ?? '',
+      r.source ?? '', r.exposure ?? '', r.effect ?? '',
+    ].join(' ').toLowerCase()
+    if (!haystack.includes(q)) return false
+  }
+  if (pStage.value && r.stage !== pStage.value) return false
+  if (pBackend.value && r.backend !== pBackend.value) return false
+  if (pExposure.value && r.exposure !== pExposure.value) return false
+  if (pService.value) {
+    if (!(
+      r.scope === 'service' && r.key.includes(pService.value)
+    ) && !(
+      (syncResult.value?.associations?.services ?? []).some((s) => s.serviceId === pService.value)
+    )) return false
+  }
+  if (pModel.value) {
+    if (categoryOf(r) !== 'model') {
+      // 非 model 类参数要通过 stage 或 backend 来关联模型
+      const prefix = r.key.split('.')[0]
+      if (prefix !== pModel.value) return false
+    }
+  }
+  return true
+}
+const filteredEngineRows = computed(() => engineRows.value.filter(_matchParamFilters))
+const filteredConsoleRows = computed(() => consoleRows.value.filter(_matchParamFilters))
+
+// 当前值展示优先级：draft patch > 机器上报 actual > 目录 expected（系统默认）
+function _displayedValue(row: ParamRow): { value: string; isDefault: boolean } {
+  const draftVal = _draftOf(row as ParamRow)
+  if (draftVal !== undefined && draftVal !== '') {
+    return { value: draftVal, isDefault: false }
+  }
+  if (row.actual != null && row.actual !== '') {
+    return { value: row.actual, isDefault: false }
+  }
+  const fallback = row.expected ?? (row.default != null ? String(row.default) : null)
+  if (fallback != null && fallback !== '') {
+    return { value: fallback, isDefault: true }
+  }
+  return { value: '', isDefault: true }
+}
+function _resetParamFilters(): void {
+  pQ.value = ''
+  pStage.value = ''
+  pBackend.value = ''
+  pExposure.value = ''
+  pService.value = ''
+  pModel.value = ''
+}
+
+// ===== 参数模板（按 effect 自动分引擎/控制台两类）=====
 const templates = ref<TemplateRow[]>([])
 const templateLoading = ref(false)
-const selectedTemplate = ref<number | null>(null)
+const selectedEngineTemplate = ref<number | null>(null)
+const selectedConsoleTemplate = ref<number | null>(null)
+
+// 运行时生效 → 引擎参数模板；重启生效 → 控制台参数模板
+const engineTemplates = computed<TemplateRow[]>(() =>
+  templates.value.filter((t) => t.effect === 'runtime'),
+)
+const consoleTemplates = computed<TemplateRow[]>(() =>
+  templates.value.filter((t) => t.effect === 'restart'),
+)
 
 async function loadTemplates(): Promise<void> {
   templateLoading.value = true
@@ -75,10 +202,8 @@ async function loadTemplates(): Promise<void> {
     templateLoading.value = false
   }
 }
-function applySelectedTemplate(): void {
-  if (!selectedTemplate.value) return
-  const tpl = templates.value.find((t) => t.id === selectedTemplate.value)
-  if (!tpl || !tpl.fields?.length) return
+
+function applyTemplateToPatch(tpl: TemplateRow): void {
   // fields[{key, patch, value}] 路由到三个隔离 patch
   for (const f of tpl.fields) {
     const row = rows.value.find((r) => r.key === f.key)
@@ -89,7 +214,20 @@ function applySelectedTemplate(): void {
     else opsPatch.value = { ...opsPatch.value, [f.key]: value }
   }
   notice.value = t('deploy.template.applied')
-  selectedTemplate.value = null
+}
+function applyEngineTemplate(): void {
+  if (!selectedEngineTemplate.value) return
+  const tpl = templates.value.find((t) => t.id === selectedEngineTemplate.value)
+  if (!tpl) return
+  applyTemplateToPatch(tpl)
+  selectedEngineTemplate.value = null
+}
+function applyConsoleTemplate(): void {
+  if (!selectedConsoleTemplate.value) return
+  const tpl = templates.value.find((t) => t.id === selectedConsoleTemplate.value)
+  if (!tpl) return
+  applyTemplateToPatch(tpl)
+  selectedConsoleTemplate.value = null
 }
 
 // ===== agent 拉取状态 =====
@@ -604,7 +742,7 @@ onMounted(() => {
               </div>
               <div class="rowline sync-row" style="gap: 12px; margin-top: 6px; flex-wrap: wrap; align-items: center">
                 <!-- Summary 紧凑预览 + tooltip -->
-                <span class="hint">{{ t('deploy.agentSync.summary.pipelines') }} <b>{{ syncResult.summary?.pipelines ?? 0 }}</b> · {{ t('deploy.agentSync.summary.models') }} <b>{{ syncResult.summary?.models ?? 0 }}</b> · {{ t('deploy.agentSync.summary.services') }} <b>{{ syncResult.summary?.services ?? 0 }}</b> · {{ t('deploy.agentSync.summary.params') }} <b>{{ syncResult.summary?.params ?? 0 }}</b></span>
+                <span class="hint">{{ t('deploy.agentSync.summary.pipelines') }} <b>{{ syncResult.summary?.pipelines ?? 0 }}</b> · {{ t('deploy.agentSync.summary.models') }} <b>{{ syncResult.summary?.models ?? 0 }}</b> · {{ t('deploy.agentSync.summary.services') }} <b>{{ syncResult.summary?.services ?? 0 }}</b> · {{ t('deploy.agentSync.summary.params') }} <b>{{ syncResult.summary?.params ?? 0 }}</b> · {{ t('deploy.agentSync.summary.catalogTotal') }} <b>{{ syncResult.summary?.catalogTotal ?? 0 }}</b> · {{ t('deploy.agentSync.summary.uncovered') }} <b>{{ syncResult.summary?.uncoveredCatalog ?? 0 }}</b> · {{ t('deploy.agentSync.summary.drift') }} <b>{{ syncResult.summary?.driftCount ?? 0 }}</b></span>
                 <span class="tip" tabindex="0" role="tooltip">ⓘ
                   <span class="tip-box">
                     <b>{{ t('deploy.agentSync.title') }}</b>
@@ -612,6 +750,12 @@ onMounted(() => {
                     <br/>{{ t('deploy.agentSync.summary.models') }}: <b>{{ syncResult.summary?.models ?? 0 }}</b>
                     <br/>{{ t('deploy.agentSync.summary.services') }}: <b>{{ syncResult.summary?.services ?? 0 }}</b>
                     <br/>{{ t('deploy.agentSync.summary.params') }}: <b>{{ syncResult.summary?.params ?? 0 }}</b>
+                    <hr style="margin: 6px 0; border: none; border-top: 1px solid var(--s2s-color-border-subtle)"/>
+                    <br/>{{ t('deploy.agentSync.summary.catalogTotal') }}: <b>{{ syncResult.summary?.catalogTotal ?? 0 }}</b>
+                    <br/>{{ t('deploy.agentSync.summary.uncovered') }}: <b>{{ syncResult.summary?.uncoveredCatalog ?? 0 }}</b>
+                    <br/>{{ t('deploy.agentSync.summary.drift') }}: <b>{{ syncResult.summary?.driftCount ?? 0 }}</b>
+                    <br v-if="(syncResult.summary?.persistWritten ?? 0) > 0"/>
+                    <span v-if="(syncResult.summary?.persistWritten ?? 0) > 0" class="hint">{{ t('deploy.agentSync.summary.persistWritten') }}: <b>{{ syncResult.summary?.persistWritten }}</b>{{ syncResult.summary?.persistStaleDeleted ? ` · ${t('deploy.agentSync.summary.persistStaleDeleted')} <b>${syncResult.summary?.persistStaleDeleted}</b>` : '' }}</span>
                   </span>
                 </span>
                 <!-- Missing tooltip -->
@@ -624,6 +768,19 @@ onMounted(() => {
                         <li v-if="syncResult.missing.unregisteredModels?.length">{{ t('deploy.agentSync.missing.unregisteredModels') }}: {{ syncResult.missing.unregisteredModels.join(', ') }}</li>
                         <li v-if="syncResult.missing.unregisteredServices?.length">{{ t('deploy.agentSync.missing.unregisteredServices') }}: {{ syncResult.missing.unregisteredServices.join(', ') }}</li>
                         <li v-if="syncResult.missing.unmappedParams?.length">{{ t('deploy.agentSync.missing.unmappedParams') }}: {{ syncResult.missing.unmappedParams.join(', ') }}</li>
+                      </ul>
+                    </span>
+                  </span>
+                </template>
+                <!-- Uncovered catalog tooltip -->
+                <template v-if="syncResult.missing?.uncoveredCatalog?.length">
+                  <span class="tag warn">{{ t('deploy.agentSync.summary.uncovered') }}</span>
+                  <span class="tip tip-warn" tabindex="0" role="tooltip">ⓘ
+                    <span class="tip-box">
+                      <b>{{ t('deploy.agentSync.missing.uncoveredCatalog') }}</b>
+                      <ul>
+                        <li v-for="k in syncResult.missing.uncoveredCatalog.slice(0, 20)" :key="k">{{ k }}</li>
+                        <li v-if="syncResult.missing.uncoveredCatalog.length > 20" class="hint">... +{{ syncResult.missing.uncoveredCatalog.length - 20 }}</li>
                       </ul>
                     </span>
                   </span>
@@ -642,6 +799,13 @@ onMounted(() => {
                     </span>
                   </span>
                 </template>
+                <!-- Drift jump link -->
+                <span v-if="(syncResult.summary?.driftCount ?? 0) > 0"
+                      class="hint drift-link"
+                      style="cursor: pointer; color: var(--s2s-color-warning)"
+                      @click="tab = 'params'">
+                  ⚠ {{ t('deploy.agentSync.summary.drift') }} {{ syncResult.summary?.driftCount }} →
+                </span>
               </div>
             </div>
           </div>
@@ -667,6 +831,10 @@ onMounted(() => {
         :profile="profile"
         :instances="pipelineInstances"
         :snapshot="pipelineSnapshot"
+        :rows="rows"
+        :hot-patch="hotPatch"
+        :model-patch="modelPatch"
+        :ops-patch="opsPatch"
         :selected-id="selectedObject?.type === 'pipeline' ? selectedObject.id : ''"
         @goto-params="() => { tab = 'params' }"
         @select="(id) => selectObject('pipeline', id, id)"
@@ -706,185 +874,244 @@ onMounted(() => {
 
     <!-- Params Tab -->
     <div v-show="tab === 'params'">
-      <!-- 模板下拉选择 -->
-      <div class="card">
-        <div class="rowline" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
-          <h3 style="margin: 0">{{ t('deploy.params.template.title') }}</h3>
-          <div class="rowline" style="gap: 8px; flex-wrap: wrap">
-            <select
-              class="pv"
-              style="min-width: 220px"
-              :value="selectedTemplate ?? ''"
-              :disabled="templateLoading || !machine"
-              @change="(e) => selectedTemplate = Number((e.target as HTMLSelectElement).value) || null"
+      <!-- 子 Tab + 过滤 + 表格 -->
+      <div class="card" style="padding: 0">
+        <div class="param-subtab-bar">
+          <button
+            v-for="sub in PARAM_SUB_TABS"
+            :key="sub"
+            class="param-subtab"
+            :class="{ active: paramSubTab === sub }"
+            @click="paramSubTab = sub"
+          >
+            {{ t(`deploy.params.subTab.${sub}`) }}
+            <span class="count-badge">
+              {{ sub === 'engine' ? filteredEngineRows.length : filteredConsoleRows.length }}
+            </span>
+          </button>
+          <span class="grow" />
+          <span class="hint" v-if="paramSubTab === 'engine'">{{ t('deploy.params.subTab.engineHint') }}</span>
+          <span class="hint" v-else>{{ t('deploy.params.subTab.consoleHint') }}</span>
+        </div>
+
+        <!-- 过滤条 -->
+        <div class="param-filters">
+          <input
+            v-model="pQ"
+            class="inp search"
+            :placeholder="t('deploy.params.filter.searchPlaceholder')"
+          />
+          <LabelledSelect
+            v-model="pStage"
+            :options="pStageOptions"
+            :meanings="STAGE_MEANINGS"
+            :group-label="t('deploy.params.filter.stage')"
+            :null-label="t('deploy.params.filter.allStages')"
+          />
+          <LabelledSelect
+            v-model="pBackend"
+            :options="pBackendOptions"
+            :meanings="BACKEND_MEANINGS"
+            :group-label="t('deploy.params.filter.backend')"
+            :null-label="t('deploy.params.filter.allBackends')"
+          />
+          <LabelledSelect
+            v-model="pExposure"
+            :options="pExposureOptions"
+            :meanings="EXPOSURE_MEANINGS"
+            :group-label="t('deploy.params.filter.exposure')"
+            :null-label="t('deploy.params.filter.allExposures')"
+          />
+          <LabelledSelect
+            v-model="pService"
+            :options="pServiceOptions"
+            :group-label="t('deploy.params.filter.service')"
+            :null-label="t('deploy.params.filter.allServices')"
+          />
+          <LabelledSelect
+            v-model="pModel"
+            :options="pModelOptions"
+            :group-label="t('deploy.params.filter.model')"
+            :null-label="t('deploy.params.filter.allModels')"
+          />
+          <button v-if="pQ || pStage || pBackend || pExposure || pService || pModel" class="btn sm" @click="_resetParamFilters">
+            {{ t('deploy.params.filter.reset') }}
+          </button>
+
+          <!-- 模板选择：跟随当前子 tab 自动切换 engine / console 模板 -->
+          <span class="filter-sep" />
+          <span class="filter-tpl-label">
+            {{ paramSubTab === 'engine'
+              ? t('deploy.params.filter.templateLabel.engine')
+              : t('deploy.params.filter.templateLabel.console') }}
+          </span>
+          <select
+            class="inp filter-tpl-select"
+            :value="(paramSubTab === 'engine' ? selectedEngineTemplate : selectedConsoleTemplate) ?? ''"
+            :disabled="templateLoading || !machine || (paramSubTab === 'engine' ? !engineTemplates.length : !consoleTemplates.length)"
+            @change="(e) => {
+              const id = Number((e.target as HTMLSelectElement).value) || null
+              if (paramSubTab === 'engine') selectedEngineTemplate = id
+              else selectedConsoleTemplate = id
+            }"
+          >
+            <option value="" disabled>
+              {{ templateLoading ? t('common.loading') : (
+                (paramSubTab === 'engine' ? engineTemplates : consoleTemplates).length
+                  ? (paramSubTab === 'engine' ? t('deploy.params.filter.templatePlaceholder.engine') : t('deploy.params.filter.templatePlaceholder.console'))
+                  : t('deploy.params.filter.noTemplates')
+              ) }}
+            </option>
+            <option
+              v-for="tpl in (paramSubTab === 'engine' ? engineTemplates : consoleTemplates)"
+              :key="tpl.id"
+              :value="tpl.id"
             >
-              <option value="" disabled>{{ templateLoading ? t('common.loading') : t('deploy.params.template.placeholder') }}</option>
-              <option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">
-                {{ tpl.name }} · {{ tpl.effect === 'runtime' ? t('deploy.params.template.runtime') : t('deploy.params.template.restart') }}
-              </option>
-            </select>
-            <button
-              class="btn primary btn--sized"
-              :disabled="!selectedTemplate || !machine"
-              @click="applySelectedTemplate"
-            >{{ t('deploy.params.template.apply') }}</button>
-          </div>
+              {{ tpl.name }}{{ tpl.desc ? ` — ${tpl.desc}` : '' }}
+            </option>
+          </select>
+          <button
+            class="btn primary btn--sized filter-tpl-btn"
+            :disabled="paramSubTab === 'engine' ? !selectedEngineTemplate : !selectedConsoleTemplate"
+            @click="paramSubTab === 'engine' ? applyEngineTemplate() : applyConsoleTemplate()"
+          >{{ t('deploy.params.template.apply') }}</button>
         </div>
-        <p class="note" style="margin-top: 8px">{{ t('deploy.params.template.hint') }}</p>
-      </div>
 
-      <!-- 热更新参数 -->
-      <div class="card">
-        <div class="rowline" style="justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
-          <h3 style="margin: 0">
-            {{ t('deploy.params.hot.title') }}
-            <span class="hint">· {{ hotRows.length }} {{ t('deploy.params.count') }}</span>
-            <span v-if="Object.keys(hotPatch).length" class="tag ok">{{ t('deploy.params.draft', { n: Object.keys(hotPatch).length }) }}</span>
-          </h3>
-          <div class="rowline" style="gap: 8px">
-            <button
-              class="btn primary btn--sized"
-              :disabled="hotLoading || !Object.keys(hotPatch).length"
-              @click="applyHotParams"
-            >{{ hotLoading ? t('common.applying') : t('deploy.params.hot.apply') }}</button>
+        <!-- 引擎参数 -->
+        <div v-if="paramSubTab === 'engine'" style="padding: 12px">
+          <div class="rowline" style="justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px">
+            <div class="rowline" style="gap: 8px; flex-wrap: wrap">
+              <span class="tag accent">
+                {{ t('deploy.params.hot.title') }} · {{ hotRows.filter(_matchParamFilters).length }}
+                <span v-if="Object.keys(hotPatch).length" class="badge-inline">{{ t('deploy.params.draft', { n: Object.keys(hotPatch).length }) }}</span>
+              </span>
+              <span class="tag accent">
+                {{ t('deploy.params.model.title') }} · {{ modelRows.filter(_matchParamFilters).length }}
+                <span v-if="Object.keys(modelPatch).length" class="badge-inline">{{ t('deploy.params.draft', { n: Object.keys(modelPatch).length }) }}</span>
+              </span>
+            </div>
+            <div class="rowline" style="gap: 8px">
+              <button
+                class="btn primary btn--sized"
+                :disabled="hotLoading || !Object.keys(hotPatch).length"
+                @click="applyHotParams"
+              >{{ hotLoading ? t('common.applying') : t('deploy.params.hot.apply') }}</button>
+              <button
+                class="btn primary btn--sized"
+                :disabled="modelLoading || !Object.keys(modelPatch).length"
+                @click="applyModelParams"
+              >{{ modelLoading ? t('common.applying') : t('deploy.params.model.apply') }}</button>
+            </div>
+          </div>
+          <p v-if="hotNotice" class="note">{{ hotNotice }}</p>
+          <p v-if="hotError" class="note warn">{{ hotError }}</p>
+          <p v-if="modelNotice" class="note">{{ modelNotice }}</p>
+          <p v-if="modelError" class="note warn">{{ modelError }}</p>
+          <div class="tscroll">
+            <table class="tbl ptbl">
+              <thead>
+                <tr>
+                  <th class="c-param">{{ t('deploy.col.param') }}</th>
+                  <th class="c-meta">阶段</th>
+                  <th class="c-meta">后端</th>
+                  <th class="c-exp2">{{ t('deploy.group.current') }}</th>
+                  <th class="c-def">{{ t('deploy.col.default') }}</th>
+                  <th class="c-src">{{ t('deploy.col.source') }}</th>
+                  <th class="c-eff">{{ t('deploy.col.effect') }}</th>
+                  <th class="c-act">{{ t('common.actions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in filteredEngineRows" :key="row.key" :class="rowToneClass(row)">
+                  <td class="c-param">
+                    <div class="mono">{{ row.key }}</div>
+                    <div v-if="row.what" class="p-what">{{ row.what }}</div>
+                  </td>
+                  <td class="c-meta"><span class="tag">{{ row.stage ?? DASH }}</span></td>
+                  <td class="c-meta"><span v-if="row.backend" class="tag accent">{{ row.backend }}</span><span v-else class="muted">{{ DASH }}</span></td>
+                  <td class="c-exp2">
+                    <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
+                      @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
+                    <span v-if="!_draftOf(row) && row.actual == null && (_displayedValue(row).isDefault || row.expected != null)" class="default-marker">{{ t('deploy.params.defaultTag') }}</span>
+                  </td>
+                  <td class="c-def">
+                    <span class="mono">{{ row.expected ?? DASH }}</span>
+                    <span v-if="row.default != null && String(row.default) !== String(row.expected)" class="hint"> · 目录 {{ row.default }}</span>
+                  </td>
+                  <td class="c-src">{{ row.source || DASH }}</td>
+                  <td class="c-eff">
+                    <span v-if="row.effect" class="tag accent">{{ row.effect }}</span>
+                    <span v-else class="muted">{{ DASH }}</span>
+                  </td>
+                  <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
+                </tr>
+                <tr v-if="!filteredEngineRows.length"><td colspan="8" class="hint">{{ t('deploy.params.none') }}</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <p class="hint" style="margin: 6px 0 10px">{{ t('deploy.params.hot.hint') }}</p>
-        <p v-if="hotNotice" class="note">{{ hotNotice }}</p>
-        <p v-if="hotError" class="note warn">{{ hotError }}</p>
-        <div class="tscroll">
-          <table class="tbl ptbl">
-            <thead>
-              <tr>
-                <th class="c-param">{{ t('deploy.col.param') }}</th>
-                <th class="c-exp2">{{ t('deploy.group.current') }}</th>
-                <th class="c-def">{{ t('deploy.col.default') }}</th>
-                <th class="c-src">{{ t('deploy.col.source') }}</th>
-                <th class="c-act">{{ t('common.actions') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in hotRows" :key="row.key" :class="rowToneClass(row)">
-                <td class="c-param">
-                  <div class="mono">{{ row.key }}</div>
-                  <div v-if="row.what" class="p-what">{{ row.what }}</div>
-                </td>
-                <td class="c-exp2">
-                  <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
-                    @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
-                </td>
-                <td class="c-def"><span class="mono">{{ row.expected ?? DASH }}</span></td>
-                <td class="c-src">{{ row.source || DASH }}</td>
-                <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
-              </tr>
-              <tr v-if="!hotRows.length"><td colspan="5" class="hint">{{ t('deploy.params.none') }}</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
 
-      <!-- 运维参数 -->
-      <div class="card">
-        <div class="rowline" style="justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
-          <h3 style="margin: 0">
-            {{ t('deploy.params.ops.title') }}
-            <span class="hint">· {{ opsRows.length }} {{ t('deploy.params.count') }}</span>
-            <span v-if="Object.keys(opsPatch).length" class="tag warn">{{ t('deploy.params.draft', { n: Object.keys(opsPatch).length }) }}</span>
-          </h3>
-          <div class="rowline" style="gap: 8px">
-            <button
-              class="btn primary btn--sized"
-              :disabled="opsLoading || !Object.keys(opsPatch).length"
-              @click="applyOpsParams"
-            >{{ opsLoading ? t('common.applying') : t('deploy.params.ops.apply') }}</button>
+        <!-- 控制台参数 -->
+        <div v-if="paramSubTab === 'console'" style="padding: 12px">
+          <div class="rowline" style="justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px">
+            <div class="rowline" style="gap: 8px">
+              <span class="tag warn">
+                {{ t('deploy.params.ops.title') }} · {{ opsRows.filter(_matchParamFilters).length }}
+                <span v-if="Object.keys(opsPatch).length" class="badge-inline">{{ t('deploy.params.draft', { n: Object.keys(opsPatch).length }) }}</span>
+              </span>
+            </div>
+            <div class="rowline" style="gap: 8px">
+              <button
+                class="btn primary btn--sized"
+                :disabled="opsLoading || !Object.keys(opsPatch).length"
+                @click="applyOpsParams"
+              >{{ opsLoading ? t('common.applying') : t('deploy.params.ops.apply') }}</button>
+            </div>
           </div>
-        </div>
-        <p class="hint" style="margin: 6px 0 10px">{{ t('deploy.params.ops.hint') }}</p>
-        <p v-if="opsNotice" class="note">{{ opsNotice }}</p>
-        <p v-if="opsError" class="note warn">{{ opsError }}</p>
-        <div class="tscroll">
-          <table class="tbl ptbl">
-            <thead>
-              <tr>
-                <th class="c-param">{{ t('deploy.col.param') }}</th>
-                <th class="c-exp2">{{ t('deploy.group.current') }}</th>
-                <th class="c-def">{{ t('deploy.col.default') }}</th>
-                <th class="c-src">{{ t('deploy.col.source') }}</th>
-                <th class="c-eff">{{ t('deploy.col.effect') }}</th>
-                <th class="c-act">{{ t('common.actions') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in opsRows" :key="row.key" :class="rowToneClass(row)">
-                <td class="c-param">
-                  <div class="mono">{{ row.key }}</div>
-                  <div v-if="row.what" class="p-what">{{ row.what }}</div>
-                </td>
-                <td class="c-exp2">
-                  <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
-                    @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
-                </td>
-                <td class="c-def"><span class="mono">{{ row.expected ?? DASH }}</span></td>
-                <td class="c-src">{{ row.source || DASH }}</td>
-                <td class="c-eff">
-                  <span v-if="row.effect" class="tag accent">{{ row.effect }}</span>
-                  <span v-else class="muted">{{ DASH }}</span>
-                </td>
-                <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
-              </tr>
-              <tr v-if="!opsRows.length"><td colspan="6" class="hint">{{ t('deploy.params.none') }}</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 模型参数 -->
-      <div class="card">
-        <div class="rowline" style="justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
-          <h3 style="margin: 0">
-            {{ t('deploy.params.model.title') }}
-            <span class="hint">· {{ modelRows.length }} {{ t('deploy.params.count') }}</span>
-            <span v-if="Object.keys(modelPatch).length" class="tag accent">{{ t('deploy.params.draft', { n: Object.keys(modelPatch).length }) }}</span>
-          </h3>
-          <div class="rowline" style="gap: 8px">
-            <button
-              class="btn primary btn--sized"
-              :disabled="modelLoading || !Object.keys(modelPatch).length"
-              @click="applyModelParams"
-            >{{ modelLoading ? t('common.applying') : t('deploy.params.model.apply') }}</button>
+          <p v-if="opsNotice" class="note">{{ opsNotice }}</p>
+          <p v-if="opsError" class="note warn">{{ opsError }}</p>
+          <div class="tscroll">
+            <table class="tbl ptbl">
+              <thead>
+                <tr>
+                  <th class="c-param">{{ t('deploy.col.param') }}</th>
+                  <th class="c-meta">阶段</th>
+                  <th class="c-meta">后端</th>
+                  <th class="c-exp2">{{ t('deploy.group.current') }}</th>
+                  <th class="c-def">{{ t('deploy.col.default') }}</th>
+                  <th class="c-src">{{ t('deploy.col.source') }}</th>
+                  <th class="c-eff">{{ t('deploy.col.effect') }}</th>
+                  <th class="c-act">{{ t('common.actions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in filteredConsoleRows" :key="row.key" :class="rowToneClass(row)">
+                  <td class="c-param">
+                    <div class="mono">{{ row.key }}</div>
+                    <div v-if="row.what" class="p-what">{{ row.what }}</div>
+                  </td>
+                  <td class="c-meta"><span class="tag">{{ row.stage ?? DASH }}</span></td>
+                  <td class="c-meta"><span v-if="row.backend" class="tag accent">{{ row.backend }}</span><span v-else class="muted">{{ DASH }}</span></td>
+                  <td class="c-exp2">
+                    <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
+                      @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
+                    <span v-if="!_draftOf(row) && row.actual == null && (_displayedValue(row).isDefault || row.expected != null)" class="default-marker">{{ t('deploy.params.defaultTag') }}</span>
+                  </td>
+                  <td class="c-def">
+                    <span class="mono">{{ row.expected ?? DASH }}</span>
+                    <span v-if="row.default != null && String(row.default) !== String(row.expected)" class="hint"> · 目录 {{ row.default }}</span>
+                  </td>
+                  <td class="c-src">{{ row.source || DASH }}</td>
+                  <td class="c-eff">
+                    <span v-if="row.effect" class="tag accent">{{ row.effect }}</span>
+                    <span v-else class="muted">{{ DASH }}</span>
+                  </td>
+                  <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
+                </tr>
+                <tr v-if="!filteredConsoleRows.length"><td colspan="8" class="hint">{{ t('deploy.params.none') }}</td></tr>
+              </tbody>
+            </table>
           </div>
-        </div>
-        <p class="hint" style="margin: 6px 0 10px">{{ t('deploy.params.model.hint') }}</p>
-        <p v-if="modelNotice" class="note">{{ modelNotice }}</p>
-        <p v-if="modelError" class="note warn">{{ modelError }}</p>
-        <div class="tscroll">
-          <table class="tbl ptbl">
-            <thead>
-              <tr>
-                <th class="c-param">{{ t('deploy.col.param') }}</th>
-                <th class="c-exp2">{{ t('deploy.group.current') }}</th>
-                <th class="c-def">{{ t('deploy.col.default') }}</th>
-                <th class="c-src">{{ t('deploy.col.source') }}</th>
-                <th class="c-act">{{ t('common.actions') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in modelRows" :key="row.key" :class="rowToneClass(row)">
-                <td class="c-param">
-                  <div class="mono">{{ row.key }}</div>
-                  <div v-if="row.what" class="p-what">{{ row.what }}</div>
-                </td>
-                <td class="c-exp2">
-                  <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
-                    @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
-                </td>
-                <td class="c-def"><span class="mono">{{ row.expected ?? DASH }}</span></td>
-                <td class="c-src">{{ row.source || DASH }}</td>
-                <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
-              </tr>
-              <tr v-if="!modelRows.length"><td colspan="5" class="hint">{{ t('deploy.params.none') }}</td></tr>
-            </tbody>
-          </table>
         </div>
       </div>
 
@@ -909,6 +1136,161 @@ onMounted(() => {
   color: var(--s2s-color-faint);
   font-size: 12px;
   font-weight: 400;
+}
+.param-subtab-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line, #2b3040);
+  background: var(--s2s-color-bg-elevated, rgba(0, 0, 0, 0.5));
+}
+.param-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--s2s-color-faint);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+
+  &:hover {
+    color: var(--s2s-color-text);
+    background: rgba(59, 130, 246, 0.08);
+  }
+  &.active {
+    color: var(--s2s-color-text);
+    background: rgba(59, 130, 246, 0.15);
+    border-color: var(--line, #2b3040);
+    border-bottom-color: transparent;
+  }
+}
+.count-badge {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  line-height: 18px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 9px;
+  background: var(--s2s-color-bg-elevated, rgba(0, 0, 0, 0.4));
+  color: var(--s2s-color-faint);
+  border: 1px solid var(--line, #2b3040);
+}
+.param-subtab.active .count-badge {
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.4);
+  background: rgba(59, 130, 246, 0.12);
+}
+.grow {
+  flex: 1;
+}
+.param-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line, #2b3040);
+  background: var(--s2s-color-bg-elevated, rgba(0, 0, 0, 0.25));
+  align-items: center;
+}
+.param-filters .inp {
+  /* 与 .labelled-select 统一尺寸：一行文字、等高 */
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  min-height: 28px;
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+  color: #e2e8f0;
+  background-color: rgba(17, 24, 39, 0.85);
+}
+.param-filters .inp::placeholder {
+  color: #64748b;
+}
+.param-filters .inp:focus {
+  outline: none;
+  border-color: rgba(59, 130, 246, 0.8);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+.param-filters .inp.search {
+  flex: 1;
+  min-width: 200px;
+}
+.param-filters .btn.sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* 过滤栏末尾的模板选择 —— 与 LabelledSelect 同高同色，紧跟 reset 按钮 */
+.filter-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(148, 163, 184, 0.25);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+.filter-tpl-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #93c5fd;
+  white-space: nowrap;
+  padding-right: 2px;
+}
+.filter-tpl-select {
+  min-width: 200px;
+  max-width: 360px;
+}
+.filter-tpl-btn {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 5px 14px;
+  min-height: 28px;
+  border-radius: 4px;
+}
+.default-marker {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 8px;
+  background: rgba(139, 147, 167, 0.18);
+  color: var(--s2s-color-faint);
+  vertical-align: middle;
+  letter-spacing: 0.3px;
+}
+.badge-inline {
+  margin-left: 6px;
+}
+.muted {
+  color: var(--s2s-color-faint);
+}
+.c-meta {
+  min-width: 90px;
+  font-size: 12px;
+  color: var(--s2s-color-faint);
+}
+.c-meta .tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(139, 147, 167, 0.15);
+  color: var(--s2s-color-faint);
+  text-decoration: none;
+  display: inline-block;
+}
+.c-meta .tag.accent {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
 }
 .top-stats-grid {
   inline-size: 100%;
@@ -946,26 +1328,61 @@ onMounted(() => {
   opacity: 1;
   color: var(--s2s-color-text);
 }
-/* 详情区域默认折叠 —— hover 卡片或聚焦内部元素时平滑展开 */
+/* 详情区域：默认隐藏，hover/focus 时作为浮层在上层弹出，不撑开原 panel */
 .sync-detail {
-  max-height: 0;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: calc(100% - 24px);
+  max-width: 440px;
+  z-index: 100;
   opacity: 0;
-  overflow: hidden;
-  transition: max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.22s ease;
-  will-change: max-height, opacity;
+  transform: translateY(-4px);
+  pointer-events: none;
+  background: var(--s2s-color-bg-elevated, rgba(24, 24, 28, 0.96));
+  border: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  display: block;
+  overflow: visible;
+  max-height: none;
+  white-space: normal;
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 .sync-card:hover .sync-detail,
 .sync-card:focus-within .sync-detail {
-  max-height: 600px;
   opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
 }
-/* inner 容器用于承接展开后所需的间距 */
 .sync-detail-inner {
-  padding-top: 6px;
+  padding: 0;
+}
+/* 浮层上方小三角，指向 sync-card */
+.sync-detail::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 16px;
+  width: 8px;
+  height: 8px;
+  background: var(--s2s-color-bg-elevated, rgba(24, 24, 28, 0.96));
+  border-left: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--s2s-color-border-subtle, rgba(255, 255, 255, 0.08));
+  transform: rotate(45deg);
 }
 .sync-row {
   position: relative;
+}
+.drift-link {
+  font-size: 11px;
+  margin-left: auto;
+}
+.drift-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 /* Tooltip 容器：内联，hover/focus 时弹出 tip-box */
 .tip {

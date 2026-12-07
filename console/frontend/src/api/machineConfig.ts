@@ -2,6 +2,8 @@ import { api } from './client'
 
 export interface MachineParamRow {
   key: string
+  stage?: string
+  backend?: string | null
   expected: string | null
   actual: string | null
   drift: boolean
@@ -84,7 +86,7 @@ export interface AgentSyncAssociations {
   pipelines: AgentSyncPipeline[]
   models: AgentSyncModel[]
   services: AgentSyncService[]
-  params: Array<{ key: string; inCatalog: boolean; scope: string }>
+  params: Array<{ key: string; inCatalog: boolean; scope: string; hasActual?: boolean }>
   snapshot: {
     pipelineVersion: string | null
     digest: string
@@ -103,7 +105,12 @@ export interface AgentSyncRun {
     models: number
     services: number
     params: number
-    missing: { unregisteredModels: number; unregisteredServices: number; unmappedParams: number }
+    catalogTotal?: number
+    uncoveredCatalog?: number
+    driftCount?: number
+    persistWritten?: number
+    persistStaleDeleted?: number
+    missing: { unregisteredModels: number; unregisteredServices: number; unmappedParams: number; uncoveredCatalog?: number }
     modelSync: { added: string[]; changed: string[]; drift: number }
   }
   associations: AgentSyncAssociations
@@ -111,6 +118,7 @@ export interface AgentSyncRun {
     unregisteredModels: string[]
     unregisteredServices: string[]
     unmappedParams: string[]
+    uncoveredCatalog?: string[]
   }
   degraded: {
     pipelineInspect: string | null
