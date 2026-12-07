@@ -46,7 +46,8 @@ def upgrade() -> None:
         )
 
     # 部分唯一索引：软删行不占唯一位，同名键可重建。
-    op.drop_constraint("uq_meta_catalog_entry_stage_backend_name", "meta_catalog_entry", type_="unique")
+    with op.batch_alter_table("meta_catalog_entry") as batch:
+        batch.drop_constraint("uq_meta_catalog_entry_stage_backend_name", type_="unique")
     op.create_index(
         "uq_meta_catalog_entry_stage_backend_name",
         "meta_catalog_entry",
@@ -55,7 +56,8 @@ def upgrade() -> None:
         postgresql_where=sa.text("is_deleted = FALSE"),
         sqlite_where=sa.text("is_deleted = 0"),
     )
-    op.drop_constraint("uq_meta_catalog_console_entry_stage_name", "meta_catalog_console_entry", type_="unique")
+    with op.batch_alter_table("meta_catalog_console_entry") as batch:
+        batch.drop_constraint("uq_meta_catalog_console_entry_stage_name", type_="unique")
     op.create_index(
         "uq_meta_catalog_console_entry_stage_name",
         "meta_catalog_console_entry",
@@ -68,17 +70,14 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("uq_meta_catalog_console_entry_stage_name", table_name="meta_catalog_console_entry")
-    op.create_unique_constraint(
-        "uq_meta_catalog_console_entry_stage_name",
-        "meta_catalog_console_entry",
-        ["stage", "name"],
-    )
+    with op.batch_alter_table("meta_catalog_console_entry") as batch:
+        batch.create_unique_constraint("uq_meta_catalog_console_entry_stage_name", ["stage", "name"])
     op.drop_index("uq_meta_catalog_entry_stage_backend_name", table_name="meta_catalog_entry")
-    op.create_unique_constraint(
-        "uq_meta_catalog_entry_stage_backend_name",
-        "meta_catalog_entry",
-        ["stage", "backend", "name"],
-    )
+    with op.batch_alter_table("meta_catalog_entry") as batch:
+        batch.create_unique_constraint(
+            "uq_meta_catalog_entry_stage_backend_name",
+            ["stage", "backend", "name"],
+        )
     for table in _TABLES:
         op.drop_column(table, "updated_at")
         op.drop_column(table, "deleted_at")
