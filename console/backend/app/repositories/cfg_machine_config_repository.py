@@ -33,3 +33,12 @@ class CfgMachineConfigRepository:
             row.observed_at = utcnow()
         self.session.commit()
         return len(values)
+
+    def keys_of(self, machine_id: str) -> set[str]:
+        """该机器所有已上报 CfgMachineValue 的 param_key 集合。"""
+        rows = self.session.scalars(
+            select(CfgMachineValue.param_key).where(
+                CfgMachineValue.machine_id == machine_id,
+            )
+        ).all()
+        return {str(k) for k in rows}

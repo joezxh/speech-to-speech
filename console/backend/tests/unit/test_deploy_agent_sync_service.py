@@ -66,19 +66,42 @@ def test_run_agent_sync_persists_run_and_builds_associations(db_session, monkeyp
         "_pull_model_sync",
         lambda db, mid, t: ({"degraded": [], "summary": {"added": [], "changed": [], "drift": []}}, None),
     )
-    monkeypatch.setattr(svc, "_pull_machine_diagnose", lambda db, mid, t: ({}, None))
+    # diagnose 带 pipeline.params → persist 会写 CfgMachineValue
+    diag_with_params = {
+        "pipeline": {"models": {}, "params": {"vad.min_silence_ms": "900", "llm.model_name": "gpt-4"}, "ok": True},
+        "deployment": {"runtime": {"llm.model_name": "override-from-runtime"}, "declared": {}, "ok": True},
+        "resources": {"gpu": {}},
+    }
+    monkeypatch.setattr(svc, "_pull_machine_diagnose", lambda db, mid, t: (diag_with_params, None))
 
     run = svc.run_agent_sync(db_session, "node-a01", actor="alice", role="admin", timeout_s=5)
 
     assert run["machineId"] == "node-a01"
-    # 有未注册模型 + 未映射参数 → 不是 ok
-    assert run["status"] in ("partial",)
+    # 有未注册模型 + 未映射参数 + 有 catalog 未显式配置（但我们 diagnose 已经带了 llm.model_name，所以会写进去；只有 catalog 里没出现的 catalog 键才 uncovered）
+    assert run["status"] == "partial"
     assert run["missing"]["unregisteredModels"] == ["ghost-1"]
-    assert run["missing"]["unmappedParams"] == ["weird.key"]
+    # weird.key 来自 OpsWorkload.params_json（catalog 里没），vad.min_silence_ms 来自 diagnose pipeline.params（catalog 里也没）
+    assert "weird.key" in run["missing"]["unmappedParams"]
+    assert "vad.min_silence_ms" in run["missing"]["unmappedParams"]
+    # 新增 persist/verify 断言
+    assert run["summary"]["catalogTotal"] == 1
+    # catalog 有 llm.model_name；diagnose 带了 vad.min_silence_ms 和 llm.model_name 两个；catalog 里只声明了 1 个
+    # 所以 uncoveredCatalog = catalog - actual_keys = {"llm.model_name"} - {"vad.min_silence_ms", "llm.model_name"} = 0
+    assert run["summary"]["uncoveredCatalog"] == 0
+    assert run["summary"]["persistWritten"] == 2
+    assert run["summary"]["persistStaleDeleted"] == 0
+    assert run["summary"]["driftCount"] >= 0
+    # CfgMachineValue 落库验证
+    from app.repositories.cfg_machine_config_repository import CfgMachineConfigRepository  # noqa: PLC0415
+    actual_keys = CfgMachineConfigRepository(db_session).keys_of("node-a01")
+    assert "vad.min_silence_ms" in actual_keys
+    assert "llm.model_name" in actual_keys
+    # associations.params 追加 hasActual
+    params = {p["key"]: p for p in run["associations"]["params"]}
+    assert params["llm.model_name"]["hasActual"] is True
     models = {m["modelId"]: m for m in run["associations"]["models"]}
     assert models["gpt-4"]["inRegistry"] is True
     assert models["ghost-1"]["inRegistry"] is False
-    params = {p["key"]: p for p in run["associations"]["params"]}
     assert params["llm.model_name"]["inCatalog"] is True
     assert params["llm.model_name"]["scope"] == "model"
     assert params["weird.key"]["inCatalog"] is False
@@ -139,7 +162,13 @@ def test_run_agent_sync_clean_yields_ok(db_session, monkeypatch):
 
     run = svc.run_agent_sync(db_session, "node-a01", actor="alice")
     assert run["status"] == "ok"
-    assert run["missing"] == {"unregisteredModels": [], "unregisteredServices": [], "unmappedParams": []}
+    assert run["missing"]["unregisteredModels"] == []
+    assert run["missing"]["unregisteredServices"] == []
+    assert run["missing"]["unmappedParams"] == []
+    # 新增：verify/persist 字段
+    assert run["summary"]["catalogTotal"] == 0
+    assert run["summary"]["uncoveredCatalog"] == 0
+    assert run["summary"]["driftCount"] == 0
 
 
 def test_run_agent_sync_unknown_machine_raises(db_session):

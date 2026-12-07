@@ -23,8 +23,11 @@ from app.models.mdl_registry import MdlCard
 from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.pipe_engine_snapshot import PipeEngineSnapshot
 from app.repositories.bas_machine_repository import BasMachineRepository
+from app.repositories.cfg_machine_config_repository import CfgMachineConfigRepository
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.services import (
+    agent_config_service,
+    cfg_machine_config_service,
     command_waiter,
     machine_command_service,
     mdl_registry_sync_service,
@@ -219,6 +222,118 @@ def _model_ids_from(value: Any) -> list[str]:
             if mid:
                 out.append(str(mid))
     return out
+
+
+def _extract_params_from_diagnose(diagnose_result: Any) -> dict[str, Any]:
+    """从 machine_diagnose 回执里提取 stage param 键值字典。
+
+    优先级：machine_diagnose.pipeline.params（engine flatten 全量，最权威）
+    → machine_diagnose.deployment.runtime（YAML/supervisor 运行时）。
+    两处均为 dict[str, any]，均 merge（后命中覆盖前命中同键）。
+    """
+    if not isinstance(diagnose_result, dict):
+        return {}
+    out: dict[str, Any] = {}
+
+    # 来源 1: machine_diagnose.pipeline.params
+    diag_pipeline = diagnose_result.get("pipeline")
+    if isinstance(diag_pipeline, dict):
+        p1 = diag_pipeline.get("params")
+        if isinstance(p1, dict):
+            out.update(p1)
+
+    # 来源 2: machine_diagnose.deployment.runtime
+    diag_deploy = diagnose_result.get("deployment")
+    if isinstance(diag_deploy, dict):
+        runtime = diag_deploy.get("runtime")
+        if isinstance(runtime, dict):
+            out.update(runtime)
+
+    return out
+
+
+def _persist_actual_params(db: Session, machine_id: str, diagnose_result: Any) -> dict[str, Any]:
+    """把 machine_diagnose.pipeline.params 过滤后 upsert 进 CfgMachineValue，
+    并清理本次未覆盖的 stale 行。返回 {written, stale_deleted}（异常时含 error 键）。
+    """
+    raw_params = _extract_params_from_diagnose(diagnose_result)
+
+    # 过滤 stage param 键（复用 _build_associations 同一口径）
+    _NON_PARAM_PREFIXES = ("pipelines.", "runtime.")
+    _NON_PARAM_KEYS = {"models"}
+
+    def _is_stage_param_key(k: str) -> bool:
+        if k in _NON_PARAM_KEYS:
+            return False
+        for p in _NON_PARAM_PREFIXES:
+            if k.startswith(p):
+                return False
+        return True
+
+    stage_params = {
+        str(k): v for k, v in raw_params.items()
+        if _is_stage_param_key(str(k))
+    }
+
+    # 过滤密钥类键
+    safe_params = agent_config_service.secret_keys_filtered(stage_params)
+
+    written = 0
+    stale_deleted = 0
+    try:
+        repo = CfgMachineConfigRepository(db)
+        existing_keys = repo.keys_of(machine_id)
+        filtered_keys = set(safe_params.keys())
+
+        # 先删 stale（本次拉取值以外的旧行）
+        stale = existing_keys - filtered_keys
+        if stale:
+            from app.models.cfg_machine_config import CfgMachineValue  # noqa: PLC0415
+            db.query(CfgMachineValue).filter(
+                CfgMachineValue.machine_id == machine_id,
+                CfgMachineValue.param_key.in_(stale),
+            ).delete(synchronize_session=False)
+            stale_deleted = len(stale)
+
+        # 再 upsert 本次拉到的键
+        if safe_params:
+            written = repo.upsert_report(machine_id, safe_params)
+        db.commit()
+    except Exception as exc:  # noqa: BLE001
+        logger.error(f"persist_actual_params failed for {machine_id}: {exc}")
+        db.rollback()
+        return {"written": 0, "stale_deleted": stale_deleted, "error": str(exc)[:256]}
+
+    return {"written": written, "stale_deleted": stale_deleted}
+
+
+def _verify_catalog_vs_actual(db: Session, machine_id: str) -> dict[str, Any]:
+    """catalog entries() 与 CfgMachineValue 实际键集合的差集校验。"""
+    try:
+        catalog = publish_flow_service.entries()
+        catalog_keys = set(catalog.keys())
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(f"verify_catalog_vs_actual: entries() failed: {exc}")
+        catalog_keys = set()
+
+    actual_keys = CfgMachineConfigRepository(db).keys_of(machine_id)
+
+    uncovered_catalog = sorted(catalog_keys - actual_keys)   # catalog 有 pipeline 没配
+    unmapped_params = sorted(actual_keys - catalog_keys)     # pipeline 有 catalog 没声明
+
+    # 漂移计数
+    try:
+        drift_count = cfg_machine_config_service.drift(db, machine_id)["drift_count"]
+    except Exception:  # noqa: BLE001
+        drift_count = 0
+
+    return {
+        "catalog_total": len(catalog_keys),
+        "actual_reported": len(actual_keys),
+        "uncovered_catalog": uncovered_catalog,
+        "unmapped_params": unmapped_params,
+        "drift_count": drift_count,
+    }
 
 
 def _build_associations(
@@ -522,9 +637,36 @@ def run_agent_sync(
 
         current_stage = "persist"
         _advance_progress(machine_id, "persist", "running")
+
+        # ---- 1. persist actual params ----
+        try:
+            persist_info = _persist_actual_params(db, machine_id, diagnose_result)
+            if "error" in persist_info:
+                errors.append(f"persist_actual: {persist_info['error']}")
+        except Exception as exc:  # noqa: BLE001
+            persist_info = {"written": 0, "stale_deleted": 0}
+            errors.append(f"persist_actual: {type(exc).__name__}: {exc}")
+
+        # ---- 2. verify catalog vs actual ----
+        try:
+            verify_info = _verify_catalog_vs_actual(db, machine_id)
+        except Exception as exc:  # noqa: BLE001
+            verify_info = {
+                "catalog_total": 0, "actual_reported": 0,
+                "uncovered_catalog": [], "unmapped_params": [], "drift_count": 0,
+            }
+            errors.append(f"verify_catalog: {type(exc).__name__}: {exc}")
+
+        # ---- 3. 构建 associations（已有）----
         associations, missing = _build_associations(
             db, machine_id, pipeline_result, diagnose_result, model_sync
         )
+        # 把 verify 结果合并进 missing
+        missing["uncoveredCatalog"] = verify_info["uncovered_catalog"]
+        # associations.params 追加 hasActual 字段（让前端能展示"有/无 actual"）
+        actual_keys_now = CfgMachineConfigRepository(db).keys_of(machine_id)
+        for p in associations["params"]:
+            p["hasActual"] = p["key"] in actual_keys_now
         degraded = {
             "pipelineInspect": pipe_degraded,
             "modelSync": model_degraded,
@@ -532,8 +674,9 @@ def run_agent_sync(
         }
         any_degraded = any(degraded.values())
         any_missing = any(missing.values())
+        any_uncovered = len(verify_info["uncovered_catalog"]) > 0
         pulls_ok = sum(1 for reason in degraded.values() if not reason)
-        if not any_degraded and not any_missing:
+        if not any_degraded and not any_missing and not any_uncovered:
             status = "ok"
         elif pulls_ok == 0:
             status = "failed"
@@ -548,6 +691,11 @@ def run_agent_sync(
             "models": len(associations["models"]),
             "services": len(associations["services"]),
             "params": len(associations["params"]),
+            "catalogTotal": verify_info["catalog_total"],
+            "uncoveredCatalog": len(verify_info["uncovered_catalog"]),
+            "driftCount": verify_info["drift_count"],
+            "persistWritten": persist_info.get("written", 0),
+            "persistStaleDeleted": persist_info.get("stale_deleted", 0),
             "missing": {key: len(value) for key, value in missing.items()},
             "modelSync": {
                 "added": list(model_summary.get("added") or []),
