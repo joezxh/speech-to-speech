@@ -20,7 +20,7 @@ from ._console import ConsoleSettings
 from ._database import DatabaseSettings
 from ._demo import DemoSettings
 from ._schema import item_for, items_for_section
-from ._store import SOURCE_DB, ConfigStore, coerce
+from ._store import SOURCE_DB, SOURCE_FILE, ConfigStore, coerce
 from ._tools import ToolSettings
 
 _app_settings = settings
@@ -64,11 +64,11 @@ class LiveSettings:
             return getattr(settings_obj, name)
         store = object.__getattribute__(self, "_store")
         raw, source = store.get_raw(item.key)
-        if source == SOURCE_DB:
+        if source in (SOURCE_DB, SOURCE_FILE):
             try:
                 return coerce(item, raw)
             except ValueError:
-                pass  # 库里存了非法值：回退 env 默认值，别把控制台带崩
+                pass  # db/file 存了非法值：回退 env 默认值，别把控制台带崩
         return getattr(settings_obj, name)
 
     def __setattr__(self, name: str, value: Any) -> None:
