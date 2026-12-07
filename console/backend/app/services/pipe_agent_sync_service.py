@@ -50,14 +50,18 @@ def handle_report(
         row.payload_digest = digest
     generated_at = (payload or {}).get("generatedAt")
     version = (payload or {}).get("pipelineVersion")
-    if generated_at:
-        row.generated_at = str(generated_at)[:40]
+    # agent 上报 pipelineVersion / generatedAt 可能为空串（引擎不常上报版本号，
+    # 生成时间也没实现），用 fallback 让前端总能看到值：
+    #   - generated_at 空串时用当前 utcnow() — "快照何时被 agent 上报"
+    #   - pipeline_version 真没地方挖，留空让前端显示 —（诚实标注 agent 未上报）
+    now = utcnow()
+    row.generated_at = str(generated_at).strip()[:40] if generated_at else now.isoformat()
     if version:
-        row.pipeline_version = str(version)[:64]
+        row.pipeline_version = str(version).strip()[:64]
     # 上报时间必须跟着每次上报刷新：快照新鲜度（180s 阈值）据此判断，
     # 停在首次上报会让还在正常上报的机器被判成 offline。
-    row.reported_at = utcnow()
-    row.updated_at = utcnow()
+    row.reported_at = now
+    row.updated_at = now
     row.state = "ok"
     OpsAuditRepository(db).record(
         actor=machine_id,

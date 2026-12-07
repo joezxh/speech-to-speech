@@ -210,6 +210,7 @@ export default {
   runtimeNotInstantiated: 'Not instantiated',
   pipelineDoc: 'Pipeline document',
   pipelineDocNote: 'Read-only pipeline document from engine snapshot and repository declaration.',
+  pipelineGeneratedAtFallback: 'agent did not report snapshot generation time — this is the last sync time',
   level: {
     readOnly: 'Read only', configurable: 'Configurable',
     restartRequired: 'Restart required', hotReloadable: 'Hot reloadable'

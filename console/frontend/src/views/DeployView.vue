@@ -161,10 +161,11 @@ const pipelineSnapshot = computed(() => {
   const raw = (pullResult.value?.snapshot ?? assoc.value?.snapshot) as any | null
   if (!raw) return null
   return {
-    pipeline_version: raw.pipeline_version ?? raw.pipelineVersion,
-    digest: raw.digest,
-    generated_at: raw.generated_at ?? raw.generatedAt,
-    state: raw.state, // online | stale | offline | unknown
+    pipeline_version: raw.pipeline_version ?? raw.pipelineVersion ?? null,
+    digest: raw.digest ?? null,
+    generated_at: raw.generated_at ?? raw.generatedAt ?? null,
+    reported_at: raw.reported_at ?? raw.reportedAt ?? null,
+    state: raw.state ?? null, // online | stale | offline | unknown | ok
   }
 })
 const engineVersion = computed(() => pipelineSnapshot.value?.pipeline_version ?? null)

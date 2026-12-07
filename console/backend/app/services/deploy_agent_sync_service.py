@@ -396,6 +396,7 @@ def _build_associations(
                 "digest": snap.digest,
                 "state": snap.state,
                 "generatedAt": snap.generated_at or None,
+                "reportedAt": snap.reported_at.isoformat() if snap and snap.reported_at else None,
             }
             if snap is not None
             else None

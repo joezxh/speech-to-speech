@@ -211,6 +211,7 @@ export default {
   runtimeNotInstantiated: '未实例化',
   pipelineDoc: 'Pipeline 文档',
   pipelineDocNote: 'Pipeline 文档只读，来自引擎快照与仓库声明。',
+  pipelineGeneratedAtFallback: 'agent 未上报快照生成时间，此值为最后一次同步时刻',
   level: {
     readOnly: '只读', configurable: '可配置',
     restartRequired: '需重启', hotReloadable: '可热更'

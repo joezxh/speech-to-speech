@@ -54,7 +54,15 @@
       </dd>
       <dt>{{ t('deploy.field.version') }}</dt><dd class="mono">{{ snapshot.pipeline_version || DASH }}</dd>
       <dt>{{ t('deploy.field.digest') }}</dt><dd class="mono">{{ snapshot.digest || DASH }}</dd>
-      <dt>{{ t('deploy.field.generatedAt') }}</dt><dd>{{ snapshot.generated_at || DASH }}</dd>
+      <dt>{{ t('deploy.field.generatedAt') }}</dt>
+      <dd>
+        {{ snapshot.generated_at || snapshot.reported_at || DASH }}
+        <span
+          v-if="!snapshot.generated_at && snapshot.reported_at"
+          class="hint small"
+          :title="t('deploy.pipelineGeneratedAtFallback')"
+        >（reported）</span>
+      </dd>
     </dl>
     <p class="note">{{ t('deploy.pipelineDocNote') }}</p>
   </div>
@@ -68,7 +76,13 @@ const props = defineProps<{
   machineId: string
   profile: string
   instances: { instanceId: string; state: string; baseUrl?: string; engineVersion?: string }[]
-  snapshot?: { pipeline_version?: string; digest?: string; generated_at?: string | null; state?: string } | null
+  snapshot?: {
+    pipeline_version?: string | null
+    digest?: string | null
+    generated_at?: string | null
+    reported_at?: string | null
+    state?: string | null
+  } | null
   selectedId?: string
 }>()
 defineEmits<{
