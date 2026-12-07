@@ -31,7 +31,12 @@ from typing import Any, get_args, get_origin
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent.parent
-CATALOG = REPO / "docs" / "parameter-catalog.yaml"
+# catalog 可能在 docs/ 或 docs/scene/（用户/场景拆分后）
+_candidates = [
+    REPO / "docs" / "parameter-catalog.yaml",
+    REPO / "docs" / "scene" / "parameter-catalog.yaml",
+]
+CATALOG = next((p for p in _candidates if p.is_file()), _candidates[0])
 
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))

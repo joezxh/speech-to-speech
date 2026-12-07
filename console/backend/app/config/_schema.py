@@ -75,6 +75,7 @@ def catalog_path() -> Path | None:
         candidates.append(Path(explicit))
     for parent in Path(__file__).resolve().parents:
         candidates.append(parent / "docs" / "parameter-catalog.yaml")
+        candidates.append(parent / "docs" / "scene" / "parameter-catalog.yaml")
     candidates.append(Path("/app/catalog/parameter-catalog.yaml"))
     for candidate in candidates:
         try:
