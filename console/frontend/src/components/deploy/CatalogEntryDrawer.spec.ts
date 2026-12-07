@@ -17,11 +17,17 @@ function mountDrawer(props: Record<string, unknown>) {
 }
 
 describe('CatalogEntryDrawer', () => {
-  it('parameters 段渲染 backend 字段，不渲染 env 字段', () => {
-    const wrapper = mountDrawer({})
+  it('参数段引擎层 stage 显示 backend 下拉，不显示 env', () => {
+    const wrapper = mountDrawer({ initial: { stage: 'tts' } })
     expect(wrapper.find('[data-test="field-backend"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="field-env_name"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="field-minimum"]').exists()).toBe(false)
+  })
+
+  it('参数段基础设施层 stage 不显示 backend（backend=null）', () => {
+    const wrapper = mountDrawer({ initial: { stage: 'client' } })
+    expect(wrapper.find('[data-test="field-backend"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="field-name"]').exists()).toBe(true)
   })
 
   it('console 段渲染 env_name 与 minimum/maximum，不渲染 backend', () => {

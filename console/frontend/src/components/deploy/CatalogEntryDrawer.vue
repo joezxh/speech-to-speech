@@ -19,9 +19,12 @@
         <span>{{ t('deploy.catalog.field.name') }}</span>
         <input v-model.trim="form.name" class="inp" data-test="field-name" />
       </label>
-      <label v-if="source === 'parameters'">
+      <label v-if="showBackend">
         <span>{{ t('deploy.catalog.field.backend') }}</span>
-        <input v-model.trim="form.backend" class="inp" data-test="field-backend" />
+        <select v-model="form.backend" class="inp" data-test="field-backend">
+          <option :value="null">—</option>
+          <option v-for="b in backendOptions" :key="b" :value="b">{{ b }}</option>
+        </select>
       </label>
       <label v-else>
         <span>{{ t('deploy.catalog.field.env') }}</span>
@@ -103,7 +106,10 @@
       <template v-if="source === 'parameters'">
         <label>
           <span>{{ t('deploy.catalog.field.scope') }}</span>
-          <input v-model="form.scope" class="inp" data-test="field-scope" />
+          <select v-model="form.scope" class="inp" data-test="field-scope">
+            <option v-for="sc in scopeOptions" :key="sc" :value="sc">{{ sc }}</option>
+          </select>
+          <em v-if="!form.scope" class="hint">默认与 stage 同名；引擎层可切换 global / model</em>
         </label>
         <label>
           <span>{{ t('deploy.catalog.field.anchor') }}</span>
@@ -130,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MetaCatalogSource } from '@/types/metaCatalog'
 
@@ -138,6 +144,22 @@ const PARAM_TYPES = ['string', 'integer', 'float', 'boolean', 'array', 'object',
 const EFFECTS = ['startup', 'hot', 'both']
 const EXPOSURES = ['basic', 'advanced', 'expert', 'ops']
 const READONLY = ['id', 'key', 'catalog_version', 'generated_from', 'generated_at', 'created_at', 'updated_at', 'is_deleted', 'deleted_at']
+
+// backend / scope 候选集：从 docs/scene/parameter-catalog.yaml 统计得出
+const ENGINE_STAGES = ['vad', 'stt', 'llm', 'tts']
+const BACKENDS_BY_STAGE: Record<string, string[]> = {
+  vad: ['firered'],
+  llm: ['chat-completions', 'responses-api', 'transformers'],
+  stt: ['firered-asr2-aed', 'openai_compatible', 'parakeet-tdt', 'qwen3-asr'],
+  tts: ['voxcpm2', 'openai_compatible', 'qwen3', 'firered-tts3', 'kokoro'],
+}
+// scope 候选：默认 scope=stage；部分 stage 额外有 global / model
+const SCOPE_EXTRAS: Record<string, string[]> = {
+  llm: ['global'],
+  stt: ['global'],
+  tts: ['global', 'model'],
+  vad: ['global'],
+}
 
 const props = defineProps<{
   open: boolean
@@ -158,6 +180,19 @@ const choicesText = ref('')
 const priorityText = ref('')
 const error = ref('')
 
+// backend 候选集：仅引擎层 stage 有
+const backendOptions = computed<string[]>(() => BACKENDS_BY_STAGE[form.stage] ?? [])
+const showBackend = computed(
+  () => props.source === 'parameters' && ENGINE_STAGES.includes(form.stage),
+)
+// scope 候选：默认 scope = 当前 stage，引擎层 stage 额外有 global / model
+const scopeOptions = computed<string[]>(() => {
+  const stage = form.stage
+  if (!stage) return []
+  const extras = SCOPE_EXTRAS[stage] ?? []
+  return [stage, ...extras]
+})
+
 function reset() {
   Object.keys(form).forEach((key) => delete form[key])
   const seed = props.initial ?? {}
@@ -176,7 +211,7 @@ function reset() {
     form.maximum ??= null
   } else {
     form.backend ??= null
-    form.scope ??= ''
+    form.scope ??= form.stage || ''
     form.anchor ??= ''
   }
   choicesText.value = (form.choices_json as unknown[]).join(', ')
@@ -185,6 +220,25 @@ function reset() {
 }
 
 watch(() => [props.open, props.mode, props.source, props.initial], reset, { immediate: true, deep: true })
+
+// stage 切换时的联动：backend 不属于新候选则清空；scope 不属于新候选则自动派生成新 stage
+watch(
+  () => form.stage,
+  (nextStage, prevStage) => {
+    if (nextStage === prevStage) return
+    if (props.source !== 'parameters') return
+    const allowedBackends = BACKENDS_BY_STAGE[nextStage]
+    if (allowedBackends && form.backend && !allowedBackends.includes(form.backend)) {
+      form.backend = null
+    }
+    const allowedScopes = scopeOptions.value
+    if (allowedScopes.length && form.scope && !allowedScopes.includes(form.scope)) {
+      form.scope = nextStage
+    } else if (allowedScopes.length && !form.scope) {
+      form.scope = nextStage
+    }
+  },
+)
 
 function splitText(text: string): string[] {
   return text

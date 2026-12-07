@@ -38,7 +38,7 @@
         <option value="">{{ t('deploy.catalog.allStages') }}</option>
         <option v-for="s in stageOptions" :key="s" :value="s">{{ s }}</option>
       </select>
-      <select v-if="src === 'parameters'" v-model="backend" class="inp" data-test="filter-backend">
+      <select v-if="showBackendFilter" v-model="backend" class="inp" data-test="filter-backend">
         <option value="">{{ t('deploy.catalog.allBackends') }}</option>
         <option v-for="b in backendOptions" :key="b" :value="b">{{ b }}</option>
       </select>
@@ -135,17 +135,15 @@ const STAGES = {
   parameters: ['client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad'],
   console: ['allocator', 'console', 'demo', 'app', 'bootstrap'],
 }
-const BACKENDS = [
-  'qwen3',
-  'openai_compatible',
-  'responses-api',
-  'voxcpm2',
-  'edge-tts',
-  'kokoro',
-  'sherpa-onnx',
-  'silero',
-  'webrtcvad',
-]
+// backend 候选集：仅引擎层 stage 有，且按 stage 精确分组。
+// 数据来源 docs/scene/parameter-catalog.yaml（228 条 parameters 段）。
+const ENGINE_STAGES = ['vad', 'stt', 'llm', 'tts']
+const BACKENDS_BY_STAGE: Record<string, string[]> = {
+  vad: ['firered'],
+  llm: ['chat-completions', 'responses-api', 'transformers'],
+  stt: ['firered-asr2-aed', 'openai_compatible', 'parakeet-tdt', 'qwen3-asr'],
+  tts: ['voxcpm2', 'openai_compatible', 'qwen3', 'firered-tts3', 'kokoro'],
+}
 
 const props = defineProps<{ role: string }>()
 
@@ -170,7 +168,10 @@ const editingId = ref<number | null>(null)
 
 const canWrite = computed(() => props.role === 'admin')
 const stageOptions = computed(() => STAGES[src.value])
-const backendOptions = computed(() => BACKENDS)
+const backendOptions = computed(() => BACKENDS_BY_STAGE[stage.value] ?? [])
+const showBackendFilter = computed(
+  () => src.value === 'parameters' && ENGINE_STAGES.includes(stage.value),
+)
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 const colSpan = computed(() => {
   let count = 6 // stage / name / type / effect / exposure + 操作或补位
@@ -187,7 +188,9 @@ async function load() {
     const res = await metaCatalogApi.list<any>({
       source: src.value,
       stage: stage.value || undefined,
-      backend: src.value === 'parameters' ? backend.value || undefined : undefined,
+      // backend 仅在引擎层 stage 有意义；其他 stage 永远 backend=null，
+      // 传给后端会意外拦截掉所有行（WHERE backend = '' 匹配不到 NULL）。
+      backend: showBackendFilter.value ? backend.value || undefined : undefined,
       exposure: exposure.value || undefined,
       q: q.value || undefined,
       include_deleted: includeDeleted.value,
@@ -212,6 +215,15 @@ function switchSource(next: MetaCatalogSource) {
   backend.value = ''
   page.value = 1
 }
+
+// stage 切换时，如果当前 backend 不属于新 stage 候选，自动清空
+watch(stage, (nextStage, prevStage) => {
+  if (nextStage === prevStage) return
+  const allowed = BACKENDS_BY_STAGE[nextStage]
+  if (allowed && backend.value && !allowed.includes(backend.value)) {
+    backend.value = ''
+  }
+})
 
 let qTimer: ReturnType<typeof setTimeout> | undefined
 watch(q, () => {
