@@ -37,7 +37,7 @@ def test_every_catalog_key_has_a_real_consumer():
 
 
 def test_catalog_kept_only_keys_with_consumers():
-    keys = {item.key for item in _schema.ITEMS}
+    keys = {item.key for item in _schema.items()}
     removed = {
         "app.cors_origins",
         "app.env",

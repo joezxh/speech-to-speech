@@ -72,7 +72,7 @@ def snapshot(db, profile: str) -> dict[str, Any]:
         "configSource": config_store.source_summary(),
         "configDbOk": config_store.db_ok,
         # 配置项登记表派生自参数目录；目录不可用时登记表为空，配置面整体退回 env。
-        "configCatalogOk": _schema.CATALOG_OK,
+        "configCatalogOk": _schema.catalog_ok(),
         # 运行时注册表是否已落库（落库后控制台重启不丢状态）。
         "registryRuntimePersisted": bool(db_ok),
     }

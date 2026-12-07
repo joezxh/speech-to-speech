@@ -301,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"参数目录解析失败：{exc}")
         return 1
 
-    errors = check_consistency(entries, _schema.ITEMS)
+    errors = check_consistency(entries, _schema.items())
     errors.extend(check_consumers(entries))
     if errors:
         print(f"参数目录与配置项登记表不一致（{len(errors)} 处）：")
@@ -309,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {error}")
         return 1
 
-    print(f"参数目录与配置项登记表一致：{len(_schema.ITEMS)} 个配置项（{len(entries)} 条目录条目）")
+    print(f"参数目录与配置项登记表一致：{len(_schema.items())} 个配置项（{len(entries)} 条目录条目）")
     return 0
 
 

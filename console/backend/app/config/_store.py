@@ -19,7 +19,7 @@ from typing import Any
 from loguru import logger
 from sqlalchemy.orm import Session
 
-from app.config._schema import ITEMS, coerce, item_by_key, render
+from app.config._schema import coerce, item_by_key, items, render
 from app.repositories.cfg_config_repository import CfgConfigRepository
 
 SOURCE_DB = "db"
@@ -116,7 +116,7 @@ class ConfigStore:
         """全部登记项的有效值 + 来源 + 元信息（供配置页与状态接口）。"""
         rows = self._rows()
         out: list[dict[str, Any]] = []
-        for item in ITEMS:
+        for item in items():
             if item.key in rows:
                 raw, source = rows[item.key], SOURCE_DB
             else:
@@ -144,7 +144,7 @@ class ConfigStore:
         rows = self._rows()
         if not rows:
             return SOURCE_ENV
-        return SOURCE_DB if len(rows) >= len(ITEMS) else "mixed"
+        return SOURCE_DB if len(rows) >= len(items()) else "mixed"
 
     # ── 写入 ────────────────────────────────────────────────────────────
     def set(self, session: Session, key: str, value: str, *, actor: str):
@@ -168,7 +168,7 @@ class ConfigStore:
         """把 env 默认值写进配置表（只写缺失的键）。返回写入的键列表。"""
         rows = [
             (item.key, self.env_value(item.key), item.description, item.restart_required)
-            for item in ITEMS
+            for item in items()
         ]
         written = CfgConfigRepository(session).insert_missing(rows)
         if written:

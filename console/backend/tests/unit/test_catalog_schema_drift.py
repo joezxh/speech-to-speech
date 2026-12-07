@@ -24,7 +24,7 @@ from app.services import catalog_service
 
 BACKEND = Path(__file__).resolve().parents[2]
 REPO = BACKEND.parent.parent
-CATALOG = REPO / "docs" / "parameter-catalog.yaml"
+CATALOG = REPO / "docs" / "scene" / "parameter-catalog.yaml"
 
 # 校验脚本住在 scripts/ 下，不是一个包；按路径导入它，好让测试与 CI 用同一套判定。
 sys.path.insert(0, str(BACKEND / "scripts"))
@@ -49,14 +49,14 @@ def _find(entries: list[dict], stage: str, name: str) -> dict:
 def test_the_registry_is_derived_from_the_repository_catalog(entries):
     assert _schema.CATALOG_PATH is not None
     assert Path(_schema.CATALOG_PATH).resolve() == CATALOG.resolve()
-    assert _schema.CATALOG_OK is True
-    assert {item.key for item in _schema.ITEMS} == {
+    assert _schema.catalog_ok() is True
+    assert {item.key for item in _schema.items()} == {
         f"{entry['stage']}.{entry['name']}" for entry in entries
     }
 
 
 def test_the_catalog_and_the_registry_agree(entries):
-    assert validator.check_consistency(entries, _schema.ITEMS) == []
+    assert validator.check_consistency(entries, _schema.items()) == []
 
 
 def test_the_gate_passes_on_the_repository_catalog(monkeypatch):
@@ -80,33 +80,33 @@ def test_a_catalog_entry_without_a_registry_item_fails(entries):
             "source_ref": "console/backend/app/config/_console.py:ConsoleSettings.ghost",
         }
     )
-    errors = validator.check_consistency(broken, _schema.ITEMS)
+    errors = validator.check_consistency(broken, _schema.items())
     assert any("console.ghost" in error and "登记表没有" in error for error in errors)
 
 
 def test_a_registry_item_without_a_catalog_entry_fails(entries):
-    errors = validator.check_consistency(entries[:-1], _schema.ITEMS)
+    errors = validator.check_consistency(entries[:-1], _schema.items())
     assert any("目录里没有" in error for error in errors)
 
 
 def test_a_type_that_contradicts_the_settings_fails(entries):
     broken = copy.deepcopy(entries)
     _find(broken, "console", "lb_mode")["type"] = "integer"
-    errors = validator.check_consistency(broken, _schema.ITEMS)
+    errors = validator.check_consistency(broken, _schema.items())
     assert any("console.lb_mode" in error for error in errors)
 
 
 def test_choices_that_cannot_be_parsed_as_the_type_fail(entries):
     broken = copy.deepcopy(entries)
     _find(broken, "allocator", "probe_interval_s")["choices"] = ["often"]
-    errors = validator.check_consistency(broken, _schema.ITEMS)
+    errors = validator.check_consistency(broken, _schema.items())
     assert any("allocator.probe_interval_s" in error for error in errors)
 
 
 def test_an_env_name_the_settings_do_not_read_fails(entries):
     broken = copy.deepcopy(entries)
     _find(broken, "allocator", "probe_interval_s")["env"] = "PROBE_INTERVAL"
-    errors = validator.check_consistency(broken, _schema.ITEMS)
+    errors = validator.check_consistency(broken, _schema.items())
     assert any("INSTANCE_PROBE_INTERVAL_S" in error for error in errors)
 
 

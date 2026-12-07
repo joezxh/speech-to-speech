@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from app.config._schema import ITEMS, coerce, item_by_key
+from app.config._schema import coerce, item_by_key, items
 from app.config._store import ConfigStore
 from app.repositories.cfg_config_repository import CfgConfigRepository
 
@@ -78,7 +78,7 @@ def test_seeding_only_writes_missing_keys(store, db_session):
 def test_seeding_covers_every_registered_item(store, db_session):
     store.seed_missing(db_session)
     rows = CfgConfigRepository(db_session).list_all()
-    assert {row.config_key for row in rows} == {item.key for item in ITEMS}
+    assert {row.config_key for row in rows} == {item.key for item in items()}
 
 
 def test_writes_reject_unknown_keys(store, db_session):
@@ -124,11 +124,11 @@ def test_the_snapshot_reports_the_source_of_every_item(store, db_session):
     store.seed_missing(db_session)
     store.set(db_session, "console.lb_mode", "proxy", actor="tester")
     store.invalidate()
-    items = {item["key"]: item for item in store.snapshot()}
-    assert items["console.lb_mode"]["source"] == "db"
-    assert items["console.lb_mode"]["value"] == "proxy"
-    assert items["allocator.mode"]["source"] == "db"
-    assert len(items) == len(ITEMS)
+    snapshot = {item["key"]: item for item in store.snapshot()}
+    assert snapshot["console.lb_mode"]["source"] == "db"
+    assert snapshot["console.lb_mode"]["value"] == "proxy"
+    assert snapshot["allocator.mode"]["source"] == "db"
+    assert len(snapshot) == len(items())
 
 
 def test_types_survive_the_round_trip(store, db_session):

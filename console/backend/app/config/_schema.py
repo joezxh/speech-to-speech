@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import os
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -150,37 +152,193 @@ def _load_items(path: Path) -> tuple[ConfigItem, ...]:
 
 CATALOG_PATH = catalog_path()
 
-if CATALOG_PATH is None:
-    ITEMS: tuple[ConfigItem, ...] = ()
-    CATALOG_OK = False
-    logger.warning("参数目录不可用：控制台配置登记表为空，所有开关退回环境变量默认值")
-else:
-    try:
-        ITEMS = _load_items(CATALOG_PATH)
-        CATALOG_OK = bool(ITEMS)
-        if not CATALOG_OK:
-            logger.warning(f"参数目录 {CATALOG_PATH} 里没有 console_parameters，配置登记表为空")
-    except (OSError, yaml.YAMLError, ValueError) as exc:
-        ITEMS = ()
-        CATALOG_OK = False
-        logger.error(f"参数目录 {CATALOG_PATH} 解析失败，配置登记表为空：{exc}")
+# ── 懒加载 + TTL 缓存（设计 2026-12-07 §3.2）──────────────────────────────
+# 原先 ITEMS 是模块级常量、导入时一次性从 YAML 派生；DB 成为真源且前端可改之后，
+# 运行中的控制台必须能感知变更，所以改成懒加载 + TTL + 写后失效。
+_TTL_S = 2.0
 
-_BY_KEY = {item.key: item for item in ITEMS}
-_BY_SECTION_ATTR = {(item.section, item.attr): item for item in ITEMS}
+_lock = threading.Lock()
+_cached_items: tuple[ConfigItem, ...] | None = None
+_cached_by_key: dict[str, ConfigItem] = {}
+_cached_by_section_attr: dict[tuple[str, str], ConfigItem] = {}
+_cached_source: str = "none"
+_cached_until = 0.0
+# YAML 里的 default，供值链路第二级使用（与元数据表的 default_value 无关）。
+_cached_file_defaults: dict[str, str] = {}
+
+
+def _default_session_factory():
+    # 延迟导入：app.db.database 依赖 app.config.database，模块级导入会成环。
+    from app.db.database import SessionLocal
+
+    return SessionLocal
+
+
+def _item_from_row(row) -> ConfigItem:
+    """把一条 meta_catalog_console_entry 行翻译成登记项。"""
+    return ConfigItem(
+        section=row.stage,
+        attr=row.name,
+        env=row.env_name,
+        value_type=TYPE_BY_CATALOG_TYPE.get(row.param_type, STR),
+        description=row.what or "",
+        choices=tuple(str(choice) for choice in (row.choices_json or ())),
+        minimum=row.minimum,
+        maximum=row.maximum,
+        restart_required=row.effect == EFFECT_STARTUP,
+    )
+
+
+def _load_items_from_db() -> tuple[ConfigItem, ...]:
+    """从 meta_catalog_console_entry 读全部未删除条目；表空或读库失败返回 ()。"""
+    factory = _default_session_factory()
+    from app.models.meta_catalog import MetaCatalogConsoleEntry
+    from sqlalchemy import select
+
+    with factory() as session:
+        rows = session.scalars(
+            select(MetaCatalogConsoleEntry)
+            .where(MetaCatalogConsoleEntry.is_deleted.is_(False))
+            .order_by(MetaCatalogConsoleEntry.stage, MetaCatalogConsoleEntry.name)
+        ).all()
+    if not rows:
+        return ()
+    items: list[ConfigItem] = []
+    for row in rows:
+        try:
+            items.append(_item_from_row(row))
+        except ValueError as exc:
+            logger.error(f"元数据表条目无法登记，已跳过：{exc}")
+    return tuple(items)
+
+
+def _load_file_defaults(path: Path) -> dict[str, str]:
+    """YAML 里 console_parameters[].default 的字符串形态（值链路第二级）。"""
+    out: dict[str, str] = {}
+    try:
+        entries = _entries(path)
+    except (OSError, ValueError) as exc:
+        logger.warning(f"读取参数目录 default 失败：{exc}")
+        return out
+    for entry in entries:
+        stage = str(entry.get("stage") or "").strip()
+        name = str(entry.get("name") or "").strip()
+        if not stage or not name:
+            continue
+        default = entry.get("default")
+        if default is None:
+            continue
+        if isinstance(default, bool):
+            out[f"{stage}.{name}"] = "true" if default else "false"
+        elif isinstance(default, (list, dict)):
+            import json
+
+            out[f"{stage}.{name}"] = json.dumps(default, ensure_ascii=False)
+        else:
+            out[f"{stage}.{name}"] = str(default)
+    return out
+
+
+def _rebuild(items: tuple[ConfigItem, ...], source: str) -> None:
+    global _cached_items, _cached_by_key, _cached_by_section_attr, _cached_source
+    _cached_items = items
+    _cached_by_key = {item.key: item for item in items}
+    _cached_by_section_attr = {(item.section, item.attr): item for item in items}
+    _cached_source = source
+
+
+def _load() -> None:
+    """填充缓存：DB 优先（整表），表空或失败回退 YAML（整表）。"""
+    path = catalog_path()
+    _cached_file_defaults.clear()
+    if path is not None:
+        _cached_file_defaults.update(_load_file_defaults(path))
+
+    try:
+        items = _load_items_from_db()
+    except Exception as exc:  # 读库失败不是故障：降级到文件
+        logger.warning(f"读取元数据表失败，本次回退参数目录文件：{exc}")
+        items = ()
+
+    if items:
+        _rebuild(items, "db")
+        return
+
+    if path is None:
+        _rebuild((), "none")
+        logger.warning("参数目录与元数据表都不可用：配置登记表为空，所有开关退回环境变量默认值")
+        return
+
+    try:
+        file_items = _load_items(path)
+    except (OSError, yaml.YAMLError, ValueError) as exc:
+        _rebuild((), "none")
+        logger.error(f"参数目录 {path} 解析失败，配置登记表为空：{exc}")
+        return
+    _rebuild(file_items, "file" if file_items else "none")
+
+
+def _ensure() -> None:
+    global _cached_until
+    now = time.monotonic()
+    with _lock:
+        if _cached_items is not None and now < _cached_until:
+            return
+        _load()
+        _cached_until = time.monotonic() + _TTL_S
+
+
+def items() -> tuple[ConfigItem, ...]:
+    """全部登记项（DB 优先，回退 YAML）。替代原模块级常量 ITEMS。"""
+    _ensure()
+    with _lock:
+        return _cached_items or ()
+
+
+def catalog_ok() -> bool:
+    """登记表是否可用。替代原模块级常量 CATALOG_OK。"""
+    return bool(items())
+
+
+def catalog_source() -> str:
+    """当前元数据来源：'db' / 'file' / 'none'。"""
+    _ensure()
+    with _lock:
+        return _cached_source
+
+
+def file_default(key: str) -> str | None:
+    """YAML 里的 default（值链路第二级）；文件无此键返回 None。"""
+    _ensure()
+    with _lock:
+        return _cached_file_defaults.get(key)
+
+
+def invalidate() -> None:
+    """写端点调用后立即失效本进程缓存。"""
+    global _cached_items, _cached_until
+    with _lock:
+        _cached_items = None
+        _cached_until = 0.0
+        _cached_file_defaults.clear()
 
 
 def item_by_key(key: str) -> ConfigItem | None:
     """按 `section.attr` 取登记项；未登记返回 None（不允许进表）。"""
-    return _BY_KEY.get(key)
+    _ensure()
+    with _lock:
+        return _cached_by_key.get(key)
 
 
 def item_for(section: str, attr: str) -> ConfigItem | None:
     """按分区与属性名取登记项。"""
-    return _BY_SECTION_ATTR.get((section, attr))
+    _ensure()
+    with _lock:
+        return _cached_by_section_attr.get((section, attr))
 
 
 def items_for_section(section: str) -> list[ConfigItem]:
-    return [item for item in ITEMS if item.section == section]
+    return [item for item in items() if item.section == section]
 
 
 def _choice_text(item: ConfigItem, value: Any) -> str:

@@ -14,7 +14,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.config import store as config_store
-from app.config._schema import ITEMS, coerce, item_by_key, render
+from app.config._schema import coerce, item_by_key, items, render
 
 
 class ConfigError(ValueError):
@@ -42,7 +42,7 @@ def schema() -> list[dict[str, Any]]:
             "hot": item.hot,
             "restart_required": item.restart_required,
         }
-        for item in ITEMS
+        for item in items()
     ]
 
 
