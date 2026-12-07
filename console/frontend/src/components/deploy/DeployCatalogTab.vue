@@ -38,14 +38,23 @@
         <option value="">{{ t('deploy.catalog.allStages') }}</option>
         <option v-for="s in stageOptions" :key="s" :value="s">{{ s }}</option>
       </select>
-      <select v-if="showBackendFilter" v-model="backend" class="inp" data-test="filter-backend">
-        <option value="">{{ t('deploy.catalog.allBackends') }}</option>
-        <option v-for="b in backendOptions" :key="b" :value="b">{{ b }}</option>
-      </select>
-      <select v-model="exposure" class="inp" data-test="filter-exposure">
-        <option value="">{{ t('deploy.catalog.allExposures') }}</option>
-        <option v-for="e in EXPOSURES" :key="e" :value="e">{{ e }}</option>
-      </select>
+      <LabelledSelect
+        v-if="showBackendFilter"
+        v-model="backend"
+        :options="backendOptions"
+        :meanings="BACKEND_MEANINGS"
+        :group-label="t('deploy.catalog.backend')"
+        :null-label="t('deploy.catalog.allBackends')"
+        data-test="filter-backend"
+      />
+      <LabelledSelect
+        v-model="exposure"
+        :options="EXPOSURES"
+        :meanings="EXPOSURE_MEANINGS"
+        :group-label="t('deploy.catalog.exposure')"
+        :null-label="t('deploy.catalog.allExposures')"
+        data-test="filter-exposure"
+      />
       <label class="chk">
         <input v-model="includeDeleted" type="checkbox" data-test="toggle-deleted" />
         <span>{{ t('deploy.catalog.showDeleted') }}</span>
@@ -127,7 +136,9 @@ import { useI18n } from 'vue-i18n'
 import { message } from 'ant-design-vue'
 import { metaCatalogApi } from '@/api/metaCatalog'
 import CatalogEntryDrawer from './CatalogEntryDrawer.vue'
+import LabelledSelect from './LabelledSelect.vue'
 import type { MetaCatalogSource } from '@/types/metaCatalog'
+import { BACKEND_MEANINGS, EXPOSURE_MEANINGS } from './catalogMeanings'
 
 const EXPOSURES = ['basic', 'advanced', 'expert', 'ops']
 const PAGE_SIZE = 10

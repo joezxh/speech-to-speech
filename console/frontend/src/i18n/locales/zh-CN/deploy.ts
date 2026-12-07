@@ -318,6 +318,7 @@ export default {
       name: '参数名',
       backend: '后端',
       env: '环境变量',
+      param_type: '参数类型',
       type: '类型',
       default: '默认值',
       choices: '可选值',

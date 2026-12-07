@@ -317,6 +317,7 @@ export default {
       name: 'Name',
       backend: 'Backend',
       env: 'Env var',
+      param_type: 'Param type',
       type: 'Type',
       default: 'Default',
       choices: 'Choices',

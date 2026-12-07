@@ -21,10 +21,13 @@
       </label>
       <label v-if="showBackend">
         <span>{{ t('deploy.catalog.field.backend') }}</span>
-        <select v-model="form.backend" class="inp" data-test="field-backend">
-          <option :value="null">—</option>
-          <option v-for="b in backendOptions" :key="b" :value="b">{{ b }}</option>
-        </select>
+        <LabelledSelect
+          v-model="form.backend"
+          :options="backendOptions"
+          :meanings="BACKEND_MEANINGS"
+          :group-label="t('deploy.catalog.field.backend')"
+          data-test="field-backend"
+        />
       </label>
       <label v-else>
         <span>{{ t('deploy.catalog.field.env') }}</span>
@@ -32,9 +35,14 @@
       </label>
       <label>
         <span>{{ t('deploy.catalog.field.type') }}</span>
-        <select v-model="form.param_type" class="inp" data-test="field-param_type">
-          <option v-for="tp in PARAM_TYPES" :key="tp" :value="tp">{{ tp }}</option>
-        </select>
+        <LabelledSelect
+          v-model="form.param_type"
+          :options="PARAM_TYPES"
+          :meanings="PARAM_TYPE_MEANINGS"
+          :group-label="t('deploy.catalog.field.param_type')"
+          :show-null="false"
+          data-test="field-param_type"
+        />
       </label>
     </div>
 
@@ -73,15 +81,25 @@
       <h4>{{ t('deploy.catalog.group.semantic') }}</h4>
       <label>
         <span>{{ t('deploy.catalog.field.effect') }}</span>
-        <select v-model="form.effect" class="inp" data-test="field-effect">
-          <option v-for="ef in EFFECTS" :key="ef" :value="ef">{{ ef }}</option>
-        </select>
+        <LabelledSelect
+          v-model="form.effect"
+          :options="EFFECTS"
+          :meanings="EFFECT_MEANINGS"
+          :group-label="t('deploy.catalog.field.effect')"
+          :show-null="false"
+          data-test="field-effect"
+        />
       </label>
       <label>
         <span>{{ t('deploy.catalog.field.exposure') }}</span>
-        <select v-model="form.exposure" class="inp" data-test="field-exposure">
-          <option v-for="ex in EXPOSURES" :key="ex" :value="ex">{{ ex }}</option>
-        </select>
+        <LabelledSelect
+          v-model="form.exposure"
+          :options="EXPOSURES"
+          :meanings="EXPOSURE_MEANINGS"
+          :group-label="t('deploy.catalog.field.exposure')"
+          :show-null="false"
+          data-test="field-exposure"
+        />
       </label>
       <label>
         <span>{{ t('deploy.catalog.field.impact') }}</span>
@@ -106,9 +124,14 @@
       <template v-if="source === 'parameters'">
         <label>
           <span>{{ t('deploy.catalog.field.scope') }}</span>
-          <select v-model="form.scope" class="inp" data-test="field-scope">
-            <option v-for="sc in scopeOptions" :key="sc" :value="sc">{{ sc }}</option>
-          </select>
+          <LabelledSelect
+            v-model="form.scope"
+            :options="scopeOptions"
+            :meanings="SCOPE_MEANINGS"
+            :group-label="t('deploy.catalog.field.scope')"
+            :show-null="false"
+            data-test="field-scope"
+          />
           <em v-if="!form.scope" class="hint">默认与 stage 同名；引擎层可切换 global / model</em>
         </label>
         <label>
@@ -138,28 +161,23 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import LabelledSelect from './LabelledSelect.vue'
 import type { MetaCatalogSource } from '@/types/metaCatalog'
+import {
+  BACKENDS_BY_STAGE,
+  SCOPE_EXTRAS,
+  ENGINE_STAGES,
+  PARAM_TYPES as PARAM_TYPE_MEANINGS,
+  EFFECT_MEANINGS,
+  EXPOSURE_MEANINGS,
+  BACKEND_MEANINGS,
+  SCOPE_MEANINGS,
+} from './catalogMeanings'
 
 const PARAM_TYPES = ['string', 'integer', 'float', 'boolean', 'array', 'object', 'fixed', 'list']
 const EFFECTS = ['startup', 'hot', 'both']
 const EXPOSURES = ['basic', 'advanced', 'expert', 'ops']
 const READONLY = ['id', 'key', 'catalog_version', 'generated_from', 'generated_at', 'created_at', 'updated_at', 'is_deleted', 'deleted_at']
-
-// backend / scope 候选集：从 docs/scene/parameter-catalog.yaml 统计得出
-const ENGINE_STAGES = ['vad', 'stt', 'llm', 'tts']
-const BACKENDS_BY_STAGE: Record<string, string[]> = {
-  vad: ['firered'],
-  llm: ['chat-completions', 'responses-api', 'transformers'],
-  stt: ['firered-asr2-aed', 'openai_compatible', 'parakeet-tdt', 'qwen3-asr'],
-  tts: ['voxcpm2', 'openai_compatible', 'qwen3', 'firered-tts3', 'kokoro'],
-}
-// scope 候选：默认 scope=stage；部分 stage 额外有 global / model
-const SCOPE_EXTRAS: Record<string, string[]> = {
-  llm: ['global'],
-  stt: ['global'],
-  tts: ['global', 'model'],
-  vad: ['global'],
-}
 
 const props = defineProps<{
   open: boolean
@@ -181,12 +199,11 @@ const priorityText = ref('')
 const error = ref('')
 
 // backend 候选集：仅引擎层 stage 有
-const backendOptions = computed<string[]>(() => BACKENDS_BY_STAGE[form.stage] ?? [])
+const backendOptions = computed(() => [...(BACKENDS_BY_STAGE[form.stage] ?? [])])
 const showBackend = computed(
   () => props.source === 'parameters' && ENGINE_STAGES.includes(form.stage),
 )
-// scope 候选：默认 scope = 当前 stage，引擎层 stage 额外有 global / model
-const scopeOptions = computed<string[]>(() => {
+const scopeOptions = computed(() => {
   const stage = form.stage
   if (!stage) return []
   const extras = SCOPE_EXTRAS[stage] ?? []
