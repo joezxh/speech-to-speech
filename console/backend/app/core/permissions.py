@@ -72,6 +72,9 @@ PERMISSION_ROLES: dict[str, frozenset[str]] = {
     "console:model:sync": frozenset({"admin"}),
     "console:service:query": frozenset({"admin", "operator"}),
     "console:service:write": frozenset({"admin"}),
+    # 参数元数据（设计 2026-12-07 §3.5）：查询 operator 可看，写仅管理员。
+    "console:catalog:query": frozenset({"admin", "operator"}),
+    "console:catalog:write": frozenset({"admin"}),
 }
 
 

@@ -38,6 +38,7 @@ def register_api_routers(app: FastAPI) -> None:
         smart_settings,
         status,
         cfg_templates,
+        meta_catalog,
         ops_tokens,
         tool_definitions,
         ops_traffic,
@@ -49,6 +50,8 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(catalog.router)
+    # 参数元数据 CRUD（设计 2026-12-07 §3.4）：读 operator 可看，写仅管理员。
+    app.include_router(meta_catalog.router)
     app.include_router(cfg_profiles.router)
     # 管线模板（设计 2026-12-01 §5.3）：统一管线表的 is_template 行 CRUD。
     # 必须先于 pipe_pipeline 注册：否则 POST /pipeline/templates/validate 会被
