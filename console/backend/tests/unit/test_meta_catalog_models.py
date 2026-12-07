@@ -83,3 +83,23 @@ def test_live_duplicate_rejected(db_session):
         )
     with pytest.raises(IntegrityError):
         db_session.commit()
+
+
+def test_updated_at_refreshes_on_update(db_session):
+    row = MetaCatalogEntry(
+        stage="llm",
+        backend="qwen3",
+        name="model_name",
+        param_type="string",
+        effect="startup",
+        exposure="basic",
+    )
+    db_session.add(row)
+    db_session.commit()
+    before = row.updated_at
+
+    row.what = "改过了"
+    db_session.commit()
+    db_session.refresh(row)
+
+    assert row.updated_at > before

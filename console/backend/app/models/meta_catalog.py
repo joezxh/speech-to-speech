@@ -36,6 +36,9 @@ class MetaCatalogEntry(Base):
             postgresql_where=text("is_deleted = FALSE"),
             sqlite_where=text("is_deleted = 0"),
         ),
+        Index("ix_meta_catalog_entry_stage", "stage"),
+        Index("ix_meta_catalog_entry_exposure", "exposure"),
+        Index("ix_meta_catalog_entry_backend", "backend"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -89,6 +92,8 @@ class MetaCatalogConsoleEntry(Base):
             postgresql_where=text("is_deleted = FALSE"),
             sqlite_where=text("is_deleted = 0"),
         ),
+        Index("ix_meta_catalog_console_entry_stage", "stage"),
+        Index("ix_meta_catalog_console_entry_env", "env_name"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
