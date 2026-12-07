@@ -240,7 +240,12 @@ def check_consumers(entries: list[dict[str, Any]]) -> list[str]:
 
 
 def check_consistency(entries: list[dict[str, Any]], items) -> list[str]:
-    """目录 ↔ 登记表的双向一致性检查。"""
+    """目录 ↔ 登记表的一致性检查。
+
+    DB 是元数据真源，`_schema.items()` 已优先读 DB，YAML 只在表空时参与。
+    所以：DB 有 YAML 没有的条目是**合法的**（前端 CRUD 新增），
+    只有 YAML 有而 DB 没登记、或者 YAML 重复的键才算漂移。
+    """
     errors: list[str] = []
 
     catalog_keys = [_key(entry) for entry in entries]
@@ -249,12 +254,10 @@ def check_consistency(entries: list[dict[str, Any]], items) -> list[str]:
         errors.append(f"目录里有重复的键：{duplicates}")
 
     schema_keys = [item.key for item in items]
+    # YAML 有 → DB 必须登记（反向：DB 有 YAML 没有是合法的）
     only_catalog = sorted(set(catalog_keys) - set(schema_keys))
-    only_schema = sorted(set(schema_keys) - set(catalog_keys))
     if only_catalog:
         errors.append(f"目录里有、登记表没有：{only_catalog}")
-    if only_schema:
-        errors.append(f"登记表里有、目录里没有：{only_schema}")
 
     env_owner: dict[str, str] = {}
     for entry in entries:
@@ -287,13 +290,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"找不到参数目录：{catalog_path}")
         return 1
 
-    derived = getattr(_schema, "CATALOG_PATH", None)
-    if derived is None:
-        print("控制台登记表没有 CATALOG_PATH")
-        return 1
-    if catalog_path == CATALOG and Path(derived).resolve() != catalog_path.resolve():
-        print(f"控制台登记表派生自 {derived}，不是仓库里的 {catalog_path}")
-        return 1
+    # DB 优先：_schema.items() 已先查 meta_catalog_console_entry 表
+    # 只有表空时才回退 YAML 登记。打印来源让操作者知晓这次校验基于哪一侧。
+    source = getattr(_schema, "catalog_source", None)
+    try:
+        src_value = source() if callable(source) else None
+    except Exception:
+        src_value = None
+    if src_value:
+        print(f"控制台登记表元数据来源：{src_value}")
 
     try:
         entries = load_entries(catalog_path)
