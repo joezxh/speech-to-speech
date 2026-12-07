@@ -674,6 +674,9 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "generated_from": "生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）",
         "generated_at": "生成日期（catalog 文件头的 generated_at，如 2026-10-23）",
         "created_at": "入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求",
+        "updated_at": "最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护",
+        "is_deleted": "软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）",
+        "deleted_at": "软删时刻（UTC）；未删除为 NULL",
     },
     "meta_catalog_console_entry": {
         "id": "主键标识",
@@ -695,6 +698,9 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "source_ref": "代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）",
         "what": "面向人的一句话说明（what）",
         "created_at": "入库时间（UTC）；catalog 是 immutable 元数据",
+        "updated_at": "最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护",
+        "is_deleted": "软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）",
+        "deleted_at": "软删时刻（UTC）；未删除为 NULL",
     },
 }
 

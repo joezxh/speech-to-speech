@@ -12,6 +12,7 @@ from .cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachi
 from .cfg_template import CfgTemplate
 from .deploy_agent_sync_run import DeployAgentSyncRun
 from .comments import apply_comments
+from .meta_catalog import MetaCatalogConsoleEntry, MetaCatalogEntry
 from .mdl_registry import MdlBackend, MdlCard, MdlProvider
 from .mdl_service import MdlDeployment, MdlService
 from .ops_audit import OpsAudit
@@ -47,6 +48,8 @@ __all__ = [
     "CfgMachineValue",
     "CfgTemplate",
     "DeployAgentSyncRun",
+    "MetaCatalogConsoleEntry",
+    "MetaCatalogEntry",
     "MdlBackend",
     "MdlCard",
     "MdlDeployment",
