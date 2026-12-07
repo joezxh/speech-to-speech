@@ -43,6 +43,15 @@
   <div class="card" v-if="snapshot">
     <h3>{{ t('deploy.pipelineDoc') }} <span class="hint">{{ t('deploy.acc.ro') }}</span></h3>
     <dl class="kv">
+      <dt>{{ t('deploy.field.state') }}</dt>
+      <dd>
+        <span
+          v-if="snapshot.state"
+          class="tag"
+          :class="stateClass(snapshot.state)"
+        >{{ snapshot.state }}</span>
+        <span v-else class="hint">{{ DASH }}</span>
+      </dd>
       <dt>{{ t('deploy.field.version') }}</dt><dd class="mono">{{ snapshot.pipeline_version || DASH }}</dd>
       <dt>{{ t('deploy.field.digest') }}</dt><dd class="mono">{{ snapshot.digest || DASH }}</dd>
       <dt>{{ t('deploy.field.generatedAt') }}</dt><dd>{{ snapshot.generated_at || DASH }}</dd>
@@ -59,7 +68,7 @@ const props = defineProps<{
   machineId: string
   profile: string
   instances: { instanceId: string; state: string; baseUrl?: string; engineVersion?: string }[]
-  snapshot?: { pipeline_version?: string; digest?: string; generated_at?: string | null } | null
+  snapshot?: { pipeline_version?: string; digest?: string; generated_at?: string | null; state?: string } | null
   selectedId?: string
 }>()
 defineEmits<{
@@ -68,6 +77,16 @@ defineEmits<{
 }>()
 const { t } = useI18n()
 void props
+
+/** snapshot.state → tag 颜色映射（与 machines.ts L86 的枚举对齐）。 */
+function stateClass(state: string): string {
+  switch (state) {
+    case 'online': return 'ok'
+    case 'stale': return 'warn'
+    case 'offline': return 'err'
+    default: return 'hint'
+  }
+}
 </script>
 
 <style scoped lang="less">

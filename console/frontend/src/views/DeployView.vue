@@ -155,12 +155,19 @@ async function loadWorkloadsFor(machineId: string): Promise<void> {
 const assoc = computed(() => syncResult.value?.associations ?? null)
 
 // 引擎版本真源：agent 拉取快照 → agent 同步快照（机器级，非实例级，绝不伪造逐实例值）。
-const pipelineSnapshot = computed(() => pullResult.value?.snapshot ?? assoc.value?.snapshot ?? null)
-const engineVersion = computed(() =>
-  (pipelineSnapshot.value as any)?.pipeline_version
-  ?? (assoc.value?.snapshot as any)?.pipelineVersion
-  ?? null
-)
+// 两个来源的 snapshot 字段命名风格不同（pullResult 是 snake_case，assoc 是 camelCase），
+// 在此统一成 snake_case 供组件层消费，避免每个消费者都写 fallback。
+const pipelineSnapshot = computed(() => {
+  const raw = (pullResult.value?.snapshot ?? assoc.value?.snapshot) as any | null
+  if (!raw) return null
+  return {
+    pipeline_version: raw.pipeline_version ?? raw.pipelineVersion,
+    digest: raw.digest,
+    generated_at: raw.generated_at ?? raw.generatedAt,
+    state: raw.state, // online | stale | offline | unknown
+  }
+})
+const engineVersion = computed(() => pipelineSnapshot.value?.pipeline_version ?? null)
 
 // 管线：机器上报实例 + agent 同步实例，按 instanceId 去重。
 const pipelineInstances = computed(() => {
