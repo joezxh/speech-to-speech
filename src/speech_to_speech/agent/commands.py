@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import httpx
 from loguru import logger
 
@@ -163,6 +165,18 @@ def _pipeline_inspect(command: dict, settings, client, token: str) -> tuple[bool
         "engine_info": pipeline_inspect.collect_engine_info,
     }
     payloads = {kind: collectors[kind](engine) for kind in kinds}
+    # 引擎版本真源：catalog.engine_version（pipeline 内置版本），兜底本机包版本。
+    # 三个 kind 各自独立 report_pipeline → 每个 payload 顶层都要补这俩元信息，
+    # 后端 pipe_agent_sync_service.handle_report 从 engine_info payload 读 pipelineVersion。
+    _catalog = payloads.get("catalog") or {}
+    pipeline_version = str(
+        _catalog.get("engine_version") or pipeline_inspect.package_version() or ""
+    ).strip()
+    generated_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    for payload in payloads.values():
+        if isinstance(payload, dict):
+            payload.setdefault("pipelineVersion", pipeline_version)
+            payload.setdefault("generatedAt", generated_at)
     digest = pipeline_inspect.pipeline_digest(
         payloads.get("catalog", {}), payloads.get("graph", {})
     )
