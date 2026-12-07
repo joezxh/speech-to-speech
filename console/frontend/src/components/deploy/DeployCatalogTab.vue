@@ -130,7 +130,7 @@ import CatalogEntryDrawer from './CatalogEntryDrawer.vue'
 import type { MetaCatalogSource } from '@/types/metaCatalog'
 
 const EXPOSURES = ['basic', 'advanced', 'expert', 'ops']
-const PAGE_SIZE = 50
+const PAGE_SIZE = 10
 const STAGES = {
   parameters: ['client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad'],
   console: ['allocator', 'console', 'demo', 'app', 'bootstrap'],
@@ -328,8 +328,13 @@ async function onExport() {
   font-size: 12px;
   border: 1px solid var(--line, #2b3040);
   border-radius: 4px;
-  background: transparent;
-  color: inherit;
+  background: var(--s2s-color-bg-elevated, rgba(0, 0, 0, 0.85));
+  color: var(--s2s-color-text, #e5e7eb);
+}
+
+.inp option {
+  background: var(--s2s-color-bg-elevated, rgba(0, 0, 0, 0.95));
+  color: var(--s2s-color-text, #e5e7eb);
 }
 .inp.search {
   flex: 1;
