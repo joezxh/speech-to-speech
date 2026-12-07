@@ -8,6 +8,7 @@ import DeployPipelineTab from '@/components/deploy/DeployPipelineTab.vue'
 import DeployServicesTab from '@/components/deploy/DeployServicesTab.vue'
 import DeployModelsTab from '@/components/deploy/DeployModelsTab.vue'
 import SmartSettingsPanel from '@/components/proto/SmartSettingsPanel.vue'
+import DeployCatalogTab from '@/components/deploy/DeployCatalogTab.vue'
 import { machineConfigApi, type AgentSyncRun, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
 import { listServiceDeployments, listServices, type ServiceRow as RegistryServiceRow } from '@/api/services'
 import { templatesApi, type TemplateRow } from '@/api/templates'
@@ -31,6 +32,7 @@ const route = useRoute()
 const router = useRouter()
 const machinesStore = useMachinesStore()
 const auth = useAuthStore()
+const role = computed<'admin' | 'operator'>(() => (auth.user?.role === 'admin' ? 'admin' : 'operator'))
 
 // ===== 基础状态 =====
 const selectedMachine = ref(String(route.query.machine ?? ''))
@@ -640,16 +642,17 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- 四 Tab 切换条 -->
+    <!-- 五 Tab 切换条 -->
     <div class="tabbar" role="tablist">
       <button class="tabbtn" :class="{ active: tab === 'pipeline' }" role="tab" @click="tab = 'pipeline'">{{ t('deploy.tab.pipeline') }}</button>
       <button class="tabbtn" :class="{ active: tab === 'services' }" role="tab" @click="tab = 'services'">{{ t('deploy.tab.services') }}</button>
       <button class="tabbtn" :class="{ active: tab === 'models' }" role="tab" @click="tab = 'models'">{{ t('deploy.tab.models') }}</button>
       <button class="tabbtn" :class="{ active: tab === 'params' }" role="tab" @click="tab = 'params'">{{ t('deploy.tab.params') }}</button>
+      <button class="tabbtn" :class="{ active: tab === 'catalog' }" role="tab" @click="tab = 'catalog'">{{ t('deploy.tab.catalog') }}</button>
     </div>
 
     <!-- Pipeline Tab -->
-    <template v-if="tab === 'pipeline'">
+    <div v-show="tab === 'pipeline'">
       <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployPipelineTab
         :machine-id="machine?.machineId ?? ''"
@@ -660,10 +663,10 @@ onMounted(() => {
         @goto-params="() => { tab = 'params' }"
         @select="(id) => selectObject('pipeline', id, id)"
       />
-    </template>
+    </div>
 
     <!-- Services Tab -->
-    <template v-if="tab === 'services'">
+    <div v-show="tab === 'services'">
       <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployServicesTab
         :rows="pagedServiceRows"
@@ -677,10 +680,10 @@ onMounted(() => {
         @goto-params="() => { tab = 'params' }"
         @select="(id) => selectObject('service', id, id)"
       />
-    </template>
+    </div>
 
     <!-- Models Tab -->
-    <template v-if="tab === 'models'">
+    <div v-show="tab === 'models'">
       <p v-if="multiInstanceHint" class="note warn">{{ multiInstanceHint }}</p>
       <DeployModelsTab
         :workloads="displayedModels"
@@ -691,10 +694,10 @@ onMounted(() => {
         @pull="() => selectedMachine && doPull(pipelineInstances[0]?.instanceId ?? selectedMachine)"
         @select="(id) => selectObject('model', id, id)"
       />
-    </template>
+    </div>
 
     <!-- Params Tab -->
-    <template v-if="tab === 'params'">
+    <div v-show="tab === 'params'">
       <!-- 模板下拉选择 -->
       <div class="card">
         <div class="rowline" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
@@ -881,7 +884,12 @@ onMounted(() => {
       <p v-if="driftCount" class="note warn" style="margin-top: 12px">
         {{ t('deploy.drift.note', { n: driftCount, machine: selectedMachine }) }}
       </p>
-    </template>
+    </div>
+
+    <!-- Catalog Tab -->
+    <div v-show="tab === 'catalog'">
+      <DeployCatalogTab :role="role" />
+    </div>
   </section>
 </template>
 
