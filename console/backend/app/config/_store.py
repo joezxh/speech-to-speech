@@ -19,11 +19,15 @@ from typing import Any
 from loguru import logger
 from sqlalchemy.orm import Session
 
-from app.config._schema import coerce, item_by_key, items, render
+from app.config import _schema
 from app.repositories.cfg_config_repository import CfgConfigRepository
 
 SOURCE_DB = "db"
+SOURCE_FILE = "file"
 SOURCE_ENV = "env"
+
+# re-exports：__init__.py 对外暴露 `coerce` 时保持 import 路径不变
+coerce = _schema.coerce
 
 
 def _default_session_factory():
@@ -81,32 +85,45 @@ class ConfigStore:
 
     def env_value(self, key: str) -> str:
         """env 默认值的字符串形态（播种用）。"""
-        item = item_by_key(key)
+        item = _schema.item_by_key(key)
         if item is None:
             return ""
         value = self._defaults.get(item.section, {}).get(item.attr)
         if value is None:
             return ""
-        return render(item, value)
+        return _schema.render(item, value)
 
     def get_raw(self, key: str) -> tuple[str, str]:
-        """返回 (值, 来源)；来源是 db 或 env。"""
+        """返回 (值, 来源)；来源是 db / file / env。"""
         rows = self._rows()
         if key in rows:
             return rows[key], SOURCE_DB
+        f = _schema.file_default(key)
+        if f is not None:
+            return f, SOURCE_FILE
         return self.env_value(key), SOURCE_ENV
 
     def get(self, key: str):
-        """按登记类型返回有效值：库优先，库里没有或非法则回退 env。"""
-        item = item_by_key(key)
+        """按登记类型返回有效值：db → file → env，逐级 coerce，非法则降级。"""
+        item = _schema.item_by_key(key)
         if item is None:
             raise KeyError(key)
-        raw, source = self.get_raw(key)
-        if source == SOURCE_DB:
+        rows = self._rows()
+        # Tier 1: db
+        if key in rows:
+            raw = rows[key]
             try:
-                return coerce(item, raw)
+                return _schema.coerce(item, raw)
             except ValueError:
-                logger.warning(f"配置 {key} 的库值 {raw!r} 不合法，回退环境变量默认值")
+                logger.warning(f"配置 {key} 的 db 值 {raw!r} 不合法，降级到 file")
+        # Tier 2: file
+        f = _schema.file_default(key)
+        if f is not None:
+            try:
+                return _schema.coerce(item, f)
+            except ValueError:
+                logger.warning(f"配置 {key} 的 file 值 {f!r} 不合法，降级到 env")
+        # Tier 3: env
         return self._defaults.get(item.section, {}).get(item.attr)
 
     def source(self, key: str) -> str:
@@ -116,11 +133,15 @@ class ConfigStore:
         """全部登记项的有效值 + 来源 + 元信息（供配置页与状态接口）。"""
         rows = self._rows()
         out: list[dict[str, Any]] = []
-        for item in items():
+        for item in _schema.items():
             if item.key in rows:
                 raw, source = rows[item.key], SOURCE_DB
             else:
-                raw, source = self.env_value(item.key), SOURCE_ENV
+                f = _schema.file_default(item.key)
+                if f is not None:
+                    raw, source = f, SOURCE_FILE
+                else:
+                    raw, source = self.env_value(item.key), SOURCE_ENV
             out.append(
                 {
                     "key": item.key,
@@ -140,22 +161,35 @@ class ConfigStore:
         return out
 
     def source_summary(self) -> str:
-        """来源概览：db（全部来自库）/ env（全部兜底）/ mixed（部分来自库）。"""
+        """来源概览：db / file / env / mixed。"""
         rows = self._rows()
-        if not rows:
+        total = len(_schema.items())
+        if not total:
             return SOURCE_ENV
-        return SOURCE_DB if len(rows) >= len(items()) else "mixed"
+        db_count = len(rows)
+        file_count = sum(
+            1
+            for item in _schema.items()
+            if item.key not in rows and _schema.file_default(item.key) is not None
+        )
+        if db_count >= total:
+            return SOURCE_DB
+        if db_count == 0 and file_count == 0:
+            return SOURCE_ENV
+        if db_count == 0 and file_count >= total:
+            return SOURCE_FILE
+        return "mixed"
 
     # ── 写入 ────────────────────────────────────────────────────────────
     def set(self, session: Session, key: str, value: str, *, actor: str):
         """写一个配置项；类型或取值域不合法时抛 ValueError（调用方据此回 400）。"""
-        item = item_by_key(key)
+        item = _schema.item_by_key(key)
         if item is None:
             raise KeyError(key)
-        typed = coerce(item, value)
+        typed = _schema.coerce(item, value)
         row = CfgConfigRepository(session).upsert(
             key=key,
-            value=render(item, typed),
+            value=_schema.render(item, typed),
             description=item.description,
             restart_required=item.restart_required,
             updated_by=actor,
@@ -168,7 +202,7 @@ class ConfigStore:
         """把 env 默认值写进配置表（只写缺失的键）。返回写入的键列表。"""
         rows = [
             (item.key, self.env_value(item.key), item.description, item.restart_required)
-            for item in items()
+            for item in _schema.items()
         ]
         written = CfgConfigRepository(session).insert_missing(rows)
         if written:
