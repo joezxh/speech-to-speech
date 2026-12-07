@@ -134,6 +134,11 @@ def _defaults_for(section: str, source: Any) -> dict[str, Any]:
     return {item.attr: getattr(source, item.attr, None) for item in items_for_section(section)}
 
 
+# 连接串与密钥不搬进配置表，保持走 env。
+# 必须在 store 之前绑定：_defaults_for() → items_for_section() → _schema._ensure()
+# 会延迟导入 app.db.database，而它 `from app.config import database`——绑定晚了就是循环导入。
+database = _database_settings
+
 # 库优先、env 兜底的配置存储（进程内 TTL 缓存；读库失败静默降级）。
 store = ConfigStore(
     {
@@ -152,8 +157,7 @@ bootstrap = LiveSettings("bootstrap", _bootstrap_settings, store)
 demo = DemoLiveSettings("demo", _demo_settings, store)
 allocator = AllocatorLiveSettings("allocator", _allocator_settings, store)
 
-# 连接串与密钥不搬进配置表，保持走 env。
-database = _database_settings
+# 连接串与密钥不搬进配置表，保持走 env（database 已在 store 之前绑定）。
 auth = _auth_settings
 tools = _tools_settings
 # 原始 pydantic 实例保留给需要直接读 env 解析值的场合。

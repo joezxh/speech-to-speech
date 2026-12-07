@@ -189,27 +189,35 @@ def _item_from_row(row) -> ConfigItem:
     )
 
 
-def _load_items_from_db() -> tuple[ConfigItem, ...]:
-    """从 meta_catalog_console_entry 读全部未删除条目；表空或读库失败返回 ()。"""
+def _load_items_from_db() -> tuple[tuple[ConfigItem, ...], bool]:
+    """返回 (未软删的条目, 表中是否存在任何行)。
+
+    「表完全空」与「表有行但全软删」必须区分：前者回退 YAML（未播种的新库），
+    后者整表采用 DB（运维显式软删光，不能让 YAML 复活）。
+    """
     factory = _default_session_factory()
+    from sqlalchemy import func, select
+
     from app.models.meta_catalog import MetaCatalogConsoleEntry
-    from sqlalchemy import select
 
     with factory() as session:
+        total = session.scalar(
+            select(func.count()).select_from(MetaCatalogConsoleEntry)
+        )
+        if not total:
+            return (), False
         rows = session.scalars(
             select(MetaCatalogConsoleEntry)
             .where(MetaCatalogConsoleEntry.is_deleted.is_(False))
             .order_by(MetaCatalogConsoleEntry.stage, MetaCatalogConsoleEntry.name)
         ).all()
-    if not rows:
-        return ()
     items: list[ConfigItem] = []
     for row in rows:
         try:
             items.append(_item_from_row(row))
         except ValueError as exc:
             logger.error(f"元数据表条目无法登记，已跳过：{exc}")
-    return tuple(items)
+    return tuple(items), True
 
 
 def _load_file_defaults(path: Path) -> dict[str, str]:
@@ -217,7 +225,7 @@ def _load_file_defaults(path: Path) -> dict[str, str]:
     out: dict[str, str] = {}
     try:
         entries = _entries(path)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, yaml.YAMLError) as exc:
         logger.warning(f"读取参数目录 default 失败：{exc}")
         return out
     for entry in entries:
@@ -255,13 +263,13 @@ def _load() -> None:
         _cached_file_defaults.update(_load_file_defaults(path))
 
     try:
-        items = _load_items_from_db()
+        items, table_has_rows = _load_items_from_db()
     except Exception as exc:  # 读库失败不是故障：降级到文件
         logger.warning(f"读取元数据表失败，本次回退参数目录文件：{exc}")
-        items = ()
+        items, table_has_rows = (), False
 
-    if items:
-        _rebuild(items, "db")
+    if table_has_rows:
+        _rebuild(items, "db")  # items 可能是 () —— 全软删也是 db 来源
         return
 
     if path is None:

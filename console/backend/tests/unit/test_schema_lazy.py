@@ -128,6 +128,63 @@ def test_file_default_returns_none_when_yaml_has_no_default(monkeypatch):
     assert _schema.file_default("console.does_not_exist") is None
 
 
+def test_soft_deleted_row_does_not_resurrect_from_file(monkeypatch, db_session):
+    """DB 有行但某行被软删 → 该键不应从 YAML 复活。
+
+    这正是整表回退（而非逐键合并）的核心价值：逐键合并会让软删失效。
+    全软删时 items() 为 ()、catalog_ok() 为 False —— 登记表为空，配置面整体
+    退回 env（LiveSettings.__getattr__ 走 item_for() → None → env 默认值）。
+    """
+    row = _console_row(name="lb_mode", env="LB_MODE")
+    row.is_deleted = True
+    db_session.add(row)
+    db_session.commit()
+    monkeypatch.setattr(_schema, "_default_session_factory", lambda: (lambda: db_session))
+    monkeypatch.setattr(_schema, "catalog_path", lambda: CATALOG_YAML)
+
+    # DB 有行（哪怕都软删了）→ 整表采用 DB，不看 YAML
+    assert _schema.catalog_source() == "db"
+    assert _schema.item_by_key("console.lb_mode") is None
+    assert "console.lb_mode" not in {item.key for item in _schema.items()}
+    assert _schema.catalog_ok() is False
+
+
+def test_ttl_actually_caches_within_window(monkeypatch, db_session):
+    """TTL 窗口内必须命中缓存，不能每次都重载。
+
+    与 test_ttl_expiry_reloads 形成双向约束：后者防「永不过期」，
+    本例防「TTL 被忽略 / 每次都重载」。
+    """
+    monkeypatch.setattr(_schema, "_default_session_factory", lambda: (lambda: db_session))
+    monkeypatch.setattr(_schema, "catalog_path", lambda: None)
+    monkeypatch.setattr(_schema, "_TTL_S", 10.0)
+
+    assert _schema.items() == ()
+    db_session.add(_console_row())
+    db_session.commit()
+
+    # TTL 未过期 → 仍返回旧缓存
+    assert _schema.items() == ()
+
+
+def test_bad_yaml_does_not_raise(monkeypatch, tmp_path):
+    """坏 YAML 只能降级，不能把异常抛穿 _ensure()（模块导入期会调用它）。"""
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("schema: [unclosed\n", encoding="utf-8")
+
+    def boom():
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(_schema, "_default_session_factory", lambda: boom)
+    monkeypatch.setattr(_schema, "catalog_path", lambda: bad)
+
+    # 不应抛异常
+    assert _schema.items() == ()
+    assert _schema.catalog_ok() is False
+    assert _schema.catalog_source() == "none"
+    assert _schema.file_default("console.lb_mode") is None
+
+
 def test_file_default_reads_default_when_present(monkeypatch):
     """YAML 里有 default 时，file_default 应返回其字符串形态。"""
     monkeypatch.setattr(
