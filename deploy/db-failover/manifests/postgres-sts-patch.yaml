@@ -1,0 +1,101 @@
+# Patch for db/postgres and db/postgres-standby StatefulSets.
+# Replaces the basebackup init container's command so that a promoted primary
+# (which has no standby.signal) is NOT rebuilt from scratch on Pod restart.
+# Apply separately:
+#   kubectl -n db patch sts postgres --type=json --patch-file=... (see README)
+# The script body below is shared by both STSs.
+#
+# Key rule: only run pg_basebackup when PGDATA is EMPTY and neither
+# standby.signal nor the promoted marker exists.
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: db
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: basebackup
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              if [ -f "$PGDATA/promoted" ]; then
+                echo "[basebackup] promoted marker exists, skip rebuild $(date -Is)"
+                exit 0
+              fi
+              if [ -f "$PGDATA/standby.signal" ]; then
+                echo "[basebackup] standby.signal exists, skip rebuild $(date -Is)"
+                exit 0
+              fi
+              if [ -z "$(ls -A "$PGDATA" 2>/dev/null)" ]; then
+                echo "[basebackup] PGDATA empty, starting basebackup $(date -Is)"
+              else
+                echo "[basebackup] PGDATA not empty, skip rebuild $(date -Is)"
+                exit 0
+              fi
+              rm -rf "$PGDATA"
+              mkdir -p "$PGDATA"
+              chown -R postgres:postgres "$PGDATA"
+              pg_basebackup \
+                -h postgres-standby.db.svc.cluster.local \
+                -p 5432 \
+                -U replicator \
+                -D "$PGDATA" \
+                -X stream \
+                -S repl_slot_1221 \
+                -R -P -v \
+                -l "rebuild-$(date +%Y%m%d%H%M)"
+              printf "primary_conninfo='host=postgres-standby.db.svc.cluster.local port=5432 user=replicator password=Repl@PG2026#K8s application_name=postgres-0-221'\n" >> "$PGDATA/postgresql.auto.conf"
+              touch "$PGDATA/standby.signal"
+              chown -R postgres:postgres "$PGDATA"
+              echo "[basebackup] done $(date -Is)"
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-standby
+  namespace: db
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: basebackup
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              if [ -f "$PGDATA/promoted" ]; then
+                echo "[basebackup] promoted marker exists, skip rebuild $(date -Is)"
+                exit 0
+              fi
+              if [ -f "$PGDATA/standby.signal" ]; then
+                echo "[basebackup] standby.signal exists, skip rebuild $(date -Is)"
+                exit 0
+              fi
+              if [ -z "$(ls -A "$PGDATA" 2>/dev/null)" ]; then
+                echo "[basebackup] PGDATA empty, starting basebackup $(date -Is)"
+              else
+                echo "[basebackup] PGDATA not empty, skip rebuild $(date -Is)"
+                exit 0
+              fi
+              rm -rf "$PGDATA"
+              mkdir -p "$PGDATA"
+              chown -R postgres:postgres "$PGDATA"
+              pg_basebackup \
+                -h postgres-standby.db.svc.cluster.local \
+                -p 5432 \
+                -U replicator \
+                -D "$PGDATA" \
+                -X stream \
+                -S repl_slot_1221 \
+                -R -P -v \
+                -l "rebuild-$(date +%Y%m%d%H%M)"
+              printf "primary_conninfo='host=postgres-standby.db.svc.cluster.local port=5432 user=replicator password=Repl@PG2026#K8s application_name=postgres-0-221'\n" >> "$PGDATA/postgresql.auto.conf"
+              touch "$PGDATA/standby.signal"
+              chown -R postgres:postgres "$PGDATA"
+              echo "[basebackup] done $(date -Is)"
