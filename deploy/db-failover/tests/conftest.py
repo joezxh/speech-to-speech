@@ -54,6 +54,36 @@ class _FakeCoreV1:
         return p
 
 
+class _FakeCoordinationV1:
+    """In-memory stand-in for CoordinationV1Api Lease operations."""
+
+    def __init__(self):
+        self.leases = {}
+
+    def read_namespaced_lease(self, name, namespace):
+        if name not in self.leases:
+            raise KeyError(f"lease {namespace}/{name} not found")
+        spec = self.leases[name]
+
+        class _Lease:
+            pass
+
+        lease = _Lease()
+        lease.spec = type("S", (), dict(spec))()
+        return lease
+
+    def create_namespaced_lease(self, namespace, body):
+        self.leases[body["metadata"]["name"]] = dict(body["spec"])
+
+    def patch_namespaced_lease(self, name, namespace, body):
+        self.leases.setdefault(name, {}).update(body.get("spec", {}))
+
+
 @pytest.fixture
 def fake_core_v1():
     return _FakeCoreV1()
+
+
+@pytest.fixture
+def fake_coordination_v1():
+    return _FakeCoordinationV1()
