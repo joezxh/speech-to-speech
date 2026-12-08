@@ -9,10 +9,11 @@ if str(ROOT) not in sys.path:
 
 
 class _FakeCoreV1:
-    """In-memory stand-in for kubernetes.client.CoreV1Api ConfigMap operations."""
+    """In-memory stand-in for kubernetes.client.CoreV1Api operations."""
 
     def __init__(self):
         self.configmaps = {}
+        self.pods = {}
 
     def read_namespaced_config_map(self, name, namespace):
         if name not in self.configmaps:
@@ -31,6 +32,26 @@ class _FakeCoreV1:
 
     def create_namespaced_config_map(self, namespace, body):
         self.configmaps[body["metadata"]["name"]] = dict(body.get("data", {}))
+
+    def patch_namespaced_pod(self, name, namespace, body):
+        pod = self.pods.setdefault(name, {"labels": {}})
+        labels = pod.setdefault("labels", {})
+        for key, value in body.get("metadata", {}).get("labels", {}).items():
+            if value is None:
+                labels.pop(key, None)
+            else:
+                labels[key] = value
+
+    def read_namespaced_pod(self, name, namespace):
+        pod = self.pods[name]
+
+        class _Pod:
+            pass
+
+        p = _Pod()
+        p.status = pod.get("status")
+        p.metadata = type("M", (), {"labels": pod.get("labels", {})})()
+        return p
 
 
 @pytest.fixture
