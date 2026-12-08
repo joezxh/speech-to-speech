@@ -89,6 +89,11 @@ def fake_coordination_v1():
     return _FakeCoordinationV1()
 
 
+@pytest.fixture
+def fake_engine():
+    return _RecordingEngine()
+
+
 class _RecordingEngine:
     """Test double exposing the FailoverEngine surface plus recording hooks."""
 
