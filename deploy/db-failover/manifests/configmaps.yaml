@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-failover-config
+  namespace: db
+data:
+  probe_interval: "3"
+  failure_threshold: "3"
+  node_not_ready_grace: "30"
+  promote_timeout: "30"
+  switch_cooldown: "300"
+  lease_duration: "15"
+  renew_deadline: "10"
+  retry_period: "2"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-failover-state
+  namespace: db
+data:
+  pg_primary: "postgres-standby-0"
+  redis_primary: "redis-0"
+  last_switch_ts: ""
+  reason: "init"

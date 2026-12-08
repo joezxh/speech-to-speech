@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-failover-controller
+  namespace: db
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: db-failover-controller
+  template:
+    metadata:
+      labels:
+        app: db-failover-controller
+    spec:
+      serviceAccountName: db-failover-sa
+      containers:
+        - name: controller
+          image: db-failover:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: FAILOVER_PROBE_INTERVAL
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: probe_interval
+            - name: FAILOVER_FAILURE_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: failure_threshold
+            - name: FAILOVER_NODE_NOT_READY_GRACE
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: node_not_ready_grace
+            - name: FAILOVER_PROMOTE_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: promote_timeout
+            - name: FAILOVER_SWITCH_COOLDOWN
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: switch_cooldown
+            - name: FAILOVER_LEASE_DURATION
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: lease_duration
+            - name: FAILOVER_RENEW_DEADLINE
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: renew_deadline
+            - name: FAILOVER_RETRY_PERIOD
+              valueFrom:
+                configMapKeyRef:
+                  name: db-failover-config
+                  key: retry_period

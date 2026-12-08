@@ -1,0 +1,21 @@
+# Selector-only patches. Apply AFTER the controller has labelled the current
+# primary Pods with app=*-failover,role=primary (otherwise VIPs lose backends).
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: db
+spec:
+  selector:
+    app: postgres-failover
+    role: primary
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-vip
+  namespace: db
+spec:
+  selector:
+    app: redis-failover
+    role: primary
