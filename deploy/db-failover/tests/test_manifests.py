@@ -22,6 +22,17 @@ def test_deployment_has_two_replicas():
     assert d["spec"]["replicas"] == 2
 
 
+def test_deployment_injects_db_credentials():
+    d = load("deployment.yaml")[0]
+    env = d["spec"]["template"]["spec"]["containers"][0]["env"]
+    secret_names = {
+        e["valueFrom"]["secretKeyRef"]["name"]
+        for e in env if "valueFrom" in e and "secretKeyRef" in e["valueFrom"]
+    }
+    assert "postgres-secret" in secret_names
+    assert "redis-secret" in secret_names
+
+
 def test_configmaps_have_all_params():
     docs = load("configmaps.yaml")
     cfg = next(d for d in docs if d["metadata"]["name"] == "db-failover-config")["data"]

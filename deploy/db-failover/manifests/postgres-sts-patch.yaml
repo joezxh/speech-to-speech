@@ -1,12 +1,17 @@
-# Patch for db/postgres and db/postgres-standby StatefulSets.
-# Replaces the basebackup init container's command so that a promoted primary
-# (which has no standby.signal) is NOT rebuilt from scratch on Pod restart.
-# Apply separately:
-#   kubectl -n db patch sts postgres --type=json --patch-file=... (see README)
-# The script body below is shared by both STSs.
+# Reference manifests for the basebackup init container of db/postgres and
+# db/postgres-standby StatefulSets. This is NOT a JSON Patch — it documents the
+# exact initContainer command to apply to each existing STS (e.g. via
+# `kubectl -n db patch sts <name> --type=merge --patch '{"spec":{"template":...}}'`),
+# or by editing the STS before `kubectl apply`.
 #
-# Key rule: only run pg_basebackup when PGDATA is EMPTY and neither
-# standby.signal nor the promoted marker exists.
+# Purpose: a promoted primary has no standby.signal; on Pod restart the init
+# container must NOT wipe its data. Rebuild happens only when PGDATA is EMPTY
+# AND neither standby.signal nor the promoted marker exists.
+#
+# IMPORTANT — pg_basebackup source host below is for the INITIAL build only.
+# After a failover the primary may be `postgres-0`; when manually rebuilding the
+# old primary as a new standby, point -h and primary_conninfo at the CURRENT
+# primary recorded in ConfigMap db-failover-state (see design §5.5).
 
 apiVersion: apps/v1
 kind: StatefulSet

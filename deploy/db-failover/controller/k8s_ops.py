@@ -1,7 +1,16 @@
 class K8sOps:
-    def __init__(self, client, namespace: str = "db"):
+    def __init__(self, client, namespace: str = "db", streamer=None, node_client=None):
         self.client = client
         self.namespace = namespace
+        self._streamer = streamer
+        self._node_client = node_client or client
+
+    def _get_streamer(self):
+        if self._streamer is not None:
+            return self._streamer
+        from kubernetes.stream import stream
+
+        return stream
 
     def _patch_labels(self, pod: str, labels: dict) -> None:
         self.client.patch_namespaced_pod(
@@ -12,8 +21,6 @@ class K8sOps:
         self._patch_labels(pod, {"app": app_label, "role": "primary"})
 
     def demote(self, pod: str) -> None:
-        # Delete failover labels first so the VIP Service stops matching,
-        # then mark as standby. Ordering matters to avoid dual endpoints.
         self._patch_labels(pod, {"app": None, "role": None})
         self._patch_labels(pod, {"role": "standby"})
 
@@ -23,13 +30,42 @@ class K8sOps:
             "phase": getattr(p.status, "phase", None),
             "conditions": getattr(p.status, "conditions", None),
             "labels": getattr(p.metadata, "labels", {}),
+            "node": getattr(getattr(p, "spec", None), "node_name", None),
         }
 
+    def exec_in_pod(self, pod: str, cmd: list, timeout: int = 30) -> str:
+        streamer = self._get_streamer()
+        return streamer(
+            self.client.connect_get_namespaced_pod_exec,
+            pod,
+            self.namespace,
+            command=cmd,
+            stderr=True,
+            stdin=False,
+            stdout=True,
+            tty=False,
+            _request_timeout=timeout,
+        )
+
+    def delete_pod(self, pod: str, grace: int = 1) -> None:
+        self.client.delete_namespaced_pod(
+            pod, self.namespace, grace_period_seconds=grace
+        )
+
     def is_node_ready(self, pod: str) -> bool:
-        # Node readiness is checked by the caller via conditions/watch;
-        # keep a simple hook here for test injection.
-        info = self.get_pod(pod)
-        for c in info.get("conditions") or []:
+        node = self.get_pod(pod).get("node")
+        if not node:
+            return False
+        n = self._node_client.read_namespaced_node(node)
+        for c in getattr(getattr(n, "status", None), "conditions", []) or []:
             if getattr(c, "type", None) == "Ready":
                 return getattr(c, "status", "False") == "True"
-        return info.get("phase") == "Running"
+        return False
+
+    def watch_pods(self, callback) -> None:
+        from kubernetes.watch import Watch
+
+        for event in Watch().stream(
+            self.client.list_namespaced_pod, namespace=self.namespace
+        ):
+            callback(event)
