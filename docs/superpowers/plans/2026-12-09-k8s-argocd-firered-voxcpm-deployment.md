@@ -1,10 +1,12 @@
 # 2026-12-09 speech-to-speech K8s + ArgoCD 部署记录
 
-## 状态（截至本次会话）
+## 状态（截至本次会话结束）
 
-- **助手完成的准备工作**：只读探测、镜像构建、repo Secret 修复、Kustomize 清单、Secret/验证/冒烟脚本。
-- **由用户手动执行**：停止旧 Docker s2s 服务、触发新 Pod 启动（SYNC）。
-- **后台进行中**：镜像推送到阿里云 `tianque-cloud` 命名空间、模型 tar 传输到 40.30（约 8.2GB）。**这两项完成前，不要启动 Pod。**
+- **助手完成的准备工作**：只读探测、镜像构建与推送、repo Secret 修复、Kustomize 清单、Secret/验证/冒烟脚本、清单推送 GitLab（`main` 已到 `0275c849`）。
+- **镜像**：`registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-agent:k8s-20261209`（digest `sha256:509445f9…`）与 `.../s2s-console:k8s-20261209`（digest `sha256:3be07de5…`）均已推送并验证 manifest 可查。
+- **模型**：8.2GB tar 已完整传输到 40.30 `/home/wan/s2s-models/` 并解压，`FireRedASR2-AED/model.pth.tar`（4.5G）与 `voxcpm2-2b/model.safetensors`（4.3G）校验存在。
+- **ArgoCD**：Application 已识别新 commit（`0275c849`），状态 `OutOfSync`，清单生成成功（conditions 为空）；当前 **speech-to-speech namespace 无 Pod**（符合"不自动启动"）。
+- **由用户手动执行**：停止旧 Docker s2s 服务、触发新 Pod 启动（SYNC）。⚠️ 注意 Application 仍是 automated（`prune+selfHeal`），ArgoCD 可能随时自动同步创建 Pod；用户若需严格控制启动时机，应先在 KubeSphere/ArgoCD 关闭自动同步。
 
 ## 一、探测结论（与计划的偏差）
 
