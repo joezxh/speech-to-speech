@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s2s-gpu-gate
+  namespace: speech-to-speech
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: s2s-gpu-gate
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: node-192-168-40-30
+      containers:
+        - name: check
+          image: bitnami/kubectl:1.28
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              ALLOC=$(kubectl get node node-192-168-40-30 -o jsonpath='{.status.allocatable.nvidia\.com/gpu}')
+              USED=$(kubectl describe node node-192-168-40-30 | awk '/nvidia.com\/gpu/{print $3; exit}')
+              echo "GPU allocatable=${ALLOC:-0} used=${USED:-0}"
+              [ "${ALLOC:-0}" -gt 0 ] || { echo "no GPU allocatable"; exit 1; }
+              [ "$((ALLOC - USED))" -ge 1 ] || { echo "no free GPU; abort sync"; exit 1; }
+              echo "GPU gate passed"

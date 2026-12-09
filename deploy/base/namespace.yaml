@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: speech-to-speech
+  labels:
+    kubesphere.io/managed: "true"
+    kubesphere.io/workspace: tianquekeji

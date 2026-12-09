@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s2s-pipeline
+  namespace: speech-to-speech
+  annotations:
+    argocd.argoproj.io/sync-wave: "30"
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: s2s-pipeline}
+  template:
+    metadata:
+      labels: {app: s2s-pipeline}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: node-192-168-40-30
+      tolerations:
+        - {key: CriticalAddonsOnly, operator: Exists}
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      imagePullSecrets: [{name: acr-regcred}]
+      initContainers:
+        # Copy models from the node hostPath (staged via pscp) into the PVC.
+        # Idempotent: skip when the target directory already exists.
+        - name: stage-models
+          image: busybox:1.36
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              for m in FireRedASR2-AED voxcpm2-2b; do
+                if [ -f "/root/.cache/$m/model.pth.tar" ] || [ -f "/root/.cache/$m/model.safetensors" ]; then
+                  echo "$m already staged"; continue
+                fi
+                echo "copying $m ..."
+                mkdir -p "/root/.cache/$m"
+                cp -a "/mnt/host-models/$m/." "/root/.cache/$m/"
+              done
+              echo "models staged"
+          volumeMounts:
+            - {name: model-cache, mountPath: /root/.cache}
+            - {name: host-models, mountPath: /mnt/host-models, readOnly: true}
+      containers:
+        - name: pipeline
+          image: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-agent:k8s-20261209
+          imagePullPolicy: IfNotPresent
+          command: ["speech-to-speech"]
+          args: ["serve", "-f", "/app/config/prod.yaml", "--name", "prod", "--with-agent"]
+          ports:
+            - {name: http, containerPort: 8765}
+            - {name: worker, containerPort: 18081}
+          envFrom:
+            - {configMapRef: {name: s2s-config}}
+            - {secretRef: {name: s2s-secrets}}
+          resources:
+            requests: {cpu: "4", memory: 12Gi, nvidia.com/gpu: "1"}
+            limits: {cpu: "8", memory: 24Gi, nvidia.com/gpu: "1"}
+          startupProbe:
+            httpGet: {path: /v1/pool, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /v1/pool, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /v1/usage, port: http}
+            periodSeconds: 30
+            failureThreshold: 3
+          volumeMounts:
+            - {name: model-cache, mountPath: /root/.cache}
+            - {name: config, mountPath: /app/config}
+            - {name: data, mountPath: /app/data}
+      volumes:
+        - {name: model-cache, persistentVolumeClaim: {claimName: s2s-model-cache}}
+        - name: host-models
+          hostPath: {path: /home/wan/s2s-models, type: Directory}
+        - {name: config, configMap: {name: s2s-config}}
+        - {name: data, emptyDir: {}}

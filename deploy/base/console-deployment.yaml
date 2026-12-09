@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s2s-console
+  namespace: speech-to-speech
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: s2s-console}
+  template:
+    metadata:
+      labels: {app: s2s-console}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: node-192-168-40-30
+      imagePullSecrets: [{name: acr-regcred}]
+      containers:
+        - name: console
+          image: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-console:k8s-20261209
+          imagePullPolicy: IfNotPresent
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            - {name: PIPELINE_BASE_URL, value: "http://s2s-pipeline:8765"}
+            - {name: S2S_AGENT_MACHINE_ID, value: "pipeline-3030-k8s"}
+          envFrom:
+            - {configMapRef: {name: s2s-config}}
+            - {secretRef: {name: s2s-secrets}}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 4Gi}
+          readinessProbe:
+            httpGet: {path: /api/v1/health, port: http}
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet: {path: /api/v1/health, port: http}
+            periodSeconds: 30
+            failureThreshold: 6
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+      volumes:
+        - {name: data, emptyDir: {}}

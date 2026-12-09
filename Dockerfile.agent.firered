@@ -1,0 +1,45 @@
+# Derived agent image for the K8s deployment on node-192-168-40-30.
+#
+# Base = the existing Docker-split image s2s-agent:4030-4 already present on
+# 40.30 (torch 2.15+cu132 CUDA OK, voxcpm 2.0.3, funasr, livekit-agents 0.12.21).
+# It lacks two things required by this deployment:
+#   1) the current source tree (4030-4 ships an old src/ without firered backend)
+#   2) the FireRedASR2S suite (no PyPI package; pyproject pins torch 2.10 which
+#      conflicts with the base, so install with --no-deps + only the small CPU
+#      deps the AED path actually imports).
+#
+# Build on 40.30 (GitHub unreachable there, so the suite is vendored locally):
+#   docker build -f Dockerfile.agent.firered -t s2s-agent:k8s-20261209 .
+ARG BASE_IMAGE=s2s-agent:4030-4
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Current source (with firered-asr2-aed backend) overrides the old src/ in base.
+COPY src /usr/src/app/src
+
+# Vendored FireRedASR2S suite (offline-safe).
+COPY vendor/FireRedASR2S /opt/FireRedASR2S
+
+# Small CPU-only deps missing from base (kaldiio / sentencepiece already present).
+RUN UV_TIMEOUT=180 UV_CONNECT_TIMEOUT=60 UV_RETRIES=8 \
+    uv pip install --python /usr/src/app/.venv/bin/python --upgrade \
+        "packaging>=24.2" "setuptools>=77.0.3" wheel && \
+    uv pip install --python /usr/src/app/.venv/bin/python \
+        cn2an kaldi_native_fbank && \
+    uv pip install --no-deps --no-build-isolation \
+        --python /usr/src/app/.venv/bin/python \
+        /opt/FireRedASR2S && \
+    rm -rf /opt/FireRedASR2S/.git
+
+# Build-time self-check: fail the build if the AED backend cannot import or the
+# backend is absent from the registry, rather than discover it at pod startup.
+RUN /usr/src/app/.venv/bin/python - <<'PY'
+from fireredasr2s.fireredasr2 import FireRedAsr2, FireRedAsr2Config
+from fireredasr2s.fireredasr2.data.asr_feat import ASRFeatExtractor
+from fireredasr2s.fireredasr2.tokenizer.aed_tokenizer import ChineseCharEnglishSpmTokenizer
+from speech_to_speech.STT.firered_asr2_handler import FireRedASR2Handler
+from speech_to_speech.backend_registry import STT_BACKENDS
+assert "firered-asr2-aed" in STT_BACKENDS, "firered-asr2-aed not registered"
+print("[build] FireRedASR2S AED backend + handler import OK")
+PY
