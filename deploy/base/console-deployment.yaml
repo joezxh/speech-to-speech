@@ -19,6 +19,12 @@ spec:
         - name: console
           image: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-console:k8s-20261209
           imagePullPolicy: IfNotPresent
+          # The image CMD runs `alembic upgrade head` with only 15 revisions,
+          # but s2s_db_v1 is at revision 0047 (47 migrations already applied).
+          # Skip migration; the schema is ready. Run uvicorn directly.
+          workingDir: /app/console
+          command: ["/usr/local/bin/python3", "-m", "uvicorn"]
+          args: ["app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
           ports: [{name: http, containerPort: 8000}]
           env:
             - {name: PIPELINE_BASE_URL, value: "http://s2s-pipeline:8765"}

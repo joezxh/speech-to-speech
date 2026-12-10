@@ -4,7 +4,6 @@ resources:
   - namespace.yaml
   - quota.yaml
   - configmap.yaml
-  - pvc.yaml
   - pipeline-deployment.yaml
   - pipeline-service.yaml
   - pipeline-ingress.yaml

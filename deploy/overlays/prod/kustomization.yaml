@@ -7,7 +7,7 @@ resources:
 images:
   - name: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-agent
     newName: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-agent
-    newTag: k8s-20261209
+    newTag: k8s-20261209b
   - name: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-console
     newName: registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-console
     newTag: k8s-20261209
