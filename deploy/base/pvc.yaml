@@ -3,8 +3,6 @@ kind: PersistentVolumeClaim
 metadata:
   name: s2s-model-cache
   namespace: speech-to-speech
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: general-ssd

@@ -3,8 +3,6 @@ kind: Ingress
 metadata:
   name: s2s-console
   namespace: speech-to-speech
-  annotations:
-    argocd.argoproj.io/sync-wave: "20"
 spec:
   ingressClassName: higress
   rules:

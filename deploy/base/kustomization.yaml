@@ -3,10 +3,8 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - quota.yaml
-  - rbac.yaml
   - configmap.yaml
   - pvc.yaml
-  - gpu-gate-job.yaml
   - pipeline-deployment.yaml
   - pipeline-service.yaml
   - pipeline-ingress.yaml

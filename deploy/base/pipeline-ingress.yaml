@@ -4,7 +4,6 @@ metadata:
   name: s2s-pipeline
   namespace: speech-to-speech
   annotations:
-    argocd.argoproj.io/sync-wave: "30"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 spec:
