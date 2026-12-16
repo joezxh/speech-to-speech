@@ -116,12 +116,12 @@ async function runCollect(machineIds: string[]): Promise<void> {
           {{ item.label }} ({{ item.count }})
         </button>
       </div>
-      <div class="rowline" style="justify-content: flex-end; margin-bottom: 12px">
-        <template v-if="canSync">
-          <button class="btn sm" type="button" :disabled="collectBusy || store.loading" @click="openCollect">{{ t('models.agent.collect') }}</button>
-          <button class="btn sm" type="button" :disabled="store.loading" @click="openSyncResult">{{ t('models.syncResult.open') }}</button>
-          <button class="btn sm" type="button" :disabled="store.loading" @click="sync">{{ t('models.sync') }}</button>
-        </template>
+      <!-- 采集/同步只属于后端 Tab：同步的是后端承载的模型数据；供应商与卡片 Tab 不显示、不触发 -->
+      <div v-if="canSync && activeTab === 'backends'" class="rowline" data-model-sync-actions
+        style="justify-content: flex-end; margin-bottom: 12px">
+        <button class="btn sm" data-action="agent-collect" type="button" :disabled="collectBusy || store.loading" @click="openCollect">{{ t('models.agent.collect') }}</button>
+        <button class="btn sm" data-action="sync-result" type="button" :disabled="store.loading" @click="openSyncResult">{{ t('models.syncResult.open') }}</button>
+        <button class="btn sm" data-action="full-sync" type="button" :disabled="store.loading" @click="sync">{{ t('models.sync') }}</button>
       </div>
 
       <ProviderTab v-show="activeTab === 'providers'" />
