@@ -37,9 +37,9 @@ const schemaBackends = computed(() => store.backends.filter((item) => Object.key
 const collectOptions = computed(() => collectOptionsOf(machineStore.machines, clusterStore.current))
 
 const tabs = computed((): Array<{ key: 'providers' | 'backends' | 'cards'; label: string; count: number }> => [
-  { key: 'providers', label: t('tabs.providers'), count: store.providers.length },
-  { key: 'backends', label: t('tabs.backends'), count: backendCount.value },
-  { key: 'cards', label: t('tabs.cards'), count: store.rows.length }
+  { key: 'providers', label: t('models.tabs.providers'), count: store.providers.length },
+  { key: 'backends', label: t('models.tabs.backends'), count: backendCount.value },
+  { key: 'cards', label: t('models.tabs.cards'), count: store.rows.length }
 ])
 
 onMounted(() => {

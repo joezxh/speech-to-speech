@@ -44,12 +44,12 @@ function openEdit(provider: Provider) {
 async function save() {
   const id = form.value.providerId.trim()
   if (!id) {
-    formError.value = t('err.required')
+    formError.value = t('models.err.required')
     return
   }
   const timeout = Number(form.value.timeoutSec)
   if (!Number.isFinite(timeout) || timeout < 0 || timeout > 600) {
-    formError.value = t('err.vram')
+    formError.value = t('models.err.vram')
     return
   }
   const fields = {
@@ -60,10 +60,10 @@ async function save() {
     ? await store.updateProvider(editingId.value, fields as ProviderUpdatePayload)
     : await store.createProvider({ providerId: id, ...fields, apiKey: form.value.apiKey } as ProviderCreatePayload)
   if (!ok) {
-    formError.value = store.error || t('provider.saveFailed')
+    formError.value = store.error || t('models.provider.saveFailed')
     return
   }
-  toast(editingId.value ? t('provider.updated') : t('provider.created'))
+  toast(editingId.value ? t('models.provider.updated') : t('models.provider.created'))
   showForm.value = false
 }
 
@@ -71,8 +71,8 @@ async function remove() {
   const provider = deleting.value
   if (!provider) return
   const ok = await store.removeProvider(provider.providerId)
-  if (ok) toast(t('provider.deleted'))
-  else toast(store.error || t('provider.deleteFailed'), 'bad')
+  if (ok) toast(t('models.provider.deleted'))
+  else toast(store.error || t('models.provider.deleteFailed'), 'bad')
   deleting.value = null
 }
 </script>
@@ -80,22 +80,22 @@ async function remove() {
 <template>
   <div class="mt-card">
     <div class="mt-row" style="margin-bottom: 12px">
-      <h3 style="margin: 0; font-size: 14px">{{ t('provider.label') }}</h3>
+      <h3 style="margin: 0; font-size: 14px">{{ t('models.provider.label') }}</h3>
       <span class="mt-spacer" />
-      <button class="mt-btn primary" data-action="create" @click="openCreate">＋ {{ t('provider.create') }}</button>
+      <button class="mt-btn primary" data-action="create" @click="openCreate">＋ {{ t('models.provider.create') }}</button>
     </div>
     <div class="mt-tscroll">
       <table class="mt-tbl">
         <thead>
           <tr>
-            <th>{{ t('provider.fields.providerId') }}</th>
-            <th>{{ t('provider.fields.name') }}</th>
-            <th>{{ t('provider.fields.type') }}</th>
-            <th>{{ t('provider.fields.baseurl') }}</th>
+            <th>{{ t('models.provider.fields.providerId') }}</th>
+            <th>{{ t('models.provider.fields.name') }}</th>
+            <th>{{ t('models.provider.fields.type') }}</th>
+            <th>{{ t('models.provider.fields.baseurl') }}</th>
             <th class="mt-num">{{ t('models.col.vram') }}</th>
-            <th class="mt-num">{{ t('provider.label') }}</th>
-            <th>{{ t('provider.fields.notes') }}</th>
-            <th>{{ t('actions') }}</th>
+            <th class="mt-num">{{ t('models.provider.label') }}</th>
+            <th>{{ t('models.provider.fields.notes') }}</th>
+            <th>{{ t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -112,30 +112,30 @@ async function remove() {
               <button class="mt-btn danger" :disabled="provider.type === 'self'" @click="deleting = provider">{{ t('common.delete') }}</button>
             </td>
           </tr>
-          <tr v-if="!store.providers.length"><td colspan="8" class="mt-faint">{{ t('tplmgr.empty') }}</td></tr>
+          <tr v-if="!store.providers.length"><td colspan="8" class="mt-faint">{{ t('models.empty') }}</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="mt-note">{{ t('provider.cannotDeleteSelf') }}</p>
+    <p class="mt-note">{{ t('models.provider.cannotDeleteSelf') }}</p>
 
     <dialog class="mt-dialog" :open="showForm" @close="showForm = false">
-      <div class="mt-head"><h3>{{ editingId ? t('provider.edit') : t('provider.create') }}</h3>
+      <div class="mt-head"><h3>{{ editingId ? t('models.provider.edit') : t('models.provider.create') }}</h3>
         <button class="mt-btn" @click="showForm = false">✕</button></div>
       <div class="mt-body">
         <div class="mt-grid">
-          <label class="mt-field"><span>{{ t('provider.fields.providerId') }}<em>*</em></span>
+          <label class="mt-field"><span>{{ t('models.provider.fields.providerId') }}<em>*</em></span>
             <input v-model="form.providerId" data-field="providerId" :disabled="!!editingId" maxlength="64" /></label>
-          <label class="mt-field"><span>{{ t('provider.fields.name') }}</span>
+          <label class="mt-field"><span>{{ t('models.provider.fields.name') }}</span>
             <input v-model="form.name" maxlength="128" /></label>
-          <label class="mt-field"><span>{{ t('provider.fields.type') }}</span>
+          <label class="mt-field"><span>{{ t('models.provider.fields.type') }}</span>
             <select v-model="form.type"><option v-for="kind in kinds" :key="kind" :value="kind">{{ kind }}</option></select></label>
-          <label class="mt-field"><span>{{ t('provider.fields.timeoutSec') }}</span>
+          <label class="mt-field"><span>{{ t('models.provider.fields.timeoutSec') }}</span>
             <input v-model.number="form.timeoutSec" type="number" min="0" max="600" /></label>
-          <label class="mt-field wide"><span>{{ t('provider.fields.baseurl') }}</span>
+          <label class="mt-field wide"><span>{{ t('models.provider.fields.baseurl') }}</span>
             <input v-model="form.baseUrl" /></label>
-          <label class="mt-field wide"><span>{{ t('provider.fields.apikey') }}</span>
-            <input v-model="form.apiKey" type="password" :placeholder="t('provider.fields.apikeyHint')" /></label>
-          <label class="mt-field wide"><span>{{ t('provider.fields.notes') }}</span>
+          <label class="mt-field wide"><span>{{ t('models.provider.fields.apikey') }}</span>
+            <input v-model="form.apiKey" type="password" :placeholder="t('models.provider.fields.apikeyHint')" /></label>
+          <label class="mt-field wide"><span>{{ t('models.provider.fields.notes') }}</span>
             <textarea v-model="form.notes" rows="2" maxlength="2048" /></label>
         </div>
         <div v-if="formError" class="mt-error">{{ formError }}</div>
@@ -147,9 +147,9 @@ async function remove() {
     </dialog>
 
     <dialog class="mt-dialog" :open="!!deleting" @close="deleting = null">
-      <div class="mt-head"><h3>{{ t('provider.delete') }}</h3></div>
+      <div class="mt-head"><h3>{{ t('models.provider.delete') }}</h3></div>
       <div class="mt-body">
-        <p>{{ t('provider.deleteBody', { name: deleting?.name || '', count: counts[deleting?.providerId || ''] || 0 }) }}</p>
+        <p>{{ t('models.provider.deleteBody', { name: deleting?.name || '', count: counts[deleting?.providerId || ''] || 0 }) }}</p>
         <div v-if="store.error" class="mt-error">{{ store.error }}</div>
       </div>
       <div class="mt-actions">

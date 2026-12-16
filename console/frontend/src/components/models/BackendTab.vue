@@ -58,7 +58,7 @@ function parseJson(text: string, field: string): Record<string, unknown> | null 
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not object')
     return parsed as Record<string, unknown>
   } catch {
-    formError.value = t('backend.badJson', { field })
+    formError.value = t('models.backend.badJson', { field })
     return null
   }
 }
@@ -83,7 +83,7 @@ function changedPayload(): BackendUpdatePayload | null {
 
 async function save() {
   if (!editingKey.value && !form.value.backendKey.trim()) {
-    formError.value = t('err.required')
+    formError.value = t('models.err.required')
     return
   }
   formError.value = ''
@@ -105,21 +105,21 @@ async function save() {
     ok = await store.createBackend(payload)
   }
   if (!ok) {
-    formError.value = store.error || t('err.required')
+    formError.value = store.error || t('models.err.required')
     return
   }
-  toast(editingKey.value ? t('backend.updated') : t('backend.created'))
+  toast(editingKey.value ? t('models.backend.updated') : t('models.backend.created'))
   showForm.value = false
 }
 
 function remove(row: BackendRow) {
   const count = refsOf(row.backendKey)
   if (count) {
-    toast(t('backend.referenced', { count }), 'bad')
+    toast(t('models.backend.referenced', { count }), 'bad')
     return
   }
   store.removeBackend(row.backendKey).then((ok) => {
-    toast(ok ? t('backend.deleted') : store.error || t('err.required'), ok ? 'ok' : 'bad')
+    toast(ok ? t('models.backend.deleted') : store.error || t('models.err.required'), ok ? 'ok' : 'bad')
   })
 }
 </script>
@@ -127,21 +127,21 @@ function remove(row: BackendRow) {
 <template>
   <div>
     <div class="mt-row" style="justify-content: flex-end; margin-bottom: 10px">
-      <button class="mt-btn primary" data-action="create-backend" @click="openCreate">＋ {{ t('backend.create') }}</button>
+      <button class="mt-btn primary" data-action="create-backend" @click="openCreate">＋ {{ t('models.backend.create') }}</button>
     </div>
     <div class="mt-chips">
       <button v-for="item in ['all', 'stt', 'llm', 'tts', 'vad']" :key="item" class="mt-chip" :class="{ active: kind === item }" @click="kind = item">
-        {{ item === 'all' ? t('all') : item.toUpperCase() }} ({{ item === 'all' ? store.backends.length : store.backends.filter((b) => b.kind === item).length }})
+        {{ item === 'all' ? t('common.all') : item.toUpperCase() }} ({{ item === 'all' ? store.backends.length : store.backends.filter((b) => b.kind === item).length }})
       </button>
     </div>
     <div class="mt-tscroll">
       <table class="mt-tbl">
         <thead>
           <tr>
-            <th>{{ t('backend.fields.backendKey') }}</th><th>{{ t('backend.fields.display') }}</th>
-            <th>{{ t('backend.fields.kind') }}</th><th>{{ t('backend.fields.status') }}</th>
-            <th class="mt-num">{{ t('backend.fields.vramMb') }}</th><th class="mt-num">{{ t('backend.fields.params') }}</th>
-            <th>{{ t('backend.fields.source') }}</th><th>{{ t('backend.fields.syncedAt') }}</th><th>{{ t('actions') }}</th>
+            <th>{{ t('models.backend.fields.backendKey') }}</th><th>{{ t('models.backend.fields.display') }}</th>
+            <th>{{ t('models.backend.fields.kind') }}</th><th>{{ t('models.backend.fields.status') }}</th>
+            <th class="mt-num">{{ t('models.backend.fields.vramMb') }}</th><th class="mt-num">{{ t('models.backend.fields.params') }}</th>
+            <th>{{ t('models.backend.fields.source') }}</th><th>{{ t('models.backend.fields.syncedAt') }}</th><th>{{ t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -159,43 +159,43 @@ function remove(row: BackendRow) {
               <button class="mt-btn danger" data-action="delete-backend" @click="remove(row)">{{ t('common.delete') }}</button>
             </td>
           </tr>
-          <tr v-if="!filtered.length"><td colspan="9" class="mt-faint">{{ t('tplmgr.empty') }}</td></tr>
+          <tr v-if="!filtered.length"><td colspan="9" class="mt-faint">{{ t('models.empty') }}</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="mt-note">🔒 {{ t('backend.readonly') }}</p>
+    <p class="mt-note">🔒 {{ t('models.backend.readonly') }}</p>
 
     <dialog class="mt-dialog wide" :open="showForm" @close="showForm = false">
-      <div class="mt-head"><h3>{{ editingKey ? t('backend.edit') : t('backend.create') }}</h3>
+      <div class="mt-head"><h3>{{ editingKey ? t('models.backend.edit') : t('models.backend.create') }}</h3>
         <button class="mt-btn" data-action="close-form" @click="showForm = false">✕</button></div>
       <div class="mt-body">
-        <div class="mt-band">{{ isUserOwned ? t('backend.userOwned') : t('backend.readonly') }}</div>
+        <div class="mt-band">{{ isUserOwned ? t('models.backend.userOwned') : t('models.backend.readonly') }}</div>
         <div class="mt-grid">
-          <label class="mt-field"><span>{{ t('backend.fields.backendKey') }}<em>*</em></span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.backendKey') }}<em>*</em></span>
             <input v-model="form.backendKey" data-field="backendKey" :disabled="!!editingKey" /></label>
-          <label class="mt-field"><span>{{ t('backend.fields.kind') }}<em>*</em></span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.kind') }}<em>*</em></span>
             <select v-model="form.kind" data-field="kind" :disabled="!!editingKey && !isUserOwned">
               <option v-for="item in ['stt', 'llm', 'tts', 'vad']" :key="item" :value="item">{{ item.toUpperCase() }}</option>
             </select></label>
-          <label class="mt-field"><span>{{ t('backend.fields.display') }}</span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.display') }}</span>
             <input v-model="form.displayName" data-field="displayName" /></label>
-          <label class="mt-field"><span>{{ t('backend.fields.status') }}</span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.status') }}</span>
             <select v-model="form.status" data-field="status">
               <option v-for="item in ['implemented', 'planned', 'deprecated']" :key="item" :value="item">{{ item }}</option>
             </select></label>
-          <label class="mt-field"><span>{{ t('backend.fields.configPrefix') }}</span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.configPrefix') }}</span>
             <input v-model="form.configPrefix" data-field="configPrefix" :disabled="!!editingKey && !isUserOwned" /></label>
-          <label class="mt-field"><span>{{ t('backend.fields.vramMb') }}</span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.vramMb') }}</span>
             <input v-model.number="form.vramMb" data-field="vramMb" type="number" min="0" :disabled="!!editingKey && !isUserOwned" /></label>
-          <label class="mt-field wide"><span>{{ t('backend.fields.description') }}</span>
+          <label class="mt-field wide"><span>{{ t('models.backend.fields.description') }}</span>
             <input v-model="form.description" data-field="description" /></label>
-          <label class="mt-field wide"><span>{{ t('backend.fields.capabilities') }}</span>
+          <label class="mt-field wide"><span>{{ t('models.backend.fields.capabilities') }}</span>
             <textarea v-model="form.capabilities" data-field="capabilities" rows="3" :disabled="!!editingKey && !isUserOwned" /></label>
-          <label class="mt-field wide"><span>{{ t('backend.fields.paramSchema') }}</span>
+          <label class="mt-field wide"><span>{{ t('models.backend.fields.paramSchema') }}</span>
             <textarea v-model="form.paramSchema" data-field="paramSchema" rows="6" :disabled="!!editingKey && !isUserOwned" /></label>
-          <label class="mt-field"><span>{{ t('backend.fields.docUrl') }}</span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.docUrl') }}</span>
             <input v-model="form.docUrl" data-field="docUrl" /></label>
-          <label class="mt-field"><span>{{ t('backend.fields.notes') }}</span>
+          <label class="mt-field"><span>{{ t('models.backend.fields.notes') }}</span>
             <input v-model="form.notes" data-field="notes" /></label>
         </div>
         <div v-if="formError" class="mt-error">{{ formError }}</div>

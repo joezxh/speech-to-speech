@@ -77,6 +77,6 @@ describe('BackendTab', () => {
     mount(); await nextTick()
     ;(root?.querySelector('[data-action="delete-backend"]') as HTMLButtonElement).click(); await nextTick()
     expect(toastMock).toHaveBeenCalled()
-    expect(tMock).toHaveBeenCalledWith('backend.referenced', { count: 1 })
+    expect(tMock).toHaveBeenCalledWith('models.backend.referenced', { count: 1 })
   })
 })

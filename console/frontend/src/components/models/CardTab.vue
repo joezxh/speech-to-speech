@@ -39,11 +39,11 @@ function openCreate() {
 
 async function save() {
   if (!form.value.modelId.trim()) {
-    formError.value = t('card.err.id')
+    formError.value = t('models.card.err.id')
     return
   }
   if (!form.value.kind) {
-    formError.value = t('card.err.kind')
+    formError.value = t('models.card.err.kind')
     return
   }
   const payload: ModelCreatePayload = {
@@ -55,10 +55,10 @@ async function save() {
   }
   const created = await store.createModel(payload)
   if (!created) {
-    formError.value = store.error || t('err.required')
+    formError.value = store.error || t('models.err.required')
     return
   }
-  toast(t('card.created'))
+  toast(t('models.card.created'))
   showCreate.value = false
 }
 
@@ -66,24 +66,24 @@ async function toggle(row: ModelCard) {
   const managed = row.managedStatus !== 'enabled'
   const ok = await store.toggleManaged(row.modelId, managed)
   if (ok) toast(managed ? t('models.managed.enable') : t('models.managed.disable'))
-  else toast(store.error || t('err.required'), 'bad')
+  else toast(store.error || t('models.err.required'), 'bad')
 }
 </script>
 
 <template>
   <div>
     <div class="mt-row" style="justify-content: flex-end; margin-bottom: 10px">
-      <button class="mt-btn primary" data-action="create-card" @click="openCreate">＋ {{ t('card.create') }}</button>
+      <button class="mt-btn primary" data-action="create-card" @click="openCreate">＋ {{ t('models.card.create') }}</button>
     </div>
     <div class="mt-chips">
       <button v-for="item in ['all', 'stt', 'llm', 'tts']" :key="item" class="mt-chip"
         :class="{ active: kind === item }" @click="kind = item">
-        {{ item === 'all' ? t('all') : item.toUpperCase() }} ({{ item === 'all' ? store.rows.length : store.rows.filter((r) => r.kind === item).length }})
+        {{ item === 'all' ? t('common.all') : item.toUpperCase() }} ({{ item === 'all' ? store.rows.length : store.rows.filter((r) => r.kind === item).length }})
       </button>
     </div>
     <div class="mt-chips">
       <span class="mt-muted" style="padding-top: 4px">{{ t('models.col.provider') }}</span>
-      <button class="mt-chip" :class="{ active: provider === 'all' }" @click="provider = 'all'">{{ t('all') }}</button>
+      <button class="mt-chip" :class="{ active: provider === 'all' }" @click="provider = 'all'">{{ t('common.all') }}</button>
       <button v-for="item in store.providers" :key="item.providerId" class="mt-chip"
         :class="{ active: provider === item.providerId }" @click="provider = item.providerId">
         {{ item.name }}
@@ -107,13 +107,13 @@ async function toggle(row: ModelCard) {
             <td class="mt-num mt-mono">{{ row.minVramGb ?? '—' }}</td>
             <td class="mt-mono">{{ row.license || '—' }}</td>
             <td>{{ row.status }}</td>
-            <td>{{ row.managedStatus === 'enabled' ? t('common.yes') : t('common.no') }}</td>
+            <td>{{ row.managedStatus === 'enabled' ? t('models.managed.on') : t('models.managed.off') }}</td>
             <td>
-              <button class="mt-btn" @click="detail = row">{{ t('detail') }}</button>
+              <button class="mt-btn" @click="detail = row">{{ t('common.detail') }}</button>
               <button class="mt-btn" @click="toggle(row)">{{ row.managedStatus === 'enabled' ? t('models.managed.disable') : t('models.managed.enable') }}</button>
             </td>
           </tr>
-          <tr v-if="!filtered.length"><td colspan="11" class="mt-faint">{{ t('tplmgr.empty') }}</td></tr>
+          <tr v-if="!filtered.length"><td colspan="11" class="mt-faint">{{ t('models.empty') }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -123,20 +123,20 @@ async function toggle(row: ModelCard) {
       <div class="mt-head"><h3>{{ detail?.name || detail?.modelId }}</h3>
         <button class="mt-btn" @click="detail = null">✕</button></div>
       <div class="mt-body">
-        <p class="mt-faint">{{ t('card.readonlyBackend') }}</p>
+        <p class="mt-faint">{{ t('models.card.readonlyBackend') }}</p>
         <dl class="mt-grid">
           <template v-for="field in ['modelId', 'kind', 'provider', 'backendName', 'version', 'repoId', 'weightFormat', 'minVramGb', 'license', 'status', 'deployment', 'managedStatus']" :key="field">
             <dt class="mt-muted">{{ field }}</dt><dd class="mt-mono">{{ (detail as unknown as Record<string, unknown>)?.[field] ?? '—' }}</dd>
           </template>
         </dl>
-        <h4>{{ t('models.detail.params') }}</h4>
+        <h4>{{ t('models.detail.load') }}</h4>
         <pre class="mt-faint">{{ JSON.stringify(detail?.defaultLoadParams || {}, null, 2) }}</pre>
       </div>
       <div class="mt-actions"><button class="mt-btn" @click="detail = null">{{ t('common.close') }}</button></div>
     </dialog>
 
     <dialog class="mt-dialog wide" :open="showCreate" @close="showCreate = false">
-      <div class="mt-head"><h3>{{ t('card.create') }}</h3>
+      <div class="mt-head"><h3>{{ t('models.card.create') }}</h3>
         <button class="mt-btn" @click="showCreate = false">✕</button></div>
       <div class="mt-body">
         <div class="mt-grid">
@@ -160,13 +160,13 @@ async function toggle(row: ModelCard) {
             <select v-model="form.kind"><option value=""></option>
               <option v-for="item in ['stt', 'llm', 'tts', 'vad']" :key="item" :value="item">{{ item.toUpperCase() }}</option>
             </select></label>
-          <label class="mt-field"><span>{{ t('card.fields.version') }}</span>
+          <label class="mt-field"><span>{{ t('models.card.fields.version') }}</span>
             <input v-model="form.version" maxlength="64" /></label>
-          <label class="mt-field"><span>{{ t('card.fields.deployment') }}</span>
+          <label class="mt-field"><span>{{ t('models.card.fields.deployment') }}</span>
             <select v-model="form.deployment"><option value="local">local</option><option value="cloud">cloud</option></select></label>
-          <label class="mt-field"><span>{{ t('card.fields.vram') }}</span>
+          <label class="mt-field"><span>{{ t('models.card.fields.vram') }}</span>
             <input v-model.number="form.minVramGb" type="number" min="0" step="0.1" /></label>
-          <label class="mt-field wide"><span>{{ t('card.fields.repoId') }}</span>
+          <label class="mt-field wide"><span>{{ t('models.card.fields.repoId') }}</span>
             <input v-model="form.repoId" maxlength="256" /></label>
           <label class="mt-field wide"><span>{{ t('models.col.notes') }}</span>
             <textarea v-model="form.notes" rows="2" /></label>
