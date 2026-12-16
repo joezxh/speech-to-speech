@@ -57,8 +57,8 @@ def test_ten_backbone_tables_are_registered():
 
 
 def test_head_is_current():
-    # 0040 新增 pipe_pipeline_model / pipe_pipeline_service 绑定表；后续新增迁移时同步此值。
-    assert _head().startswith("0040")
+    # 0050 为控制台后端管理字段与种子预置；后续新增迁移时同步此值。
+    assert _head().startswith("0050")
 
 
 def test_bas_machine_state_defaults_to_pending_register():

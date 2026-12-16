@@ -79,8 +79,9 @@ def test_columns_with_real_readers_are_kept():
     assert "observed_at" in {column.key for column in inspect(CfgMachineValue).columns}
 
 
-def test_dead_repository_helpers_do_not_come_back():
-    assert not hasattr(mdl_registry_repository, "list_backends")
+def test_dead_repository_helpers_do_not_come_back_except_enabled_backend_list():
+    # list_backends 已由 /api/v1/backends 正式启用（三标签页改造），不再是死代码。
+    assert hasattr(mdl_registry_repository, "list_backends")
     assert not hasattr(CfgConfigRepository, "delete")
 
 

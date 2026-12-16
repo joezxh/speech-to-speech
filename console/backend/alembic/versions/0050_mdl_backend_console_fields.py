@@ -14,6 +14,7 @@ from pathlib import Path
 
 import sqlalchemy as sa
 from alembic import context, op
+from app.models.comments import comment_statements, drop_comment_statements
 
 revision = "0050_mdl_backend_console_fields"
 down_revision = "0049_refresh_comments"
@@ -102,6 +103,15 @@ OFFLINE_SQLITE_COLUMNS = (
 )
 
 
+def _execute_comment(statement: str) -> None:
+    wrapped = (
+        "DO $comments$ BEGIN "
+        + statement
+        + "; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$"
+    )
+    op.execute(sa.text(wrapped))
+
+
 def upgrade() -> None:
     if op.get_bind().dialect.name == "sqlite":
         if context.is_offline_mode():
@@ -164,8 +174,18 @@ def upgrade() -> None:
     )
     op.bulk_insert(table, to_insert)
 
+    # 中文注释真源新增 5 列 COMMENT；0049 已在线执行过，这里补刷新（幂等）。
+    dialect = op.get_context().dialect.name
+    if dialect == "postgresql":
+        for statement in comment_statements(dialect):
+            _execute_comment(statement)
+
 
 def downgrade() -> None:
+    dialect = op.get_context().dialect.name
+    if dialect == "postgresql":
+        for statement in drop_comment_statements(dialect):
+            _execute_comment(statement)
     if op.get_bind().dialect.name == "sqlite":
         with op.batch_alter_table("mdl_backend") as batch_op:
             for column in CONSOLE_COLUMNS:
