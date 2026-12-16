@@ -87,6 +87,18 @@ def get_card(db: Session, model_id: str) -> MdlCard | None:
     return db.scalar(select(MdlCard).where(MdlCard.model_id == model_id))
 
 
+def create_card(db: Session, payload: dict) -> MdlCard:
+    """控制台手动创建：先校验 model_id 不重复，再以 source=console_manual 落库。"""
+    model_id = str(payload.get("modelId") or payload.get("model_id") or "")
+    if not model_id:
+        raise ValueError("modelId is required")
+    existing = get_card(db, model_id)
+    if existing is not None:
+        raise ValueError(f"model {model_id} already exists")
+    row = upsert_card(db, payload, source="console_manual")
+    return row
+
+
 def upsert_card(
     db: Session, payload: dict, *, source: str = "agent", synced_at: datetime | None = None,
     default_provider_id: str | None = None,
@@ -186,4 +198,6 @@ def backend_json(row: MdlBackend) -> dict[str, Any]:
         "capabilities": row.capabilities, "requiredExtra": row.required_extra,
         "paramSchema": row.param_schema, "source": row.source,
         "syncedAt": row.synced_at.isoformat() if row.synced_at else None,
+        "displayName": row.display_name, "description": row.description,
+        "notes": row.notes, "status": row.status, "docUrl": row.doc_url,
     }

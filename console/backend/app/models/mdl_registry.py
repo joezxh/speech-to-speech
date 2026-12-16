@@ -46,6 +46,11 @@ class MdlBackend(Base):
     param_schema: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     source: Mapped[str] = mapped_column(String(32), nullable=False, default="builtin_seed")
     synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    display_name: Mapped[str] = mapped_column(String(128), nullable=False, default="")
+    description: Mapped[str] = mapped_column(String(512), nullable=False, default="")
+    notes: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="implemented")
+    doc_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
 
 class MdlCard(Base):
