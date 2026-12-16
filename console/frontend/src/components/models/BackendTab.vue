@@ -6,6 +6,8 @@ import type { BackendCreatePayload, BackendRow, BackendUpdatePayload } from '@/a
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
 import { useModalDialog } from './useModalDialog'
+import { usePagedRows } from './usePagedRows'
+import ModelTablePager from './ModelTablePager.vue'
 import './tabCommon.css'
 
 const { t } = useI18n()
@@ -26,6 +28,7 @@ const form = ref({
 
 const SYNC_FIELDS = ['kind', 'configPrefix', 'vramMb', 'capabilities', 'paramSchema']
 const filtered = computed(() => store.backends.filter((b) => kind.value === 'all' || b.kind === kind.value))
+const pager = usePagedRows(filtered)
 const refsOf = (key: string) => (store.rows || []).filter((row) => row.backendName === key).length
 
 function openCreate() {
@@ -147,7 +150,7 @@ function remove(row: BackendRow) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in filtered" :key="row.backendKey">
+          <tr v-for="row in pager.pagedRows.value" :key="row.backendKey">
             <td class="mt-mono">{{ row.backendKey }}</td>
             <td>{{ row.displayName || '—' }}</td>
             <td><span class="mt-tag ok">{{ (row.kind || '').toUpperCase() }}</span></td>
@@ -165,6 +168,15 @@ function remove(row: BackendRow) {
         </tbody>
       </table>
     </div>
+    <ModelTablePager
+      :page="pager.page.value"
+      :page-size="pager.pageSize.value"
+      :total="filtered.length"
+      :total-pages="pager.totalPages.value"
+      :from="pager.from.value"
+      :to="pager.to.value"
+      @update:page="pager.go"
+    />
     <p class="mt-note">🔒 {{ t('models.backend.readonly') }}</p>
 
     <dialog ref="formDialog" class="mt-dialog wide" @close="showForm = false">

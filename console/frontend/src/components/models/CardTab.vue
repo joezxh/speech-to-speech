@@ -6,6 +6,8 @@ import type { ModelCard, ModelCreatePayload } from '@/api/models'
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
 import { useModalDialog } from './useModalDialog'
+import { usePagedRows } from './usePagedRows'
+import ModelTablePager from './ModelTablePager.vue'
 import './tabCommon.css'
 
 const { t } = useI18n()
@@ -30,6 +32,7 @@ const filtered = computed(() =>
     (provider.value === 'all' || row.providerId === provider.value || row.provider === provider.value)
   )
 )
+const pager = usePagedRows(filtered)
 
 function openCreate() {
   formError.value = ''
@@ -100,7 +103,7 @@ async function toggle(row: ModelCard) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in filtered" :key="row.modelId">
+          <tr v-for="row in pager.pagedRows.value" :key="row.modelId">
             <td class="mt-mono">{{ row.modelId }}</td>
             <td>{{ row.name }}</td>
             <td>{{ row.providerName || row.provider || '—' }}</td>
@@ -120,6 +123,15 @@ async function toggle(row: ModelCard) {
         </tbody>
       </table>
     </div>
+    <ModelTablePager
+      :page="pager.page.value"
+      :page-size="pager.pageSize.value"
+      :total="filtered.length"
+      :total-pages="pager.totalPages.value"
+      :from="pager.from.value"
+      :to="pager.to.value"
+      @update:page="pager.go"
+    />
     <p class="mt-note">{{ t('models.note') }}</p>
 
     <dialog ref="detailDialog" class="mt-dialog wide" @close="detail = null">

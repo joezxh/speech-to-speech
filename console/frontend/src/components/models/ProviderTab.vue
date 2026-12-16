@@ -6,6 +6,8 @@ import type { Provider, ProviderCreatePayload, ProviderUpdatePayload } from '@/a
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
 import { useModalDialog } from './useModalDialog'
+import { usePagedRows } from './usePagedRows'
+import ModelTablePager from './ModelTablePager.vue'
 import './tabCommon.css'
 
 const { t } = useI18n()
@@ -26,6 +28,7 @@ const counts = computed(() =>
     return map
   }, {})
 )
+const pager = usePagedRows(() => store.providers)
 
 function openCreate() {
   editingId.value = ''
@@ -102,7 +105,7 @@ async function remove() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="provider in store.providers" :key="provider.providerId">
+          <tr v-for="provider in pager.pagedRows.value" :key="provider.providerId">
             <td class="mt-mono">{{ provider.providerId }} <span v-if="provider.type === 'self'" class="mt-tag ok">self</span></td>
             <td>{{ provider.name || '—' }}</td>
             <td><span class="mt-tag" :class="provider.type === 'self' ? 'ok' : ''">{{ provider.type }}</span></td>
@@ -119,6 +122,15 @@ async function remove() {
         </tbody>
       </table>
     </div>
+    <ModelTablePager
+      :page="pager.page.value"
+      :page-size="pager.pageSize.value"
+      :total="store.providers.length"
+      :total-pages="pager.totalPages.value"
+      :from="pager.from.value"
+      :to="pager.to.value"
+      @update:page="pager.go"
+    />
     <p class="mt-note">{{ t('models.provider.cannotDeleteSelf') }}</p>
 
     <dialog ref="formDialog" class="mt-dialog" @close="showForm = false">

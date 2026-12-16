@@ -5,12 +5,14 @@ import i18n from '@/i18n'
 import ProviderTabSource from './ProviderTab.vue?raw'
 import BackendTabSource from './BackendTab.vue?raw'
 import CardTabSource from './CardTab.vue?raw'
+import ModelTablePagerSource from './ModelTablePager.vue?raw'
 import ModelsViewSource from '../../views/ModelsView.vue?raw'
 
 const SOURCES: Record<string, string> = {
   ProviderTab: ProviderTabSource,
   BackendTab: BackendTabSource,
   CardTab: CardTabSource,
+  ModelTablePager: ModelTablePagerSource,
   ModelsView: ModelsViewSource
 }
 
