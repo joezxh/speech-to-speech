@@ -15,7 +15,7 @@ const store = reactive({
 })
 vi.mock('@/stores/models', () => ({ useModelsStore: () => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, locale: { value: 'en' } }) }))
-vi.mock('@/composables/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('@/composables/useToast', () => ({ useToast: () => ({ push: vi.fn() }) }))
 
 import CardTab from './CardTab.vue'
 

@@ -26,7 +26,7 @@ vi.mock('@/stores/models', () => ({ useModelsStore: () => store }))
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: tMock, locale: { value: 'en' } })
 }))
-vi.mock('@/composables/useToast', () => ({ useToast: () => ({ toast: toastMock }) }))
+vi.mock('@/composables/useToast', () => ({ useToast: () => ({ push: toastMock }) }))
 
 import BackendTab from './BackendTab.vue'
 

@@ -8,7 +8,7 @@ import { useModelsStore } from '@/stores/models'
 import './tabCommon.css'
 
 const { t } = useI18n()
-const { toast } = useToast()
+const { push: toast } = useToast()
 const store = useModelsStore()
 
 const kinds = ['self', 'openai', 'azure', 'bailian', 'anthropic', 'custom']
@@ -35,7 +35,7 @@ function openEdit(provider: Provider) {
   editingId.value = provider.providerId
   form.value = {
     providerId: provider.providerId, name: provider.name, type: provider.type,
-    baseUrl: provider.baseUrl, timeoutSec: provider.timeoutSec, apiKey: '', notes: provider.notes || ''
+    baseUrl: provider.baseurl || '', timeoutSec: provider.timeoutSec ?? 30, apiKey: '', notes: provider.notes || ''
   }
   formError.value = ''
   showForm.value = true
@@ -53,7 +53,7 @@ async function save() {
     return
   }
   const fields = {
-    name: form.value.name.trim() || id, type: form.value.type, baseUrl: form.value.baseUrl.trim(),
+    name: form.value.name.trim() || id, type: form.value.type as ProviderCreatePayload['type'], baseurl: form.value.baseUrl.trim(),
     timeoutSec: timeout, notes: form.value.notes.trim()
   }
   const ok = editingId.value
@@ -72,7 +72,7 @@ async function remove() {
   if (!provider) return
   const ok = await store.removeProvider(provider.providerId)
   if (ok) toast(t('provider.deleted'))
-  else toast(store.error || t('provider.deleteFailed'), 'error')
+  else toast(store.error || t('provider.deleteFailed'), 'bad')
   deleting.value = null
 }
 </script>
@@ -103,7 +103,7 @@ async function remove() {
             <td class="mt-mono">{{ provider.providerId }} <span v-if="provider.type === 'self'" class="mt-tag ok">self</span></td>
             <td>{{ provider.name || '—' }}</td>
             <td><span class="mt-tag" :class="provider.type === 'self' ? 'ok' : ''">{{ provider.type }}</span></td>
-            <td class="mt-mono">{{ provider.baseUrl || '—' }}</td>
+            <td class="mt-mono">{{ provider.baseurl || '—' }}</td>
             <td class="mt-num mt-mono">{{ provider.timeoutSec }}</td>
             <td class="mt-num mt-mono">{{ counts[provider.providerId] || 0 }}</td>
             <td class="mt-muted">{{ provider.notes || '—' }}</td>

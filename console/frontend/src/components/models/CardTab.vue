@@ -8,7 +8,7 @@ import { useModelsStore } from '@/stores/models'
 import './tabCommon.css'
 
 const { t } = useI18n()
-const { toast } = useToast()
+const { push: toast } = useToast()
 const store = useModelsStore()
 
 const kind = ref('all')
@@ -66,7 +66,7 @@ async function toggle(row: ModelCard) {
   const managed = row.managedStatus !== 'enabled'
   const ok = await store.toggleManaged(row.modelId, managed)
   if (ok) toast(managed ? t('models.managed.enable') : t('models.managed.disable'))
-  else toast(store.error || t('err.required'), 'error')
+  else toast(store.error || t('err.required'), 'bad')
 }
 </script>
 

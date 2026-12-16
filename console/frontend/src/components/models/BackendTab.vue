@@ -8,7 +8,7 @@ import { useModelsStore } from '@/stores/models'
 import './tabCommon.css'
 
 const { t } = useI18n()
-const { toast } = useToast()
+const { push: toast } = useToast()
 const store = useModelsStore()
 
 const kind = ref('all')
@@ -115,11 +115,11 @@ async function save() {
 function remove(row: BackendRow) {
   const count = refsOf(row.backendKey)
   if (count) {
-    toast(t('backend.referenced', { count }), 'error')
+    toast(t('backend.referenced', { count }), 'bad')
     return
   }
   store.removeBackend(row.backendKey).then((ok) => {
-    toast(ok ? t('backend.deleted') : store.error || t('err.required'), ok ? 'success' : 'error')
+    toast(ok ? t('backend.deleted') : store.error || t('err.required'), ok ? 'ok' : 'bad')
   })
 }
 </script>
