@@ -27,6 +27,7 @@
 .mt-btn + .mt-btn { margin-left: 6px; }
 .mt-dialog { border: 1px solid var(--s2s-color-border-strong); border-radius: 14px; background: var(--s2s-color-surface); color: var(--s2s-color-text); padding: 0; max-width: 94vw; width: 640px; }
 .mt-dialog.wide { width: 940px; }
+.mt-dialog:modal { margin: auto; }
 .mt-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .mt-head { padding: 14px 18px; border-bottom: 1px solid var(--s2s-color-border); display: flex; align-items: center; justify-content: space-between; }
 .mt-head h3 { margin: 0; font-size: 14px; }

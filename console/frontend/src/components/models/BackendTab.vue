@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { BackendCreatePayload, BackendRow, BackendUpdatePayload } from '@/api/models'
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
+import { useModalDialog } from './useModalDialog'
 import './tabCommon.css'
 
 const { t } = useI18n()
@@ -16,6 +17,7 @@ const showForm = ref(false)
 const editingKey = ref('')
 const isUserOwned = ref(false)
 const formError = ref('')
+const formDialog = useModalDialog(showForm)
 const initial = ref<Record<string, unknown>>({})
 const form = ref({
   backendKey: '', kind: 'llm', displayName: '', status: 'implemented', configPrefix: '', vramMb: null as number | null,
@@ -165,7 +167,7 @@ function remove(row: BackendRow) {
     </div>
     <p class="mt-note">🔒 {{ t('models.backend.readonly') }}</p>
 
-    <dialog class="mt-dialog wide" :open="showForm" @close="showForm = false">
+    <dialog ref="formDialog" class="mt-dialog wide" @close="showForm = false">
       <div class="mt-head"><h3>{{ editingKey ? t('models.backend.edit') : t('models.backend.create') }}</h3>
         <button class="mt-btn" data-action="close-form" @click="showForm = false">✕</button></div>
       <div class="mt-body">

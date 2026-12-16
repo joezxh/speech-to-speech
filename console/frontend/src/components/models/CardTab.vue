@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { ModelCard, ModelCreatePayload } from '@/api/models'
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
+import { useModalDialog } from './useModalDialog'
 import './tabCommon.css'
 
 const { t } = useI18n()
@@ -15,6 +16,8 @@ const kind = ref('all')
 const provider = ref('all')
 const showCreate = ref(false)
 const detail = ref<ModelCard | null>(null)
+const detailDialog = useModalDialog(detail)
+const createDialog = useModalDialog(showCreate)
 const formError = ref('')
 const form = ref({
   modelId: '', name: '', kind: '', version: '', providerId: '', backendName: '',
@@ -119,7 +122,7 @@ async function toggle(row: ModelCard) {
     </div>
     <p class="mt-note">{{ t('models.note') }}</p>
 
-    <dialog class="mt-dialog wide" :open="!!detail" @close="detail = null">
+    <dialog ref="detailDialog" class="mt-dialog wide" @close="detail = null">
       <div class="mt-head"><h3>{{ detail?.name || detail?.modelId }}</h3>
         <button class="mt-btn" @click="detail = null">✕</button></div>
       <div class="mt-body">
@@ -135,7 +138,7 @@ async function toggle(row: ModelCard) {
       <div class="mt-actions"><button class="mt-btn" @click="detail = null">{{ t('common.close') }}</button></div>
     </dialog>
 
-    <dialog class="mt-dialog wide" :open="showCreate" @close="showCreate = false">
+    <dialog ref="createDialog" class="mt-dialog wide" @close="showCreate = false">
       <div class="mt-head"><h3>{{ t('models.card.create') }}</h3>
         <button class="mt-btn" @click="showCreate = false">✕</button></div>
       <div class="mt-body">

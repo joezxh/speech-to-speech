@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { Provider, ProviderCreatePayload, ProviderUpdatePayload } from '@/api/models'
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
+import { useModalDialog } from './useModalDialog'
 import './tabCommon.css'
 
 const { t } = useI18n()
@@ -15,6 +16,8 @@ const kinds = ['self', 'openai', 'azure', 'bailian', 'anthropic', 'custom']
 const showForm = ref(false)
 const editingId = ref('')
 const deleting = ref<Provider | null>(null)
+const formDialog = useModalDialog(showForm)
+const confirmDialog = useModalDialog(deleting)
 const form = ref({ providerId: '', name: '', type: 'custom', baseUrl: '', timeoutSec: 30, apiKey: '', notes: '' })
 const formError = ref('')
 const counts = computed(() =>
@@ -118,7 +121,7 @@ async function remove() {
     </div>
     <p class="mt-note">{{ t('models.provider.cannotDeleteSelf') }}</p>
 
-    <dialog class="mt-dialog" :open="showForm" @close="showForm = false">
+    <dialog ref="formDialog" class="mt-dialog" @close="showForm = false">
       <div class="mt-head"><h3>{{ editingId ? t('models.provider.edit') : t('models.provider.create') }}</h3>
         <button class="mt-btn" @click="showForm = false">✕</button></div>
       <div class="mt-body">
@@ -146,7 +149,7 @@ async function remove() {
       </div>
     </dialog>
 
-    <dialog class="mt-dialog" :open="!!deleting" @close="deleting = null">
+    <dialog ref="confirmDialog" class="mt-dialog" @close="deleting = null">
       <div class="mt-head"><h3>{{ t('models.provider.delete') }}</h3></div>
       <div class="mt-body">
         <p>{{ t('models.provider.deleteBody', { name: deleting?.name || '', count: counts[deleting?.providerId || ''] || 0 }) }}</p>

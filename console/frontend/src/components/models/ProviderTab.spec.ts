@@ -52,6 +52,23 @@ describe('ProviderTab', () => {
     app.unmount()
   })
 
+  it('opens the form as a modal dialog (showModal, not inline :open)', async () => {
+    const proto = HTMLDialogElement.prototype as unknown as { showModal: () => void }
+    const original = proto.showModal
+    const spy = vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', '') })
+    proto.showModal = spy as typeof proto.showModal
+    try {
+      mount()
+      await nextTick()
+      ;(root?.querySelector('[data-action="create"]') as HTMLButtonElement).click()
+      await nextTick()
+      await nextTick()
+      expect(spy).toHaveBeenCalled()
+    } finally {
+      proto.showModal = original
+    }
+  })
+
   it('blocks submit when providerId is empty', async () => {
     mount()
     await nextTick()
