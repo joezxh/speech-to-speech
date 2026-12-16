@@ -172,6 +172,19 @@ export default {
     enabled: '{id} 已启用（可参与部署校验）',
     disabled: '{id} 已停用（部署将被拒绝）'
   },
+  create: {
+    model: '添加模型',
+    title: '手动注册模型卡片',
+    modelIdPlaceholder: '例如 qwen2.5-7b',
+    providerPlaceholder: '请选择供应商',
+    backendPlaceholder: '请选择后端（可选）',
+    kindPlaceholder: '请选择模型类型',
+    vramPlaceholder: '例如 16',
+    prefilled: '已根据当前筛选预选供应商「{name}」',
+    hint: '控制台手动注册的卡片以 source=console_manual 保存。Agent 后续上报同 model_id 时仍会被覆盖为 agent 来源；手动元数据字段会被保留。',
+    created: '模型「{id}」已创建',
+    failed: '创建失败：{message}'
+  },
   provider: {
     label: '供应商',
     create: '新增供应商',
@@ -208,5 +221,27 @@ export default {
     verify: 'Agent 验证失败：{message}',
     required: '请填写该项',
     vram: '最低显存需为不小于 0 的数字'
+  },
+  tabs: { providers: '供应商', backends: '后端', cards: '模型卡片' },
+  backend: {
+    create: '新建后端', edit: '编辑后端', detail: '后端详情',
+    readonly: '由种子/Agent 同步维护：仅展示名、描述、状态、文档链接与备注可编辑',
+    userOwned: '手动登记：全字段可编辑，Agent 同步会跳过本行',
+    referenced: '无法删除：被 {count} 张模型卡片引用',
+    created: '后端已创建', updated: '后端已更新', deleted: '后端已删除',
+    badJson: '{field} 不是合法的 JSON',
+    fields: {
+      backendKey: '后端 Key', kind: '类型', displayName: '展示名', status: '状态',
+      configPrefix: '参数前缀', vramMb: '显存估算 (MiB)', description: '描述',
+      capabilities: 'capabilities（JSON）', paramSchema: 'param_schema（JSON）', docUrl: '文档链接',
+      notes: '备注（同步不覆盖）', source: '来源', params: '参数数', syncedAt: '同步时间',
+      display: '展示名'
+    }
+  },
+  card: {
+    create: '新建卡片', created: '卡片已创建',
+    readonlyBackend: '后端由 pipeline/Agent 上报，编辑时只读',
+    fields: { version: '版本', deployment: '部署形态', vram: '最低显存 (GB)', repoId: 'Repo ID / 路径' },
+    err: { id: '卡片 ID 不能为空', kind: '请选择主类型' }
   }
 }

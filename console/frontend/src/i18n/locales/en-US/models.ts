@@ -172,6 +172,19 @@ export default {
     enabled: '{id} enabled for deployment',
     disabled: '{id} disabled — deployment will be rejected'
   },
+  create: {
+    model: 'New Model',
+    title: 'Register model card manually',
+    modelIdPlaceholder: 'e.g. qwen2.5-7b',
+    providerPlaceholder: 'Pick a provider',
+    backendPlaceholder: 'Pick a backend (optional)',
+    kindPlaceholder: 'Pick a model kind',
+    vramPlaceholder: 'e.g. 16',
+    prefilled: 'Preselected provider "{name}" from your current filter',
+    hint: 'Manually registered cards are saved with source=console_manual. A later agent report with the same model_id will overwrite it back to source=agent; manual metadata edits are preserved.',
+    created: 'Model "{id}" created',
+    failed: 'Create failed: {message}'
+  },
   provider: {
     label: 'Provider',
     create: 'New Provider',
@@ -208,5 +221,27 @@ export default {
     verify: 'Agent verification failed: {message}',
     required: 'This field is required',
     vram: 'Minimum VRAM must be a number greater than or equal to 0'
+  },
+  tabs: { providers: 'Providers', backends: 'Backends', cards: 'Model cards' },
+  backend: {
+    create: 'New backend', edit: 'Edit backend', detail: 'Backend details',
+    readonly: 'Sync-owned (seed/agent): only display name, description, status, doc URL and notes are editable',
+    userOwned: 'User-owned: all fields editable, agent sync skips this row',
+    referenced: 'Cannot delete: referenced by {count} model card(s)',
+    created: 'Backend created', updated: 'Backend updated', deleted: 'Backend deleted',
+    badJson: 'Invalid JSON in {field}',
+    fields: {
+      backendKey: 'Backend key', kind: 'Kind', displayName: 'Display name', status: 'Status',
+      configPrefix: 'Config prefix', vramMb: 'VRAM estimate (MiB)', description: 'Description',
+      capabilities: 'Capabilities (JSON)', paramSchema: 'Param schema (JSON)', docUrl: 'Doc URL',
+      notes: 'Notes (never overwritten by sync)', source: 'Source', params: 'Params', syncedAt: 'Synced',
+      display: 'Display name'
+    }
+  },
+  card: {
+    create: 'New card', created: 'Card created',
+    readonlyBackend: 'Backend is reported by pipeline/agent and read-only when editing',
+    fields: { version: 'Version', deployment: 'Deployment', vram: 'Min VRAM (GB)', repoId: 'Repo ID / path' },
+    err: { id: 'Card ID is required', kind: 'Pick a primary kind' }
   }
 }

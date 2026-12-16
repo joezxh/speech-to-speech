@@ -1,0 +1,46 @@
+/* 模型注册三标签页共享样式：与 console/design/console-refactor-demo.html 的 tokens 体系一致。 */
+.mt-card { background: var(--s2s-color-surface); border: 1px solid var(--s2s-color-border); border-radius: var(--s2s-radius-sm); padding: 12px 14px; }
+.mt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mt-row.end { justify-content: flex-end; }
+.mt-spacer { flex: 1; }
+.mt-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.mt-chip { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--s2s-color-border-strong); background: transparent; color: var(--s2s-color-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.mt-chip.active { background: color-mix(in srgb, var(--s2s-color-accent) 16%, transparent); border-color: var(--s2s-color-accent); color: var(--s2s-color-accent); }
+.mt-tscroll { overflow-x: auto; }
+.mt-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.mt-tbl th { text-align: left; color: var(--s2s-color-faint); font-weight: 500; font-size: 11.5px; padding: 7px 9px; border-bottom: 1px solid var(--s2s-color-border-strong); white-space: nowrap; }
+.mt-tbl td { padding: 8px 9px; border-bottom: 1px solid var(--s2s-color-border); vertical-align: middle; }
+.mt-tbl tr:last-child td { border-bottom: 0; }
+.mt-tbl td.acts { white-space: nowrap; }
+.mt-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mt-mono { font-family: var(--s2s-mono-font, ui-monospace, Consolas, monospace); font-size: 11.5px; }
+.mt-muted { color: var(--s2s-color-muted); font-size: 12px; }
+.mt-faint { color: var(--s2s-color-faint); font-size: 11.5px; }
+.mt-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--s2s-color-border-strong); background: var(--s2s-color-surface-2); color: var(--s2s-color-muted); }
+.mt-tag.ok { color: var(--s2s-color-accent); border-color: var(--s2s-color-border-accent); }
+.mt-tag.warn { color: var(--s2s-color-danger); border-color: var(--s2s-color-danger); }
+.mt-btn { padding: 5px 10px; border-radius: var(--s2s-radius-sm); border: 1px solid var(--s2s-color-border-strong); background: var(--s2s-color-surface-2); color: var(--s2s-color-text); font: inherit; font-size: 12px; cursor: pointer; }
+.mt-btn:hover:not(:disabled) { border-color: var(--s2s-color-accent); color: var(--s2s-color-accent); }
+.mt-btn.primary { background: var(--s2s-color-accent); border-color: var(--s2s-color-accent); color: var(--s2s-color-bg); }
+.mt-btn.danger { color: var(--s2s-color-danger); border-color: var(--s2s-color-danger); background: transparent; }
+.mt-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.mt-btn + .mt-btn { margin-left: 6px; }
+.mt-dialog { border: 1px solid var(--s2s-color-border-strong); border-radius: 14px; background: var(--s2s-color-surface); color: var(--s2s-color-text); padding: 0; max-width: 94vw; width: 640px; }
+.mt-dialog.wide { width: 940px; }
+.mt-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.mt-head { padding: 14px 18px; border-bottom: 1px solid var(--s2s-color-border); display: flex; align-items: center; justify-content: space-between; }
+.mt-head h3 { margin: 0; font-size: 14px; }
+.mt-body { padding: 14px 18px; max-height: 68vh; overflow-y: auto; }
+.mt-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--s2s-color-border); }
+.mt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.mt-field { display: flex; flex-direction: column; gap: 4px; }
+.mt-field.wide { grid-column: 1 / -1; }
+.mt-field > span { font-size: 12px; color: var(--s2s-color-muted); font-weight: 600; }
+.mt-field > span em { font-style: normal; color: var(--s2s-color-danger); }
+.mt-field input, .mt-field select, .mt-field textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; font-size: 12px; background: var(--s2s-color-surface-2); color: var(--s2s-color-text); border: 1px solid var(--s2s-color-border); border-radius: var(--s2s-radius-sm); outline: none; }
+.mt-field input:focus, .mt-field select:focus, .mt-field textarea:focus { border-color: var(--s2s-color-accent); }
+.mt-field input:disabled, .mt-field select:disabled, .mt-field textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+.mt-field textarea { resize: vertical; font-family: var(--s2s-mono-font, ui-monospace, Consolas, monospace); }
+.mt-error { margin-top: 10px; color: var(--s2s-color-danger); font-size: 12px; padding: 6px 10px; background: color-mix(in srgb, var(--s2s-color-danger) 12%, transparent); border-radius: var(--s2s-radius-sm); }
+.mt-band { padding: 8px 10px; border-radius: var(--s2s-radius-sm); border: 1px dashed var(--s2s-color-border-strong); background: color-mix(in srgb, var(--s2s-color-muted) 8%, transparent); color: var(--s2s-color-muted); font-size: 12px; margin-bottom: 12px; }
+.mt-note { font-size: 11.5px; color: var(--s2s-color-faint); margin: 10px 0 0; }
