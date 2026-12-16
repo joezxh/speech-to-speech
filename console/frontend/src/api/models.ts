@@ -36,6 +36,46 @@ export interface BackendDetail {
   paramSchema: Record<string, unknown>
 }
 
+export interface BackendRow {
+  backendKey: string
+  name: string
+  kind: string
+  configPrefix: string
+  vramMb: number | null
+  capabilities: Record<string, unknown>
+  requiredExtra: string | null
+  paramSchema: Record<string, unknown>
+  displayName: string
+  description: string
+  notes: string
+  status: string
+  docUrl: string | null
+  source: string
+  syncedAt: string | null
+}
+
+export interface BackendCreatePayload {
+  backendName: string
+  kind: 'stt' | 'llm' | 'tts' | 'vad'
+  displayName?: string
+  description?: string
+  configPrefix?: string
+  vramMb?: number | null
+  capabilities?: Record<string, unknown>
+  requiredExtra?: string | null
+  paramSchema?: Record<string, unknown>
+  status?: string
+  docUrl?: string | null
+  notes?: string
+}
+
+export type BackendUpdatePayload = Omit<Partial<BackendCreatePayload>, 'backendName'>
+
+export interface BackendList {
+  items: BackendRow[]
+  total: number
+}
+
 export interface ModelList {
   items: ModelCard[]
   total: number
@@ -103,6 +143,24 @@ export interface ModelMetaUpdatePayload {
   defaultVoiceLanguage?: string
 }
 
+export interface ModelCreatePayload {
+  modelId: string
+  name?: string | null
+  kind?: string | null
+  kinds?: string[] | null
+  version?: string | null
+  providerId?: string | null
+  repoId?: string | null
+  backendName?: string | null
+  weightFormat?: string | null
+  minVramGb?: number | null
+  license?: string | null
+  notes?: string | null
+  modelNames?: string | null
+  modelFileNames?: string | null
+  deployment?: string | null
+}
+
 export interface SyncModelsPayload {
   machineIds?: string[]
   timeoutSec?: number
@@ -168,8 +226,28 @@ export function getBackend(key: string): Promise<BackendDetail> {
   return api.get<BackendDetail>(`/models/backends/${encodeURIComponent(key)}`)
 }
 
+export function listBackends(kind?: string): Promise<BackendList> {
+  return api.get<BackendList>('/backends', { params: kind ? { kind } : {} })
+}
+
+export function createBackend(body: BackendCreatePayload): Promise<BackendRow> {
+  return api.post<BackendRow>('/backends', body)
+}
+
+export function updateBackend(key: string, body: BackendUpdatePayload): Promise<BackendRow> {
+  return api.put<BackendRow>(`/backends/${encodeURIComponent(key)}`, body)
+}
+
+export function deleteBackend(key: string): Promise<{ deleted: boolean; backendKey: string }> {
+  return api.delete<{ deleted: boolean; backendKey: string }>(`/backends/${encodeURIComponent(key)}`)
+}
+
 export function updateModel(modelId: string, body: ModelMetaUpdatePayload): Promise<ModelCard> {
   return api.put<ModelCard>(`/models/${encodeURIComponent(modelId)}`, body)
+}
+
+export function createModel(body: ModelCreatePayload): Promise<ModelCard> {
+  return api.post<ModelCard>('/models', body)
 }
 
 export function syncModels(payload: SyncModelsPayload = {}): Promise<SyncResult> {

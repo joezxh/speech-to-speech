@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import * as api from '@/api/models'
-import type { BackendDetail, ModelCard, ModelMetaUpdatePayload, Provider, ProviderCreatePayload, ProviderUpdatePayload, SyncModelsPayload, SyncResult } from '@/api/models'
+import type { BackendCreatePayload, BackendDetail, BackendRow, BackendUpdatePayload, ModelCard, ModelCreatePayload, ModelMetaUpdatePayload, Provider, ProviderCreatePayload, ProviderUpdatePayload, SyncModelsPayload, SyncResult } from '@/api/models'
 import { listServices } from '@/api/services'
 import type { ServiceRow } from '@/api/services'
 import { filterModels, lastSyncOf } from '@/views/models.viewmodel'
@@ -10,7 +10,7 @@ import { filterModels, lastSyncOf } from '@/views/models.viewmodel'
 export const useModelsStore = defineStore('models', () => {
   const rows = ref<ModelCard[]>([])
   const providers = ref<Provider[]>([])
-  const backends = ref<BackendDetail[]>([])
+  const backends = ref<BackendRow[]>([])
   const services = ref<ServiceRow[]>([])
   const filter = ref<{ kind: string; search: string; providerId: string }>({
     kind: 'all',
@@ -27,7 +27,7 @@ export const useModelsStore = defineStore('models', () => {
   const visible = computed(() => filterModels(rows.value, filter.value))
   const lastSyncedAt = computed(() => lastSyncOf(rows.value))
   const backendByName = computed(() =>
-    backends.value.reduce<Record<string, BackendDetail>>((map, item) => {
+    backends.value.reduce<Record<string, BackendRow>>((map, item) => {
       map[item.backendKey] = item
       return map
     }, {})
@@ -54,18 +54,13 @@ export const useModelsStore = defineStore('models', () => {
     }
   }
 
-  async function loadBackends(cards: ModelCard[]): Promise<void> {
-    const names = [...new Set(cards.map((card) => card.backendName).filter(Boolean))]
-    const result = await Promise.all(
-      names.map(async (name) => {
-        try {
-          return await api.getBackend(name)
-        } catch {
-          return null
-        }
-      })
-    )
-    backends.value = result.filter((item): item is BackendDetail => item !== null)
+  async function loadBackends(): Promise<void> {
+    try {
+      backends.value = (await api.listBackends()).items
+    } catch (caught) {
+      error.value = messageOf(caught)
+      backends.value = []
+    }
   }
 
   async function load(): Promise<void> {
@@ -73,7 +68,7 @@ export const useModelsStore = defineStore('models', () => {
     error.value = ''
     try {
       rows.value = (await api.listModels()).items
-      await Promise.all([loadBackends(rows.value), loadProviders()])
+      await Promise.all([loadBackends(), loadProviders()])
     } catch (caught) {
       error.value = messageOf(caught)
       rows.value = []
@@ -87,6 +82,17 @@ export const useModelsStore = defineStore('models', () => {
   async function loadBackend(key: string): Promise<BackendDetail | null> {
     try {
       return await api.getBackend(key)
+    } catch (caught) {
+      error.value = messageOf(caught)
+      return null
+    }
+  }
+
+  async function createModel(payload: ModelCreatePayload): Promise<ModelCard | null> {
+    try {
+      const created = await api.createModel(payload)
+      rows.value = [created, ...rows.value]
+      return created
     } catch (caught) {
       error.value = messageOf(caught)
       return null
@@ -149,6 +155,40 @@ export const useModelsStore = defineStore('models', () => {
     }
   }
 
+  async function createBackend(payload: BackendCreatePayload): Promise<BackendRow | null> {
+    try {
+      const created = await api.createBackend(payload)
+      backends.value.push(created)
+      return created
+    } catch (caught) {
+      error.value = messageOf(caught)
+      return null
+    }
+  }
+
+  async function updateBackend(key: string, payload: BackendUpdatePayload): Promise<BackendRow | null> {
+    try {
+      const updated = await api.updateBackend(key, payload)
+      const idx = backends.value.findIndex((b) => b.backendKey === key)
+      if (idx >= 0) backends.value[idx] = updated
+      return updated
+    } catch (caught) {
+      error.value = messageOf(caught)
+      return null
+    }
+  }
+
+  async function removeBackend(key: string): Promise<boolean> {
+    try {
+      await api.deleteBackend(key)
+      backends.value = backends.value.filter((b) => b.backendKey !== key)
+      return true
+    } catch (caught) {
+      error.value = messageOf(caught)
+      return false
+    }
+  }
+
   async function createProvider(payload: ProviderCreatePayload): Promise<Provider | null> {
     try {
       const created = await api.createProvider(payload)
@@ -205,12 +245,16 @@ export const useModelsStore = defineStore('models', () => {
     load,
     loadProviders,
     loadBackend,
+    createModel,
     saveManaged,
     saveMetadata,
     toggleManaged,
     sync,
     syncFromMachines,
     collect,
+    createBackend,
+    updateBackend,
+    removeBackend,
     createProvider,
     updateProvider,
     removeProvider
