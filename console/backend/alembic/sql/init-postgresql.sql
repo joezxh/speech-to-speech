@@ -200,1103 +200,1223 @@ UPDATE alembic_version SET version_num='0006_clusters' WHERE alembic_version.ver
 
 -- Running upgrade 0006_clusters -> 0007_comments
 
-COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试';
+DO $comments$ BEGIN COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留';
+DO $comments$ BEGIN COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域';
+DO $comments$ BEGIN COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
+DO $comments$ BEGIN COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_provider" IS '模型供应商配置：本地自托管与第三方接入的凭证、地址与策略，apikey 加密存储，供 mdl_card.provider_id 引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一';
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文';
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存，配合 value_type 解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."value_type" IS '值类型：str、int、float 或 bool';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."section" IS '配置分区：app、console、allocator、demo 或 bootstrap';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存；类型与分组由目录条目决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."version" IS '写入版本号，单调递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存；类型由字段目录决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."description" IS '模板描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."description" IS '模板描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."note" IS '备注，可改';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."note" IS '备注，可改'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."note" IS '备注说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."config_version" IS '上报时机器持有的配置版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."id" IS '音色标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."id" IS '音色标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."source" IS '音色来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."source" IS '音色来源';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."language" IS '语种'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."language" IS '语种';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."provider_id" IS '供应商标识：引用 mdl_provider.provider_id，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."provider" IS '模型提供方';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重文件名别名列表，分号分隔，供机器页把运行模型对应到注册模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."state" IS '注册状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."state" IS '注册状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."provider_id" IS '供应商标识：唯一业务键，被 mdl_card.provider_id 引用；内置种子为 self'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."name" IS '供应商展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."type" IS '供应商标识：内置种子为 self（本地自托管）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."apikey" IS 'API 密钥：加密存储，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."baseurl" IS '服务接入地址，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."timeout_sec" IS '请求超时秒数，空表示用默认值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."retry_policy" IS '重试策略 JSON：重试次数与退避策略'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."extra_config" IS '扩展配置 JSON：接入方式的附加参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."notes" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."source" IS '数据来源：builtin_seed 为内置种子'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."catalog_version" IS '目录 schema 版本锚点；预留多版本并存能力（s2s-parameter-catalog-v1）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."stage" IS '运行阶段（9 种）：client / deploy / env / llm / runtime / server / stt / tts / vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."backend" IS '后端实现（可空=通用）：openai_compatible / qwen3 / voxcpm2 / kokoro / responses-api / transformers / qwen3-asr / firered-tts3 / firered-asr2-aed / parakeet-tdt / firered / chat-completions'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."name" IS '参数名；逻辑键由 stage 与 name 以点号连接'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."param_type" IS '值类型（8 种）：string / integer / float / boolean / array / object / fixed / list'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."default_value" IS '默认值（TEXT 存；标量直写，复杂值 JSON 序列化）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_priority" IS '值来源优先级链（JSON 数组）；示例 [yaml, env, default] 或 [code]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."effect" IS '生效时机：startup 重启 pipeline 才生效；hot 热更会话级；both 全局级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."impact" IS '影响范围：session / pipeline / platform / container / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."change_cost" IS '变更成本：seconds / restart / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_ref" IS '代码锚点（相对仓库根目录的文件路径，冒号分隔类名与字段名）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."scope" IS '作用域标签：client / container / session / global / platform'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."product_baseline" IS '产品基线（JSON，可空）；catalog 文件里极少出现'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."anchor" IS '锚点别名（与 source_ref 同义的冗余字段，catalog v1 规范要求）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_from" IS '生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_at" IS '生成日期（catalog 文件头的 generated_at，如 2026-10-23）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."catalog_version" IS '目录 schema 版本锚点'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."stage" IS '配置分区（5 种）：allocator / console / demo / app / bootstrap'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."name" IS '配置名；逻辑键由 stage 与 name 以点号连接（与 cfg_config.config_key 同形态）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."env_name" IS 'pydantic-settings 实际读取的环境变量名（必填；_schema.py 播种与兜底靠它）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."param_type" IS '值类型（console 段只会出现 4 种）：string / integer / float / boolean'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."minimum" IS '数值下限（仅对 integer/float 有效；string/boolean 行为 NULL）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."maximum" IS '数值上限（仅对 integer/float 有效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_priority" IS '值来源优先级链（JSON 数组）；控制台配置固定为 [db, env, default]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."effect" IS '生效时机：startup 控制台启动期语义（巡检任务、路由注册、播种）改完需重启控制台；hot 热更（ConfigStore.set() 写入后立即生效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."impact" IS '影响范围：platform / pipeline / session / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."change_cost" IS '变更成本：seconds（热更） / restart（重启控制台） / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_ref" IS '代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0007_comments' WHERE alembic_version.version_num = '0006_clusters';
 
@@ -1622,1103 +1742,1223 @@ UPDATE alembic_version SET version_num='0013_machine_deploy_details' WHERE alemb
 
 -- Running upgrade 0013_machine_deploy_details -> 0014_comments_backfill
 
-COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试';
+DO $comments$ BEGIN COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留';
+DO $comments$ BEGIN COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域';
+DO $comments$ BEGIN COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
+DO $comments$ BEGIN COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_provider" IS '模型供应商配置：本地自托管与第三方接入的凭证、地址与策略，apikey 加密存储，供 mdl_card.provider_id 引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一';
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文';
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存，配合 value_type 解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."value_type" IS '值类型：str、int、float 或 bool';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."section" IS '配置分区：app、console、allocator、demo 或 bootstrap';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存；类型与分组由目录条目决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."version" IS '写入版本号，单调递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存；类型由字段目录决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."description" IS '模板描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."description" IS '模板描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."note" IS '备注，可改';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."note" IS '备注，可改'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."note" IS '备注说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."config_version" IS '上报时机器持有的配置版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."id" IS '音色标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."id" IS '音色标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."source" IS '音色来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."source" IS '音色来源';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."language" IS '语种'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."language" IS '语种';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."provider_id" IS '供应商标识：引用 mdl_provider.provider_id，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."provider" IS '模型提供方';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重文件名别名列表，分号分隔，供机器页把运行模型对应到注册模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."state" IS '注册状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."state" IS '注册状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."provider_id" IS '供应商标识：唯一业务键，被 mdl_card.provider_id 引用；内置种子为 self'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."name" IS '供应商展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."type" IS '供应商标识：内置种子为 self（本地自托管）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."apikey" IS 'API 密钥：加密存储，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."baseurl" IS '服务接入地址，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."timeout_sec" IS '请求超时秒数，空表示用默认值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."retry_policy" IS '重试策略 JSON：重试次数与退避策略'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."extra_config" IS '扩展配置 JSON：接入方式的附加参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."notes" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."source" IS '数据来源：builtin_seed 为内置种子'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."catalog_version" IS '目录 schema 版本锚点；预留多版本并存能力（s2s-parameter-catalog-v1）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."stage" IS '运行阶段（9 种）：client / deploy / env / llm / runtime / server / stt / tts / vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."backend" IS '后端实现（可空=通用）：openai_compatible / qwen3 / voxcpm2 / kokoro / responses-api / transformers / qwen3-asr / firered-tts3 / firered-asr2-aed / parakeet-tdt / firered / chat-completions'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."name" IS '参数名；逻辑键由 stage 与 name 以点号连接'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."param_type" IS '值类型（8 种）：string / integer / float / boolean / array / object / fixed / list'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."default_value" IS '默认值（TEXT 存；标量直写，复杂值 JSON 序列化）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_priority" IS '值来源优先级链（JSON 数组）；示例 [yaml, env, default] 或 [code]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."effect" IS '生效时机：startup 重启 pipeline 才生效；hot 热更会话级；both 全局级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."impact" IS '影响范围：session / pipeline / platform / container / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."change_cost" IS '变更成本：seconds / restart / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_ref" IS '代码锚点（相对仓库根目录的文件路径，冒号分隔类名与字段名）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."scope" IS '作用域标签：client / container / session / global / platform'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."product_baseline" IS '产品基线（JSON，可空）；catalog 文件里极少出现'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."anchor" IS '锚点别名（与 source_ref 同义的冗余字段，catalog v1 规范要求）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_from" IS '生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_at" IS '生成日期（catalog 文件头的 generated_at，如 2026-10-23）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."catalog_version" IS '目录 schema 版本锚点'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."stage" IS '配置分区（5 种）：allocator / console / demo / app / bootstrap'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."name" IS '配置名；逻辑键由 stage 与 name 以点号连接（与 cfg_config.config_key 同形态）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."env_name" IS 'pydantic-settings 实际读取的环境变量名（必填；_schema.py 播种与兜底靠它）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."param_type" IS '值类型（console 段只会出现 4 种）：string / integer / float / boolean'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."minimum" IS '数值下限（仅对 integer/float 有效；string/boolean 行为 NULL）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."maximum" IS '数值上限（仅对 integer/float 有效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_priority" IS '值来源优先级链（JSON 数组）；控制台配置固定为 [db, env, default]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."effect" IS '生效时机：startup 控制台启动期语义（巡检任务、路由注册、播种）改完需重启控制台；hot 热更（ConfigStore.set() 写入后立即生效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."impact" IS '影响范围：platform / pipeline / session / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."change_cost" IS '变更成本：seconds（热更） / restart（重启控制台） / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_ref" IS '代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0014_comments_backfill' WHERE alembic_version.version_num = '0013_machine_deploy_details';
 
@@ -2946,13 +3186,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-16T11:45:05.837275+00:00', '2026-12-16T11:45:05.837275+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-16T11:45:05.837275+00:00', '2026-12-16T11:45:05.837275+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-16T11:45:05.837275+00:00', '2026-12-16T11:45:05.837275+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-03T01:40:35.490324+00:00', '2026-12-03T01:40:35.490324+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-16T11:45:05.837275+00:00', '2026-12-16T11:45:05.837275+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -3009,19 +3249,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
 CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
 CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
-CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
-
-CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
-
 CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -3381,1103 +3621,1223 @@ UPDATE alembic_version SET version_num='0030_normalize_schema' WHERE alembic_ver
 
 -- Running upgrade 0030_normalize_schema -> 0031_refresh_comments
 
-COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源';
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除';
+DO $comments$ BEGIN COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值';
+DO $comments$ BEGIN COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存';
+DO $comments$ BEGIN COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试';
+DO $comments$ BEGIN COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留';
+DO $comments$ BEGIN COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域';
+DO $comments$ BEGIN COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离';
+DO $comments$ BEGIN COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照';
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_provider" IS '模型供应商配置：本地自托管与第三方接入的凭证、地址与策略，apikey 加密存储，供 mdl_card.provider_id 引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照';
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一';
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文';
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存，配合 value_type 解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."value_type" IS '值类型：str、int、float 或 bool';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."section" IS '配置分区：app、console、allocator、demo 或 bootstrap';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存；类型与分组由目录条目决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."version" IS '写入版本号，单调递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存，配合 value_type 解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."value_type" IS '值类型：str、int、float 或 bool';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存；类型由字段目录决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."description" IS '模板描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."description" IS '模板描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."note" IS '备注，可改';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."note" IS '备注，可改'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."note" IS '备注说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."config_version" IS '上报时机器持有的配置版本号';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_value"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机';
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."id" IS '音色标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."id" IS '音色标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."source" IS '音色来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."source" IS '音色来源';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."language" IS '语种'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."language" IS '语种';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人';
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）';
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."provider_id" IS '供应商标识：引用 mdl_provider.provider_id，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."provider" IS '模型提供方';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重文件名别名列表，分号分隔，供机器页把运行模型对应到注册模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."state" IS '注册状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."state" IS '注册状态';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."provider_id" IS '供应商标识：唯一业务键，被 mdl_card.provider_id 引用；内置种子为 self'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."name" IS '供应商展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."type" IS '供应商标识：内置种子为 self（本地自托管）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."apikey" IS 'API 密钥：加密存储，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."baseurl" IS '服务接入地址，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."timeout_sec" IS '请求超时秒数，空表示用默认值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."retry_policy" IS '重试策略 JSON：重试次数与退避策略'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."extra_config" IS '扩展配置 JSON：接入方式的附加参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."notes" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."source" IS '数据来源：builtin_seed 为内置种子'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
-COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）';
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."catalog_version" IS '目录 schema 版本锚点；预留多版本并存能力（s2s-parameter-catalog-v1）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."stage" IS '运行阶段（9 种）：client / deploy / env / llm / runtime / server / stt / tts / vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."backend" IS '后端实现（可空=通用）：openai_compatible / qwen3 / voxcpm2 / kokoro / responses-api / transformers / qwen3-asr / firered-tts3 / firered-asr2-aed / parakeet-tdt / firered / chat-completions'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."name" IS '参数名；逻辑键由 stage 与 name 以点号连接'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."param_type" IS '值类型（8 种）：string / integer / float / boolean / array / object / fixed / list'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."default_value" IS '默认值（TEXT 存；标量直写，复杂值 JSON 序列化）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_priority" IS '值来源优先级链（JSON 数组）；示例 [yaml, env, default] 或 [code]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."effect" IS '生效时机：startup 重启 pipeline 才生效；hot 热更会话级；both 全局级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."impact" IS '影响范围：session / pipeline / platform / container / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."change_cost" IS '变更成本：seconds / restart / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_ref" IS '代码锚点（相对仓库根目录的文件路径，冒号分隔类名与字段名）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."scope" IS '作用域标签：client / container / session / global / platform'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."product_baseline" IS '产品基线（JSON，可空）；catalog 文件里极少出现'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."anchor" IS '锚点别名（与 source_ref 同义的冗余字段，catalog v1 规范要求）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_from" IS '生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_at" IS '生成日期（catalog 文件头的 generated_at，如 2026-10-23）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."catalog_version" IS '目录 schema 版本锚点'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."stage" IS '配置分区（5 种）：allocator / console / demo / app / bootstrap'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."name" IS '配置名；逻辑键由 stage 与 name 以点号连接（与 cfg_config.config_key 同形态）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."env_name" IS 'pydantic-settings 实际读取的环境变量名（必填；_schema.py 播种与兜底靠它）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."param_type" IS '值类型（console 段只会出现 4 种）：string / integer / float / boolean'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."minimum" IS '数值下限（仅对 integer/float 有效；string/boolean 行为 NULL）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."maximum" IS '数值上限（仅对 integer/float 有效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_priority" IS '值来源优先级链（JSON 数组）；控制台配置固定为 [db, env, default]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."effect" IS '生效时机：startup 控制台启动期语义（巡检任务、路由注册、播种）改完需重启控制台；hot 热更（ConfigStore.set() 写入后立即生效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."impact" IS '影响范围：platform / pipeline / session / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."change_cost" IS '变更成本：seconds（热更） / restart（重启控制台） / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_ref" IS '代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0031_refresh_comments' WHERE alembic_version.version_num = '0030_normalize_schema';
 
@@ -4635,14 +4995,3925 @@ UPDATE alembic_version SET version_num='0040_pipe_bindings' WHERE alembic_versio
 
 -- Running upgrade 0040_pipe_bindings -> 0041_drop_unused_config_columns
 
-ALTER TABLE "cfg_config" DROP COLUMN "value_type";
-ALTER TABLE "cfg_config" DROP COLUMN "section";
-ALTER TABLE "cfg_config" DROP COLUMN "version";
-ALTER TABLE "cfg_front_setting" DROP COLUMN "value_type";
-ALTER TABLE "cfg_machine_value" DROP COLUMN "config_version";
-ALTER TABLE "cfg_machine_value" DROP COLUMN "reported_by";
+ALTER TABLE "cfg_config" DROP COLUMN IF EXISTS "value_type";
+
+ALTER TABLE "cfg_config" DROP COLUMN IF EXISTS "section";
+
+ALTER TABLE "cfg_config" DROP COLUMN IF EXISTS "version";
+
+ALTER TABLE "cfg_front_setting" DROP COLUMN IF EXISTS "value_type";
+
+ALTER TABLE "cfg_machine_value" DROP COLUMN IF EXISTS "config_version";
+
+ALTER TABLE "cfg_machine_value" DROP COLUMN IF EXISTS "reported_by";
 
 UPDATE alembic_version SET version_num='0041_drop_unused_config_columns' WHERE alembic_version.version_num = '0040_pipe_bindings';
+
+-- Running upgrade 0041_drop_unused_config_columns -> 0042_mdl_provider
+
+CREATE TABLE mdl_provider (
+    id SERIAL NOT NULL,
+    provider_id VARCHAR(64) NOT NULL,
+    name VARCHAR(128) DEFAULT '' NOT NULL,
+    type VARCHAR(32) DEFAULT 'self' NOT NULL,
+    apikey VARCHAR(512),
+    baseurl VARCHAR(512),
+    timeout_sec FLOAT,
+    retry_policy JSON NOT NULL,
+    extra_config JSON NOT NULL,
+    notes VARCHAR(1024) DEFAULT '' NOT NULL,
+    source VARCHAR(32) DEFAULT 'builtin_seed' NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT pk_mdl_provider PRIMARY KEY (id),
+    CONSTRAINT uq_mdl_provider_id UNIQUE (provider_id)
+);
+
+INSERT INTO mdl_provider
+            (provider_id, name, type, apikey, baseurl, timeout_sec, retry_policy,
+             extra_config, notes, source, created_at, updated_at)
+            VALUES
+            ('self', 'Local Self-Hosted', 'self', NULL, NULL, NULL,
+             '{}', '{}', '本地部署模型，无需第三方凭证', 'builtin_seed',
+             now(), now());
+
+ALTER TABLE mdl_card ADD COLUMN provider_id VARCHAR(64);
+
+ALTER TABLE mdl_card ADD CONSTRAINT fk_mdl_card_provider_id_mdl_provider FOREIGN KEY(provider_id) REFERENCES mdl_provider (provider_id) ON DELETE SET NULL;
+
+UPDATE mdl_card
+            SET provider_id = 'self'
+            WHERE provider_id IS NULL;
+
+ALTER TABLE mdl_card DROP COLUMN provider;
+
+UPDATE alembic_version SET version_num='0042_mdl_provider' WHERE alembic_version.version_num = '0041_drop_unused_config_columns';
+
+-- Running upgrade 0042_mdl_provider -> 0043_widen_provider_apikey
+
+ALTER TABLE mdl_provider ALTER COLUMN apikey TYPE VARCHAR(2048);
+
+UPDATE alembic_version SET version_num='0043_widen_provider_apikey' WHERE alembic_version.version_num = '0042_mdl_provider';
+
+-- Running upgrade 0043_widen_provider_apikey -> 0044_meta_catalog
+
+CREATE TABLE meta_catalog_entry (
+    id SERIAL NOT NULL,
+    catalog_version VARCHAR(32) DEFAULT 's2s-parameter-catalog-v1' NOT NULL,
+    stage VARCHAR(32) NOT NULL,
+    backend VARCHAR(64),
+    name VARCHAR(128) NOT NULL,
+    param_type VARCHAR(16) NOT NULL,
+    default_value TEXT,
+    choices_json JSON DEFAULT '[]' NOT NULL,
+    is_required BOOLEAN DEFAULT false NOT NULL,
+    source_priority JSON DEFAULT '[]' NOT NULL,
+    effect VARCHAR(16) NOT NULL,
+    exposure VARCHAR(16) NOT NULL,
+    impact VARCHAR(32) DEFAULT '' NOT NULL,
+    change_cost VARCHAR(32) DEFAULT '' NOT NULL,
+    risk TEXT,
+    source_ref VARCHAR(255) DEFAULT '' NOT NULL,
+    what VARCHAR(255) DEFAULT '' NOT NULL,
+    scope VARCHAR(32) DEFAULT '' NOT NULL,
+    product_baseline JSON,
+    anchor VARCHAR(255) DEFAULT '' NOT NULL,
+    generated_from VARCHAR(64) DEFAULT '' NOT NULL,
+    generated_at VARCHAR(16) DEFAULT '' NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_meta_catalog_entry PRIMARY KEY (id),
+    CONSTRAINT uq_meta_catalog_entry_stage_backend_name UNIQUE (stage, backend, name)
+);
+
+CREATE INDEX ix_meta_catalog_entry_stage ON meta_catalog_entry (stage);
+
+CREATE INDEX ix_meta_catalog_entry_exposure ON meta_catalog_entry (exposure);
+
+CREATE INDEX ix_meta_catalog_entry_backend ON meta_catalog_entry (backend);
+
+CREATE TABLE meta_catalog_console_entry (
+    id SERIAL NOT NULL,
+    catalog_version VARCHAR(32) DEFAULT 's2s-parameter-catalog-v1' NOT NULL,
+    stage VARCHAR(32) NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    env_name VARCHAR(64) NOT NULL,
+    param_type VARCHAR(16) NOT NULL,
+    choices_json JSON DEFAULT '[]' NOT NULL,
+    minimum FLOAT,
+    maximum FLOAT,
+    is_required BOOLEAN DEFAULT false NOT NULL,
+    source_priority JSON DEFAULT '[]' NOT NULL,
+    effect VARCHAR(16) NOT NULL,
+    exposure VARCHAR(16) NOT NULL,
+    impact VARCHAR(32) DEFAULT '' NOT NULL,
+    change_cost VARCHAR(32) DEFAULT '' NOT NULL,
+    risk TEXT,
+    source_ref VARCHAR(255) DEFAULT '' NOT NULL,
+    what VARCHAR(255) DEFAULT '' NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_meta_catalog_console_entry PRIMARY KEY (id),
+    CONSTRAINT uq_meta_catalog_console_entry_stage_name UNIQUE (stage, name)
+);
+
+CREATE INDEX ix_meta_catalog_console_entry_stage ON meta_catalog_console_entry (stage);
+
+CREATE INDEX ix_meta_catalog_console_entry_env ON meta_catalog_console_entry (env_name);
+
+UPDATE alembic_version SET version_num='0044_meta_catalog' WHERE alembic_version.version_num = '0043_widen_provider_apikey';
+
+-- Running upgrade 0044_meta_catalog -> 0045_refresh_comments_0044
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_provider" IS '模型供应商配置：本地自托管与第三方接入的凭证、地址与策略，apikey 加密存储，供 mdl_card.provider_id 引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存；类型与分组由目录条目决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存；类型由字段目录决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."description" IS '模板描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."note" IS '备注，可改'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."id" IS '音色标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."source" IS '音色来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."language" IS '语种'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."provider_id" IS '供应商标识：引用 mdl_provider.provider_id，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重文件名别名列表，分号分隔，供机器页把运行模型对应到注册模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."state" IS '注册状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."provider_id" IS '供应商标识：唯一业务键，被 mdl_card.provider_id 引用；内置种子为 self'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."name" IS '供应商展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."type" IS '供应商标识：内置种子为 self（本地自托管）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."apikey" IS 'API 密钥：加密存储，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."baseurl" IS '服务接入地址，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."timeout_sec" IS '请求超时秒数，空表示用默认值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."retry_policy" IS '重试策略 JSON：重试次数与退避策略'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."extra_config" IS '扩展配置 JSON：接入方式的附加参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."notes" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."source" IS '数据来源：builtin_seed 为内置种子'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."catalog_version" IS '目录 schema 版本锚点；预留多版本并存能力（s2s-parameter-catalog-v1）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."stage" IS '运行阶段（9 种）：client / deploy / env / llm / runtime / server / stt / tts / vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."backend" IS '后端实现（可空=通用）：openai_compatible / qwen3 / voxcpm2 / kokoro / responses-api / transformers / qwen3-asr / firered-tts3 / firered-asr2-aed / parakeet-tdt / firered / chat-completions'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."name" IS '参数名；逻辑键由 stage 与 name 以点号连接'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."param_type" IS '值类型（8 种）：string / integer / float / boolean / array / object / fixed / list'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."default_value" IS '默认值（TEXT 存；标量直写，复杂值 JSON 序列化）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_priority" IS '值来源优先级链（JSON 数组）；示例 [yaml, env, default] 或 [code]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."effect" IS '生效时机：startup 重启 pipeline 才生效；hot 热更会话级；both 全局级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."impact" IS '影响范围：session / pipeline / platform / container / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."change_cost" IS '变更成本：seconds / restart / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_ref" IS '代码锚点（相对仓库根目录的文件路径，冒号分隔类名与字段名）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."scope" IS '作用域标签：client / container / session / global / platform'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."product_baseline" IS '产品基线（JSON，可空）；catalog 文件里极少出现'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."anchor" IS '锚点别名（与 source_ref 同义的冗余字段，catalog v1 规范要求）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_from" IS '生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_at" IS '生成日期（catalog 文件头的 generated_at，如 2026-10-23）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."catalog_version" IS '目录 schema 版本锚点'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."stage" IS '配置分区（5 种）：allocator / console / demo / app / bootstrap'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."name" IS '配置名；逻辑键由 stage 与 name 以点号连接（与 cfg_config.config_key 同形态）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."env_name" IS 'pydantic-settings 实际读取的环境变量名（必填；_schema.py 播种与兜底靠它）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."param_type" IS '值类型（console 段只会出现 4 种）：string / integer / float / boolean'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."minimum" IS '数值下限（仅对 integer/float 有效；string/boolean 行为 NULL）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."maximum" IS '数值上限（仅对 integer/float 有效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_priority" IS '值来源优先级链（JSON 数组）；控制台配置固定为 [db, env, default]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."effect" IS '生效时机：startup 控制台启动期语义（巡检任务、路由注册、播种）改完需重启控制台；hot 热更（ConfigStore.set() 写入后立即生效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."impact" IS '影响范围：platform / pipeline / session / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."change_cost" IS '变更成本：seconds（热更） / restart（重启控制台） / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_ref" IS '代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+UPDATE alembic_version SET version_num='0045_refresh_comments_0044' WHERE alembic_version.version_num = '0044_meta_catalog';
+
+-- Running upgrade 0045_refresh_comments_0044 -> 0046_meta_catalog_crud
+
+ALTER TABLE meta_catalog_entry ADD COLUMN is_deleted BOOLEAN DEFAULT false NOT NULL;
+
+ALTER TABLE meta_catalog_entry ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE meta_catalog_entry ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL;
+
+ALTER TABLE meta_catalog_console_entry ADD COLUMN is_deleted BOOLEAN DEFAULT false NOT NULL;
+
+ALTER TABLE meta_catalog_console_entry ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE meta_catalog_console_entry ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL;
+
+ALTER TABLE meta_catalog_entry DROP CONSTRAINT uq_meta_catalog_entry_stage_backend_name;
+
+CREATE UNIQUE INDEX uq_meta_catalog_entry_stage_backend_name ON meta_catalog_entry (stage, backend, name) WHERE is_deleted = FALSE;
+
+ALTER TABLE meta_catalog_console_entry DROP CONSTRAINT uq_meta_catalog_console_entry_stage_name;
+
+CREATE UNIQUE INDEX uq_meta_catalog_console_entry_stage_name ON meta_catalog_console_entry (stage, name) WHERE is_deleted = FALSE;
+
+UPDATE alembic_version SET version_num='0046_meta_catalog_crud' WHERE alembic_version.version_num = '0045_refresh_comments_0044';
+
+-- Running upgrade 0046_meta_catalog_crud -> 0047_refresh_comments_0046
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_provider" IS '模型供应商配置：本地自托管与第三方接入的凭证、地址与策略，apikey 加密存储，供 mdl_card.provider_id 引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存；类型与分组由目录条目决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存；类型由字段目录决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."description" IS '模板描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."note" IS '备注，可改'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."id" IS '音色标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."source" IS '音色来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."language" IS '语种'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."provider_id" IS '供应商标识：引用 mdl_provider.provider_id，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重文件名别名列表，分号分隔，供机器页把运行模型对应到注册模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."state" IS '注册状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."provider_id" IS '供应商标识：唯一业务键，被 mdl_card.provider_id 引用；内置种子为 self'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."name" IS '供应商展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."type" IS '供应商标识：内置种子为 self（本地自托管）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."apikey" IS 'API 密钥：加密存储，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."baseurl" IS '服务接入地址，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."timeout_sec" IS '请求超时秒数，空表示用默认值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."retry_policy" IS '重试策略 JSON：重试次数与退避策略'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."extra_config" IS '扩展配置 JSON：接入方式的附加参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."notes" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."source" IS '数据来源：builtin_seed 为内置种子'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."catalog_version" IS '目录 schema 版本锚点；预留多版本并存能力（s2s-parameter-catalog-v1）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."stage" IS '运行阶段（9 种）：client / deploy / env / llm / runtime / server / stt / tts / vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."backend" IS '后端实现（可空=通用）：openai_compatible / qwen3 / voxcpm2 / kokoro / responses-api / transformers / qwen3-asr / firered-tts3 / firered-asr2-aed / parakeet-tdt / firered / chat-completions'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."name" IS '参数名；逻辑键由 stage 与 name 以点号连接'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."param_type" IS '值类型（8 种）：string / integer / float / boolean / array / object / fixed / list'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."default_value" IS '默认值（TEXT 存；标量直写，复杂值 JSON 序列化）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_priority" IS '值来源优先级链（JSON 数组）；示例 [yaml, env, default] 或 [code]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."effect" IS '生效时机：startup 重启 pipeline 才生效；hot 热更会话级；both 全局级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."impact" IS '影响范围：session / pipeline / platform / container / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."change_cost" IS '变更成本：seconds / restart / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_ref" IS '代码锚点（相对仓库根目录的文件路径，冒号分隔类名与字段名）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."scope" IS '作用域标签：client / container / session / global / platform'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."product_baseline" IS '产品基线（JSON，可空）；catalog 文件里极少出现'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."anchor" IS '锚点别名（与 source_ref 同义的冗余字段，catalog v1 规范要求）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_from" IS '生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_at" IS '生成日期（catalog 文件头的 generated_at，如 2026-10-23）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."catalog_version" IS '目录 schema 版本锚点'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."stage" IS '配置分区（5 种）：allocator / console / demo / app / bootstrap'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."name" IS '配置名；逻辑键由 stage 与 name 以点号连接（与 cfg_config.config_key 同形态）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."env_name" IS 'pydantic-settings 实际读取的环境变量名（必填；_schema.py 播种与兜底靠它）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."param_type" IS '值类型（console 段只会出现 4 种）：string / integer / float / boolean'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."minimum" IS '数值下限（仅对 integer/float 有效；string/boolean 行为 NULL）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."maximum" IS '数值上限（仅对 integer/float 有效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_priority" IS '值来源优先级链（JSON 数组）；控制台配置固定为 [db, env, default]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."effect" IS '生效时机：startup 控制台启动期语义（巡检任务、路由注册、播种）改完需重启控制台；hot 热更（ConfigStore.set() 写入后立即生效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."impact" IS '影响范围：platform / pipeline / session / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."change_cost" IS '变更成本：seconds（热更） / restart（重启控制台） / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_ref" IS '代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+UPDATE alembic_version SET version_num='0047_refresh_comments_0046' WHERE alembic_version.version_num = '0046_meta_catalog_crud';
+
+-- Running upgrade 0047_refresh_comments_0046 -> 0048_pipe_model_status
+
+ALTER TABLE pipe_pipeline_model ADD COLUMN status VARCHAR(16) DEFAULT 'offline' NOT NULL;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+UPDATE alembic_version SET version_num='0048_pipe_model_status' WHERE alembic_version.version_num = '0047_refresh_comments_0046';
+
+-- Running upgrade 0048_pipe_model_status -> 0049_refresh_comments
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_user" IS '控制台操作员账号与角色，用于登录鉴权'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_audit" IS '操作审计日志，仅追加；fields 只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_cluster" IS '集群登记表：一个负载均衡注册中心界定一个集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_draft" IS '全文 pipeline 文档草稿：每个配置档一份 v2 文档，revision 提供并发防护（R3）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline" IS '统一管线表：模板与非模板管线同表（is_template 区分）；非模板 profile 行是机器经回落链直接关联的线上管线，模板行是配置来源（2026-12-01）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_model" IS '管线模板与模型卡片的阶段块绑定：params 为文档 settings 镜像，recommended 为推荐参数快照，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_pipeline_service" IS '管线模板与注册服务的绑定：target 为进程级或块/节点标识，params 独立于文档存储，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_instance" IS 'Pipeline 实例注册表，运维开关与集群归属落库'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_metric" IS '实例状态与分配计数采样；计数为窗口增量而非累计值，空值表示不可得'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_instance_runtime" IS '实例运行时状态：健康五态、槽位占用、能力指纹与占位数，跨控制台副本共享'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_allocator_lease" IS '选台占位租约明细：预留待连接的租约与已建立会话的占用都占槽位'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_proxy_metric" IS '数据面代理采样：按实例与服务记录成功数与失败原因，成功数为窗口增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_config" IS '控制台配置项登记表：库中的值优先于环境变量，改完数秒内生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_front_setting" IS '前台设置：对话态热更参数的账号级取值，全局一份，不按机器分列'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_machine" IS '机器实体：agent 注册与心跳的落点，实例挂载与机器状态的单一来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_machine_command" IS '机器命令队列：用户下发、机器端 agent 拉取并回执，不主动连接机器'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_workload" IS '机器负载声明：心跳清单全量覆盖，按机器与负载类型对齐'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_value" IS '机器实际生效配置，与配置档期望值比对得出漂移数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_machine_draft" IS '机器级待下发草稿：配置档渲染后按本表覆盖对应键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_agent_config_version" IS 'agent 目标配置下发快照，按机器保留最近若干版'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_token_metric" IS '机器与负载的 token 增量时序，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_backend_metric" IS '各后端接口调用增量时序，按负载类型分类，计数为窗口增量而非累计值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_rule" IS '负载均衡路由规则，按优先级升序首条命中生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_affinity" IS '会话亲和记录：命中粘性键则跳过规则评估直接选台'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_lb_route_log" IS '路由决策记账，只追加，用于命中率与规则命中统计'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cfg_template" IS '参数模板：对话态热更与重启生效两类，字段快照以参数目录为 schema 源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_record" IS '会话记录：一次语音通话一条，前端通话结束时保存逐行转写摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_message" IS '会话消息行：会话内逐条转写，按 ordinal 保持通话顺序，随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "sess_clip" IS '会话音频片段：按全局行序挂在消息行上（bytea 存 WAV），随会话级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "ops_turn_latency" IS '单轮语音延迟索引，可由日志重建，只存原始毫秒值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "bas_voice" IS '音色上传记录，音频与特征路径相对音色数据卷保存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cb_target" IS '回调目标配置：java 与 python 两类协议的地址、鉴权、超时与重试'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "cb_delivery_log" IS '回调投递日志：每次尝试一行，目标删除后日志按软关联保留'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "tool_definition" IS '会话工具注册表：内置与自定义工具的声明、启停与作用域'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "tool_calendar_event" IS '日历工具本地事件库：无外部账号授权时的可操作日程，按拥有者隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_turn_event" IS 'pipeline 轮次事件索引：按连接与序号落盘的会话轮次事件，用于回放与延迟分析'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_backend" IS '模型后端快照：参数 schema 的唯一消费入口，由 agent 上报合并而成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_card" IS '模型卡片快照与控制台管理字段，pipeline 元数据为真源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_service" IS '注册服务与所属机器、关联模型卡片的快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_deployment" IS '机器与模型卡片、服务节点的部署关联及 agent 采集的启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_provider" IS '模型供应商配置：本地自托管与第三方接入的凭证、地址与策略，apikey 加密存储，供 mdl_card.provider_id 引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "pipe_engine_snapshot" IS '每台机器最近一次 agent 上报的引擎目录、运行图与运行信息快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "deploy_agent_sync_run" IS '每次 Agent 同步的五实体关联映射与一致性校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."password_hash" IS '口令哈希，不存明文'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."role" IS '角色：admin 或 operator'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."disabled" IS '是否禁用，禁用后不可登录'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."last_login_at" IS '最近一次成功登录时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."at" IS '事件发生时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."actor" IS '操作人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."role" IS '操作发生时的角色'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."action" IS '动作代码，点分前缀表示分类'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."profile" IS '关联的配置档名或对象标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."fields" IS '变更字段名列表，只存字段名不存值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."result" IS '结果：ok 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."error_code" IS '失败时的机器可读错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."duration_s" IS '操作耗时（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_audit"."request_id" IS '请求追踪标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."name" IS '集群名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."registry" IS '负载均衡注册中心地址；空串表示存量 default 集群'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."policy" IS '调度策略：least、rr 或 lat'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_cluster"."baseline_profile" IS '集群期望值基线绑定的配置档名，机器未指定 profile 时回落'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."profile" IS '配置档名，每档仅一份全文文档草稿'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."base_version" IS '草稿所基于的配置版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."document" IS '整份 v2 pipeline 文档（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."name" IS '管线名，唯一；非模板行初始化为 profile 名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."description" IS '管线描述（模板行展示用）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."is_template" IS '是否模板：false=线上 profile 管线（机器直接关联），true=可命名模板（配置来源）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."template_id" IS '来源模板行 id（非模板行可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."profile" IS '绑定的配置档名（仅非模板行；每 profile 唯一，机器经回落链解析到此行）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."schema_version" IS '文档 schema 版本（1 或 2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."scene" IS '模板场景标签（meeting、edge、visual、exp 等；非模板行为空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."base_version" IS '草稿所基于的配置版本号（草稿 CAS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."revision" IS '草稿乐观锁版本，每次成功保存自增，陈旧值拒绝覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."document" IS '整份 pipeline 文档（JSON，v1/v2）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."patch" IS '未提交的扁平参数补丁（JSON），由原配置草稿合并而来'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_by" IS '创建人（非模板行=草稿创建者）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."block_id" IS '文档阶段块标识（blocks 的键）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."kind" IS '阶段类型：vad、stt、llm、tts 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."backend_name" IS '后端全键（kind.short，如 stt.sense-voice）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."model_id" IS '绑定的模型卡 id，外键 mdl_card.model_id，卡片删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."params" IS '阶段参数镜像（JSON），事实源为文档 blocks 的 settings'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."recommended" IS '推荐参数快照（JSON），由后端默认值、卡片默认与场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."status" IS '环节连通状态：online 或 offline，启动期采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_model"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."pipeline_id" IS '所属模板行 id，外键 pipe_pipeline.id，随模板级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."target" IS '绑定目标：@process 表示进程级，否则为块或节点标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."service_id" IS '绑定的注册服务 id，外键 mdl_service.service_id，服务删除时置空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."params" IS '服务启动参数（JSON），独立于管线文档存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."recommended" IS '推荐参数快照（JSON），按服务类型与引擎的场景预设合成'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_pipeline_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."instance_id" IS '实例标识，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."base_url" IS '实例端点地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."weight" IS '调度权重'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."max_sessions_hint" IS '声明容量，仅用于展示与偏差告警，不参与分配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."labels_json" IS '实例标签（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."enabled" IS '是否参与调度'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."drain_requested" IS '是否请求排空，控制台重启后仍保持'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_instance"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."kind" IS '采样类型：sample 或状态跳变'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."size" IS '实例池容量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."in_use" IS '占用中的会话槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."free" IS '空闲槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."stuck" IS '卡住的槽位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."status" IS '实例状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."probe_ms" IS '探活耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_ok" IS '本采样窗口内分配成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_no_instance" IS '本窗口内无可用实例的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."alloc_fail_instance_503" IS '本窗口内实例返回 503 的分配失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."evict_count" IS '本窗口内实例摘除次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_metric"."recover_count" IS '本窗口内实例恢复次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."service" IS '服务名，例如 asr、tts、voiceprint、emotion、realtime'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_at" IS '采样时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."ok" IS '本采样窗口内代理成功次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_count" IS '本采样窗口内代理失败次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."fail_reason" IS '失败原因，空表示本窗口无失败'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_proxy_metric"."duration_ms" IS '本窗口内平均耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."status" IS '机器级健康状态：unknown、online、degraded、offline、draining'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."pool_size" IS '实例池容量，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."in_use" IS '占用中的会话槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."stuck" IS '卡住的槽位数，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_ms" IS '探活耗时（毫秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capabilities" IS '能力指纹（JSON 数组），派生状态不落指标表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."capability_issues" IS '能力探测异常原因（JSON 对象），键为能力名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_failures" IS '连续探测失败次数，达到阈值判定摘除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."consecutive_successes" IS '连续探测成功次数，达到阈值判定恢复'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."last_error" IS '最近一次探测错误摘要'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."probe_history" IS '最近若干次探活耗时（JSON 数组），用于分位数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."reserved" IS '本实例上的占位数，预留与会话占用之和，选台时按它原子判定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_at" IS '状态采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_instance_runtime"."observed_by" IS '采集方标识，未配置时取主机名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."lease_key" IS '租约标识，主键；控制台自生成的预留键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."instance_id" IS '实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."state" IS '租约状态：pending 表示已预留待连接，held 表示会话已建立'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."expires_at" IS '预留的回收时刻（UTC），会话占用为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."console_id" IS '占住该槽位的控制台副本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_allocator_lease"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."config_key" IS '配置项键，全局唯一；只允许登记在册的键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."value" IS '配置项值，按字符串存；类型与分组由目录条目决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."description" IS '配置项说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."restart_required" IS '是否需要重启控制台才生效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_config"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."config_key" IS '设置项键，全局唯一；取值来自字段目录中的参数名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."value" IS '设置项值，按字符串存；类型由字段目录决定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_front_setting"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."machine_id" IS '机器标识，全局唯一，注册 seed 的幂等键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cluster_id" IS '所属集群名，软关联 bas_cluster.name'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."profile" IS '机器专用配置档名，空表示回落集群基线档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."addr" IS '机器地址，用于面板展示与连通性提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."role" IS '机器角色：agent、gateway 或 canary'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu" IS '显卡型号描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_total_gb" IS '显存总量（GB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."platform" IS '平台类型：gpu、npu、amd 或 cpu；未上报时按显卡描述推断'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."driver" IS '驱动/运行时版本描述（如 CUDA 13.0），硬件校验展示用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."version" IS '部署版本描述，来自 agent 读取的已安装包元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_util_pct" IS 'GPU 利用率（%%），按 pipeline 进程所在卡采样'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."cpu_pct" IS '节点 CPU 使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."load_avg" IS '节点 1/5/15 分钟负载均值（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_total_gb" IS '节点内存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_used_gb" IS '节点已用内存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."mem_pct" IS '节点内存使用率（%%）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_used_gb" IS 'pipeline 所在卡已用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."gpu_mem_total_gb" IS 'pipeline 所在卡显存总量（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."pipeline_vram_gb" IS 'pipeline 进程实际占用显存（GB）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."collected_at" IS '节点资源采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."deployment_json" IS '部署参数快照：运行时生效参数与仓库声明参数分栏（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."state" IS '机器状态：pending_register、ok、warn、draining 或 bad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."registry_mode" IS '注册方式：auto 表示自动注册，manual 表示手工建档'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_version" IS 'agent 程序版本，来自最近一次心跳'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."protocol_version" IS '心跳协议版本号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."agent_caps" IS 'agent 能力清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."token_hash" IS '机器令牌哈希，明文只下发一次'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."register_code_hash" IS '一次性注册码哈希，注册成功后失效'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."last_seen_at" IS '最近一次心跳时间（UTC），空表示从未注册成功'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_machine"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."name" IS '模板名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."effect" IS '生效方式：runtime 对话态热更、restart 需发布并重启'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."platform" IS '平台类型：gpu、npu、amd 或 cpu'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."status" IS '模板状态：draft、review、published 或 archived'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."scene" IS '绑定场景 key，推荐配置方案的固定组成部分，空表示未绑定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."min_vram_gb" IS '最低显存要求（GB），硬件校验用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."fields_json" IS '字段快照：键、取值、session.update 路径或 YAML 键与目录溯源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."description" IS '模板描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_by" IS '创建人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_template"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."user_id" IS '保存人用户名（登录账号）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."title" IS '会话标题，可改，空时落默认名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."note" IS '备注，可改'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."pipeline_session_id" IS 'pipeline 侧会话 ID（WS grant），深链回跳用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."instance_id" IS '路由到的 pipeline 实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."node" IS '机器 / 容器节点名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."state" IS '结束状态：done 正常、failed 异常'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."turns" IS '助手轮数（有文本的助手消息数）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."duration_ms" IS '通话时长（毫秒，前端墙钟差）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."ttfa_ms" IS '首次出音延迟（毫秒），取首个助手轮的 tts_ttfa_s'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_record"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."ordinal" IS '通话内顺序号，从 0 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."role" IS '角色：user、assistant 或 tool'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."type" IS '内容形态：text 或 audio（带原音转写）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."content" IS '消息文本（转写或编辑后的内容）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."interrupted" IS '是否被用户插话打断（助手条目）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."status" IS '识别/合成结果：ok 或 fail（用户行=STT，助手行=TTS）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."duration_ms" IS '该条语音时长（毫秒），无音频来源时为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_message"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."session_id" IS '所属会话记录 id，外键级联删除'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."message_ordinal" IS '对应消息行的全局行序（param_session_message.ordinal）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."role" IS '角色：user 或 assistant'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."item_ref" IS '前端 turn 标识（itemId / responseId），仅作对账展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."mime" IS '音频 MIME 类型，当前固定 audio/wav'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."sample_rate" IS '采样率（Hz），上行 24000'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."duration_ms" IS '音频时长（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."size_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."data" IS '音频字节（WAV）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "sess_clip"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."command_id" IS '命令全局标识，供 agent 回执关联'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."machine_id" IS '目标机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."kind" IS '命令类型白名单：排空、恢复、重启、拉起、健康检查'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."payload" IS '命令参数，健康检查带服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."status" IS '命令状态：待领取、已下发、成功、失败、已超时'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."result" IS 'agent 回执的真实执行或探测结果，无结果时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."error" IS '回执错误信息，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."expires_at" IS '命令超时时间（UTC），到期后不再被领取'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."dispatched_at" IS 'agent 领取时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."finished_at" IS '命令终态时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_machine_command"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."kind" IS '负载类型：pipeline、llm、video、jepa 或 embed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."engine" IS '推理引擎描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."model" IS '负载使用的模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."port" IS '监听端口，不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."listen_addr" IS '容器内实际监听地址，不用于实例匹配'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."public_addr" IS '对外可达地址，控制台用它反查实例归属'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."vram_gb" IS '显存占用（GB），pipeline 行取 nvidia-smi 实测，其余为声明值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_path" IS '健康检查路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."health_interval_s" IS '健康检查间隔（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."note" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."params_json" IS 'agent 采集的 pipeline 模型与全部参数（密钥已掩码）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."state" IS '负载状态描述，空表示未探测'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_workload"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."actual_value" IS '机器上报的实际值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_value"."observed_at" IS '观测时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."param_key" IS '配置项键，与机器组成唯一键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."value" IS '待下发的覆盖值，按字符串存'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_machine_draft"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."machine_id" IS '机器标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."config_version" IS '配置版本号，联合主键之一，按机器递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_hash" IS '下发全文的摘要，agent 用于比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."yaml_text" IS '下发全文快照，用于排障与回溯'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cfg_agent_config_version"."rendered_at" IS '渲染时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."workload_id" IS '所属负载标识，软关联 param_machine_workload.id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."input_tokens" IS '本窗口输入 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."output_tokens" IS '本窗口输出 token 增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."responses" IS '本窗口响应次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."audio_duration_s" IS '本窗口音频时长（秒），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_token_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."machine_id" IS '所属机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."kind" IS '负载类型：stt、llm 或 tts'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."engine" IS '上报时的后端引擎快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."model" IS '上报时的模型名快照，旧版上报可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."observed_at" IS '窗口起点时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."calls" IS '本窗口调用次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."errors" IS '本窗口错误次数增量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."latency_ms_sum" IS '本窗口调用时延总和（毫秒），均值由查询端推导'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."window_s" IS '统计窗口长度（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_backend_metric"."reported_by" IS '上报方标识，通常为 agent'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."name" IS '规则名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."priority" IS '优先级，数值小者先评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_type" IS '匹配类型：user_signed、tenant_tag、header 或 default'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."match_value" IS '匹配值，default 类型为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_kind" IS '目标类型：instance、machine 或 strategy'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."target_value" IS '目标值，按目标类型解释'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."share_pct" IS '分流百分比，非分流规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."sticky_ttl_s" IS '粘性保持时长（秒），非粘性规则为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."enabled" IS '是否启用，停用后不参与评估'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_rule"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."affinity_key" IS '会话派生键，主键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."machine_id" IS '粘住的机器标识，软关联 param_machine.machine_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."instance_id" IS '粘住的实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."rule_id" IS '产生该亲和的规则标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_affinity"."expires_at" IS '过期时间（UTC），过期后不再粘住'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."at" IS '决策时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."session_key" IS '会话派生键'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."rule_id" IS '命中的规则标识，未命中为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."matched" IS '是否命中规则'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."instance_id" IS '最终选中的实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."sticky_hit" IS '是否由粘性亲和直接命中'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."is_canary" IS '是否命中灰度目标'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."input_tokens" IS '本轮输入 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_lb_route_log"."output_tokens" IS '本轮输出 token 数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."response_key" IS '响应标识，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_revision" IS '轮次修订号，联合主键之一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."turn_id" IS '对话轮次标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."source" IS '日志来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."status" IS '本轮状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."smart_status" IS 'Smart Turn 判定状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."e2e_ms" IS '端到端延迟（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."stt_ms" IS '语音识别耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."llm_ms" IS '语言模型耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."tts_ttfa_ms" IS '语音合成首包耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."vad_decision_ms" IS 'VAD 判停耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."hold_ms" IS '保持等待耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."logged_at" IS '日志写入时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."raw_offset" IS '原始日志偏移量，重建时用于定位；agent 上报行恒为 0'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."machine_id" IS '采集机器标识，软关联 param_machine.machine_id，空表示控制台本机'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."instance_id" IS '采集实例标识，软关联 bas_instance.instance_id'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "ops_turn_latency"."audio_duration_s" IS '本轮音频时长（秒），合成实时率的分子，缺键时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."id" IS '音色标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."name" IS '音色名称，唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."source" IS '音色来源'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."backend" IS '合成后端'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."language" IS '语种'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."status" IS '音色状态，例如 draft'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_relpath" IS '参考音频相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_bytes" IS '音频字节数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."audio_seconds" IS '音频时长（秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_start_ms" IS '裁剪起点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."trim_end_ms" IS '裁剪终点（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."ref_text" IS '参考音频对应的文本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."instruct" IS '音色描述指令'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."spk_relpath" IS '说话人特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."rvq_relpath" IS 'RVQ 特征相对路径'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."model_id" IS '所属语音模型卡 id（软关联 mdl_card.model_id，可空；0036_voice_model_id）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."error_code" IS '处理失败时的错误码'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."created_by" IS '上传人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."consent_ack_at" IS '授权确认时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "bas_voice"."retention_days" IS '保留天数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."name" IS '目标名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."target_type" IS '协议类型：java 或 python'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."base_url" IS '目标地址；java 取服务根地址，python 取完整回调地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_type" IS '鉴权方式：none、bearer 或 header_token'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_header_name" IS 'header_token 鉴权的请求头名，bearer 与 none 时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."auth_token" IS '鉴权凭据，接口返回时脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."extra_headers" IS '附加请求头（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."timeout_ms" IS '单次请求超时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_max_attempts" IS '最大尝试次数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."retry_backoff_ms" IS '首次重试退避（毫秒），按指数递增'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."events" IS '订阅的事件类型清单（JSON 数组）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."filters" IS '可选过滤器：说话人与最小文本长度（JSON 对象）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."enabled" IS '是否启用，停用后不投递'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_by" IS '最近修改人'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_target"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."target_id" IS '目标标识，软关联 callback_target.id，目标删除后为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."event_type" IS '投递的事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."triggered_at" IS '投递触发时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_url" IS '实际请求地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."request_payload" IS '请求体快照，截断存储且凭据已脱敏'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."attempt" IS '第几次尝试，从 1 起'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."http_status" IS '响应状态码，网络异常时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."response_snippet" IS '响应体摘要，截断存储'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."duration_ms" IS '本次尝试耗时（毫秒）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."status" IS '尝试结果：success、retrying 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "cb_delivery_log"."error" IS '失败原因摘要，成功时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."id" IS '工具稳定标识，对话页与语音工具声明按此引用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."name" IS '工具名称，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."type" IS '工具类型：联网搜索、日历、天气、知识库或自定义 HTTP'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."description" IS '工具描述，作为模型选择工具时的提示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."endpoint" IS '自定义 HTTP 工具的接口地址'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."method" IS '自定义 HTTP 工具的请求方法'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."scope" IS '作用域：全局、会话或租户'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."enabled" IS '工具是否启用'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."builtin" IS '是否内置工具，内置工具对所有登录用户可见'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."owner" IS '自定义工具的拥有者用户名，内置工具为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."params" IS '参数声明数组，元素包含名称、类型与是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."config" IS '执行期配置，例如搜索 provider 优先级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_by" IS '创建人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_by" IS '最近修改人用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_definition"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."owner" IS '事件拥有者用户名，按此隔离'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."title" IS '事件标题'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."start_at" IS '开始时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."end_at" IS '结束时间，采用调用方传入的字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."description" IS '事件说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "tool_calendar_event"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."instance_id" IS '实例标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."conn_id" IS '连接标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."unit" IS '机器单元编号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."seq" IS '连接内事件序号'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_mono_ms" IS '单调时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ts_wall_ms" IS '墙上时钟毫秒时间戳，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."turn_id" IS '对话轮次标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."rev" IS '事件修订号，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."node_id" IS '事件所属节点标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."response_key" IS '响应标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."kind" IS '事件类型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."reason" IS '事件原因，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."detail" IS '事件明细 JSON，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_turn_event"."ingested_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."backend_name" IS '后端唯一标识，按类型与名称限定'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."kind" IS '后端类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."config_prefix" IS '该后端参数在配置中的命名空间前缀'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."vram_mb" IS '后端显存估算（MiB），不可得时为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."capabilities" IS '后端能力标签，由引擎声明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."required_extra" IS '可选依赖组名，为空表示无额外依赖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."param_schema" IS '参数 JSON Schema，键为命名空间前缀加字段名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_backend"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_id" IS '模型卡片唯一标识，来自 pipeline 注册表'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."name" IS '模型展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kind" IS 'pipeline 上报的主类型：stt、llm、tts 或 vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."kinds" IS '模型支持的全部类别，可多选；默认包含主类型 kind'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."version" IS '模型版本标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."provider_id" IS '供应商标识：引用 mdl_provider.provider_id，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."repo_id" IS '模型仓库标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."backend_name" IS '软关联的后端唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."weight_format" IS '权重格式：safetensors、gguf 或 remote 等'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."default_load_params" IS '默认加载参数，字段名按后端 dataclass 校验'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."min_vram_gb" IS '最低显存要求（GB），可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."license" IS '许可证标识，未核实为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."status" IS 'pipeline 报告的模型状态：available、planned 或 deprecated'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."notes" IS 'pipeline 侧说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_names" IS '云端模型可用名列表，分号分隔，取自官网模型清单'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."model_file_names" IS '本地权重文件名别名列表，分号分隔，供机器页把运行模型对应到注册模型名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."deployment" IS '模型部署形态：local 本地权重或 cloud 云端 API'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_status" IS '控制台管理状态：enabled 或 disabled，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."managed_notes" IS '控制台管理备注，同步不覆盖'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."service_tags" IS '由模型类型与后端能力派生的服务标签'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."source" IS '数据来源：首次播种或 agent 同步'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."synced_at" IS '最近同步时间（UTC），种子行为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_card"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."service_id" IS '服务唯一标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."machine_id" IS '所属机器标识，软关联机器档案'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."kind" IS '服务类型：pipeline、llm、embed、jepa 或 video'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."engine" IS '服务引擎标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."port" IS '服务监听端口，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."endpoint" IS '服务端点描述'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."state" IS '注册状态'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."reg_info" IS '服务注册原始信息，由 agent 采集'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."model_card_id" IS '关联模型卡片标识，可为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_service"."updated_at" IS '最近修改时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."machine_id" IS '部署机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."model_card_id" IS '关联模型卡片标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."service_id" IS '关联服务标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."startup_params" IS 'agent 采集的生效启动参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."collected_at" IS '采集时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."agent_state" IS 'agent 状态：online、degraded、draining、offline 或 unregistered'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_deployment"."verified_at" IS '最近通信验证时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."provider_id" IS '供应商标识：唯一业务键，被 mdl_card.provider_id 引用；内置种子为 self'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."name" IS '供应商展示名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."type" IS '供应商标识：内置种子为 self（本地自托管）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."apikey" IS 'API 密钥：加密存储，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."baseurl" IS '服务接入地址，自托管为空'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."timeout_sec" IS '请求超时秒数，空表示用默认值'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."retry_policy" IS '重试策略 JSON：重试次数与退避策略'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."extra_config" IS '扩展配置 JSON：接入方式的附加参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."notes" IS '备注说明'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."source" IS '数据来源：builtin_seed 为内置种子'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."created_at" IS '创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_provider"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."machine_id" IS '上报机器标识，每台一条'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."pipeline_version" IS 'pipeline 版本'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."generated_at" IS '引擎导出快照的时间字符串'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."digest" IS '快照内容摘要，用于心跳比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."catalog" IS '模型与后端目录快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."graph" IS '节点图与校验结果快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."engine_info" IS '能力矩阵与实例池快照'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."payload_digest" IS '模型上报摘要，用于心跳漂移比对'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."state" IS '模型上报状态：ok、stale 或 error'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."reported_at" IS '最近上报时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "pipe_engine_snapshot"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."machine_id" IS '同步目标机器标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."status" IS '同步状态：ok、partial 或 failed'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."actor" IS '触发同步的用户名'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."summary" IS '同步摘要计数（JSON）：pipeline/模型/服务/参数数量及新增/变更/漂移'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."associations" IS '五实体关联映射快照（JSON）：Node→pipeline→模型/参数/服务'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."missing" IS '缺失关联项（JSON）：未注册模型/未注册服务/未映射参数'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."degraded" IS '各路拉取降级原因（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."errors" IS '错误信息数组（JSON）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."started_at" IS '同步开始时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."finished_at" IS '同步结束时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "deploy_agent_sync_run"."created_at" IS '记录创建时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."catalog_version" IS '目录 schema 版本锚点；预留多版本并存能力（s2s-parameter-catalog-v1）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."stage" IS '运行阶段（9 种）：client / deploy / env / llm / runtime / server / stt / tts / vad'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."backend" IS '后端实现（可空=通用）：openai_compatible / qwen3 / voxcpm2 / kokoro / responses-api / transformers / qwen3-asr / firered-tts3 / firered-asr2-aed / parakeet-tdt / firered / chat-completions'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."name" IS '参数名；逻辑键由 stage 与 name 以点号连接'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."param_type" IS '值类型（8 种）：string / integer / float / boolean / array / object / fixed / list'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."default_value" IS '默认值（TEXT 存；标量直写，复杂值 JSON 序列化）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_priority" IS '值来源优先级链（JSON 数组）；示例 [yaml, env, default] 或 [code]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."effect" IS '生效时机：startup 重启 pipeline 才生效；hot 热更会话级；both 全局级'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."impact" IS '影响范围：session / pipeline / platform / container / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."change_cost" IS '变更成本：seconds / restart / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."source_ref" IS '代码锚点（相对仓库根目录的文件路径，冒号分隔类名与字段名）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."scope" IS '作用域标签：client / container / session / global / platform'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."product_baseline" IS '产品基线（JSON，可空）；catalog 文件里极少出现'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."anchor" IS '锚点别名（与 source_ref 同义的冗余字段，catalog v1 规范要求）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_from" IS '生成来源（catalog 文件头的 generated_from，如 speech-to-speech-src@commit）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."generated_at" IS '生成日期（catalog 文件头的 generated_at，如 2026-10-23）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据，没有变更时间列的需求'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."catalog_version" IS '目录 schema 版本锚点'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."stage" IS '配置分区（5 种）：allocator / console / demo / app / bootstrap'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."name" IS '配置名；逻辑键由 stage 与 name 以点号连接（与 cfg_config.config_key 同形态）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."env_name" IS 'pydantic-settings 实际读取的环境变量名（必填；_schema.py 播种与兜底靠它）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."param_type" IS '值类型（console 段只会出现 4 种）：string / integer / float / boolean'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."choices_json" IS '取值域（JSON）；空数组 [] 表示无约束'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."minimum" IS '数值下限（仅对 integer/float 有效；string/boolean 行为 NULL）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."maximum" IS '数值上限（仅对 integer/float 有效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_required" IS '是否必填'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_priority" IS '值来源优先级链（JSON 数组）；控制台配置固定为 [db, env, default]'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."effect" IS '生效时机：startup 控制台启动期语义（巡检任务、路由注册、播种）改完需重启控制台；hot 热更（ConfigStore.set() 写入后立即生效）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."exposure" IS '前端可见性分层（权限渐增）：basic → advanced → expert → ops'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."impact" IS '影响范围：platform / pipeline / session / process'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."change_cost" IS '变更成本：seconds（热更） / restart（重启控制台） / minutes'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."risk" IS '风险说明（多行文本）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."source_ref" IS '代码锚点（必须能被 validate_catalog_schema.py 的 _settings_field() 解析）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."what" IS '面向人的一句话说明（what）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."created_at" IS '入库时间（UTC）；catalog 是 immutable 元数据'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" IS '最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+UPDATE alembic_version SET version_num='0049_refresh_comments' WHERE alembic_version.version_num = '0048_pipe_model_status';
+
+-- Running upgrade 0049_refresh_comments -> 0050_mdl_backend_console_fields
+
+ALTER TABLE mdl_backend ADD COLUMN display_name VARCHAR(128) DEFAULT '' NOT NULL;
+
+ALTER TABLE mdl_backend ADD COLUMN description VARCHAR(512) DEFAULT '' NOT NULL;
+
+ALTER TABLE mdl_backend ADD COLUMN notes VARCHAR(1024) DEFAULT '' NOT NULL;
+
+ALTER TABLE mdl_backend ADD COLUMN status VARCHAR(16) DEFAULT 'implemented' NOT NULL;
+
+ALTER TABLE mdl_backend ADD COLUMN doc_url VARCHAR(512);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.zerogpu', 'stt', 'zerogpu_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'zerogpu', '{"zerogpu_stt.zerogpu_stt_model_name": {"default": "nvidia/parakeet-tdt-0.6b-v3", "help": "Parakeet model loaded by the ZeroGPU application.", "type": "string"}}', 'builtin_seed', 'stt.zerogpu', 'STT 后端 · zerogpu', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.none', 'stt', 'none', NULL, '{"bypasses_transcription_notifier": true, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{}', 'builtin_seed', '不启用 STT', '绕过转写，音频直接进入 LLM', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.whisper', 'stt', 'stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"stt.language": {"default": "en", "help": "The language for the conversation.\\n            Choose between ''en'' (english), ''fr'' (french), ''es'' (spanish),\\n            ''zh'' (chinese), ''ko'' (korean), ''ja'' (japanese), ''hi'' (hindi) or ''None''.\\n            If using ''auto'', the language is automatically detected and can\\n            change during the conversation. Default is ''en''.", "type": "string"}, "stt.stt_compile_mode": {"default": null, "help": "Compile mode for torch compile. Either ''default'', ''reduce-overhead'' and ''max-autotune''. Default is None (no compilation)", "type": "string"}, "stt.stt_device": {"default": "cuda", "help": "The device type on which the model will run: ''auto'' (first available of CUDA, NPU, XPU, MPS, CPU), ''cuda'', ''npu'', ''xpu'', ''mps'', or ''cpu''. Default is ''cuda''.", "type": "string"}, "stt.stt_gen_max_new_tokens": {"default": 128, "help": "The maximum number of new tokens to generate. Default is 128.", "type": "integer"}, "stt.stt_gen_num_beams": {"default": 1, "help": "The number of beams for beam search. Default is 1, implying greedy decoding.", "type": "integer"}, "stt.stt_gen_return_timestamps": {"default": false, "help": "Whether to return timestamps with transcriptions. Default is False.", "type": "boolean"}, "stt.stt_gen_task": {"default": "transcribe", "help": "The task to perform, typically ''transcribe'' for transcription. Default is ''transcribe''.", "type": "string"}, "stt.stt_model_name": {"default": "distil-whisper/distil-large-v3", "help": "The pretrained Whisper model to use. Default is ''distil-whisper/distil-large-v3''.", "type": "string"}, "stt.stt_torch_dtype": {"default": "float16", "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).", "type": "string"}}', 'builtin_seed', 'stt.whisper', 'STT 后端 · whisper', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.whisper-mlx', 'stt', 'stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'whisper-mlx', '{"stt.language": {"default": "en", "help": "The language for the conversation.\\n            Choose between ''en'' (english), ''fr'' (french), ''es'' (spanish),\\n            ''zh'' (chinese), ''ko'' (korean), ''ja'' (japanese), ''hi'' (hindi) or ''None''.\\n            If using ''auto'', the language is automatically detected and can\\n            change during the conversation. Default is ''en''.", "type": "string"}, "stt.stt_compile_mode": {"default": null, "help": "Compile mode for torch compile. Either ''default'', ''reduce-overhead'' and ''max-autotune''. Default is None (no compilation)", "type": "string"}, "stt.stt_device": {"default": "cuda", "help": "The device type on which the model will run: ''auto'' (first available of CUDA, NPU, XPU, MPS, CPU), ''cuda'', ''npu'', ''xpu'', ''mps'', or ''cpu''. Default is ''cuda''.", "type": "string"}, "stt.stt_gen_max_new_tokens": {"default": 128, "help": "The maximum number of new tokens to generate. Default is 128.", "type": "integer"}, "stt.stt_gen_num_beams": {"default": 1, "help": "The number of beams for beam search. Default is 1, implying greedy decoding.", "type": "integer"}, "stt.stt_gen_return_timestamps": {"default": false, "help": "Whether to return timestamps with transcriptions. Default is False.", "type": "boolean"}, "stt.stt_gen_task": {"default": "transcribe", "help": "The task to perform, typically ''transcribe'' for transcription. Default is ''transcribe''.", "type": "string"}, "stt.stt_model_name": {"default": "distil-whisper/distil-large-v3", "help": "The pretrained Whisper model to use. Default is ''distil-whisper/distil-large-v3''.", "type": "string"}, "stt.stt_torch_dtype": {"default": "float16", "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).", "type": "string"}}', 'builtin_seed', 'stt.whisper-mlx', 'STT 后端 · whisper-mlx', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.mlx-audio-whisper', 'stt', 'mlx_audio_whisper', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"mlx_audio_whisper.language": {"default": "en", "help": "The conversation language, or ''auto'' to detect it per utterance. Default is ''en''.", "type": "string"}, "mlx_audio_whisper.mlx_audio_whisper_gen_kwargs": {"default": {}, "help": "Additional generation kwargs to pass to the model. Default is an empty dict.", "type": "object"}, "mlx_audio_whisper.mlx_audio_whisper_model_name": {"default": "mlx-community/whisper-large-v3-turbo", "help": "The pretrained MLX Audio Whisper model to use. Default is ''mlx-community/whisper-large-v3-turbo''.", "type": "string"}}', 'builtin_seed', 'stt.mlx-audio-whisper', 'STT 后端 · mlx-audio-whisper', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.faster-whisper', 'stt', 'faster_whisper_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'faster-whisper', '{"faster_whisper_stt.faster_whisper_stt_compute_type": {"default": "auto", "help": "The data type to use for computation.\\n            One of (''default'', ''auto'', ''int8'', ''int8_float32'', ''int8_float16'', ''int8_bfloat16'', ''int16'', ''float16'', ''float32'', ''bfloat16'')\\n            Default is ''auto''.\\n            Refer to ''https://opennmt.net/CTranslate2/quantization.html#quantize-on-model-loading''", "type": "string"}, "faster_whisper_stt.faster_whisper_stt_device": {"default": "auto", "help": "The device type on which the model will run.\\n            One of (''cpu'', ''cuda'', ''auto'').\\n            Default is ''auto''.", "type": "string"}, "faster_whisper_stt.faster_whisper_stt_gen_beam_size": {"default": 1, "help": "The number of beams for beam search. Default is 1, implying greedy decoding.", "type": "integer"}, "faster_whisper_stt.faster_whisper_stt_gen_language": {"default": "en", "help": "The language of the speech to transcribe. Default is ''en'' for English.\\n            Use ''auto'' to detect the language of each turn and forward it to the LLM and TTS.\\n            Auto-detection requires a multilingual checkpoint: an English-only model such as the\\n            default ''tiny.en'' always resolves to English, whatever is requested.", "type": "string"}, "faster_whisper_stt.faster_whisper_stt_gen_max_new_tokens": {"default": 128, "help": "The maximum number of new tokens to generate. Default is 128.", "type": "integer"}, "faster_whisper_stt.faster_whisper_stt_gen_return_timestamps": {"default": false, "help": "Whether to return timestamps with transcriptions. Default is False.", "type": "boolean"}, "faster_whisper_stt.faster_whisper_stt_gen_task": {"default": "transcribe", "help": "The task to perform, typically ''transcribe'' for transcription. Default is ''transcribe''.", "type": "string"}, "faster_whisper_stt.faster_whisper_stt_model_name": {"default": "tiny.en", "help": "The pretrained Faster Whisper model to use.\\n            One of (''tiny'', ''tiny.en'', ''base'', ''base.en'', ''small'', ''small.en'', ''distil-small.en'', ''medium'', ''medium.en'', ''distil-medium.en'', ''large-v1'', ''large-v2'', ''large-v3'', ''large'', ''distil-large-v2'', ''distil-large-v3'').\\n            Default is ''small''.", "type": "string"}}', 'builtin_seed', 'stt.faster-whisper', 'STT 后端 · faster-whisper', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.parakeet-tdt', 'stt', 'parakeet_tdt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"parakeet_tdt.parakeet_tdt_device": {"default": "auto", "help": "Device to run the model on. ''auto'' will use MPS on macOS, otherwise CUDA, then NPU, then CPU. Options: ''auto'', ''cuda'', ''npu'', ''mps'', ''cpu''. Default is ''auto''.", "type": "string"}, "parakeet_tdt.parakeet_tdt_language": {"default": null, "help": "Accepted for compatibility with existing commands. Parakeet decoders always select the language automatically; this value does not constrain transcription or replace detected language metadata. Use ''auto'' or leave unset for automatic language detection.", "type": "string"}, "parakeet_tdt.parakeet_tdt_model_name": {"default": null, "help": "The Parakeet TDT model to use. Defaults to ''mlx-community/parakeet-tdt-0.6b-v3'' for MPS or ''nvidia/parakeet-tdt-0.6b-v3'' for CUDA/CPU.", "type": "string"}}', 'builtin_seed', 'stt.parakeet-tdt', 'STT 后端 · parakeet-tdt', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.parakeet-unified', 'stt', 'parakeet_unified', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'nemo', '{"parakeet_unified.parakeet_unified_device": {"default": "auto", "help": "The device to run on. Options: ''auto'' (CUDA, then NPU, then CPU), ''cuda'', ''npu'', ''cpu''. Default is ''auto''.", "type": "string"}, "parakeet_unified.parakeet_unified_language": {"default": "en", "help": "The language code reported with each final transcription. Default is ''en''.", "type": "string"}, "parakeet_unified.parakeet_unified_model_name": {"default": "nvidia/parakeet-unified-en-0.6b", "help": "The NeMo Parakeet Unified ASR checkpoint. Default is ''nvidia/parakeet-unified-en-0.6b''.", "type": "string"}}', 'builtin_seed', 'stt.parakeet-unified', 'STT 后端 · parakeet-unified', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.nemotron-streaming', 'stt', 'nemotron_streaming', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'nemo', '{"nemotron_streaming.nemotron_streaming_device": {"default": "auto", "help": "The device to run on. Options: ''auto'' (CUDA, then NPU, then CPU), ''cuda'', ''npu'', ''cpu''. Default is ''auto''.", "type": "string"}, "nemotron_streaming.nemotron_streaming_language": {"default": "en", "help": "Fallback language code when the checkpoint does not emit a language tag. The English-only checkpoint always reports this value. Nemotron 3.5 reports the detected tag per utterance. The Persian checkpoint always uses the fa-IR prompt and reports fa. Default is ''en''.", "type": "string"}, "nemotron_streaming.nemotron_streaming_model_name": {"default": "nvidia/nemotron-speech-streaming-en-0.6b", "help": "The NeMo Nemotron streaming ASR checkpoint. Default is ''nvidia/nemotron-speech-streaming-en-0.6b''. Use ''nvidia/nemotron-3.5-asr-streaming-0.6b'' for multilingual detection per utterance or ''mehdi-hf/nemotron-asr-streaming-farsi'' for Persian.", "type": "string"}}', 'builtin_seed', 'stt.nemotron-streaming', 'STT 后端 · nemotron-streaming', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.orukeet', 'stt', 'orukeet', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'nemo', '{"orukeet.orukeet_checkpoint_filename": {"default": "orukeet-v0.1.0.nemo", "help": "The NeMo checkpoint filename in the repository. Default is ''orukeet-v0.1.0.nemo''.", "type": "string"}, "orukeet.orukeet_checkpoint_revision": {"default": "555136b50265a132d4cea0d35560c26fc4f657ab", "help": "The Hugging Face revision that contains the NeMo checkpoint. Default is ''555136b50265a132d4cea0d35560c26fc4f657ab''.", "type": "string"}, "orukeet.orukeet_device": {"default": "auto", "help": "The device to run on. Options: ''auto'' (CUDA, then NPU, then CPU), ''cuda'', ''npu'', ''cpu''. Default is ''auto''.", "type": "string"}, "orukeet.orukeet_language": {"default": "auto", "help": "Fallback language code when text language detection does not return a code. Default is ''auto'' (reports ''en'' until the first detection).", "type": "string"}, "orukeet.orukeet_model_name": {"default": "oruk/orukeet", "help": "The Orukeet NeMo ASR repository. Default is ''oruk/orukeet''.", "type": "string"}}', 'builtin_seed', 'stt.orukeet', 'STT 后端 · orukeet', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.paraformer', 'stt', 'paraformer_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'paraformer', '{"paraformer_stt.paraformer_stt_device": {"default": "cuda", "help": "The device type on which the model will run: ''auto'' (first available of CUDA, NPU, XPU, MPS, CPU), ''cuda'', ''npu'', ''xpu'', ''mps'', or ''cpu''. Default is ''cuda''.", "type": "string"}, "paraformer_stt.paraformer_stt_model_name": {"default": "paraformer-zh", "help": "The pretrained model to use. Default is ''paraformer-zh''. Can be choose from https://github.com/modelscope/FunASR", "type": "string"}}', 'builtin_seed', 'stt.paraformer', 'STT 后端 · paraformer', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.sense-voice', 'stt', 'sense_voice_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'sensevoice', '{"sense_voice_stt.sense_voice_stt_device": {"default": "cuda", "help": "The device type on which the model will run. Default is ''cuda''.", "type": "string"}, "sense_voice_stt.sense_voice_stt_language": {"default": "auto", "help": "Decoding language: auto, zh, en, yue, ja, or ko. Default is ''auto''.", "type": "string"}, "sense_voice_stt.sense_voice_stt_model_name": {"default": "FunAudioLLM/SenseVoiceSmall", "help": "The Hugging Face model ID or local path for SenseVoice. Default is ''FunAudioLLM/SenseVoiceSmall''. See https://huggingface.co/FunAudioLLM/SenseVoiceSmall", "type": "string"}}', 'builtin_seed', 'SenseVoice 识别', 'SenseVoiceSmall，含情感 / 事件标注', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.qwen3-asr', 'stt', 'qwen3_asr', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"qwen3_asr.qwen3_asr_device": {"default": "auto", "help": "The device to run on. Options: ''auto'' (first available of CUDA, NPU, XPU, MPS, CPU), ''cuda'', ''npu'', ''xpu'', ''mps'', ''cpu''. Default is ''auto''.", "type": "string"}, "qwen3_asr.qwen3_asr_gen_max_new_tokens": {"default": 256, "help": "The maximum number of tokens to generate per turn. Default is 256.", "type": "integer"}, "qwen3_asr.qwen3_asr_gen_num_beams": {"default": 1, "help": "Number of beams for beam search decoding (>1 enables it). Higher values can disambiguate homophones and improve accuracy, but increase latency roughly linearly. Default is 1 (no beam search).", "type": "integer"}, "qwen3_asr.qwen3_asr_language": {"default": "auto", "help": "The language of the speech as an ISO code (''en'', ''fr'', ''zh'', ...) or a name (''English''). ''auto'' lets the model identify the language of each final turn and forwards it to the LLM and TTS. Default is ''auto''.", "type": "string"}, "qwen3_asr.qwen3_asr_model_name": {"default": "Qwen/Qwen3-ASR-0.6B-hf", "help": "The Qwen3-ASR checkpoint to load through Transformers. ''Qwen/Qwen3-ASR-1.7B-hf'' is more accurate and needs about 4 GB of VRAM. Default is ''Qwen/Qwen3-ASR-0.6B-hf''.", "type": "string"}, "qwen3_asr.qwen3_asr_prompt": {"default": null, "help": "Optional context or hotwords that bias the transcription, for example ''Vocabulary: Quilter, apostle.''. Default is None.", "type": "string"}, "qwen3_asr.qwen3_asr_revision": {"default": null, "help": "Hub branch, tag, or commit for both the Qwen3-ASR processor and weights. Defaults to main.", "type": "string"}, "qwen3_asr.qwen3_asr_torch_dtype": {"default": "auto", "help": "The model dtype. ''auto'' picks bfloat16 on CUDA, float16 on MPS and float32 on CPU. Also accepts ''float32'', ''float16'' or ''bfloat16''. Default is ''auto''.", "type": "string"}}', 'builtin_seed', 'Qwen3-ASR 语音识别', '通义千问 3 ASR（1.7B / 0.6B HF）', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.firered-asr2-aed', 'stt', 'firered_asr2_aed', 2250, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"firered_asr2_aed.firered_asr2_aed_device": {"default": "auto", "help": "The device type on which the model will run. Default is ''auto''.", "type": "string"}, "firered_asr2_aed.firered_asr2_aed_language": {"default": "zh", "help": "Label reported with transcriptions. The model itself has no language switch (Mandarin/dialects/English/code-switching are native); ''auto'' reports None. Default is ''zh''.", "type": "string"}, "firered_asr2_aed.firered_asr2_aed_max_utterance_s": {"default": 30.0, "help": "Truncate a VAD segment to this many seconds before inference (the official AED limit is 60s). Default is 30.0.", "type": "number"}, "firered_asr2_aed.firered_asr2_aed_model_name": {"default": "FireRedTeam/FireRedASR2-AED", "help": "Local directory of the FireRedASR2-AED weights (model.pth.tar + cmvn.ark). There is no pip package: install the source checkout per the handler''s ImportError hint. Default is the Hugging Face repo ID ''FireRedTeam/FireRedASR2-AED''.", "type": "string"}, "firered_asr2_aed.firered_asr2_aed_use_half": {"default": true, "help": "Run the AED encoder/decoder in fp16. The official sample uses fp32; if half precision degrades accuracy, set this to False. Default is True.", "type": "boolean"}}', 'builtin_seed', 'FireRed ASR2 AED', 'FireRed ASR v2，内置声学端点检测，fp16 峰值 2250 MiB', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.openai', 'stt', 'openai_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"openai_stt.openai_stt_api_key": {"default": null, "help": "Optional bearer token. For https://api.openai.com/v1 only, OPENAI_API_KEY is used when this flag is unset.", "type": "string"}, "openai_stt.openai_stt_base_url": {"default": "http://localhost:8000/v1", "help": "Base URL of the OpenAI-compatible server, including /v1.", "type": "string"}, "openai_stt.openai_stt_context_terms": {"default": [], "help": "Optional vocabulary spellings for the nemotron profile, listed once in the prompt.", "type": "any"}, "openai_stt.openai_stt_drop_filler_only": {"default": false, "help": "For the nemotron profile, treat a transcript that is only a short interjection (Uh-huh, Uh-oh, Oh) or sound label (Cough, Laughter) as empty. Also drops those when really said.", "type": "boolean"}, "openai_stt.openai_stt_instruction": {"default": "", "help": "Optional transcription instruction for the nemotron profile, replacing the default plain-transcription one. Recognition context, terms and the language hint are still appended.", "type": "string"}, "openai_stt.openai_stt_language": {"default": null, "help": "Optional ISO language hint sent with each transcription request.", "type": "string"}, "openai_stt.openai_stt_max_output_tokens": {"default": 384, "help": "Output token budget for the nemotron profile. Truncated transcripts fail the request.", "type": "integer"}, "openai_stt.openai_stt_max_window_s": {"default": null, "help": "Maximum audio duration per HTTP upload (seconds, at least 1). Unset preserves whole-turn uploads.", "type": "number"}, "openai_stt.openai_stt_model": {"default": "nvidia/parakeet-tdt-0.6b-v3", "help": "Optional model identifier sent to POST /audio/transcriptions. May be omitted when the server selects a model from the language.", "type": "string"}, "openai_stt.openai_stt_profile": {"default": "transcription", "help": "transcription uses the Audio API; nemotron uses native vLLM audio chat with annotations.", "type": "string"}, "openai_stt.openai_stt_recognition_context": {"default": "", "help": "Optional recognition context for the nemotron profile; not assistant instructions.", "type": "string"}, "openai_stt.openai_stt_response_format": {"default": "json", "help": "Transcription response format. The adapter supports json and text.", "type": "string"}, "openai_stt.openai_stt_timeout": {"default": 60.0, "help": "HTTP request timeout in seconds.", "type": "number"}}', 'builtin_seed', 'stt.openai', 'STT 后端 · openai', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.openai-realtime', 'stt', 'openai_realtime_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": true, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"openai_realtime_stt.openai_realtime_stt_api_key": {"default": null, "help": "Optional bearer token. OPENAI_API_KEY is used for the official endpoint when unset.", "type": "string"}, "openai_realtime_stt.openai_realtime_stt_audio_sample_rate": {"default": 24000, "help": "PCM sample rate; hosted OpenAI Realtime requires 24000.", "type": "integer"}, "openai_realtime_stt.openai_realtime_stt_base_url": {"default": "wss://api.openai.com/v1", "help": "Base URL for the OpenAI Realtime API, including /v1.", "type": "string"}, "openai_realtime_stt.openai_realtime_stt_connect_timeout": {"default": 10.0, "help": "WebSocket connection and session-setup timeout in seconds.", "type": "number"}, "openai_realtime_stt.openai_realtime_stt_final_timeout": {"default": 60.0, "help": "Maximum wait for the committed final transcript in seconds.", "type": "number"}, "openai_realtime_stt.openai_realtime_stt_language": {"default": null, "help": "Optional language hint for the transcription session.", "type": "string"}, "openai_realtime_stt.openai_realtime_stt_model": {"default": "gpt-live-transcribe", "help": "Realtime transcription model identifier.", "type": "string"}}', 'builtin_seed', 'stt.openai-realtime', 'STT 后端 · openai-realtime', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('stt.vllm-realtime', 'stt', 'vllm_realtime_stt', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": true, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"vllm_realtime_stt.vllm_realtime_stt_api_key": {"default": null, "help": "Optional bearer token for the vLLM endpoint.", "type": "string"}, "vllm_realtime_stt.vllm_realtime_stt_audio_sample_rate": {"default": 16000, "help": "PCM sample rate; current vLLM Realtime requires 16000.", "type": "integer"}, "vllm_realtime_stt.vllm_realtime_stt_base_url": {"default": "ws://localhost:8000/v1", "help": "Base URL for vLLM''s Realtime API, including /v1.", "type": "string"}, "vllm_realtime_stt.vllm_realtime_stt_connect_timeout": {"default": 10.0, "help": "WebSocket connection and session-setup timeout in seconds.", "type": "number"}, "vllm_realtime_stt.vllm_realtime_stt_final_timeout": {"default": 60.0, "help": "Maximum wait for transcription.done after the final commit in seconds.", "type": "number"}, "vllm_realtime_stt.vllm_realtime_stt_model": {"default": "Qwen/Qwen3-ASR-1.7B", "help": "Realtime-capable model identifier; must match a model served by the vLLM endpoint.", "type": "string"}}', 'builtin_seed', 'stt.vllm-realtime', 'STT 后端 · vllm-realtime', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('llm.zerogpu', 'llm', 'zerogpu_llm', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'zerogpu', '{"zerogpu_llm.chat_size": {"default": 30, "help": "Number of interactions assistant-user to keep for the chat.", "type": "integer"}, "zerogpu_llm.compact_history": {"default": false, "help": "Background compaction is not supported by the experimental ZeroGPU backend.", "type": "boolean"}, "zerogpu_llm.enable_lang_prompt": {"default": false, "help": "When True, add a language instruction to the system prompt for the current turn (e.g. ''Please reply to my message in French.''). Default is False.", "type": "boolean"}, "zerogpu_llm.init_chat_prompt": {"default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.", "help": "The initial chat prompt to establish context for the language model.", "type": "string"}, "zerogpu_llm.init_chat_role": {"default": "system", "help": "Initial role for setting up the chat context. Default is ''system''.", "type": "string"}, "zerogpu_llm.llm_current_date": {"default": false, "help": "Prepend today''s date to the system prompt (''Today is Weekday, Month D, YYYY.''). Helps time-sensitive answers.", "type": "boolean"}, "zerogpu_llm.llm_timezone": {"default": null, "help": "IANA timezone for --llm_current_date (default: server local time).", "type": "string"}, "zerogpu_llm.model_name": {"default": "Qwen/Qwen3.5-4B", "help": "The pretrained language model to use.", "type": "string"}, "zerogpu_llm.stream_batch_sentences": {"default": 1, "help": "Sentences per streamed batch.", "type": "integer"}, "zerogpu_llm.user_role": {"default": "user", "help": "Role assigned to the user in the chat context. Default is ''user''.", "type": "string"}, "zerogpu_llm.zerogpu_llm_gen_do_sample": {"default": false, "help": "Sample generated tokens.", "type": "boolean"}, "zerogpu_llm.zerogpu_llm_gen_max_new_tokens": {"default": 128, "help": "Maximum generated tokens per response.", "type": "integer"}}', 'builtin_seed', 'ZeroGPU 远程推理', 'HuggingFace ZeroGPU Spaces 托管推理', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('llm.transformers', 'llm', 'llm', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"llm.chat_size": {"default": 30, "help": "Number of interactions assistant-user to keep for the chat.", "type": "integer"}, "llm.compact_history": {"default": true, "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.", "type": "boolean"}, "llm.enable_lang_prompt": {"default": false, "help": "When True, add a language instruction to the system prompt for the current turn (e.g. ''Please reply to my message in French.''). Default is False.", "type": "boolean"}, "llm.init_chat_prompt": {"default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.", "help": "The initial chat prompt to establish context for the language model.", "type": "string"}, "llm.init_chat_role": {"default": "system", "help": "Initial role for setting up the chat context. Default is ''system''.", "type": "string"}, "llm.llm_current_date": {"default": false, "help": "Prepend today''s date to the system prompt (''Today is Weekday, Month D, YYYY.''). Helps time-sensitive answers.", "type": "boolean"}, "llm.llm_device": {"default": "auto", "help": "The device type on which the model will run. ''auto'' selects an available GPU or CPU.", "type": "string"}, "llm.llm_gen_do_sample": {"default": false, "help": "Whether to use sampling; set this to False for deterministic outputs. Default is False.", "type": "boolean"}, "llm.llm_gen_max_new_tokens": {"default": 1024, "help": "Maximum number of new tokens to generate in a single completion. Default is 1024.", "type": "integer"}, "llm.llm_gen_min_new_tokens": {"default": 0, "help": "Minimum number of new tokens to generate in a single completion. Default is 0.", "type": "integer"}, "llm.llm_gen_temperature": {"default": 0.0, "help": "Controls the randomness of the output. Set to 0.0 for deterministic (repeatable) outputs. Default is 0.0.", "type": "number"}, "llm.llm_is_vlm": {"default": false, "help": "Set to True when using a Vision Language Model (VLM) that accepts image inputs. Loads AutoProcessor + AutoModelForImageTextToText instead of the default text-only model. Default is False.", "type": "boolean"}, "llm.llm_load_in_4bit": {"default": false, "help": "Load the LLM with bitsandbytes 4-bit (NF4) quantization (transformers backend only). Overrides --llm_load_in_8bit. Cuts VRAM of a 4B model to ~2.1GB at a small quality cost.", "type": "boolean"}, "llm.llm_load_in_8bit": {"default": false, "help": "Load the LLM with bitsandbytes 8-bit quantization (transformers backend only). Cuts VRAM of a 4B model from ~8GB (fp16) to ~4GB with near-lossless quality.", "type": "boolean"}, "llm.llm_timezone": {"default": null, "help": "IANA timezone for --llm_current_date (default: server local time).", "type": "string"}, "llm.llm_torch_dtype": {"default": "float16", "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).", "type": "string"}, "llm.model_name": {"default": "Qwen/Qwen3.5-4B", "help": "The pretrained language model to use.", "type": "string"}, "llm.stream_batch_sentences": {"default": 3, "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.", "type": "integer"}, "llm.user_role": {"default": "user", "help": "Role assigned to the user in the chat context. Default is ''user''.", "type": "string"}}', 'builtin_seed', 'Transformers 本地推理', 'HuggingFace Transformers 进程内推理（CUDA / CPU）', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('llm.mlx-lm', 'llm', 'llm', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'mlx-lm', '{"llm.chat_size": {"default": 30, "help": "Number of interactions assistant-user to keep for the chat.", "type": "integer"}, "llm.compact_history": {"default": true, "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.", "type": "boolean"}, "llm.enable_lang_prompt": {"default": false, "help": "When True, add a language instruction to the system prompt for the current turn (e.g. ''Please reply to my message in French.''). Default is False.", "type": "boolean"}, "llm.init_chat_prompt": {"default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.", "help": "The initial chat prompt to establish context for the language model.", "type": "string"}, "llm.init_chat_role": {"default": "system", "help": "Initial role for setting up the chat context. Default is ''system''.", "type": "string"}, "llm.llm_current_date": {"default": false, "help": "Prepend today''s date to the system prompt (''Today is Weekday, Month D, YYYY.''). Helps time-sensitive answers.", "type": "boolean"}, "llm.llm_device": {"default": "mps", "help": "Device for the MLX backend on Apple Silicon. Default is ''mps''.", "type": "string"}, "llm.llm_gen_do_sample": {"default": false, "help": "Whether to use sampling; set this to False for deterministic outputs. Default is False.", "type": "boolean"}, "llm.llm_gen_max_new_tokens": {"default": 1024, "help": "Maximum number of new tokens to generate in a single completion. Default is 1024.", "type": "integer"}, "llm.llm_gen_min_new_tokens": {"default": 0, "help": "Minimum number of new tokens to generate in a single completion. Default is 0.", "type": "integer"}, "llm.llm_gen_temperature": {"default": 0.0, "help": "Controls the randomness of the output. Set to 0.0 for deterministic (repeatable) outputs. Default is 0.0.", "type": "number"}, "llm.llm_is_vlm": {"default": false, "help": "Set to True when using a Vision Language Model (VLM) that accepts image inputs. Loads AutoProcessor + AutoModelForImageTextToText instead of the default text-only model. Default is False.", "type": "boolean"}, "llm.llm_load_in_4bit": {"default": false, "help": "Load the LLM with bitsandbytes 4-bit (NF4) quantization (transformers backend only). Overrides --llm_load_in_8bit. Cuts VRAM of a 4B model to ~2.1GB at a small quality cost.", "type": "boolean"}, "llm.llm_load_in_8bit": {"default": false, "help": "Load the LLM with bitsandbytes 8-bit quantization (transformers backend only). Cuts VRAM of a 4B model from ~8GB (fp16) to ~4GB with near-lossless quality.", "type": "boolean"}, "llm.llm_timezone": {"default": null, "help": "IANA timezone for --llm_current_date (default: server local time).", "type": "string"}, "llm.llm_torch_dtype": {"default": "float16", "help": "The PyTorch data type for the model and input tensors. One of `float32` (full-precision), `float16` or `bfloat16` (both half-precision).", "type": "string"}, "llm.model_name": {"default": "mlx-community/Qwen3.5-4B-4bit", "help": "The MLX language model to use. Defaults to 4-bit Qwen3.5-4B.", "type": "string"}, "llm.stream_batch_sentences": {"default": 3, "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.", "type": "integer"}, "llm.user_role": {"default": "user", "help": "Role assigned to the user in the chat context. Default is ''user''.", "type": "string"}}', 'builtin_seed', 'MLX-LM（Apple Silicon）', 'MLX 本地推理，默认 4-bit', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('llm.responses-api', 'llm', 'responses_api', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": true, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"responses_api.chat_size": {"default": 30, "help": "Number of interactions assistant-user to keep for the chat.", "type": "integer"}, "responses_api.compact_history": {"default": true, "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.", "type": "boolean"}, "responses_api.enable_lang_prompt": {"default": false, "help": "When True, add a language instruction to the system prompt for the current turn (e.g. ''Please reply to my message in French.''). Default is False.", "type": "boolean"}, "responses_api.init_chat_prompt": {"default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.", "help": "The initial chat prompt to establish context for the language model.", "type": "string"}, "responses_api.init_chat_role": {"default": "system", "help": "Initial role for setting up the chat context. Default is ''system''.", "type": "string"}, "responses_api.llm_current_date": {"default": false, "help": "Prepend today''s date to the system prompt (''Today is Weekday, Month D, YYYY.''). Helps time-sensitive answers.", "type": "boolean"}, "responses_api.llm_timezone": {"default": null, "help": "IANA timezone for --llm_current_date (default: server local time).", "type": "string"}, "responses_api.model_name": {"default": "gpt-5.6-terra", "help": "The model to use with the OpenAI-compatible API. Default is ''gpt-5.6-terra'', which is not audio-capable; --stt none requires an explicitly selected audio-input model.", "type": "string"}, "responses_api.responses_api_api_key": {"default": null, "help": "API key used to authenticate access to the OpenAI-compatible API. Default is None.", "type": "string"}, "responses_api.responses_api_audio_content_type": {"choices": ["input_audio", "audio_url"], "default": "input_audio", "help": "Chat Completions content representation for audio: ''input_audio'' embeds WAV base64 directly; ''audio_url'' sends a base64 data URL. Default is ''input_audio''.", "type": "string"}, "responses_api.responses_api_audio_history_turns": {"default": 1, "help": "Number of recent completed audio user turns retained in history. Older audio is replaced with a role-preserving placeholder. Set to 0 to replace every completed audio turn. Default is 1.", "type": "integer"}, "responses_api.responses_api_audio_max_tokens": {"default": 256, "help": "Maximum chat completion tokens for audio-input LLM requests. Default is 256.", "type": "integer"}, "responses_api.responses_api_audio_temperature": {"default": 0.0, "help": "Chat completion temperature for audio-input LLM requests. Default is 0.0.", "type": "number"}, "responses_api.responses_api_base_url": {"default": null, "help": "Base URL for the OpenAI-compatible API endpoint. Default is None (uses OpenAI).", "type": "string"}, "responses_api.responses_api_disable_thinking": {"default": true, "help": "Disable provider-side thinking/reasoning when supported by the OpenAI-compatible backend. For Together Qwen3.5 models this sends chat_template_kwargs.enable_thinking=false.", "type": "boolean"}, "responses_api.responses_api_provider_unavailable_message": {"default": null, "help": "Spoken message used when the upstream LLM endpoint is unavailable (HTTP 5xx, connection failure) instead of the generic provider-failure fallback. The upstream status code and response body are always logged regardless of this setting. Default is None (use the generic fallback).", "type": "string"}, "responses_api.responses_api_reasoning_effort": {"default": "none", "help": "Reasoning effort for the OpenAI-compatible API. The Responses backend sends reasoning={''effort'': <value>}; Chat Completions sends reasoning_effort. Default is ''none'', preserving the previous gpt-5.4-mini reasoning behavior. Pass an empty value to omit it for models without reasoning support, such as gpt-4.1.", "type": "string"}, "responses_api.responses_api_request_timeout_s": {"default": 20.0, "help": "Timeout in seconds for each request to the OpenAI-compatible API, including warmup and history compaction. It bounds every wait for data: the first response bytes and each gap between streamed chunks; the connect timeout stays capped at 10s. The OpenAI SDK retries a timed-out turn request twice, so a provider that never responds takes about 3x this value before the fallback reply. Raise it for slow upstreams such as agent servers that run tools before replying. Default is 20.0.", "type": "number"}, "responses_api.responses_api_stream": {"default": true, "help": "The stream parameter typically indicates whether data should be transmitted in a continuous flow rather than in a single, complete response, often used for handling large or real-time data.Default is True", "type": "boolean"}, "responses_api.stream_batch_sentences": {"default": 3, "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.", "type": "integer"}, "responses_api.user_role": {"default": "user", "help": "Role assigned to the user in the chat context. Default is ''user''.", "type": "string"}}', 'builtin_seed', 'OpenAI Responses API', 'OpenAI 兼容 /v1/responses 远程模型', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('llm.chat-completions', 'llm', 'responses_api', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": true, "supports_llm_proxy": true, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"responses_api.chat_size": {"default": 30, "help": "Number of interactions assistant-user to keep for the chat.", "type": "integer"}, "responses_api.compact_history": {"default": true, "help": "When True, summarize older turns in the background once the chat exceeds chat_size, instead of synchronously evicting them. Adds an extra LLM call per compaction. Default is True.", "type": "boolean"}, "responses_api.enable_lang_prompt": {"default": false, "help": "When True, add a language instruction to the system prompt for the current turn (e.g. ''Please reply to my message in French.''). Default is False.", "type": "boolean"}, "responses_api.init_chat_prompt": {"default": "You are a helpful and friendly AI assistant. You are polite, respectful, and aim to provide concise responses of less than 20 words.", "help": "The initial chat prompt to establish context for the language model.", "type": "string"}, "responses_api.init_chat_role": {"default": "system", "help": "Initial role for setting up the chat context. Default is ''system''.", "type": "string"}, "responses_api.llm_current_date": {"default": false, "help": "Prepend today''s date to the system prompt (''Today is Weekday, Month D, YYYY.''). Helps time-sensitive answers.", "type": "boolean"}, "responses_api.llm_timezone": {"default": null, "help": "IANA timezone for --llm_current_date (default: server local time).", "type": "string"}, "responses_api.model_name": {"default": "gpt-5.6-terra", "help": "The model to use with the OpenAI-compatible API. Default is ''gpt-5.6-terra'', which is not audio-capable; --stt none requires an explicitly selected audio-input model.", "type": "string"}, "responses_api.responses_api_api_key": {"default": null, "help": "API key used to authenticate access to the OpenAI-compatible API. Default is None.", "type": "string"}, "responses_api.responses_api_audio_content_type": {"choices": ["input_audio", "audio_url"], "default": "input_audio", "help": "Chat Completions content representation for audio: ''input_audio'' embeds WAV base64 directly; ''audio_url'' sends a base64 data URL. Default is ''input_audio''.", "type": "string"}, "responses_api.responses_api_audio_history_turns": {"default": 1, "help": "Number of recent completed audio user turns retained in history. Older audio is replaced with a role-preserving placeholder. Set to 0 to replace every completed audio turn. Default is 1.", "type": "integer"}, "responses_api.responses_api_audio_max_tokens": {"default": 256, "help": "Maximum chat completion tokens for audio-input LLM requests. Default is 256.", "type": "integer"}, "responses_api.responses_api_audio_temperature": {"default": 0.0, "help": "Chat completion temperature for audio-input LLM requests. Default is 0.0.", "type": "number"}, "responses_api.responses_api_base_url": {"default": null, "help": "Base URL for the OpenAI-compatible API endpoint. Default is None (uses OpenAI).", "type": "string"}, "responses_api.responses_api_disable_thinking": {"default": true, "help": "Disable provider-side thinking/reasoning when supported by the OpenAI-compatible backend. For Together Qwen3.5 models this sends chat_template_kwargs.enable_thinking=false.", "type": "boolean"}, "responses_api.responses_api_provider_unavailable_message": {"default": null, "help": "Spoken message used when the upstream LLM endpoint is unavailable (HTTP 5xx, connection failure) instead of the generic provider-failure fallback. The upstream status code and response body are always logged regardless of this setting. Default is None (use the generic fallback).", "type": "string"}, "responses_api.responses_api_reasoning_effort": {"default": null, "help": "Provider-specific reasoning level sent as extra_body={''reasoning_effort'': <value>} on the Chat Completions request. Use to disable reasoning on providers where chat_template_kwargs.enable_thinking is ignored (e.g. ''none'' / ''low''). When unset, falls back to the disable_thinking behaviour (chat_template_kwargs.enable_thinking=false). Default is None.", "type": "string"}, "responses_api.responses_api_request_timeout_s": {"default": 20.0, "help": "Timeout in seconds for each request to the OpenAI-compatible API, including warmup and history compaction. It bounds every wait for data: the first response bytes and each gap between streamed chunks; the connect timeout stays capped at 10s. The OpenAI SDK retries a timed-out turn request twice, so a provider that never responds takes about 3x this value before the fallback reply. Raise it for slow upstreams such as agent servers that run tools before replying. Default is 20.0.", "type": "number"}, "responses_api.responses_api_stream": {"default": true, "help": "The stream parameter typically indicates whether data should be transmitted in a continuous flow rather than in a single, complete response, often used for handling large or real-time data.Default is True", "type": "boolean"}, "responses_api.stream_batch_sentences": {"default": 3, "help": "Number of sentences to accumulate before yielding a batch during streaming. Set to 1 for sentence-by-sentence streaming. Default is 3.", "type": "integer"}, "responses_api.user_role": {"default": "user", "help": "Role assigned to the user in the chat context. Default is ''user''.", "type": "string"}}', 'builtin_seed', 'Chat Completions 兼容端点', 'OpenAI /v1/chat/completions 协议，支持音频直入', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.zerogpu', 'tts', 'zerogpu_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'zerogpu', '{"zerogpu_tts.zerogpu_tts_backend": {"default": null, "help": "Native TTS backend selected by the initialized ZeroGPU runtime (qwen3 or kokoro).", "type": "string"}, "zerogpu_tts.zerogpu_tts_language": {"default": null, "help": "Speech language; defaults to the selected backend''s language.", "type": "string"}, "zerogpu_tts.zerogpu_tts_model_name": {"default": null, "help": "Must match the model initialized in the worker; defaults to its model.", "type": "string"}, "zerogpu_tts.zerogpu_tts_voice": {"default": null, "help": "Voice ID understood by the selected TTS backend.", "type": "string"}}', 'builtin_seed', 'tts.zerogpu', 'TTS 后端 · zerogpu', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.chatTTS', 'tts', 'chat_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'chattts', '{"chat_tts.chat_tts_chunk_size": {"default": 512, "help": "Sets the size of the audio data chunk processed per cycle, balancing playback latency and CPU load.. Default is 512。.", "type": "integer"}, "chat_tts.chat_tts_device": {"default": "auto", "help": "The device to be used for speech synthesis: ''auto'' (ChatTTS picks CUDA/NPU, else CPU), ''cuda'', ''npu'', ''mps'', or ''cpu''. Default is ''auto''.", "type": "string"}, "chat_tts.chat_tts_stream": {"default": true, "help": "The tts mode is stream Default is ''stream''.", "type": "boolean"}}', 'builtin_seed', 'tts.chatTTS', 'TTS 后端 · chatTTS', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.facebookMMS', 'tts', 'facebookMMS', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"facebookMMS.facebook_mms_device": {"default": "cuda", "help": "The device to use for the TTS model: ''auto'' (first available of CUDA, NPU, XPU, MPS, CPU), ''cuda'', ''npu'', ''xpu'', ''mps'', or ''cpu''. Default is ''cuda''.", "type": "string"}, "facebookMMS.facebook_mms_model_name": {"default": null, "help": "Optional model override. By default, select the Facebook MMS model from --tts_language.", "type": "string"}, "facebookMMS.facebook_mms_torch_dtype": {"default": "float32", "help": "The torch data type to use for the TTS model. Default is ''float32''.", "type": "string"}, "facebookMMS.tts_language": {"default": "en", "help": "The language code for the TTS model. Default is ''en'' for English.", "type": "string"}}', 'builtin_seed', 'tts.facebookMMS', 'TTS 后端 · facebookMMS', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.omnivoice', 'tts', 'omnivoice', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'omnivoice', '{"omnivoice.omnivoice_blocksize": {"default": 512, "help": "Audio output block size in 16 kHz samples. Default is 512.", "type": "integer"}, "omnivoice.omnivoice_device": {"default": "auto", "help": "Device passed to OmniVoice: ''auto'', ''cuda'', ''cuda:0'', ''npu'', ''xpu'', ''mps'', or ''cpu''. Default is ''auto''.", "type": "string"}, "omnivoice.omnivoice_dtype": {"choices": ["float16", "bfloat16", "float32"], "default": "float16", "help": "Torch dtype for OmniVoice inference: ''float16'', ''bfloat16'', or ''float32''. Default is ''float16''.", "type": "string"}, "omnivoice.omnivoice_instruct": {"default": null, "help": "Voice-design instruction. Leave unset for auto voice or voice cloning.", "type": "string"}, "omnivoice.omnivoice_language": {"default": null, "help": "Optional target language name or code. When unset, the per-utterance pipeline language is used.", "type": "string"}, "omnivoice.omnivoice_model_name": {"default": "k2-fsa/OmniVoice", "help": "OmniVoice Hugging Face model ID or local path. Default is ''k2-fsa/OmniVoice''.", "type": "string"}, "omnivoice.omnivoice_num_steps": {"default": 32, "help": "Number of OmniVoice diffusion decoding steps. Default is 32.", "type": "integer"}, "omnivoice.omnivoice_ref_audio": {"default": null, "help": "Reference audio path for voice cloning. Requires --omnivoice_ref_text.", "type": "string"}, "omnivoice.omnivoice_ref_text": {"default": null, "help": "Transcript of --omnivoice_ref_audio for voice cloning.", "type": "string"}, "omnivoice.omnivoice_ref_voices_dir": {"default": null, "help": "Directory of per-language references named <language>.wav with a matching <language>.txt transcript (e.g. fr.wav + fr.txt). Each utterance clones the reference for its language (exact code, then base language) and falls back to the default voice.", "type": "string"}, "omnivoice.omnivoice_speed": {"default": 1.0, "help": "Speaking-speed factor (>1 faster, <1 slower). Default is 1.0.", "type": "number"}, "omnivoice.omnivoice_voice_clone_prompt": {"default": null, "help": "Saved OmniVoice VoiceClonePrompt path. Replaces --omnivoice_ref_audio and --omnivoice_ref_text.", "type": "string"}}', 'builtin_seed', 'tts.omnivoice', 'TTS 后端 · omnivoice', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.cosyvoice2', 'tts', 'cosyvoice_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'cosyvoice2', '{"cosyvoice_tts.cosyvoice_tts_chunk_size": {"default": 512, "help": "PCM chunk size (samples) yielded to the pipeline. Default 512 (16 kHz).", "type": "integer"}, "cosyvoice_tts.cosyvoice_tts_device": {"default": "cuda", "help": "Device for CosyVoice. Default is ''cuda''.", "type": "string"}, "cosyvoice_tts.cosyvoice_tts_fp16": {"default": true, "help": "Use fp16 inference for CosyVoice. Default True.", "type": "boolean"}, "cosyvoice_tts.cosyvoice_tts_instruct": {"default": "", "help": "Free-text instruct prompt for dialect/emotion control, e.g. ''用四川话说这句话'' or ''用悲伤的语气说''. Empty = neutral preset voice.", "type": "string"}, "cosyvoice_tts.cosyvoice_tts_load_jit": {"default": false, "help": "Load CosyVoice JIT graph. Default False.", "type": "boolean"}, "cosyvoice_tts.cosyvoice_tts_load_trt": {"default": false, "help": "Load CosyVoice TensorRT engine. Default False.", "type": "boolean"}, "cosyvoice_tts.cosyvoice_tts_model_name": {"default": "iic/CosyVoice2-0.5B", "help": "CosyVoice2 model id (ModelScope, e.g. ''iic/CosyVoice2-0.5B'') or a local model directory.", "type": "string"}, "cosyvoice_tts.cosyvoice_tts_speaker": {"default": "中文女", "help": "Preset CosyVoice2 speaker. One of: 中文女, 中文男, 英文女, 英文男, 日语男.", "type": "string"}, "cosyvoice_tts.cosyvoice_tts_stream": {"default": false, "help": "Stream CosyVoice output. Default False (non-streaming).", "type": "boolean"}}', 'builtin_seed', 'tts.cosyvoice2', 'TTS 后端 · cosyvoice2', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.pocket', 'tts', 'pocket_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'pocket', '{"pocket_tts.pocket_tts_blocksize": {"default": 512, "help": "Size of audio blocks to yield for streaming in Pocket TTS. Default is 512.", "type": "integer"}, "pocket_tts.pocket_tts_device": {"default": "cpu", "help": "The device type on which the Pocket TTS model will run. Options: ''auto'' (first available of CUDA, NPU, XPU, MPS, CPU), ''cuda'', ''npu'', ''xpu'', ''mps'', or ''cpu''. Default is ''cpu''.", "type": "string"}, "pocket_tts.pocket_tts_eos_threshold": {"default": null, "help": "End-of-speech threshold. Defaults to -2 for Farsi v2 and the Pocket TTS default for other models.", "type": "number"}, "pocket_tts.pocket_tts_language": {"default": "english", "help": "PocketTTS language/model configuration to load.", "type": "string"}, "pocket_tts.pocket_tts_max_tokens": {"default": 50, "help": "Maximum number of tokens to generate per sentence in Pocket TTS. Default is 50.", "type": "integer"}, "pocket_tts.pocket_tts_model_name": {"default": null, "help": "Optional Farsi model selection. Use ''mehdi-hf/pocket-tts-farsi-v2'' for Persian with automatic phoneme conversion. Overrides pocket_tts_language.", "type": "string"}, "pocket_tts.pocket_tts_sample_rate": {"default": 16000, "help": "Output sample rate in Hz for Pocket TTS. Pocket TTS uses 24kHz internally but will be resampled to this rate to match the audio output. Default is 16000 to match the pipeline''s audio streamer.", "type": "integer"}, "pocket_tts.pocket_tts_temperature": {"default": null, "help": "Sampling temperature. Uses the model config default when unset, 0.3 for Farsi v2.", "type": "number"}, "pocket_tts.pocket_tts_voice": {"default": "jean", "help": "Voice to use for Pocket TTS. Can be a preset name (''alba'', ''marius'', ''javert'', ''jean'', ''fantine'', ''cosette'', ''eponine'', ''azelma''), a local audio file path, or a HuggingFace path like ''hf://kyutai/tts-voices/...''. Default is ''jean''.", "type": "string"}}', 'builtin_seed', 'tts.pocket', 'TTS 后端 · pocket', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.phonon', 'tts', 'phonon_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'phonon', '{"phonon_tts.phonon_tts_blocksize": {"default": 512, "help": "Number of 16 kHz PCM16 samples in each output block. Default 512.", "type": "integer"}, "phonon_tts.phonon_tts_language": {"default": "en", "help": "Fixed text normalization language: en, fr, de, es, pt, or none. This does not select a model.", "type": "string"}, "phonon_tts.phonon_tts_max_trailing_silence_ms": {"default": null, "help": "Opt-in target for each Phonon utterance''s quiet tail in milliseconds (minimum 40); at most one second is removed per utterance. Keeps speech and internal pauses; omit to preserve native audio. Try 120 for sentence-streamed speech.", "type": "integer"}, "phonon_tts.phonon_tts_model_name": {"default": "gradium/phonon-31m-en", "help": "Phonon checkpoint directory, config.json path, or Hugging Face repo ID. Defaults to gradium/phonon-31m-en (public, Apache-2.0).", "type": "string"}, "phonon_tts.phonon_tts_num_threads": {"default": 4, "help": "Positive CPU thread count for Phonon''s process-wide native pool, set before model load. Default 4.", "type": "integer"}, "phonon_tts.phonon_tts_quant": {"default": "q8", "help": "Phonon weight format. Default q8 loads model.q8.gguf; the checkpoint must supply the selected format.", "type": "string"}, "phonon_tts.phonon_tts_revision": {"default": null, "help": "Hugging Face checkpoint revision (branch, tag, or commit).", "type": "string"}, "phonon_tts.phonon_tts_voice": {"default": null, "help": "Voice name from the checkpoint. Omit to use the checkpoint''s default voice.", "type": "string"}}', 'builtin_seed', 'tts.phonon', 'TTS 后端 · phonon', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.kokoro', 'tts', 'kokoro', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {"builtin": {"language": "kokoro_lang_code", "speaker": "kokoro_voice"}}, "builtin_voice_hint": "Pick one of Kokoro''s checkpoint voices (af_* / am_* / bf_* / bm_*).", "builtin_voices": ["af_sky", "af_bella", "af_nicole", "af_sarah", "af_adams", "am_michael", "am_fenrir", "am_liam", "am_onyx", "am_puck", "bf_emma", "bf_isabella", "bm_george", "bm_lewis", "bm_daniel"], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": ["builtin"], "supported_sources": ["builtin"], "supports_precompute": false}}', 'kokoro', '{"kokoro.kokoro_blocksize": {"default": 512, "help": "The audio chunk size in samples for streaming output. Default is 512.", "type": "integer"}, "kokoro.kokoro_device": {"default": "auto", "help": "The device to run Kokoro TTS on. Options: ''auto'', ''cuda'', ''npu'', ''mps'', ''cpu''. Default is ''auto'' (MPS on Mac, otherwise CUDA, then NPU, then CPU).", "type": "string"}, "kokoro.kokoro_lang_code": {"default": "b", "help": "Language code: ''a'' for American English, ''b'' for British English, ''j'' for Japanese, etc. Default is ''b''.", "type": "string"}, "kokoro.kokoro_model_name": {"default": null, "help": "The Kokoro TTS model to use. Auto-selects based on device: ''mlx-community/Kokoro-82M-bf16'' for MPS, ''hexgrad/Kokoro-82M'' for CUDA/CPU.", "type": "string"}, "kokoro.kokoro_speed": {"default": 1.0, "help": "Speech speed multiplier. Values > 1.0 speed up, < 1.0 slow down. Default is 1.0.", "type": "number"}, "kokoro.kokoro_voice": {"default": "bm_fable", "help": "The voice to use for synthesis. See VOICES.md in the Kokoro repo for options. Default is ''bm_fable'' (British male).", "type": "string"}}', 'builtin_seed', 'Kokoro 轻量 TTS', 'Kokoro 边缘端 TTS', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.kitten', 'tts', 'kitten', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'kitten', '{"kitten.kitten_device": {"default": "cpu", "help": "KittenTTS runs on CPU.", "type": "string"}, "kitten.kitten_model_name": {"default": "KittenML/kitten-tts-mini-0.8", "help": "The KittenTTS ONNX model repository or local repository directory to use. Default is ''KittenML/kitten-tts-mini-0.8''.", "type": "string"}, "kitten.kitten_voice": {"default": "Bruno", "help": "The voice to use for synthesis. Default is ''Bruno''.", "type": "string"}}', 'builtin_seed', 'tts.kitten', 'TTS 后端 · kitten', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.qwen3', 'tts', 'qwen3_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {"builtin": {"speaker": "qwen3_tts_speaker"}, "clone": {"refAudio": "qwen3_tts_ref_audio", "refRvq": "qwen3_tts_ref_rvq", "refSpk": "qwen3_tts_ref_spk", "refText": "qwen3_tts_ref_text"}, "design": {"instruct": "qwen3_tts_instruct"}}, "builtin_voice_hint": "Qwen3-TTS built-in voices come from the checkpoint; these 4 are present in the default ggml bundle.", "builtin_voices": ["Aiden", "Cherry", "Ethan", "Fiona"], "clear_speaker_on_clone": "qwen3_tts_speaker", "notes": "ggml falls back to ref_audio", "session_voice_sources": ["builtin", "clone", "design"], "supported_sources": ["builtin", "clone", "design"], "supports_precompute": true}}', NULL, '{"qwen3_tts.qwen3_tts_attn_implementation": {"default": "eager", "help": "Attention implementation. Options: ''eager'', ''flash_attention_2'', ''sdpa''. Use ''eager'' on Jetson. Default is ''eager''.", "type": "string"}, "qwen3_tts.qwen3_tts_backend": {"choices": ["ggml", "torch"], "default": "ggml", "help": "faster-qwen3-tts backend on non-macOS platforms. Options: ''ggml'' or ''torch''. Default is ''ggml''. On Apple Silicon, mlx-audio is selected automatically and this option is ignored.", "type": "string"}, "qwen3_tts.qwen3_tts_blocksize": {"default": 512, "help": "Audio chunk size in samples for streaming output. Default is 512.", "type": "integer"}, "qwen3_tts.qwen3_tts_device": {"default": "cuda", "help": "Device for the Qwen3-TTS torch backend: ''cuda'' or ''auto''. Default is ''cuda''. The GGML backend picks its own device, and on Apple Silicon the mlx-audio backend is selected automatically.", "type": "string"}, "qwen3_tts.qwen3_tts_dtype": {"default": "auto", "help": "Data type for inference. Options: ''auto'', ''float16'', ''bfloat16'', ''float32''. Default is ''auto''.", "type": "string"}, "qwen3_tts.qwen3_tts_ggml_quantization": {"default": "BF16", "help": "GGUF quantization for the faster-qwen3-tts GGML backend. Supported values: ''BF16'', ''Q8_0'', ''Q4_K_M'', ''F32''. Default is ''BF16''.", "type": "string"}, "qwen3_tts.qwen3_tts_gguf_codec_path": {"default": null, "help": "Optional local qwentts.cpp codec GGUF path. Must be provided together with qwen3_tts_gguf_talker_path and requires the GGML backend.", "type": "string"}, "qwen3_tts.qwen3_tts_gguf_talker_path": {"default": null, "help": "Optional local qwentts.cpp talker GGUF path. Must be provided together with qwen3_tts_gguf_codec_path and requires the GGML backend.", "type": "string"}, "qwen3_tts.qwen3_tts_instruct": {"default": null, "help": "Instruction text for VoiceDesign models (optional, required for voice design).", "type": "string"}, "qwen3_tts.qwen3_tts_language": {"default": "auto", "help": "Target language for synthesis. Default is ''auto''.", "type": "string"}, "qwen3_tts.qwen3_tts_max_new_tokens": {"default": 1536, "help": "Upper cap for Qwen3-TTS codec tokens. The handler estimates a per-utterance budget from the text and clamps it to this ceiling (~12 tokens per second of audio). Raise this above 1536 if you want to allow longer utterances.", "type": "integer"}, "qwen3_tts.qwen3_tts_mlx_quantization": {"default": "6bit", "help": "Optional MLX quantization override on Apple Silicon. Supported values: ''bf16'', ''4bit'', ''6bit'', ''8bit''. Default is ''6bit''.", "type": "string"}, "qwen3_tts.qwen3_tts_model_name": {"default": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice", "help": "The Qwen3-TTS model to use (HuggingFace Hub ID or local path). Default is ''Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice''. On Apple Silicon, Qwen/* model IDs are auto-mapped to the corresponding mlx-community/* model when possible, defaulting to the 6bit MLX variant unless the model name already pins a specific suffix.", "type": "string"}, "qwen3_tts.qwen3_tts_non_streaming_mode": {"default": true, "help": "Optional override for Qwen3-TTS text prefill behavior. Default is true, which pre-fills the full target text before decode on faster-qwen3-tts. Currently ignored on Apple Silicon because mlx-audio does not expose this yet.", "type": "boolean"}, "qwen3_tts.qwen3_tts_parity_mode": {"default": false, "help": "Disable CUDA-graph streaming path and use parity mode for stability. Default is False.", "type": "boolean"}, "qwen3_tts.qwen3_tts_ref_audio": {"default": null, "help": "Optional path to reference audio file for voice cloning. Leave unset when using a CustomVoice model.", "type": "string"}, "qwen3_tts.qwen3_tts_ref_cache_dir": {"default": null, "help": "Optional directory for automatically cached GGML voice references (.spk/.rvq). The faster-qwen3-tts default cache is used when unset.", "type": "string"}, "qwen3_tts.qwen3_tts_ref_rvq": {"default": null, "help": "Optional precomputed qwentts.cpp .rvq acoustic codes for GGML ICL voice cloning. Requires qwen3_tts_ref_spk and qwen3_tts_ref_text.", "type": "string"}, "qwen3_tts.qwen3_tts_ref_spk": {"default": null, "help": "Optional precomputed qwentts.cpp .spk speaker embedding for GGML voice cloning. Mutually exclusive with qwen3_tts_ref_audio.", "type": "string"}, "qwen3_tts.qwen3_tts_ref_text": {"default": "I''m confused why some people have super short timelines, yet at the same time are bullish on scaling up reinforcement learning atop LLMs. If we''re actually close to a human-like learner, then this whole approach of training on verifiable outcomes.", "help": "Transcription of the reference audio for voice cloning.", "type": "string"}, "qwen3_tts.qwen3_tts_speaker": {"default": "Aiden", "help": "Speaker name for CustomVoice models. Default is ''Aiden''. If not provided, the first supported speaker is used when available.", "type": "string"}, "qwen3_tts.qwen3_tts_streaming_chunk_size": {"default": null, "help": "Codec steps per streaming chunk. If unset, the handler uses a backend-specific default: 8 on faster-qwen3-tts and 4 on mlx-audio.", "type": "integer"}, "qwen3_tts.qwen3_tts_xvec_only": {"default": false, "help": "Use x-vector only voice cloning mode (recommended for cleaner starts and language switching). Default is False.", "type": "boolean"}}', 'builtin_seed', 'Qwen3-TTS 合成', '通义千问 3 TTS，ggml / torch 双后端，预设 + 克隆音色', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.openai', 'tts', 'openai_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {"builtin": {"speaker": "openai_tts_voice"}, "design": {"instruct": "openai_tts_instructions", "taskType": "openai_tts_task_type"}}, "builtin_voice_hint": "Standard OpenAI TTS voices. Other providers (ElevenLabs, MiniMax, etc.) may accept arbitrary strings — use free-text when needed.", "builtin_voices": ["alloy", "echo", "fable", "onyx", "nova", "shimmer"], "clear_speaker_on_clone": null, "notes": "console label: openai_compatible", "session_voice_sources": ["builtin", "design"], "supported_sources": ["builtin", "design"], "supports_precompute": false}}', NULL, '{"openai_tts.openai_tts_api_key": {"default": null, "help": "Optional bearer token. If unset, OPENAI_API_KEY is used when available.", "type": "string"}, "openai_tts.openai_tts_base_url": {"default": "http://localhost:8091/v1", "help": "Base URL of the OpenAI-compatible server, including /v1.", "type": "string"}, "openai_tts.openai_tts_blocksize": {"default": 512, "help": "Pipeline output chunk size in 16 kHz samples.", "type": "integer"}, "openai_tts.openai_tts_instructions": {"default": null, "help": "Optional voice style instructions for compatible servers.", "type": "string"}, "openai_tts.openai_tts_language": {"default": null, "help": "Optional fixed language value forwarded unchanged with every speech request.", "type": "string"}, "openai_tts.openai_tts_model": {"default": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice", "help": "Model identifier sent to POST /audio/speech.", "type": "string"}, "openai_tts.openai_tts_response_format": {"default": "pcm", "help": "Audio response format. The adapter currently supports pcm and wav.", "type": "string"}, "openai_tts.openai_tts_sample_rate": {"default": 24000, "help": "Sample rate of raw PCM returned by the server. Qwen3-TTS uses 24000.", "type": "integer"}, "openai_tts.openai_tts_speed": {"default": 1.0, "help": "Speech speed for compatible non-streaming endpoints.", "type": "number"}, "openai_tts.openai_tts_stream": {"default": false, "help": "Opt in to the vLLM-Omni stream=true extension.", "type": "boolean"}, "openai_tts.openai_tts_task_type": {"default": null, "help": "Optional vLLM-Omni task type such as CustomVoice, VoiceDesign, or Base.", "type": "string"}, "openai_tts.openai_tts_timeout": {"default": 300.0, "help": "HTTP request timeout in seconds.", "type": "number"}, "openai_tts.openai_tts_voice": {"default": "aiden", "help": "Voice name sent with speech requests.", "type": "string"}, "openai_tts.openai_tts_voice_override": {"default": null, "help": "If set, always send this voice to the TTS server and ignore voices requested by realtime clients. Use when the server''s voice names differ from the client''s (e.g. a non-Qwen TTS engine).", "type": "string"}}', 'builtin_seed', 'tts.openai', 'TTS 后端 · openai', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.drama3', 'tts', 'drama3', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"drama3.drama3_api_key": {"default": null, "help": "Optional bearer token. Defaults to DRAMA3_API_KEY.", "type": "string"}, "drama3.drama3_base_url": {"default": "http://localhost:8000/v1", "help": "SGLang Omni server URL, including /v1, serving Fish Audio Drama-3.", "type": "string"}, "drama3.drama3_blocksize": {"default": 512, "help": "Pipeline output chunk size in 16 kHz samples.", "type": "integer"}, "drama3.drama3_gen_temperature": {"default": 1.0, "help": "Drama-3 sampling temperature.", "type": "number"}, "drama3.drama3_gen_top_k": {"default": 4097, "help": "Sampling candidate count. The default retains every semantic code, matching the official Space.", "type": "integer"}, "drama3.drama3_gen_top_p": {"default": 0.9, "help": "Drama-3 nucleus sampling probability.", "type": "number"}, "drama3.drama3_model": {"default": "fishaudio/drama-3", "help": "Drama-3 model identifier served by SGLang Omni.", "type": "string"}, "drama3.drama3_ref_audio": {"default": null, "help": "Local reference audio file for voice cloning. Requires --drama3_ref_text.", "type": "string"}, "drama3.drama3_ref_text": {"default": null, "help": "Transcript of --drama3_ref_audio.", "type": "string"}, "drama3.drama3_timeout": {"default": 300.0, "help": "Total timeout in seconds for each speech request, including startup warmup.", "type": "number"}}', 'builtin_seed', 'tts.drama3', 'TTS 后端 · drama3', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.irodori', 'tts', 'irodori', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"irodori.irodori_blocksize": {"default": 512, "help": "Audio output block size in 16 kHz samples. Default is 512.", "type": "integer"}, "irodori.irodori_caption": {"default": null, "help": "Japanese description of the voice and speaking style, for checkpoints with caption conditioning. When neither this nor --irodori_ref_audio is set, a calm young female voice is used.", "type": "string"}, "irodori.irodori_device": {"default": "auto", "help": "Device for the model and its codec: ''auto'', ''cuda'', ''xpu'', ''mps'', or ''cpu''.", "type": "string"}, "irodori.irodori_model_name": {"default": "Aratako/Irodori-TTS-v4.1-Small-MF", "help": "Irodori-TTS Hugging Face repository, or a local model.safetensors path. Default is ''Aratako/Irodori-TTS-v4.1-Small-MF'', the four-step MeanFlow checkpoint.", "type": "string"}, "irodori.irodori_num_steps": {"default": null, "help": "Sampling steps. Default is the checkpoint''s own: 4 for MeanFlow, 40 for Rectified Flow.", "type": "integer"}, "irodori.irodori_ref_audio": {"default": null, "help": "Reference audio path for zero-shot voice cloning. Can be combined with --irodori_caption.", "type": "string"}}', 'builtin_seed', 'tts.irodori', 'TTS 后端 · irodori', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.minimax', 'tts', 'minimax_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"minimax_tts.minimax_tts_api_key": {"default": null, "help": "MiniMax API key for TTS. Defaults to the MINIMAX_API_KEY environment variable.", "type": "string"}, "minimax_tts.minimax_tts_base_url": {"default": "https://api.minimax.io", "help": "Base URL for the MiniMax API. Use ''https://api.minimaxi.com'' for the mainland China endpoint. Default is ''https://api.minimax.io''.", "type": "string"}, "minimax_tts.minimax_tts_blocksize": {"default": 512, "help": "Pipeline audio chunk size in samples. Default is 512.", "type": "integer"}, "minimax_tts.minimax_tts_model": {"default": "speech-2.8-hd", "help": "MiniMax TTS model to use. Options: ''speech-2.8-hd'' (default), ''speech-2.8-turbo'' (faster). Default is ''speech-2.8-hd''.", "type": "string"}, "minimax_tts.minimax_tts_pitch": {"default": 0, "help": "Pitch adjustment for MiniMax TTS. Range: [-12, 12]. Default is 0.", "type": "integer"}, "minimax_tts.minimax_tts_speed": {"default": 1.0, "help": "Speech speed for MiniMax TTS. Range: [0.5, 2.0]. Default is 1.0.", "type": "number"}, "minimax_tts.minimax_tts_timeout": {"default": 30.0, "help": "Total timeout in seconds for one MiniMax synthesis request. Must be > 0.", "type": "number"}, "minimax_tts.minimax_tts_voice": {"default": "English_Graceful_Lady", "help": "MiniMax system or custom voice ID. Default is ''English_Graceful_Lady''.", "type": "string"}, "minimax_tts.minimax_tts_vol": {"default": 1.0, "help": "Volume for MiniMax TTS. Range: (0, 10]. Default is 1.0.", "type": "number"}}', 'builtin_seed', 'tts.minimax', 'TTS 后端 · minimax', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.supertonic', 'tts', 'supertonic_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'supertonic', '{"supertonic_tts.supertonic_tts_blocksize": {"default": 512, "help": "Audio chunk size in samples for streaming output. Default is 512.", "type": "integer"}, "supertonic_tts.supertonic_tts_lang": {"default": "na", "help": "Language code for Supertonic TTS (default: ''na'' for auto/language-agnostic).", "type": "string"}, "supertonic_tts.supertonic_tts_speed": {"default": 1.0, "help": "Speed modifier for Supertonic TTS (0.7 to 2.0). Default is 1.0.", "type": "number"}, "supertonic_tts.supertonic_tts_voice": {"default": "M1", "help": "Voice style for Supertonic TTS (M1-M5 or F1-F5). Default is M1.", "type": "string"}}', 'builtin_seed', 'tts.supertonic', 'TTS 后端 · supertonic', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.voxcpm', 'tts', 'voxcpm_tts', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'voxcpm', '{"voxcpm_tts.voxcpm_tts_cfg_value": {"default": 2.0, "help": "Classifier-free guidance scale for VoxCPM. Official range is 1.0-3.0. Default is 2.0.", "type": "number"}, "voxcpm_tts.voxcpm_tts_denoise": {"default": false, "help": "Enable VoxCPM sampling-time denoising. Default is false.", "type": "boolean"}, "voxcpm_tts.voxcpm_tts_device": {"default": "auto", "help": "Device for VoxCPM inference: ''auto'', ''cuda'', ''mps'' or ''cpu''. Default is ''auto''.", "type": "string"}, "voxcpm_tts.voxcpm_tts_dtype": {"default": "auto", "help": "Data type for VoxCPM inference. Options: ''auto'', ''float16'', ''bfloat16'', ''float32''. Default is ''auto''.", "type": "string"}, "voxcpm_tts.voxcpm_tts_inference_timesteps": {"default": 10, "help": "Diffusion sampling steps for VoxCPM. Range is 1-100. Default is 10.", "type": "integer"}, "voxcpm_tts.voxcpm_tts_load_denoiser": {"default": false, "help": "Load the VoxCPM denoiser at startup (extra VRAM). Default is false.", "type": "boolean"}, "voxcpm_tts.voxcpm_tts_model_name": {"default": "openbmb/VoxCPM2", "help": "VoxCPM checkpoint to use (HuggingFace Hub ID or local path). Options: ''openbmb/VoxCPM2'' (2B, 48 kHz), ''openbmb/VoxCPM1.5'' (~0.8B, 44.1 kHz), ''openbmb/VoxCPM-0.5B'' (~0.5B, 16 kHz). Default is ''openbmb/VoxCPM2''.", "type": "string"}, "voxcpm_tts.voxcpm_tts_normalize": {"default": true, "help": "Apply VoxCPM text normalization before synthesis. Default is true.", "type": "boolean"}, "voxcpm_tts.voxcpm_tts_prompt_text": {"default": null, "help": "Transcript of the reference audio. Requires voxcpm_tts_ref_audio.", "type": "string"}, "voxcpm_tts.voxcpm_tts_ref_audio": {"default": null, "help": "Optional reference audio path for VoxCPM voice cloning / voice design.", "type": "string"}, "voxcpm_tts.voxcpm_tts_seed": {"default": null, "help": "Optional random seed for reproducible VoxCPM sampling. Default is unset.", "type": "integer"}, "voxcpm_tts.voxcpm_tts_streaming": {"default": true, "help": "Stream VoxCPM audio chunks while synthesizing. Default is true.", "type": "boolean"}}', 'builtin_seed', 'VoxCPM 系列', 'VoxCPM2 / 1.5 / 0.5B 共用单后端', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('tts.firered-tts3', 'tts', 'firered_tts3', 5863, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {"clone": {"refAudio": "firered_tts3_ref_audio", "refText": "firered_tts3_ref_text"}}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "no builtin voices", "session_voice_sources": [], "supported_sources": ["clone"], "supports_precompute": false}}', NULL, '{"firered_tts3.firered_tts3_device": {"default": "auto", "help": "The device type on which the model will run. Default is ''auto''.", "type": "string"}, "firered_tts3.firered_tts3_inference_cfg": {"default": 2.0, "help": "Classifier-free guidance scale for generate_tts. Official default 2.0.", "type": "number"}, "firered_tts3.firered_tts3_language": {"default": "zh", "help": "Language tag passed to the model. Default is ''zh''.", "type": "string"}, "firered_tts3.firered_tts3_language_detect": {"default": false, "help": "Let the model detect the language per utterance instead of forcing firered_tts3_language (fasttext is unavailable on some platforms). Default is False.", "type": "boolean"}, "firered_tts3.firered_tts3_model_name": {"default": "FireRedTeam/FireRedTTS3", "help": "Local directory of the FireRedTTS3-Base weights. There is no pip package: put the official checkout on PYTHONPATH per the handler''s ImportError hint. Default is the Hugging Face repo ID ''FireRedTeam/FireRedTTS3''.", "type": "string"}, "firered_tts3.firered_tts3_n_timesteps": {"default": 10, "help": "Diffusion/flow-matching sampling steps for generate_tts. Official default 10.", "type": "integer"}, "firered_tts3.firered_tts3_ref_audio": {"default": null, "help": "Path to the reference voice for zero-shot cloning. Required for synthesis.", "type": "string"}, "firered_tts3.firered_tts3_ref_text": {"default": null, "help": "Verbatim transcript of the reference audio. Recommended for cloning quality.", "type": "string"}, "firered_tts3.firered_tts3_seed": {"default": 1234, "help": "Random seed for deterministic synthesis. Official default 1234.", "type": "integer"}, "firered_tts3.firered_tts3_text_normalize": {"default": true, "help": "Run the official text frontend (clean + text normalization) before synthesis. Default is True.", "type": "boolean"}, "firered_tts3.firered_tts3_use_half": {"default": true, "help": "Autocast generation to bf16. Base weights are stored fp32 (11.4 GB); half precision is required to fit consumer GPUs. Default is True.", "type": "boolean"}}', 'builtin_seed', 'FireRed TTS3 合成', 'FireRed TTS v3，bf16 稳态 5863 MiB，仅离线 / 研究', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('vad.silero', 'vad', 'silero', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', NULL, '{"silero.audio_enhancement": {"default": false, "help": "improves sound quality by applying techniques like noise reduction and equalization. Default is False.", "type": "boolean"}, "silero.barge_in_min_confident_speech_ms": {"default": 0, "help": "min_confident_speech_ms to use while the assistant is speaking (including buffered playback). Requires min_confident_speech_ms > 0. 0 keeps min_confident_speech_ms. Default is 0.", "type": "integer"}, "silero.barge_in_ms": {"default": 0, "help": "min_speech_ms to use while the assistant is speaking (including buffered playback) to interrupt it. When min_confident_speech_ms is set, this replaces the ordinary-speech term; use barge_in_min_confident_speech_ms to raise the confident-speech term during playback. 0 keeps min_speech_ms. Default is 0.", "type": "integer"}, "silero.confident_thresh": {"default": 0.9, "help": "Speech probability at or above which a chunk counts as confident speech. Only used when min_confident_speech_ms is set. Silero only.", "type": "number"}, "silero.enable_realtime_transcription": {"default": false, "help": "Enable progressive audio release for live transcription during speech. Default is False.", "type": "boolean"}, "silero.idle_after_s": {"default": 0.0, "help": "When greater than 0, new turns that start more than this many seconds after the last accepted speech or finished assistant response use idle_min_speech_ms and idle_min_confident_speech_ms instead. Requires min_confident_speech_ms.", "type": "number"}, "silero.idle_min_confident_speech_ms": {"default": 0, "help": "min_confident_speech_ms to use for a new turn after idle_after_s. 0 keeps min_confident_speech_ms.", "type": "integer"}, "silero.idle_min_speech_ms": {"default": 0, "help": "min_speech_ms to use for a new turn after idle_after_s. 0 keeps min_speech_ms.", "type": "integer"}, "silero.max_speech_ms": {"default": null, "help": "Maximum length of continuous speech before forcing a split. Default is infinite, allowing for uninterrupted speech segments.", "type": "number"}, "silero.min_confident_speech_ms": {"default": 0, "help": "When greater than 0, a new turn opens on a score instead of on min_speech_ms alone: confident speech divided by this value, plus the remaining active speech divided by min_speech_ms, must reach 1. Lets a short, clearly spoken reply open a turn while min_speech_ms is raised against low-confidence noise. Default 0 keeps the plain rule.", "type": "integer"}, "silero.min_silence_ms": {"default": 64, "help": "Minimum length of silence intervals to be used for segmenting speech. Measured in milliseconds. Default is 64 ms.", "type": "integer"}, "silero.min_speech_continuation_ms": {"default": 192, "help": "Hysteresis threshold (ms of active speech) for accepting speech that continues a reopenable turn (soft-ended, uncommitted, within the reopen window). Set to 0 to disable the split and use min_speech_ms. Clamped to [100, min_speech_ms]. New turns require min_speech_ms, and barge-ins use barge_in_ms when set. Default and recommended: 192 with min_speech_ms 384.", "type": "integer"}, "silero.min_speech_ms": {"default": 384, "help": "Minimum length of speech segments to be considered valid speech. Measured in milliseconds. Default is 384 ms.", "type": "integer"}, "silero.realtime_processing_pause": {"default": 0.5, "help": "Interval (in seconds) for releasing progressive audio chunks during speech. Default is 0.5s.", "type": "number"}, "silero.sample_rate": {"default": 16000, "help": "The sample rate of the audio in Hertz. Default is 16000 Hz, which is a common setting for voice audio.", "type": "integer"}, "silero.short_segment_merge_ms": {"default": 0, "help": "When greater than 0, adjacent VAD segments below min_speech_ms are held and stitched for this many milliseconds before being discarded. Fragments shorter than 100 ms of active speech are never held. Useful with very low min_silence_ms values.", "type": "integer"}, "silero.smart_turn": {"default": true, "help": "Use Smart Turn v3.2 after Silero finalizes a Realtime turn to choose how long assistant output remains speculative. Enabled by default; pass --no_smart_turn to disable it.", "type": "boolean"}, "silero.smart_turn_cpu_count": {"default": 1, "help": "Number of CPU threads ONNX Runtime may use for each Smart Turn inference. Default is 1.", "type": "integer"}, "silero.smart_turn_incomplete_delay_ms": {"default": 600, "help": "Extra delay (ms) before processing final speech input when Smart Turn reports incomplete. It starts with the output grace and is capped by --smart_turn_max_wait_ms. Default is 600 ms.", "type": "integer"}, "silero.smart_turn_max_wait_ms": {"default": 2000, "help": "Output grace (ms) from turn finalization when Smart Turn reports incomplete. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 2000 ms.", "type": "integer"}, "silero.smart_turn_model_path": {"default": null, "help": "Optional path to a Smart Turn v3.x CPU ONNX model. When omitted, the latest supported v3.2 CPU model is downloaded from pipecat-ai/smart-turn-v3.", "type": "string"}, "silero.smart_turn_threshold": {"default": 0.5, "help": "Smart Turn completion probability threshold. Higher values wait more readily on ambiguous pauses. Default is 0.5.", "type": "number"}, "silero.speculative_reopen_ms": {"default": 800, "help": "Output grace (ms) from turn finalization when Smart Turn reports complete, is disabled, or fails. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 800 ms.", "type": "integer"}, "silero.speech_pad_ms": {"default": 500, "help": "Amount of audio retained before VAD triggers and prepended to detected speech segments. Once speech is detected, audio continues to be kept until VAD declares the segment done. Measured in milliseconds. Default is 500 ms.", "type": "integer"}, "silero.thresh": {"default": 0.6, "help": "The threshold value for voice activity detection (VAD). Values typically range from 0 to 1, with higher values requiring higher confidence in speech detection.", "type": "number"}, "silero.unanswered_reopen_ms": {"default": 7000, "help": "Streamed-audio time limit (ms) for reopening an uncommitted, soft-ended turn when speech resumes. The effective limit is at least --speculative_reopen_ms and, with Smart Turn enabled, at least --smart_turn_max_wait_ms. It can extend beyond the output grace. Default is 7000 ms.", "type": "integer"}, "silero.vad": {"default": "silero", "help": "Voice activity detector. Default is silero. firered requires the optional fireredvad extra and --vad_firered_model_dir pointing at Stream-VAD weights.", "type": "string"}, "silero.vad_firered_model_dir": {"default": null, "help": "Directory of FireRed Stream-VAD weights (contains cmvn.ark). Required when --vad firered.", "type": "string"}, "silero.vad_firered_use_gpu": {"default": false, "help": "Run FireRedVAD on GPU. Default is False.", "type": "boolean"}}', 'builtin_seed', 'Silero VAD', 'Silero 语音活动检测', '', 'implemented', NULL);
+
+INSERT INTO mdl_backend (backend_name, kind, config_prefix, vram_mb, capabilities, required_extra, param_schema, source, display_name, description, notes, status, doc_url) VALUES ('vad.firered', 'vad', 'firered', NULL, '{"bypasses_transcription_notifier": false, "streams_audio_chunks": false, "supports_audio_input": false, "supports_llm_proxy": false, "voice": {"bindings": {}, "builtin_voice_hint": "", "builtin_voices": [], "clear_speaker_on_clone": null, "notes": "", "session_voice_sources": [], "supported_sources": [], "supports_precompute": false}}', 'fireredvad', '{"firered.audio_enhancement": {"default": false, "help": "improves sound quality by applying techniques like noise reduction and equalization. Default is False.", "type": "boolean"}, "firered.barge_in_min_confident_speech_ms": {"default": 0, "help": "min_confident_speech_ms to use while the assistant is speaking (including buffered playback). Requires min_confident_speech_ms > 0. 0 keeps min_confident_speech_ms. Default is 0.", "type": "integer"}, "firered.barge_in_ms": {"default": 0, "help": "min_speech_ms to use while the assistant is speaking (including buffered playback) to interrupt it. When min_confident_speech_ms is set, this replaces the ordinary-speech term; use barge_in_min_confident_speech_ms to raise the confident-speech term during playback. 0 keeps min_speech_ms. Default is 0.", "type": "integer"}, "firered.confident_thresh": {"default": 0.9, "help": "Speech probability at or above which a chunk counts as confident speech. Only used when min_confident_speech_ms is set. Silero only.", "type": "number"}, "firered.enable_realtime_transcription": {"default": false, "help": "Enable progressive audio release for live transcription during speech. Default is False.", "type": "boolean"}, "firered.idle_after_s": {"default": 0.0, "help": "When greater than 0, new turns that start more than this many seconds after the last accepted speech or finished assistant response use idle_min_speech_ms and idle_min_confident_speech_ms instead. Requires min_confident_speech_ms.", "type": "number"}, "firered.idle_min_confident_speech_ms": {"default": 0, "help": "min_confident_speech_ms to use for a new turn after idle_after_s. 0 keeps min_confident_speech_ms.", "type": "integer"}, "firered.idle_min_speech_ms": {"default": 0, "help": "min_speech_ms to use for a new turn after idle_after_s. 0 keeps min_speech_ms.", "type": "integer"}, "firered.max_speech_ms": {"default": null, "help": "Maximum length of continuous speech before forcing a split. Default is infinite, allowing for uninterrupted speech segments.", "type": "number"}, "firered.min_confident_speech_ms": {"default": 0, "help": "When greater than 0, a new turn opens on a score instead of on min_speech_ms alone: confident speech divided by this value, plus the remaining active speech divided by min_speech_ms, must reach 1. Lets a short, clearly spoken reply open a turn while min_speech_ms is raised against low-confidence noise. Default 0 keeps the plain rule.", "type": "integer"}, "firered.min_silence_ms": {"default": 64, "help": "Minimum length of silence intervals to be used for segmenting speech. Measured in milliseconds. Default is 64 ms.", "type": "integer"}, "firered.min_speech_continuation_ms": {"default": 192, "help": "Hysteresis threshold (ms of active speech) for accepting speech that continues a reopenable turn (soft-ended, uncommitted, within the reopen window). Set to 0 to disable the split and use min_speech_ms. Clamped to [100, min_speech_ms]. New turns require min_speech_ms, and barge-ins use barge_in_ms when set. Default and recommended: 192 with min_speech_ms 384.", "type": "integer"}, "firered.min_speech_ms": {"default": 384, "help": "Minimum length of speech segments to be considered valid speech. Measured in milliseconds. Default is 384 ms.", "type": "integer"}, "firered.realtime_processing_pause": {"default": 0.5, "help": "Interval (in seconds) for releasing progressive audio chunks during speech. Default is 0.5s.", "type": "number"}, "firered.sample_rate": {"default": 16000, "help": "The sample rate of the audio in Hertz. Default is 16000 Hz, which is a common setting for voice audio.", "type": "integer"}, "firered.short_segment_merge_ms": {"default": 0, "help": "When greater than 0, adjacent VAD segments below min_speech_ms are held and stitched for this many milliseconds before being discarded. Fragments shorter than 100 ms of active speech are never held. Useful with very low min_silence_ms values.", "type": "integer"}, "firered.smart_turn": {"default": true, "help": "Use Smart Turn v3.2 after Silero finalizes a Realtime turn to choose how long assistant output remains speculative. Enabled by default; pass --no_smart_turn to disable it.", "type": "boolean"}, "firered.smart_turn_cpu_count": {"default": 1, "help": "Number of CPU threads ONNX Runtime may use for each Smart Turn inference. Default is 1.", "type": "integer"}, "firered.smart_turn_incomplete_delay_ms": {"default": 600, "help": "Extra delay (ms) before processing final speech input when Smart Turn reports incomplete. It starts with the output grace and is capped by --smart_turn_max_wait_ms. Default is 600 ms.", "type": "integer"}, "firered.smart_turn_max_wait_ms": {"default": 2000, "help": "Output grace (ms) from turn finalization when Smart Turn reports incomplete. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 2000 ms.", "type": "integer"}, "firered.smart_turn_model_path": {"default": null, "help": "Optional path to a Smart Turn v3.x CPU ONNX model. When omitted, the latest supported v3.2 CPU model is downloaded from pipecat-ai/smart-turn-v3.", "type": "string"}, "firered.smart_turn_threshold": {"default": 0.5, "help": "Smart Turn completion probability threshold. Higher values wait more readily on ambiguous pauses. Default is 0.5.", "type": "number"}, "firered.speculative_reopen_ms": {"default": 800, "help": "Output grace (ms) from turn finalization when Smart Turn reports complete, is disabled, or fails. The first assistant text waits until this grace expires before it can be sent to TTS. Default is 800 ms.", "type": "integer"}, "firered.speech_pad_ms": {"default": 500, "help": "Amount of audio retained before VAD triggers and prepended to detected speech segments. Once speech is detected, audio continues to be kept until VAD declares the segment done. Measured in milliseconds. Default is 500 ms.", "type": "integer"}, "firered.thresh": {"default": 0.6, "help": "The threshold value for voice activity detection (VAD). Values typically range from 0 to 1, with higher values requiring higher confidence in speech detection.", "type": "number"}, "firered.unanswered_reopen_ms": {"default": 7000, "help": "Streamed-audio time limit (ms) for reopening an uncommitted, soft-ended turn when speech resumes. The effective limit is at least --speculative_reopen_ms and, with Smart Turn enabled, at least --smart_turn_max_wait_ms. It can extend beyond the output grace. Default is 7000 ms.", "type": "integer"}, "firered.vad": {"default": "silero", "help": "Voice activity detector. Default is silero. firered requires the optional fireredvad extra and --vad_firered_model_dir pointing at Stream-VAD weights.", "type": "string"}, "firered.vad_firered_model_dir": {"default": null, "help": "Directory of FireRed Stream-VAD weights (contains cmvn.ark). Required when --vad firered.", "type": "string"}, "firered.vad_firered_use_gpu": {"default": false, "help": "Run FireRedVAD on GPU. Default is False.", "type": "boolean"}}', 'builtin_seed', 'vad.firered', 'VAD 后端 · firered', '', 'implemented', NULL);
+
+UPDATE alembic_version SET version_num='0050_mdl_backend_console_fields' WHERE alembic_version.version_num = '0049_refresh_comments';
 
 COMMIT;
 
