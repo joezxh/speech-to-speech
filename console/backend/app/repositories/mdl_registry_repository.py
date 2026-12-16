@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from loguru import logger
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
@@ -174,12 +175,79 @@ def get_mdl_backend(db: Session, backend_key: str) -> MdlBackend | None:
     )
 
 
+SYNC_FIELDS = {"kind", "config_prefix", "vram_mb", "capabilities", "required_extra", "param_schema"}
+_BACKEND_FIELDS = {
+    "kind": "kind", "configPrefix": "config_prefix", "vramMb": "vram_mb",
+    "capabilities": "capabilities", "requiredExtra": "required_extra",
+    "paramSchema": "param_schema", "displayName": "display_name",
+    "description": "description", "notes": "notes", "status": "status", "docUrl": "doc_url",
+}
+
+
+def list_backends(db: Session, *, kind: str = "") -> list[MdlBackend]:
+    query = select(MdlBackend)
+    if kind:
+        query = query.where(MdlBackend.kind == kind)
+    return list(db.scalars(query.order_by(MdlBackend.backend_name)).all())
+
+
+def count_cards_using_backend(db: Session, backend_name: str) -> int:
+    return int(
+        db.scalar(select(func.count()).select_from(MdlCard).where(MdlCard.backend_name == backend_name)) or 0
+    )
+
+
+def create_backend(db: Session, payload: dict) -> MdlBackend:
+    """控制台新建：source=user，重复名拒绝，未带前缀按 kind 补齐。"""
+    raw_key = str(payload.get("backendName") or payload.get("backend_name") or "").strip()
+    if not raw_key:
+        raise ValueError("backendName is required")
+    kind = str(payload.get("kind") or "")
+    key = raw_key if "." in raw_key else f"{kind}.{raw_key}" if kind else raw_key
+    if get_mdl_backend(db, key) is not None:
+        raise ValueError("duplicate")
+    row = MdlBackend(backend_name=key, source="user")
+    db.add(row)
+    for raw_key_, attr in _BACKEND_FIELDS.items():
+        if raw_key_ in payload:
+            setattr(row, attr, payload[raw_key_])
+    return row
+
+
+def update_backend(db: Session, backend_name: str, changes: dict) -> MdlBackend | None:
+    """控制台编辑：同步字段只有 user 行可写；backend_name 一律不可改名。"""
+    row = get_mdl_backend(db, backend_name)
+    if row is None:
+        return None
+    if row.source != "user" and any(_BACKEND_FIELDS.get(k) in SYNC_FIELDS for k in changes if k in _BACKEND_FIELDS):
+        raise ValueError("readonly_fields")
+    for raw_key, attr in _BACKEND_FIELDS.items():
+        if raw_key in changes and (row.source == "user" or attr not in SYNC_FIELDS):
+            setattr(row, attr, changes[raw_key])
+    return row
+
+
+def delete_backend(db: Session, backend_name: str) -> bool:
+    """被卡片引用的后端一律拒删（FK SET NULL 在 NOT NULL 列上会失败）。"""
+    row = get_mdl_backend(db, backend_name)
+    if row is None:
+        return False
+    if count_cards_using_backend(db, backend_name):
+        raise ValueError("in_use")
+    db.delete(row)
+    return True
+
+
 def upsert_backend(db: Session, payload: dict) -> MdlBackend:
     key = str(payload.get("backendKey") or payload.get("backend_name") or "")
     row = get_mdl_backend(db, key)
     if row is None:
         row = MdlBackend(backend_name=key, source="agent")
         db.add(row)
+    elif row.source == "user":
+        # 控制台手动登记的后端由用户维护；同步既不能覆盖元数据，也不能刷新 synced_at。
+        logger.warning("skip agent upsert for user-owned backend {}", key)
+        return row
     for attr, raw in (
         ("kind", "kind"), ("config_prefix", "configPrefix"), ("vram_mb", "vramMb"),
         ("capabilities", "capabilities"), ("required_extra", "requiredExtra"),
