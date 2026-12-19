@@ -25,14 +25,27 @@ DIALECTS = ("sqlite", "postgresql")
 # new table name -> the legacy name whose CREATE TABLE block it came from
 LEGACY_NAME = {
     "bas_cluster": "param_cluster", "bas_instance": "param_instance",
-    "bas_machine": "param_machine", "bas_user": "param_user", "bas_voice": "voices",
+    "bas_machine": "param_machine", "bas_user": "param_user",
     "cfg_config": "param_config", "cfg_version": "param_version",
-    "cfg_front_setting": "param_front_setting", "cfg_machine_value": "param_machine_config",
+    "cfg_front_setting": "param_front_setting",
+    "cfg_machine_value": "param_machine_config",
     "cfg_machine_draft": "param_machine_draft",
     "cfg_agent_config_version": "param_agent_config_version",
     "cfg_template": "param_template",
-    "pipe_draft": "pipeline_draft", "pipe_engine_snapshot": "pipeline_engine_snapshot",
-    "pipe_turn_event": "pipeline_turn_event", "mdl_backend": "model_backend",
+    "cfg_model_stage_template": "param_template",
+    "cfg_profile_baseline": "cfg_profile_doc",
+    "cfg_pipeline_template": "pipe_pipeline",
+    "cfg_pipeline_instance": "pipe_pipeline",
+    "cfg_pipeline_template_model": "pipe_pipeline_model",
+    "cfg_pipeline_template_service": "pipe_pipeline_service",
+    "mdl_parameter_catalog": "meta_catalog_entry",
+    "mdl_voice": "voices",
+    "ops_engine_snapshot": "pipeline_engine_snapshot",
+    "ops_agent_sync_run": "deploy_agent_sync_run",
+    "sess_turn_event": "pipeline_turn_event",
+    "sess_tool_definition": "ai_console_tool",
+    "sess_tool_calendar_event": "ai_console_calendar_event",
+    "mdl_backend": "model_backend",
     "mdl_card": "model_card", "mdl_service": "service_registry",
     "mdl_deployment": "model_deployment", "ops_workload": "param_machine_workload",
     "ops_instance_runtime": "param_instance_runtime",
@@ -44,8 +57,32 @@ LEGACY_NAME = {
     "ops_audit": "param_audit", "sess_record": "param_session_record",
     "sess_message": "param_session_message", "sess_clip": "param_session_clip",
     "cb_target": "callback_target", "cb_delivery_log": "callback_delivery_log",
-    "tool_definition": "ai_console_tool", "tool_calendar_event": "ai_console_calendar_event",
 }
+
+
+def test_final_table_names():
+    names = set(Base.metadata.tables)
+    expected = {
+        "mdl_provider", "mdl_backend", "mdl_card", "mdl_card_voice",
+        "mdl_service", "mdl_deployment", "mdl_parameter_catalog", "mdl_voice",
+        "bas_cluster", "bas_machine", "bas_instance", "bas_user",
+        "cfg_config", "cfg_machine_value", "cfg_machine_draft",
+        "cfg_agent_config_version", "cfg_profile_baseline",
+        "cfg_pipeline_template", "cfg_pipeline_template_model",
+        "cfg_pipeline_template_service", "cfg_model_stage_template",
+        "ops_workload", "ops_instance_runtime", "ops_instance_metric",
+        "ops_proxy_metric", "ops_allocator_lease", "ops_token_metric",
+        "ops_backend_metric", "ops_turn_latency", "ops_lb_rule",
+        "ops_lb_affinity", "ops_lb_route_log", "ops_machine_command",
+        "ops_audit", "ops_engine_snapshot", "ops_agent_sync_run",
+        "sess_record", "sess_message", "sess_clip", "sess_turn_event",
+        "sess_tool_definition", "sess_tool_calendar_event", "sess_tool_call",
+        "cb_target", "cb_delivery_log",
+    }
+    assert expected <= names
+    assert "cfg_front_setting" not in names
+    assert "meta_catalog_console_entry" not in names
+    assert "pipe_pipeline" not in names
 
 
 def _sql(dialect: str) -> str:
