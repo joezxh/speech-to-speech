@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.models.meta_catalog import MetaCatalogConsoleEntry, MetaCatalogEntry
+from app.models.cfg_config import CfgConfig
+from app.models.meta_catalog import MetaCatalogEntry
 
 
 def test_entry_defaults(db_session):
@@ -23,22 +24,6 @@ def test_entry_defaults(db_session):
     assert row.deleted_at is None
     assert isinstance(row.created_at, datetime)
     assert isinstance(row.updated_at, datetime)
-
-
-def test_console_entry_requires_env_name(db_session):
-    row = MetaCatalogConsoleEntry(
-        stage="console",
-        name="lb_mode",
-        param_type="string",
-        env_name="LB_MODE",
-        effect="startup",
-        exposure="basic",
-    )
-    db_session.add(row)
-    db_session.commit()
-    assert row.env_name == "LB_MODE"
-    assert row.choices_json == []
-    assert row.source_priority == []
 
 
 def test_soft_deleted_row_frees_unique_slot(db_session):

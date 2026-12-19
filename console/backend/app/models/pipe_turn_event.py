@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class PipeTurnEvent(Base):
+class SessTurnEvent(Base):
     """Archived turn frame from an engine's realtime metric stream (M5 §6.3).
 
     One row per SSE turn frame, keyed by (instance_id, seq). ``detail`` carries
@@ -18,7 +18,7 @@ class PipeTurnEvent(Base):
     so this table never silently becomes a transcript store.
     """
 
-    __tablename__ = "pipe_turn_event"
+    __tablename__ = "sess_turn_event"
 
     # Integer PK (not BigInteger): SQLite only autoincrements INTEGER PRIMARY
     # KEY, and PostgreSQL renders Integer+autoincrement as SERIAL. seq below is

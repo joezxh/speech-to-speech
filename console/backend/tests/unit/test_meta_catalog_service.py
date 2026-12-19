@@ -109,21 +109,3 @@ def test_export_yaml_round_trip(db_session):
     assert "parameters:" in text
 
 
-def test_export_yaml_both_sections(db_session):
-    meta_catalog_service.create(db_session, "parameters", _params_payload())
-    meta_catalog_service.create(db_session, "console", _console_payload())
-    text = meta_catalog_service.export_yaml(db_session, None)
-    assert "parameters:" in text
-    assert "console_parameters:" in text
-
-
-def test_write_invalidates_caches(db_session, monkeypatch):
-    calls = []
-    from app.config import _schema
-    from app.services import catalog_service
-
-    monkeypatch.setattr(_schema, "invalidate", lambda: calls.append("schema"))
-    monkeypatch.setattr(catalog_service, "invalidate", lambda: calls.append("catalog"))
-
-    meta_catalog_service.create(db_session, "parameters", _params_payload())
-    assert calls == ["schema", "catalog"]

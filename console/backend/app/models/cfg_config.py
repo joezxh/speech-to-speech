@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, utcnow
@@ -27,6 +27,12 @@ class CfgConfig(Base):
     config_key: Mapped[str] = mapped_column(String(128), nullable=False)
     value: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
     description: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    env_name: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    param_type: Mapped[str] = mapped_column(String(16), nullable=False, default="string")
+    choices_json: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
+    minimum: Mapped[float | None] = mapped_column(Float, nullable=True)
+    maximum: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stage: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     # 启动期语义（是否起巡检任务、是否注册路由等）的键改完需要重启 console。
     restart_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="")

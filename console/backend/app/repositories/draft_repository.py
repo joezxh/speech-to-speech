@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.repositories.pipe_draft_repository import PipeDraftRepository
 
 
@@ -18,12 +18,12 @@ class CfgDraftRepository:
     def __init__(self, session: Session) -> None:
         self.repo = PipeDraftRepository(session)
 
-    def get(self, profile: str) -> PipePipeline | None:
+    def get(self, profile: str) -> CfgPipelineInstance | None:
         # Return the row even when its patch is empty (callers inspect .patch);
         # `drop()` clears the patch in place rather than deleting the row.
         return self.repo.get(profile)
 
-    def put(self, profile: str, *, base_version: int, patch: dict, actor: str) -> PipePipeline:
+    def put(self, profile: str, *, base_version: int, patch: dict, actor: str) -> CfgPipelineInstance:
         return self.repo.put_patch(profile, base_version=base_version, patch=patch, actor=actor)
 
     def drop(self, profile: str) -> bool:

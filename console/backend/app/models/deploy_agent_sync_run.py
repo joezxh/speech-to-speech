@@ -10,8 +10,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class DeployAgentSyncRun(Base):
-    __tablename__ = "deploy_agent_sync_run"
+class OpsAgentSyncRun(Base):
+    __tablename__ = "ops_agent_sync_run"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     machine_id: Mapped[str] = mapped_column(

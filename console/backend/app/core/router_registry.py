@@ -17,7 +17,7 @@ def register_api_routers(app: FastAPI) -> None:
         cb_callbacks,
         catalog,
         bas_clusters,
-        cfg_config,
+        cfg_profiles,
         health,
         bas_instances,
         ops_lb,
@@ -62,8 +62,6 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(pipe_pipeline.router)
     app.include_router(bas_instances.router)
     app.include_router(bas_clusters.router)
-    # 配置面（spec 2026-11-17 §6.1）：读给所有登录用户，写仅管理员。
-    app.include_router(cfg_config.router)
     # agent 面（spec 2026-11-17 §7.2.1）：register 匿名，heartbeat 用 machine token。
     # 必须在 SPA catch-all 之前注册（C11）。
     app.include_router(ops_agent.router)

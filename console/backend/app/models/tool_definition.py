@@ -14,8 +14,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class ToolDefinition(Base):
-    __tablename__ = "tool_definition"
+class SessionToolDefinition(Base):
+    __tablename__ = "sess_tool_definition"
     __table_args__ = (UniqueConstraint("name", name="uq_ai_console_tool_name"),)
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -38,8 +38,8 @@ class ToolDefinition(Base):
     )
 
 
-class ToolCalendarEvent(Base):
-    __tablename__ = "tool_calendar_event"
+class SessionToolCalendarEvent(Base):
+    __tablename__ = "sess_tool_calendar_event"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     owner: Mapped[str] = mapped_column(String(64), nullable=False, default="")

@@ -4,7 +4,7 @@ from __future__ import annotations
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_pipeline import CfgPipelineInstance
 
 
 class PipeDraftRepository:
@@ -20,15 +20,15 @@ class PipeDraftRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def _row(self, profile: str) -> PipePipeline | None:
+    def _row(self, profile: str) -> CfgPipelineInstance | None:
         return self.session.scalar(
-            select(PipePipeline).where(
-                PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+            select(CfgPipelineInstance).where(
+                CfgPipelineInstance.profile == profile, true()
             )
         )
 
     # 统一管线表下 get 的别名语义不变：返回该 profile 的非模板行。
-    def get(self, profile: str) -> PipePipeline | None:
+    def get(self, profile: str) -> CfgPipelineInstance | None:
         return self._row(profile)
 
     # ── full-document v2 draft ──────────────────────────────────────────
@@ -40,8 +40,8 @@ class PipeDraftRepository:
         schema_version: int,
         document: dict,
         actor: str,
-    ) -> PipePipeline:
-        row = PipePipeline(
+    ) -> CfgPipelineInstance:
+        row = CfgPipelineInstance(
             name=profile,
             profile=profile,
             is_template=False,
@@ -66,7 +66,7 @@ class PipeDraftRepository:
         schema_version: int,
         document: dict,
         actor: str,
-    ) -> PipePipeline | None:
+    ) -> CfgPipelineInstance | None:
         """Atomically bump the draft only when ``expected_revision`` still matches.
 
         Returns the refreshed row on success, or ``None`` when the stored
@@ -75,15 +75,15 @@ class PipeDraftRepository:
         two workers writing the same profile concurrently.
         """
         result = self.session.execute(
-            update(PipePipeline)
+            update(CfgPipelineInstance)
             .where(
-                PipePipeline.profile == profile,
-                PipePipeline.is_template.is_(False),
-                PipePipeline.revision == expected_revision,
+                CfgPipelineInstance.profile == profile,
+                true(),
+                CfgPipelineInstance.revision == expected_revision,
             )
             .values(
                 base_version=base_version,
-                revision=PipePipeline.revision + 1,
+                revision=CfgPipelineInstance.revision + 1,
                 schema_version=schema_version,
                 document=document,
                 updated_by=actor,
@@ -96,16 +96,16 @@ class PipeDraftRepository:
         return self.get(profile)
 
     # ── flat param patch (merged from `param_draft`) ────────────────────
-    def get_patch(self, profile: str) -> PipePipeline | None:
+    def get_patch(self, profile: str) -> CfgPipelineInstance | None:
         row = self.get(profile)
         return row if row is not None and row.patch else None
 
     def put_patch(
         self, profile: str, *, base_version: int, patch: dict, actor: str
-    ) -> PipePipeline:
+    ) -> CfgPipelineInstance:
         row = self.get(profile)
         if row is None:
-            row = PipePipeline(
+            row = CfgPipelineInstance(
                 name=profile,
                 profile=profile,
                 is_template=False,

@@ -14,7 +14,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models.cfg_template import CfgTemplate
+from app.models.cfg_template import CfgModelStageTemplate
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.repositories.cfg_template_repository import CfgTemplateRepository
 from app.schemas.common import iso_utc
@@ -103,7 +103,7 @@ def _audit(db: Session, *, actor: str, action: str, name: str, fields: list[str]
     )
 
 
-def _out(row: CfgTemplate) -> dict:
+def _out(row: CfgModelStageTemplate) -> dict:
     return {
         "id": row.id,
         "name": row.name,
@@ -121,7 +121,7 @@ def _out(row: CfgTemplate) -> dict:
     }
 
 
-def get_row(db: Session, template_id: int) -> CfgTemplate:
+def get_row(db: Session, template_id: int) -> CfgModelStageTemplate:
     row = CfgTemplateRepository(db).get(template_id)
     if row is None:
         raise KeyError(template_id)
@@ -145,7 +145,7 @@ def create_cfg_template(db: Session, payload: CfgTemplateCreate, *, actor: str) 
     _check_scene(payload.scene)
     if CfgTemplateRepository(db).get_by_name(payload.name) is not None:
         raise ValueError(payload.name)
-    row = CfgTemplate(
+    row = CfgModelStageTemplate(
         name=payload.name,
         effect=payload.effect,
         platform=payload.platform,

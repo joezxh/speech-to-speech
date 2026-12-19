@@ -19,10 +19,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class CfgProfileDoc(Base):
+class CfgProfileBaseline(Base):
     """一个配置档的基底文档：完整 YAML 文档 + 基底 `.env` 键值。"""
 
-    __tablename__ = "cfg_profile_doc"
+    __tablename__ = "cfg_profile_baseline"
 
     # 配置档名（= 原 `config/<profile>.yaml` 的文件名主干，如 prod / prod.local）。
     profile: Mapped[str] = mapped_column(String(64), primary_key=True)

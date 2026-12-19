@@ -37,8 +37,7 @@ EFFECT_STARTUP = "startup"
 
 #: 未播种时给运维的提示（与 catalog_service.NOT_SEEDED_HINT 同一份播种 SQL）。
 NOT_SEEDED_HINT = (
-    "meta_catalog_console_entry 未播种：请先执行 docs/scene/parameter-catalog-seed.sql "
-    "（或用 scripts/generate_catalog_seed_sql.py 重新生成后灌库）"
+    "cfg_config 未播种：请先执行参数目录播种 SQL（或用 scripts/generate_catalog_seed_sql.py 重新生成后灌库）"
 )
 
 
@@ -112,36 +111,39 @@ def _item_from_row(row) -> ConfigItem:
 
 
 def _load_items_from_db() -> tuple[tuple[ConfigItem, ...], bool]:
-    """返回 (未软删的条目, 表中是否存在任何行)。
-
-    「表完全空」= 未播种（fail-closed 抛错）；「表有行但全软删」= 运维显式清空，
-    整表采用 DB（登记表为空，配置面整体退回 env），不能让播种材料复活已删键。
-    """
+    """从 `cfg_config` 的定义列直接读取配置登记项。"""
     factory = _default_session_factory()
-    from sqlalchemy import func, select
+    from sqlalchemy import select
 
-    from app.models.meta_catalog import MetaCatalogConsoleEntry
+    from app.models.cfg_config import CfgConfig
 
     try:
         with factory() as session:
-            total = session.scalar(
-                select(func.count()).select_from(MetaCatalogConsoleEntry)
-            )
             rows = session.scalars(
-                select(MetaCatalogConsoleEntry)
-                .where(MetaCatalogConsoleEntry.is_deleted.is_(False))
-                .order_by(MetaCatalogConsoleEntry.stage, MetaCatalogConsoleEntry.name)
+                select(CfgConfig).order_by(CfgConfig.stage, CfgConfig.config_key)
             ).all()
     except Exception as exc:  # noqa: BLE001 - 读库失败同样 fail-closed
-        raise SchemaNotSeeded(f"读取 meta_catalog_console_entry 失败：{exc}") from exc
+        raise SchemaNotSeeded(f"读取 cfg_config 配置定义失败：{exc}") from exc
 
     items: list[ConfigItem] = []
     for row in rows:
         try:
-            items.append(_item_from_row(row))
+            items.append(
+                ConfigItem(
+                    section=row.stage or "general",
+                    attr=row.config_key,
+                    env=row.env_name or row.config_key.upper(),
+                    value_type=TYPE_BY_CATALOG_TYPE.get(row.param_type, STR),
+                    description=row.description or "",
+                    choices=tuple(str(choice) for choice in (row.choices_json or ())),
+                    minimum=row.minimum,
+                    maximum=row.maximum,
+                    restart_required=bool(row.restart_required),
+                )
+            )
         except ValueError as exc:
-            logger.error(f"元数据表条目无法登记，已跳过：{exc}")
-    return tuple(items), bool(total)
+            logger.error(f"配置项无法登记，已跳过：{exc}")
+    return tuple(items), bool(rows)
 
 
 def _rebuild(items: tuple[ConfigItem, ...], source: str) -> None:

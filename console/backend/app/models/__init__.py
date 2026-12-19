@@ -7,13 +7,12 @@ from .bas_user import BasUser
 from .bas_voice import BasVoice
 from .cb_callback import CbDeliveryLog, CbTarget
 from .cfg_config import CfgConfig
-from .cfg_front_setting import CfgFrontSetting
 from .cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachineValue
-from .cfg_profile_doc import CfgProfileDoc
-from .cfg_template import CfgTemplate
-from .deploy_agent_sync_run import DeployAgentSyncRun
+from .cfg_profile_doc import CfgProfileBaseline
+from .cfg_template import CfgModelStageTemplate
 from .comments import apply_comments
-from .meta_catalog import MetaCatalogConsoleEntry, MetaCatalogEntry
+from .deploy_agent_sync_run import OpsAgentSyncRun
+from .meta_catalog import MetaCatalogEntry
 from .mdl_registry import MdlBackend, MdlCard, MdlProvider
 from .mdl_service import MdlDeployment, MdlService
 from .ops_audit import OpsAudit
@@ -26,12 +25,12 @@ from .ops_proxy_metric import OpsProxyMetric
 from .ops_token_metric import OpsTokenMetric
 from .ops_turn_latency import OpsTurnLatency
 from .ops_allocator_lease import OpsAllocatorLease
-from .pipe_binding import PipePipelineModel, PipePipelineService
-from .pipe_engine_snapshot import PipeEngineSnapshot
-from .pipe_pipeline import PipePipeline
-from .pipe_turn_event import PipeTurnEvent
-from .sess_record import SessClip, SessMessage, SessRecord
-from .tool_definition import ToolCalendarEvent, ToolDefinition
+from .pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
+from .pipe_engine_snapshot import OpsEngineSnapshot
+from .pipe_pipeline import CfgPipelineTemplate, CfgPipelineInstance
+from .pipe_turn_event import SessTurnEvent
+from .sess_record import SessClip, SessMessage, SessRecord, SessToolCall
+from .tool_definition import SessionToolCalendarEvent, SessionToolDefinition
 
 __all__ = [
     "BasCluster",
@@ -43,21 +42,24 @@ __all__ = [
     "CbTarget",
     "CfgAgentConfigVersion",
     "CfgConfig",
-    "CfgFrontSetting",
     "CfgMachineDraft",
     "CfgMachineValue",
-    "CfgProfileDoc",
-    "CfgTemplate",
-    "DeployAgentSyncRun",
-    "MetaCatalogConsoleEntry",
+    "CfgModelStageTemplate",
+    "CfgPipelineInstance",
+    "CfgPipelineTemplate",
+    "CfgPipelineTemplateModel",
+    "CfgPipelineTemplateService",
+    "CfgProfileBaseline",
     "MetaCatalogEntry",
     "MdlBackend",
     "MdlCard",
     "MdlDeployment",
     "MdlService",
+    "OpsAgentSyncRun",
     "OpsAllocatorLease",
     "OpsAudit",
     "OpsBackendMetric",
+    "OpsEngineSnapshot",
     "OpsInstanceMetric",
     "OpsInstanceRuntime",
     "OpsLbAffinity",
@@ -68,16 +70,13 @@ __all__ = [
     "OpsTokenMetric",
     "OpsTurnLatency",
     "OpsWorkload",
-    "PipeEngineSnapshot",
-    "PipePipeline",
-    "PipePipelineModel",
-    "PipePipelineService",
-    "PipeTurnEvent",
     "SessClip",
     "SessMessage",
     "SessRecord",
-    "ToolCalendarEvent",
-    "ToolDefinition",
+    "SessToolCall",
+    "SessTurnEvent",
+    "SessionToolCalendarEvent",
+    "SessionToolDefinition",
 ]
 
 # 所有模型类注册完成后，把中文注释挂到 Table/Column.comment：

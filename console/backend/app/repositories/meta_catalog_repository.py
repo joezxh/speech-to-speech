@@ -15,11 +15,10 @@ from datetime import datetime, timezone
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models.meta_catalog import MetaCatalogConsoleEntry, MetaCatalogEntry
+from app.models.meta_catalog import MetaCatalogEntry
 
 MODEL_BY_SOURCE = {
     "parameters": MetaCatalogEntry,
-    "console": MetaCatalogConsoleEntry,
 }
 
 

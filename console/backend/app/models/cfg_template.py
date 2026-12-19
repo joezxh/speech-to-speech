@@ -19,8 +19,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class CfgTemplate(Base):
-    __tablename__ = "cfg_template"
+class CfgModelStageTemplate(Base):
+    __tablename__ = "cfg_model_stage_template"
     __table_args__ = (UniqueConstraint("name", name="uq_param_template_name"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

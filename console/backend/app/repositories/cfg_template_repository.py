@@ -9,7 +9,7 @@ from __future__ import annotations
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models.cfg_template import CfgTemplate
+from app.models.cfg_template import CfgModelStageTemplate
 
 
 class CfgTemplateRepository:
@@ -23,27 +23,27 @@ class CfgTemplateRepository:
         platform: str = "",
         status: str = "",
         q: str = "",
-    ) -> list[CfgTemplate]:
-        stmt = select(CfgTemplate).order_by(CfgTemplate.updated_at.desc())
+    ) -> list[CfgModelStageTemplate]:
+        stmt = select(CfgModelStageTemplate).order_by(CfgModelStageTemplate.updated_at.desc())
         if effect:
-            stmt = stmt.where(CfgTemplate.effect == effect)
+            stmt = stmt.where(CfgModelStageTemplate.effect == effect)
         if platform:
-            stmt = stmt.where(CfgTemplate.platform == platform)
+            stmt = stmt.where(CfgModelStageTemplate.platform == platform)
         if status:
-            stmt = stmt.where(CfgTemplate.status == status)
+            stmt = stmt.where(CfgModelStageTemplate.status == status)
         if q:
             # 搜索覆盖名称与描述（原型：按名称、ID 或描述搜索）。
             like = f"%{q}%"
-            stmt = stmt.where(or_(CfgTemplate.name.like(like), CfgTemplate.description.like(like)))
+            stmt = stmt.where(or_(CfgModelStageTemplate.name.like(like), CfgModelStageTemplate.description.like(like)))
         return list(self.session.scalars(stmt))
 
-    def get(self, template_id: int) -> CfgTemplate | None:
-        return self.session.get(CfgTemplate, template_id)
+    def get(self, template_id: int) -> CfgModelStageTemplate | None:
+        return self.session.get(CfgModelStageTemplate, template_id)
 
-    def get_by_name(self, name: str) -> CfgTemplate | None:
-        return self.session.scalar(select(CfgTemplate).where(CfgTemplate.name == name))
+    def get_by_name(self, name: str) -> CfgModelStageTemplate | None:
+        return self.session.scalar(select(CfgModelStageTemplate).where(CfgModelStageTemplate.name == name))
 
-    def create(self, *, row: CfgTemplate) -> CfgTemplate:
+    def create(self, *, row: CfgModelStageTemplate) -> CfgModelStageTemplate:
         self.session.add(row)
         self.session.commit()
         self.session.refresh(row)

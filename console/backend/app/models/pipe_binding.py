@@ -21,8 +21,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class PipePipelineModel(Base):
-    __tablename__ = "pipe_pipeline_model"
+class CfgPipelineTemplateModel(Base):
+    __tablename__ = "cfg_pipeline_template_model"
     __table_args__ = (
         UniqueConstraint("pipeline_id", "block_id", name="uq_pipe_pipeline_model_block"),
     )
@@ -30,7 +30,7 @@ class PipePipelineModel(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     pipeline_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("pipe_pipeline.id", name="fk_pipe_pipeline_model_pipeline_id_pipe_pipeline", ondelete="CASCADE"),
+        ForeignKey("cfg_pipeline_template.id", name="fk_cfg_pipeline_template_model_pipeline_id_cfg_pipeline_template", ondelete="CASCADE"),
         nullable=False,
     )
     block_id: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -55,8 +55,8 @@ class PipePipelineModel(Base):
     )
 
 
-class PipePipelineService(Base):
-    __tablename__ = "pipe_pipeline_service"
+class CfgPipelineTemplateService(Base):
+    __tablename__ = "cfg_pipeline_template_service"
     __table_args__ = (
         UniqueConstraint("pipeline_id", "target", name="uq_pipe_pipeline_service_target"),
     )
@@ -64,7 +64,7 @@ class PipePipelineService(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     pipeline_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("pipe_pipeline.id", name="fk_pipe_pipeline_service_pipeline_id_pipe_pipeline", ondelete="CASCADE"),
+        ForeignKey("cfg_pipeline_template.id", name="fk_cfg_pipeline_template_service_pipeline_id_cfg_pipeline_template", ondelete="CASCADE"),
         nullable=False,
     )
     target: Mapped[str] = mapped_column(String(128), nullable=False)

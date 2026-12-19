@@ -10,8 +10,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, utcnow
 
 
-class PipeEngineSnapshot(Base):
-    __tablename__ = "pipe_engine_snapshot"
+class OpsEngineSnapshot(Base):
+    __tablename__ = "ops_engine_snapshot"
     __table_args__ = (UniqueConstraint("machine_id", name="uq_pipeline_snapshot_machine"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

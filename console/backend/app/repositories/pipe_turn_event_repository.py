@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from app.models import PipeTurnEvent
+from app.models import SessTurnEvent
 
 ARCHIVE_LIMIT_MAX = 2000
 
@@ -36,7 +36,7 @@ class PipeTurnEventRepository:
         kind: str | None = None,
         limit: int = 500,
         cursor: tuple[datetime, int] | None = None,
-    ) -> tuple[list[PipeTurnEvent], tuple[datetime, int] | None, int]:
+    ) -> tuple[list[SessTurnEvent], tuple[datetime, int] | None, int]:
         """Return (rows, next_cursor, total_count).
 
         ``next_cursor`` is ``None`` when the query returned fewer rows than
@@ -50,28 +50,28 @@ class PipeTurnEventRepository:
         """
         hard_limit = max(1, min(int(limit), ARCHIVE_LIMIT_MAX))
 
-        where = [PipeTurnEvent.instance_id == instance_id]
+        where = [SessTurnEvent.instance_id == instance_id]
         if seq_from is not None:
-            where.append(PipeTurnEvent.seq >= seq_from)
+            where.append(SessTurnEvent.seq >= seq_from)
         if seq_to is not None:
-            where.append(PipeTurnEvent.seq <= seq_to)
+            where.append(SessTurnEvent.seq <= seq_to)
         if turn_id:
-            where.append(PipeTurnEvent.turn_id == turn_id)
+            where.append(SessTurnEvent.turn_id == turn_id)
         if kind:
-            where.append(PipeTurnEvent.kind == kind)
+            where.append(SessTurnEvent.kind == kind)
         if cursor is not None:
             ing, rid = cursor
             where.append(
                 and_(
-                    PipeTurnEvent.ingested_at > ing,
-                    PipeTurnEvent.id > rid,
+                    SessTurnEvent.ingested_at > ing,
+                    SessTurnEvent.id > rid,
                 )
             )
 
         stmt = (
-            select(PipeTurnEvent)
+            select(SessTurnEvent)
             .where(*where)
-            .order_by(PipeTurnEvent.ingested_at.asc(), PipeTurnEvent.id.asc())
+            .order_by(SessTurnEvent.ingested_at.asc(), SessTurnEvent.id.asc())
             .limit(hard_limit + 1)
         )
         rows = list(self.session.scalars(stmt))
@@ -79,7 +79,7 @@ class PipeTurnEventRepository:
         # Count the full match set (no limit) — cheap when the index on
         # (instance_id, ingested_at) is used; a seq_from/seq_to range narrows it
         # further.
-        count_stmt = select(PipeTurnEvent).where(*where)
+        count_stmt = select(SessTurnEvent).where(*where)
         total = int(self.session.query(count_stmt.subquery()).count())
 
         next_cursor: tuple[datetime, int] | None = None
@@ -96,15 +96,15 @@ class PipeTurnEventRepository:
         turn_id: str,
         *,
         limit: int = 500,
-    ) -> list[PipeTurnEvent]:
+    ) -> list[SessTurnEvent]:
         """All frames belonging to a single turn (for replay-step Task B)."""
         rows = self.session.scalars(
-            select(PipeTurnEvent)
+            select(SessTurnEvent)
             .where(
-                PipeTurnEvent.instance_id == instance_id,
-                PipeTurnEvent.turn_id == turn_id,
+                SessTurnEvent.instance_id == instance_id,
+                SessTurnEvent.turn_id == turn_id,
             )
-            .order_by(PipeTurnEvent.seq.asc())
+            .order_by(SessTurnEvent.seq.asc())
             .limit(max(1, min(int(limit), ARCHIVE_LIMIT_MAX)))
         )
         return list(rows)
@@ -114,8 +114,8 @@ class PipeTurnEventRepository:
         from sqlalchemy import func
 
         row = self.session.execute(
-            select(func.max(PipeTurnEvent.seq)).where(
-                PipeTurnEvent.instance_id == instance_id
+            select(func.max(SessTurnEvent.seq)).where(
+                SessTurnEvent.instance_id == instance_id
             )
         ).scalar_one()
         return int(row or 0)
@@ -125,13 +125,13 @@ class PipeTurnEventRepository:
         instance_id: str,
         turn_id: str,
         seq: int,
-    ) -> PipeTurnEvent | None:
+    ) -> SessTurnEvent | None:
         """Single frame lookup for step playback (M6 §6.4)."""
         return self.session.scalar(
-            select(PipeTurnEvent).where(
-                PipeTurnEvent.instance_id == instance_id,
-                PipeTurnEvent.turn_id == turn_id,
-                PipeTurnEvent.seq == seq,
+            select(SessTurnEvent).where(
+                SessTurnEvent.instance_id == instance_id,
+                SessTurnEvent.turn_id == turn_id,
+                SessTurnEvent.seq == seq,
             )
         )
 
@@ -143,13 +143,13 @@ class PipeTurnEventRepository:
     ) -> int | None:
         """Return the smallest seq in this turn strictly greater than last_seq."""
         stmt = (
-            select(PipeTurnEvent.seq)
+            select(SessTurnEvent.seq)
             .where(
-                PipeTurnEvent.instance_id == instance_id,
-                PipeTurnEvent.turn_id == turn_id,
-                PipeTurnEvent.seq > last_seq,
+                SessTurnEvent.instance_id == instance_id,
+                SessTurnEvent.turn_id == turn_id,
+                SessTurnEvent.seq > last_seq,
             )
-            .order_by(PipeTurnEvent.seq.asc())
+            .order_by(SessTurnEvent.seq.asc())
             .limit(1)
         )
         return self.session.execute(stmt).scalar_one_or_none()
@@ -174,7 +174,7 @@ def decode_cursor(raw: str | None) -> tuple[datetime, int] | None:
         return None
 
 
-def row_to_frame_dict(row: PipeTurnEvent) -> dict[str, Any]:
+def row_to_frame_dict(row: SessTurnEvent) -> dict[str, Any]:
     """Serialize one archive row into the frame dict the SSE hub emits.
 
     The SSE hub emits frames with the keys ``{type, seq, kind, conn_id, turn_id,

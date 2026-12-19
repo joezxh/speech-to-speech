@@ -4,7 +4,6 @@
 
 - `MetaCatalogEntry` ← `parameters` 段（pipeline 引擎参数，228 条），按
   (stage, backend, name) 唯一，backend 可空表示通用。
-- `MetaCatalogConsoleEntry` ← `console_parameters` 段（控制台配置项，58 条），
   按 (stage, name) 唯一，必填 env_name。
 
 0044 建表时是 immutable 元数据；0046 加了软删与更新时间后变成可维护资源——
@@ -25,7 +24,7 @@ from app.db.base import Base, utcnow
 class MetaCatalogEntry(Base):
     """pipeline 引擎参数目录条目。"""
 
-    __tablename__ = "meta_catalog_entry"
+    __tablename__ = "mdl_parameter_catalog"
     __table_args__ = (
         Index(
             "uq_meta_catalog_entry_stage_backend_name",
@@ -89,53 +88,3 @@ class MetaCatalogEntry(Base):
     def key(self) -> str:
         return f"{self.stage}.{self.name}"
 
-
-class MetaCatalogConsoleEntry(Base):
-    """控制台配置项元数据条目。"""
-
-    __tablename__ = "meta_catalog_console_entry"
-    __table_args__ = (
-        Index(
-            "uq_meta_catalog_console_entry_stage_name",
-            "stage",
-            "name",
-            unique=True,
-            postgresql_where=text("is_deleted = FALSE"),
-            sqlite_where=text("is_deleted = 0"),
-        ),
-        Index("ix_meta_catalog_console_entry_stage", "stage"),
-        Index("ix_meta_catalog_console_entry_env", "env_name"),
-    )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    catalog_version: Mapped[str] = mapped_column(
-        String(32), nullable=False, default="s2s-parameter-catalog-v1"
-    )
-    stage: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(128), nullable=False)
-    env_name: Mapped[str] = mapped_column(String(64), nullable=False)
-    param_type: Mapped[str] = mapped_column(String(16), nullable=False)
-    choices_json: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list)
-    minimum: Mapped[float | None] = mapped_column(Float, nullable=True)
-    maximum: Mapped[float | None] = mapped_column(Float, nullable=True)
-    is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    source_priority: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    effect: Mapped[str] = mapped_column(String(16), nullable=False)
-    exposure: Mapped[str] = mapped_column(String(16), nullable=False)
-    impact: Mapped[str] = mapped_column(String(32), nullable=False, default="")
-    change_cost: Mapped[str] = mapped_column(String(32), nullable=False, default="")
-    risk: Mapped[str | None] = mapped_column(Text, nullable=True)
-    source_ref: Mapped[str] = mapped_column(String(255), nullable=False, default="")
-    what: Mapped[str] = mapped_column(String(255), nullable=False, default="")
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utcnow
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
-    )
-    is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-
-    @property
-    def key(self) -> str:
-        return f"{self.stage}.{self.name}"

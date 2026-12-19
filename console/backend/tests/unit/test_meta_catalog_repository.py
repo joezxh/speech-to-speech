@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from app.models.meta_catalog import MetaCatalogConsoleEntry, MetaCatalogEntry
+from app.models.cfg_config import CfgConfig
+from app.models.meta_catalog import MetaCatalogEntry
 from app.repositories.meta_catalog_repository import MetaCatalogRepository
 
 MODEL_BY_SOURCE = {
     "parameters": MetaCatalogEntry,
-    "console": MetaCatalogConsoleEntry,
+    "console": CfgConfig,
 }
 
 
@@ -98,9 +99,3 @@ def test_soft_delete_and_restore(db_session):
     assert row.deleted_at is None
 
 
-def test_console_source_uses_console_model(db_session):
-    row = _seed(db_session, source="console")
-    repo = MetaCatalogRepository(db_session, "console")
-    assert repo.model is MetaCatalogConsoleEntry
-    assert repo.get(row.id) is not None
-    assert repo.find_conflict(stage="console", backend=None, name="lb_mode", exclude_id=row.id) is None

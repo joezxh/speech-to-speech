@@ -17,7 +17,7 @@ class BasVoice(Base):
     refuses a case-insensitive duplicate instead of relying on the constraint.
     """
 
-    __tablename__ = "bas_voice"
+    __tablename__ = "mdl_voice"
     __table_args__ = (UniqueConstraint("name", name="uq_voices_name"),)
 
     id: Mapped[str] = mapped_column(String(26), primary_key=True)
