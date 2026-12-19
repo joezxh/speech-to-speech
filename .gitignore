@@ -287,3 +287,4 @@ data/
 /.transfer/
 /.screenshots/
 /deploy/
+/vendor/
