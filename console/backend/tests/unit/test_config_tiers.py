@@ -20,10 +20,10 @@ def _store(defaults, session):
 
 
 def _add_console_row(db_session, name="lb_mode", env="LB_MODE", choices=None):
-    from app.models.meta_catalog import MetaCatalogConsoleEntry
+    from app.models.cfg_config import CfgConfig
 
     db_session.add(
-        MetaCatalogConsoleEntry(
+        CfgConfig(
             stage="console",
             name=name,
             env_name=env,

@@ -16,15 +16,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.services.pipe_template_service import (
     machines_resolving_to_profiles,
     node_count,
 )
 
 
-def get_row(db: Session, pipeline_id: int) -> PipePipeline:
-    row = db.get(PipePipeline, pipeline_id)
+def get_row(db: Session, pipeline_id: int) -> CfgPipelineInstance:
+    row = db.get(CfgPipelineInstance, pipeline_id)
     if row is None:
         raise ApiError("not_found", f"pipeline row {pipeline_id} does not exist", 404)
     return row
@@ -33,16 +33,17 @@ def get_row(db: Session, pipeline_id: int) -> PipePipeline:
 def list_rows(db: Session, *, is_template: bool = False) -> list[dict[str, Any]]:
     rows = (
         db.scalars(
-            select(PipePipeline)
-            .where(PipePipeline.is_template.is_(is_template))
-            .order_by(PipePipeline.id)
+            select(CfgPipelineInstance).where(
+                CfgPipelineInstance.is_template.is_(is_template)
+            )
+            .order_by(CfgPipelineInstance.id)
         )
         .all()
     )
     return [_row_summary(db, row) for row in rows]
 
 
-def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
+def _row_summary(db: Session, row: CfgPipelineInstance) -> dict[str, Any]:
     machines = machines_resolving_to_profiles(db, {row.profile}) if row.profile else []
     return {
         "id": row.id,

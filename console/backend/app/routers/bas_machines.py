@@ -15,7 +15,7 @@ from app.core.security import CurrentUser
 from app.deps import DbSession
 from app.models.bas_instance import BasInstance
 from app.models.bas_machine import BasMachine
-from app.models.pipe_engine_snapshot import PipeEngineSnapshot
+from app.models.pipe_engine_snapshot import OpsEngineSnapshot
 from app.repositories.bas_machine_repository import BasMachineRepository
 from app.schemas.common import iso_utc, ok
 from app.schemas.bas_machine import (
@@ -428,7 +428,7 @@ async def pull_pipeline(
 
     report = await command_waiter.command_waiter.wait(command["command_id"], timeout_s=30)
 
-    snap_row = db.scalar(select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine_id))
+    snap_row = db.scalar(select(OpsEngineSnapshot).where(OpsEngineSnapshot.machine_id == machine_id))
     snapshot = None
     if snap_row is not None:
         snapshot = {

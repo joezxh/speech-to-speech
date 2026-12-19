@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.db.base import utcnow
 from app.models.bas_instance import BasInstance
-from app.models.pipe_engine_snapshot import PipeEngineSnapshot
+from app.models.pipe_engine_snapshot import OpsEngineSnapshot
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.services import command_waiter, machine_command_service
 
@@ -37,12 +37,12 @@ def handle_report(
     if kind not in _KINDS:
         raise ApiError("invalid_request", f"unknown kind: {kind}", 400)
     row = db.scalar(
-        select(PipeEngineSnapshot).where(
-            PipeEngineSnapshot.machine_id == machine_id
+        select(OpsEngineSnapshot).where(
+            OpsEngineSnapshot.machine_id == machine_id
         )
     )
     if row is None:
-        row = PipeEngineSnapshot(machine_id=machine_id)
+        row = OpsEngineSnapshot(machine_id=machine_id)
         db.add(row)
     setattr(row, kind, dict(payload or {}))
     if digest:
@@ -79,8 +79,8 @@ def digest_matches(db: Session, instance_id: str, reported_digest: str) -> bool:
     if not machine_id or not reported_digest:
         return False
     row = db.scalar(
-        select(PipeEngineSnapshot.digest).where(
-            PipeEngineSnapshot.machine_id == machine_id
+        select(OpsEngineSnapshot.digest).where(
+            OpsEngineSnapshot.machine_id == machine_id
         )
     )
     return bool(row and row == reported_digest)
@@ -93,8 +93,8 @@ def on_heartbeat(db: Session, machine_id: str, reported_digest: str) -> None:
     - digest 漂移或为空 → 下发 pipeline_inspect 走全量采集
     """
     row = db.scalar(
-        select(PipeEngineSnapshot).where(
-            PipeEngineSnapshot.machine_id == machine_id
+        select(OpsEngineSnapshot).where(
+            OpsEngineSnapshot.machine_id == machine_id
         )
     )
     if row and reported_digest and row.digest == reported_digest:

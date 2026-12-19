@@ -35,3 +35,6 @@ class OpsEngineSnapshot(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )
+
+# 兼容旧导入名；物理表与运行时统一使用新模块前缀模型。
+PipeEngineSnapshot = OpsEngineSnapshot

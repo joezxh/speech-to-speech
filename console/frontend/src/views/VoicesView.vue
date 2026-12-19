@@ -6,6 +6,7 @@ import { AppError } from '@/api/client'
 import { fetchVoicePreview } from '@/api/voices'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
+import MetadataDictionaryPanel from '@/components/MetadataDictionaryPanel.vue'
 import VoiceCreateDialog from '@/components/VoiceCreateDialog.vue'
 import VoiceDetailDialog from '@/components/VoiceDetailDialog.vue'
 import VoiceEditDialog from '@/components/VoiceEditDialog.vue'
@@ -25,6 +26,7 @@ const {
   answer: answerConfirm
 } = useConfirm()
 
+const activeTab = ref<'voices' | 'dictionary'>('voices')
 const filter = ref<VoiceFilter>({})
 const dialogOpen = ref(false)
 const createBackend = ref('')
@@ -177,6 +179,8 @@ function onUpdated(voice: VoiceRow): void {
     <!-- 原型 note：外部后端提示 -->
     <p v-if="hasExternal" class="voices__note">{{ t('voices.noteExternal') }}</p>
 
+    <a-tabs v-model:activeKey="activeTab" class="voices__tabs">
+      <a-tab-pane key="voices" :tab="t('voices.tabs.voices')">
     <!-- 原型 4 个 KPI 卡片 -->
     <div class="voices__kpis">
       <div class="voices__kpi">
@@ -280,6 +284,14 @@ function onUpdated(voice: VoiceRow): void {
         :description="t('voices.list.empty')"
       />
     </div>
+      </a-tab-pane>
+
+      <a-tab-pane key="dictionary" :tab="t('voices.tabs.dictionary')">
+        <div class="voices__card">
+          <MetadataDictionaryPanel />
+        </div>
+      </a-tab-pane>
+    </a-tabs>
 
     <VoiceCreateDialog
       :open="dialogOpen"
@@ -360,6 +372,8 @@ function onUpdated(voice: VoiceRow): void {
   &__kpi-label { font-size: 12px; color: var(--s2s-color-faint, rgba(245,246,250,0.42)); }
   &__kpi-value { font-size: 24px; font-weight: 680; margin-top: 6px; font-variant-numeric: tabular-nums; }
   &__kpi-sub { font-size: 11px; color: var(--s2s-color-faint, rgba(245,246,250,0.42)); margin-top: 4px; }
+
+  &__tabs { margin-top: 4px; }
 
   &__card {
     background: var(--s2s-color-bg-elevated, rgba(255,255,255,0.04));

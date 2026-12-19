@@ -59,11 +59,11 @@ def _default_session_factory():
 
 def profile_doc(profile: str) -> ProfileDoc | None:
     """配置档基底（唯一来源 `cfg_profile_doc`）；没有导入返回 None。"""
-    from app.models.cfg_profile_doc import CfgProfileDoc
+    from app.models.cfg_profile_doc import CfgProfileBaseline
 
     factory = _default_session_factory()
     with factory() as session:
-        row = session.get(CfgProfileDoc, profile)
+        row = session.get(CfgProfileBaseline, profile)
         if row is None:
             return None
         return ProfileDoc(

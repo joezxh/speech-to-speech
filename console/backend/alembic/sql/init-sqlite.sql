@@ -746,13 +746,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T11:54:37.392392+00:00', '2026-12-19T11:54:37.392392+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:06.804917+00:00', '2026-12-19T17:37:06.804917+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-19T11:54:37.392392+00:00', '2026-12-19T11:54:37.392392+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:06.804917+00:00', '2026-12-19T17:37:06.804917+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-19T11:54:37.392392+00:00', '2026-12-19T11:54:37.392392+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-19T17:37:06.804917+00:00', '2026-12-19T17:37:06.804917+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T11:54:37.392392+00:00', '2026-12-19T11:54:37.392392+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:06.804917+00:00', '2026-12-19T17:37:06.804917+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -809,19 +809,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
-
-CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
-
 CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
 
-CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
-
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
 CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -1634,9 +1634,33 @@ ALTER TABLE cfg_config ADD COLUMN maximum FLOAT;
 
 ALTER TABLE cfg_config ADD COLUMN stage VARCHAR(32) DEFAULT '' NOT NULL;
 
+ALTER TABLE "meta_catalog_entry" RENAME TO "mdl_parameter_catalog";
+
+ALTER TABLE "bas_voice" RENAME TO "mdl_voice";
+
+ALTER TABLE "tool_definition" RENAME TO "sess_tool_definition";
+
+ALTER TABLE "tool_calendar_event" RENAME TO "sess_tool_calendar_event";
+
+ALTER TABLE "pipe_engine_snapshot" RENAME TO "ops_engine_snapshot";
+
+ALTER TABLE "pipe_turn_event" RENAME TO "sess_turn_event";
+
+ALTER TABLE "deploy_agent_sync_run" RENAME TO "ops_agent_sync_run";
+
+ALTER TABLE "cfg_template" RENAME TO "cfg_model_stage_template";
+
+ALTER TABLE "cfg_profile_doc" RENAME TO "cfg_profile_baseline";
+
+ALTER TABLE "pipe_pipeline_model" RENAME TO "cfg_pipeline_template_model";
+
+ALTER TABLE "pipe_pipeline_service" RENAME TO "cfg_pipeline_template_service";
+
 CREATE TABLE cfg_pipeline_template AS SELECT * FROM pipe_pipeline WHERE is_template = TRUE;
 
 DELETE FROM pipe_pipeline WHERE is_template = TRUE;
+
+ALTER TABLE "pipe_pipeline" RENAME TO "cfg_pipeline_instance";
 
 CREATE TABLE sess_tool_call (
     id INTEGER NOT NULL,
@@ -1663,4 +1687,40 @@ DROP TABLE cfg_front_setting;
 DROP TABLE meta_catalog_console_entry;
 
 UPDATE alembic_version SET version_num='0056_schema_module_refactor' WHERE alembic_version.version_num = '0055_drop_legacy_pipe_draft';
+
+-- Running upgrade 0056_schema_module_refactor -> 0057_metadata_dictionary
+
+CREATE TABLE mdl_metadata_dictionary (
+    id INTEGER NOT NULL,
+    category VARCHAR(32) NOT NULL,
+    code VARCHAR(128) NOT NULL,
+    locale VARCHAR(16) NOT NULL,
+    label VARCHAR(128) NOT NULL,
+    sort_order INTEGER DEFAULT '0' NOT NULL,
+    enabled BOOLEAN DEFAULT 1 NOT NULL,
+    description TEXT,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    is_deleted BOOLEAN DEFAULT 0 NOT NULL,
+    deleted_at DATETIME,
+    CONSTRAINT pk_mdl_metadata_dictionary PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX uq_mdl_metadata_dictionary_category_code_locale ON mdl_metadata_dictionary (category, code, locale) WHERE is_deleted = 0;
+
+CREATE INDEX ix_mdl_metadata_dictionary_category_locale ON mdl_metadata_dictionary (category, locale);
+
+UPDATE alembic_version SET version_num='0057_metadata_dictionary' WHERE alembic_version.version_num = '0056_schema_module_refactor';
+
+-- Running upgrade 0057_metadata_dictionary -> 0058_metadata_dictionary_model
+
+ALTER TABLE mdl_metadata_dictionary ADD COLUMN model_id VARCHAR(128) DEFAULT '' NOT NULL;
+
+DROP INDEX uq_mdl_metadata_dictionary_category_code_locale;
+
+CREATE UNIQUE INDEX uq_mdl_metadata_dictionary_category_code_locale_model ON mdl_metadata_dictionary (category, code, locale, model_id) WHERE is_deleted = 0;
+
+CREATE INDEX ix_mdl_metadata_dictionary_model_id ON mdl_metadata_dictionary (model_id);
+
+UPDATE alembic_version SET version_num='0058_metadata_dictionary_model' WHERE alembic_version.version_num = '0057_metadata_dictionary';
 

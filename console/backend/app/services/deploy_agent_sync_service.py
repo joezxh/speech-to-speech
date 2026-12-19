@@ -18,10 +18,10 @@ from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
 from app.models.bas_machine import OpsWorkload
-from app.models.deploy_agent_sync_run import DeployAgentSyncRun
+from app.models.deploy_agent_sync_run import OpsAgentSyncRun
 from app.models.mdl_registry import MdlCard
 from app.models.mdl_service import MdlDeployment, MdlService
-from app.models.pipe_engine_snapshot import PipeEngineSnapshot
+from app.models.pipe_engine_snapshot import OpsEngineSnapshot
 from app.repositories.bas_machine_repository import BasMachineRepository
 from app.repositories.cfg_machine_config_repository import CfgMachineConfigRepository
 from app.repositories.ops_audit_repository import OpsAuditRepository
@@ -357,7 +357,7 @@ def _build_associations(
     deployments = list(
         db.scalars(select(MdlDeployment).where(MdlDeployment.machine_id == machine_id)).all()
     )
-    snap = db.scalar(select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine_id))
+    snap = db.scalar(select(OpsEngineSnapshot).where(OpsEngineSnapshot.machine_id == machine_id))
     workloads = list(
         db.scalars(
             select(OpsWorkload).where(
@@ -525,7 +525,7 @@ def _build_associations(
     return associations, missing
 
 
-def _run_to_dict(row: DeployAgentSyncRun) -> dict:
+def _run_to_dict(row: OpsAgentSyncRun) -> dict:
     return {
         "id": row.id,
         "machineId": row.machine_id,
@@ -705,7 +705,7 @@ def run_agent_sync(
         }
 
         finished_at = utcnow()
-        row = DeployAgentSyncRun(
+        row = OpsAgentSyncRun(
             machine_id=machine_id,
             status=status,
             actor=actor,
@@ -785,9 +785,9 @@ def run_agent_sync(
 def latest_run(db: Session, machine_id: str) -> dict | None:
     """最近一次同步记录；没有则返回 None。"""
     row = db.scalar(
-        select(DeployAgentSyncRun)
-        .where(DeployAgentSyncRun.machine_id == machine_id)
-        .order_by(DeployAgentSyncRun.id.desc())
+        select(OpsAgentSyncRun)
+        .where(OpsAgentSyncRun.machine_id == machine_id)
+        .order_by(OpsAgentSyncRun.id.desc())
         .limit(1)
     )
     return _run_to_dict(row) if row is not None else None

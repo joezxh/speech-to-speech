@@ -19,6 +19,25 @@ def _wav(seconds: float = 8.0, *, rate: int = 16000, channels: int = 1, width: i
         return buffer.getvalue()
 
 
+def test_row_payload_exposes_bound_model_name(db_session, monkeypatch):
+    """音色列表的「模型」由后端直接返回，前端无需再猜后端名。"""
+    from app.models.bas_voice import BasVoice
+
+    monkeypatch.setattr(bas_voice_service, "model_options", lambda db: [
+        {"modelId": "tts-a", "name": "Model A", "backend": "qwen3"}
+    ])
+    row = BasVoice(id="v1", name="v1", source="builtin", backend="qwen3", model_id="tts-a")
+    db_session.add(row)
+    db_session.commit()
+
+    payload = bas_voice_service.row_payload(db_session, row)
+    assert payload["modelId"] == "tts-a"
+    assert payload["model"] == "Model A"
+
+    explicit = bas_voice_service.row_payload(db_session, row, model_names={"tts-a": "Explicit"})
+    assert explicit["model"] == "Explicit"
+
+
 def test_bindings_covers_the_three_sources_for_qwen3():
     assert bas_voice_service.bindings("builtin", "qwen3") == {"speaker": "qwen3_tts_speaker"}
     assert set(bas_voice_service.bindings("clone", "qwen3")) == {"refAudio", "refText", "refSpk", "refRvq"}

@@ -29,7 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.mdl_service import MdlService
-from app.models.pipe_binding import PipePipelineModel
+from app.models.pipe_binding import CfgPipelineTemplateModel
 from app.repositories import mdl_registry_repository
 
 #: 纳入采集的四个环节 kind（ASR 在模型体系中对应 stt）。
@@ -76,7 +76,7 @@ def _probe_model(session: Session, model_id: str, cache: dict[str, bool]) -> boo
 def _refresh_once(session: Session, cache: dict[str, bool]) -> dict[str, int]:
     """一轮采集：遍历全部绑定行，按判定口径写 status 后提交。"""
     counts = {STATUS_ONLINE: 0, STATUS_OFFLINE: 0}
-    rows = session.scalars(select(PipePipelineModel).order_by(PipePipelineModel.id)).all()
+    rows = session.scalars(select(CfgPipelineTemplateModel).order_by(CfgPipelineTemplateModel.id)).all()
     for mr in rows:
         try:
             if mr.kind not in STAGE_KINDS:

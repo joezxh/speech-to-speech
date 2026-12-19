@@ -27,7 +27,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from app.db.database import SessionLocal
-from app.models import PipeTurnEvent
+from app.models import SessTurnEvent
 
 logger = logging.getLogger(__name__)
 
@@ -287,12 +287,12 @@ class PipelineMetricsHub:
             session.close()
 
     @staticmethod
-    def _to_row(instance_id: str, frame: dict[str, Any]) -> PipeTurnEvent | None:
+    def _to_row(instance_id: str, frame: dict[str, Any]) -> SessTurnEvent | None:
         kind = frame.get("kind")
         if not isinstance(kind, str) or not kind:
             return None
         detail = frame.get("detail")
-        return PipeTurnEvent(
+        return SessTurnEvent(
             instance_id=instance_id,
             conn_id=str(frame.get("conn_id") or ""),
             unit=frame.get("unit"),

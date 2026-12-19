@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from app.models.tool_definition import ToolCalendarEvent
+from app.models.tool_definition import SessionToolCalendarEvent
 from app.repositories.tool_definition_repository import ToolDefinitionRepository
 
 
-def _out(row: ToolCalendarEvent) -> dict:
+def _out(row: SessionToolCalendarEvent) -> dict:
     return {
         "id": row.id,
         "title": row.title,
@@ -27,7 +27,7 @@ def calendar_create(db: Session, owner: str, payload: dict) -> dict:
     if not title:
         raise ValueError("title is required")
     row = ToolDefinitionRepository(db).create_event(
-        row=ToolCalendarEvent(
+        row=SessionToolCalendarEvent(
             owner=owner,
             title=title,
             start_at=str(payload.get("start_at", "")),

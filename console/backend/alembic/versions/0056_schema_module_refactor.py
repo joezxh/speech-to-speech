@@ -55,10 +55,15 @@ def _table_exists(name: str) -> bool:
     if _is_offline():
         return True
     bind = op.get_bind()
-    return name in {table["name"] for table in sa.inspect(bind).get_tables()}
+    return name in sa.inspect(bind).get_table_names()
 
 
 def _rename(source: str, target: str) -> None:
+    if _is_offline():
+        # Render renames unconditionally: offline SQL starts from the known 0055
+        # state, where the source name exists and the target name does not.
+        op.execute(f'ALTER TABLE "{source}" RENAME TO "{target}"')
+        return
     if _table_exists(source) and not _table_exists(target):
         op.execute(f'ALTER TABLE "{source}" RENAME TO "{target}"')
 
@@ -110,7 +115,7 @@ def upgrade() -> None:
     for source, target in RENAMES.items():
         _rename(source, target)
 
-    if _table_exists("pipe_pipeline"):
+    if _is_offline() or _table_exists("pipe_pipeline"):
         op.execute("CREATE TABLE cfg_pipeline_template AS SELECT * FROM pipe_pipeline WHERE is_template = TRUE")
         op.execute("DELETE FROM pipe_pipeline WHERE is_template = TRUE")
         _rename("pipe_pipeline", "cfg_pipeline_instance")
@@ -131,17 +136,19 @@ def upgrade() -> None:
     op.create_index("ix_sess_tool_call_session_id", "sess_tool_call", ["session_id"])
     op.create_index("ix_sess_tool_call_message_id", "sess_tool_call", ["message_id"])
 
-    if _table_exists("cfg_front_setting"):
+    if _is_offline() or _table_exists("cfg_front_setting"):
         op.drop_table("cfg_front_setting")
-    if _table_exists("meta_catalog_console_entry"):
+    if _is_offline() or _table_exists("meta_catalog_console_entry"):
         op.drop_table("meta_catalog_console_entry")
 
     if not _is_sqlite():
         op.execute("ALTER TABLE cfg_pipeline_template ADD CONSTRAINT cfg_pipeline_template_pkey PRIMARY KEY (id)")
-        op.execute("CREATE UNIQUE INDEX uq_pipe_pipeline_name ON cfg_pipeline_template (name)")
-        op.execute("CREATE UNIQUE INDEX uq_pipe_pipeline_profile ON cfg_pipeline_template (profile)")
+        op.execute("CREATE UNIQUE INDEX uq_cfg_pipeline_template_name ON cfg_pipeline_template (name)")
+        op.execute("CREATE UNIQUE INDEX uq_cfg_pipeline_template_profile ON cfg_pipeline_template (profile)")
         for child, col, parent, old_name in PG_FK_RENAMES:
             new_name = f"fk_{child}_{col}_{parent}"
+            if new_name == old_name:
+                continue
             op.execute(f'ALTER TABLE "{child}" RENAME CONSTRAINT "{old_name}" TO "{new_name}"')
 
 
@@ -149,20 +156,20 @@ def downgrade() -> None:
     if not _is_sqlite():
         for child, col, parent, old_name in reversed(PG_FK_RENAMES):
             new_name = f"fk_{child}_{col}_{parent}"
+            if new_name == old_name:
+                continue
             op.execute(f'ALTER TABLE "{child}" RENAME CONSTRAINT "{new_name}" TO "{old_name}"')
-        op.execute("DROP INDEX IF EXISTS uq_pipe_pipeline_profile")
-        op.execute("DROP INDEX IF EXISTS uq_pipe_pipeline_name")
+        op.execute("DROP INDEX IF EXISTS uq_cfg_pipeline_template_profile")
+        op.execute("DROP INDEX IF EXISTS uq_cfg_pipeline_template_name")
         op.execute("ALTER TABLE cfg_pipeline_template DROP CONSTRAINT cfg_pipeline_template_pkey")
 
-    op.drop_index("ix_sess_tool_call_message_id", table_name="sess_tool_call")
-    op.drop_index("ix_sess_tool_call_session_id", table_name="sess_tool_call")
-    op.drop_table("sess_tool_call")
-    op.drop_column("cfg_config", "stage")
-    op.drop_column("cfg_config", "maximum")
-    op.drop_column("cfg_config", "minimum")
-    op.drop_column("cfg_config", "choices_json")
-    op.drop_column("cfg_config", "param_type")
-    op.drop_column("cfg_config", "env_name")
+    if _table_exists("sess_tool_call"):
+        op.drop_index("ix_sess_tool_call_message_id", table_name="sess_tool_call")
+        op.drop_index("ix_sess_tool_call_session_id", table_name="sess_tool_call")
+        op.drop_table("sess_tool_call")
+    for column in ("stage", "maximum", "minimum", "choices_json", "param_type", "env_name"):
+        if _column_exists("cfg_config", column):
+            op.drop_column("cfg_config", column)
 
     op.create_table(
         "cfg_front_setting",

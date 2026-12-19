@@ -40,8 +40,8 @@ from app.models.cfg_machine_config import (
 )
 from app.models.mdl_registry import MdlCard
 from app.models.mdl_service import MdlDeployment, MdlService
-from app.models.pipe_engine_snapshot import PipeEngineSnapshot
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_engine_snapshot import OpsEngineSnapshot
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.services import (
     agent_config_service,
     cfg_machine_config_service,
@@ -342,7 +342,7 @@ def list_relation_summaries(db: Session) -> list[dict]:
     snapshots = {
         row.machine_id: row
         for row in db.scalars(
-            select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id.in_(ids))
+            select(OpsEngineSnapshot).where(OpsEngineSnapshot.machine_id.in_(ids))
         ).all()
     }
     workloads = _group(
@@ -375,13 +375,15 @@ def list_relation_summaries(db: Session) -> list[dict]:
     pipelines = {
         row.profile: row
         for row in db.scalars(
-            select(PipePipeline).where(PipePipeline.is_template.is_(False))
+            select(CfgPipelineInstance).where(CfgPipelineInstance.is_template.is_(False))
         ).all()
         if row.profile
     }
     templates = {
         row.id: row.name
-        for row in db.scalars(select(PipePipeline).where(PipePipeline.is_template.is_(True))).all()
+        for row in db.scalars(
+            select(CfgPipelineInstance).where(CfgPipelineInstance.is_template.is_(True))
+        ).all()
     }
     cards = {row.model_id: row for row in db.scalars(select(MdlCard)).all()}
     cards_lc = {mid.lower(): mid for mid in cards}
@@ -514,18 +516,19 @@ def build_relation_detail(
     clusters = {row.name: row for row in db.scalars(select(BasCluster)).all()}
     profile = agent_config_service.resolve_machine_profile(db, machine, clusters=clusters)
     pipeline_row = db.scalar(
-        select(PipePipeline).where(
-            PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+        select(CfgPipelineInstance).where(
+            CfgPipelineInstance.profile == profile,
+            CfgPipelineInstance.is_template.is_(False),
         )
     )
     template_row = None
     if pipeline_row is not None and pipeline_row.template_id:
         template_row = db.scalar(
-            select(PipePipeline).where(PipePipeline.id == pipeline_row.template_id)
+            select(CfgPipelineInstance).where(CfgPipelineInstance.id == pipeline_row.template_id)
         )
 
     snapshot = db.scalar(
-        select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine_id)
+        select(OpsEngineSnapshot).where(OpsEngineSnapshot.machine_id == machine_id)
     )
     snap_state = snapshot_state(snapshot, now)
     graph = _graph_summary(snapshot.graph if snapshot else None)

@@ -23,7 +23,8 @@ class PipeDraftRepository:
     def _row(self, profile: str) -> CfgPipelineInstance | None:
         return self.session.scalar(
             select(CfgPipelineInstance).where(
-                CfgPipelineInstance.profile == profile, true()
+                CfgPipelineInstance.profile == profile,
+                CfgPipelineInstance.is_template.is_(False),
             )
         )
 
@@ -78,7 +79,7 @@ class PipeDraftRepository:
             update(CfgPipelineInstance)
             .where(
                 CfgPipelineInstance.profile == profile,
-                true(),
+                CfgPipelineInstance.is_template.is_(False),
                 CfgPipelineInstance.revision == expected_revision,
             )
             .values(

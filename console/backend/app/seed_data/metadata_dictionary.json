@@ -1,0 +1,41 @@
+{
+  "schema": "s2s-metadata-dictionary-v1",
+  "generated_at": "2026-12-20",
+  "note": "ASR/TTS 模型能力元数据字典：语言、情感、方言、语速四类；每个 code 一行一 locale 一模型，中英文各一行。model_id 空串表示通用条目，迁移 seed 与手工导入 SQL 均由此生成。",
+  "categories": ["language", "emotion", "dialect", "speed"],
+  "locales": ["zh-CN", "en-US"],
+  "items": [
+    {"category": "language", "code": "auto", "labels": {"zh-CN": "自动检测", "en-US": "Auto detect"}, "model_id": "", "sortOrder": 10, "enabled": true},
+    {"category": "language", "code": "zh-CN", "labels": {"zh-CN": "中文（普通话）", "en-US": "Chinese (Simplified)"}, "model_id": "", "sortOrder": 20, "enabled": true},
+    {"category": "language", "code": "en-US", "labels": {"zh-CN": "英语", "en-US": "English"}, "model_id": "", "sortOrder": 30, "enabled": true},
+    {"category": "language", "code": "ja-JP", "labels": {"zh-CN": "日语", "en-US": "Japanese"}, "model_id": "", "sortOrder": 40, "enabled": true},
+    {"category": "language", "code": "ko-KR", "labels": {"zh-CN": "韩语", "en-US": "Korean"}, "model_id": "", "sortOrder": 50, "enabled": true},
+    {"category": "language", "code": "fr-FR", "labels": {"zh-CN": "法语", "en-US": "French"}, "model_id": "", "sortOrder": 60, "enabled": true},
+    {"category": "language", "code": "es-ES", "labels": {"zh-CN": "西班牙语", "en-US": "Spanish"}, "model_id": "", "sortOrder": 70, "enabled": true},
+    {"category": "language", "code": "hi-IN", "labels": {"zh-CN": "印地语", "en-US": "Hindi"}, "model_id": "", "sortOrder": 80, "enabled": true},
+
+    {"category": "emotion", "code": "neutral", "labels": {"zh-CN": "中性", "en-US": "Neutral"}, "model_id": "", "sortOrder": 10, "enabled": true},
+    {"category": "emotion", "code": "happy", "labels": {"zh-CN": "开心", "en-US": "Happy"}, "model_id": "", "sortOrder": 20, "enabled": true},
+    {"category": "emotion", "code": "sad", "labels": {"zh-CN": "悲伤", "en-US": "Sad"}, "model_id": "", "sortOrder": 30, "enabled": true},
+    {"category": "emotion", "code": "angry", "labels": {"zh-CN": "愤怒", "en-US": "Angry"}, "model_id": "", "sortOrder": 40, "enabled": true},
+    {"category": "emotion", "code": "surprised", "labels": {"zh-CN": "惊讶", "en-US": "Surprised"}, "model_id": "", "sortOrder": 50, "enabled": true},
+    {"category": "emotion", "code": "fearful", "labels": {"zh-CN": "恐惧", "en-US": "Fearful"}, "model_id": "", "sortOrder": 60, "enabled": true},
+    {"category": "emotion", "code": "disgusted", "labels": {"zh-CN": "厌恶", "en-US": "Disgusted"}, "model_id": "", "sortOrder": 70, "enabled": true},
+    {"category": "emotion", "code": "excited", "labels": {"zh-CN": "兴奋", "en-US": "Excited"}, "model_id": "", "sortOrder": 80, "enabled": true},
+    {"category": "emotion", "code": "whisper", "labels": {"zh-CN": "耳语", "en-US": "Whisper"}, "model_id": "", "sortOrder": 90, "enabled": true},
+    {"category": "emotion", "code": "soft", "labels": {"zh-CN": "轻柔", "en-US": "Soft"}, "model_id": "", "sortOrder": 100, "enabled": true},
+    {"category": "emotion", "code": "calm", "labels": {"zh-CN": "平静", "en-US": "Calm"}, "model_id": "", "sortOrder": 110, "enabled": true},
+
+    {"category": "dialect", "code": "zh-CN:mandarin", "labels": {"zh-CN": "普通话", "en-US": "Mandarin"}, "model_id": "", "sortOrder": 10, "enabled": true},
+    {"category": "dialect", "code": "zh-CN:cantonese", "labels": {"zh-CN": "粤语", "en-US": "Cantonese"}, "model_id": "", "sortOrder": 20, "enabled": true},
+    {"category": "dialect", "code": "zh-CN:sichuan", "labels": {"zh-CN": "四川话", "en-US": "Sichuanese"}, "model_id": "", "sortOrder": 30, "enabled": true},
+    {"category": "dialect", "code": "zh-CN:beijing", "labels": {"zh-CN": "北京话", "en-US": "Beijing Dialect"}, "model_id": "", "sortOrder": 40, "enabled": true},
+
+    {"category": "speed", "code": "0.5", "labels": {"zh-CN": "0.5 倍速", "en-US": "0.5x"}, "model_id": "", "sortOrder": 10, "enabled": true},
+    {"category": "speed", "code": "0.75", "labels": {"zh-CN": "0.75 倍速", "en-US": "0.75x"}, "model_id": "", "sortOrder": 20, "enabled": true},
+    {"category": "speed", "code": "1", "labels": {"zh-CN": "1 倍速（正常）", "en-US": "1x (Normal)"}, "model_id": "", "sortOrder": 30, "enabled": true},
+    {"category": "speed", "code": "1.25", "labels": {"zh-CN": "1.25 倍速", "en-US": "1.25x"}, "model_id": "", "sortOrder": 40, "enabled": true},
+    {"category": "speed", "code": "1.5", "labels": {"zh-CN": "1.5 倍速", "en-US": "1.5x"}, "model_id": "", "sortOrder": 50, "enabled": true},
+    {"category": "speed", "code": "2", "labels": {"zh-CN": "2 倍速", "en-US": "2x"}, "model_id": "", "sortOrder": 60, "enabled": true}
+  ]
+}

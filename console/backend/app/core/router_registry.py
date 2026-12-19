@@ -35,11 +35,11 @@ def register_api_routers(app: FastAPI) -> None:
         sessions,
         sess_records,
         mdl_services,
-        cfg_front_settings,
         smart_settings,
         status,
         cfg_templates,
         meta_catalog,
+        metadata_dictionary,
         ops_tokens,
         tool_definitions,
         ops_traffic,
@@ -53,6 +53,8 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(catalog.router)
     # 参数元数据 CRUD（设计 2026-12-07 §3.4）：读 operator 可看，写仅管理员。
     app.include_router(meta_catalog.router)
+    # 模型能力元数据字典（只读）：复用 console:catalog:query 权限。
+    app.include_router(metadata_dictionary.router)
     app.include_router(cfg_profiles.router)
     # 管线模板（设计 2026-12-01 §5.3）：统一管线表的 is_template 行 CRUD。
     # 必须先于 pipe_pipeline 注册：否则 POST /pipeline/templates/validate 会被
@@ -89,8 +91,6 @@ def register_api_routers(app: FastAPI) -> None:
     app.include_router(tool_definitions.router)
     # 智能设置（原型 smartPanel）：拉取走机器读权限，分析独立权限码。
     app.include_router(smart_settings.router)
-    # 前台设置（spec 2026-11-28）：字段目录 + 账号级设置读写。
-    app.include_router(cfg_front_settings.router)
     # 会话记录（对话页「会话记录」面板 + 历史页）：查询 operator 可看，写 operator 可写。
     app.include_router(sess_records.router)
     # S1 spec §10.2: read-only traffic settings snapshot; no write path, no DB, no audit.

@@ -14,6 +14,7 @@ import type {
   VoiceCapabilities,
 } from '@/api/models'
 import { previewModel } from '@/api/models'
+import { toMetadataLocale, useMetadataDictionary } from '@/composables/useMetadataDictionary'
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
 import { useModalDialog } from './useModalDialog'
@@ -21,7 +22,7 @@ import { usePagedRows } from './usePagedRows'
 import ModelTablePager from './ModelTablePager.vue'
 import './tabCommon.css'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { push: toast } = useToast()
 const store = useModelsStore()
 
@@ -63,6 +64,20 @@ const emotionOptions = computed(() => csv(form.value.emotionList))
 const languageOptions = computed(() => csv(form.value.langs))
 const dialectOptions = computed(() => dialectListOf().map((d) => d.code))
 const speedOptions = computed(() => csv(form.value.speedList))
+
+/** 字典候选（datalist）：仅作输入提示，不覆盖模型自身能力声明。 */
+const dictionary = useMetadataDictionary(toMetadataLocale(locale.value))
+void dictionary.ensureLoaded()
+const dictEmotionCodes = computed(() => dictionary.optionsOf('emotion').map((o) => o.code))
+const dictLanguageCodes = computed(() => dictionary.optionsOf('language').map((o) => o.code))
+const dictDialectEntries = computed(() => {
+  const langOf = new Map(dictionary.optionsOf('language').map((o) => [o.code, o.code.split('-')[0]]))
+  return dictionary.optionsOf('dialect').map((o) => {
+    const language = o.code.includes(':') ? o.code.split(':')[0] : (langOf.get(o.code) ?? o.code)
+    return { value: `${o.code}:${o.label}:${language}`, label: `${o.label} (${o.code})` }
+  })
+})
+const dictSpeedCodes = computed(() => dictionary.optionsOf('speed').map((o) => o.code))
 
 function ensureDefaults() {
   const fix = (options: string[], current: string, set: (v: string) => void) => {
@@ -699,7 +714,7 @@ async function toggle(row: ModelCard) {
             </div>
             <div class="cap-row">
               <label class="cap-check"><input v-model="form.emotionOn" type="checkbox" @change="ensureDefaults" /> 情感</label>
-              <input v-model="form.emotionList" class="cap-list" placeholder="情感列表，逗号分隔，如 neutral,happy" @change="ensureDefaults" />
+              <input v-model="form.emotionList" class="cap-list" list="dict-emotion-options" placeholder="情感列表，逗号分隔，如 neutral,happy" @change="ensureDefaults" />
               <select v-if="form.emotionOn && emotionOptions.length" v-model="form.emotionDefault" class="cap-default">
                 <option v-for="o in emotionOptions" :key="o" :value="o">{{ o }}</option>
               </select>
@@ -707,7 +722,7 @@ async function toggle(row: ModelCard) {
             </div>
             <div class="cap-row">
               <label class="cap-check"><input v-model="form.langOn" type="checkbox" @change="ensureDefaults" /> 语言</label>
-              <input v-model="form.langs" class="cap-list" placeholder="语言列表，逗号分隔，如 zh-CN,en-US" @change="ensureDefaults" />
+              <input v-model="form.langs" class="cap-list" list="dict-language-options" placeholder="语言列表，逗号分隔，如 zh-CN,en-US" @change="ensureDefaults" />
               <select v-if="form.langOn && languageOptions.length" v-model="form.langDefault" class="cap-default">
                 <option v-for="o in languageOptions" :key="o" :value="o">{{ o }}</option>
               </select>
@@ -715,7 +730,7 @@ async function toggle(row: ModelCard) {
             </div>
             <div class="cap-row">
               <label class="cap-check"><input v-model="form.dialectOn" type="checkbox" @change="ensureDefaults" /> 方言</label>
-              <input v-model="form.dialects" class="cap-list" placeholder="code:label:language;... 如 zh-CN:mandarin:普通话:zh-CN" @change="ensureDefaults" />
+              <input v-model="form.dialects" class="cap-list" list="dict-dialect-options" placeholder="code:label:language;... 如 zh-CN:mandarin:普通话:zh-CN" @change="ensureDefaults" />
               <select v-if="form.dialectOn && dialectOptions.length" v-model="form.dialectDefault" class="cap-default">
                 <option v-for="d in dialectListOf()" :key="d.code" :value="d.code">{{ d.label }} ({{ d.code }})</option>
               </select>
@@ -723,13 +738,26 @@ async function toggle(row: ModelCard) {
             </div>
             <div v-if="isTts" class="cap-row">
               <label class="cap-check"><input v-model="form.speedOn" type="checkbox" @change="ensureDefaults" /> 语速</label>
-              <input v-model="form.speedList" class="cap-list" placeholder="语速列表，逗号分隔，如 0.5,0.75,1,1.25,1.5,2" @change="ensureDefaults" />
+              <input v-model="form.speedList" class="cap-list" list="dict-speed-options" placeholder="语速列表，逗号分隔，如 0.5,0.75,1,1.25,1.5,2" @change="ensureDefaults" />
               <select v-if="form.speedOn && speedOptions.length" v-model="form.speedDefault" class="cap-default">
                 <option v-for="o in speedOptions" :key="o" :value="o">{{ o }}x</option>
               </select>
               <input v-else v-model="form.speedDefault" class="cap-default" :disabled="!form.speedOn" placeholder="默认语速" />
             </div>
           </div>
+          <!-- 字典候选：来自模型能力元数据字典，仅作输入提示，不自动写入 -->
+          <datalist id="dict-emotion-options">
+            <option v-for="o in dictEmotionCodes" :key="o" :value="o" />
+          </datalist>
+          <datalist id="dict-language-options">
+            <option v-for="o in dictLanguageCodes" :key="o" :value="o" />
+          </datalist>
+          <datalist id="dict-dialect-options">
+            <option v-for="o in dictDialectEntries" :key="o.value" :value="o.value" :label="o.label" />
+          </datalist>
+          <datalist id="dict-speed-options">
+            <option v-for="o in dictSpeedCodes" :key="o" :value="o" />
+          </datalist>
         </div>
 
         <div v-show="formTab === 3">

@@ -45,6 +45,7 @@ def invalidate_caches() -> None:
 
 def clear_catalog(session=None) -> None:
     """清空两张元数据表（模拟「未播种」→ fail-closed）。"""
+    from app.models.cfg_config import CfgConfig
     from app.services import meta_catalog_seed
 
     own = session is None
@@ -60,6 +61,7 @@ def clear_catalog(session=None) -> None:
 
 def seed_catalog_from_yaml(path: Path | str, session=None) -> None:
     """把目录 YAML 的两个段灌进两张元数据表（先清空，保证用例之间互不串味）。"""
+    from app.models.cfg_config import CfgConfig
     from app.services import meta_catalog_seed
 
     own = session is None

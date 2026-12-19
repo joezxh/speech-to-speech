@@ -20,8 +20,8 @@ from app.db.base import utcnow
 from app.models.bas_machine import BasMachine
 from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft
 from app.models.bas_cluster import BasCluster
-from app.models.pipe_binding import PipePipelineModel
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_binding import CfgPipelineTemplateModel
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.repositories import mdl_registry_repository
 from app.repositories.cfg_machine_config_repository import CfgMachineConfigRepository
 from app.repositories.bas_machine_repository import BasMachineRepository
@@ -199,11 +199,14 @@ def _validate_profile_capabilities(db: Session, profile: str, patches: dict) -> 
     from app.services import model_capability  # noqa: PLC0415
 
     row = db.scalar(
-        select(PipePipeline).where(PipePipeline.profile == profile, PipePipeline.is_template.is_(False))
+        select(CfgPipelineInstance).where(
+            CfgPipelineInstance.profile == profile,
+            CfgPipelineInstance.is_template.is_(False),
+        )
     )
     if row is None:
         return
-    bindings = db.scalars(select(PipePipelineModel).where(PipePipelineModel.pipeline_id == row.id)).all()
+    bindings = db.scalars(select(CfgPipelineTemplateModel).where(CfgPipelineTemplateModel.pipeline_id == row.id)).all()
     for binding in bindings:
         if not binding.model_id:
             continue

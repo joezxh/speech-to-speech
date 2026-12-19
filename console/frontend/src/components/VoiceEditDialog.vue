@@ -7,6 +7,7 @@ import { AppError } from '@/api/client'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import PModal from '@/components/proto/PModal.vue'
 import VoiceAudition from '@/components/VoiceAudition.vue'
+import { useLanguageOptions } from '@/composables/useMetadataDictionary'
 import { useVoicesStore } from '@/stores/voices'
 import type { UpdateVoiceForm, VoiceRow, VoiceSource } from '@/types/voice-library'
 import { sourceLabel } from '@/utils/voice-text'
@@ -23,7 +24,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useVoicesStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const detail = ref<VoiceRow | null>(null)
 const name = ref('')
@@ -67,7 +68,8 @@ const metaFields = computed(() => {
     { label: t('voices.fields.id'), value: d.id, mono: true },
     { label: t('voices.fields.status'), value: d.status },
     { label: t('voices.fields.backend'), value: d.backend },
-    { label: t('voices.fields.source'), value: d.source },
+    { label: t('voices.fields.source'), value: sourceLabel(d.source) },
+    { label: t('voices.fields.isBuiltin'), value: d.source === 'builtin' ? t('voices.detail.yes') : t('voices.detail.no') },
     { label: t('voices.fields.createdAt'), value: formatDate(d.createdAt) },
     { label: t('voices.fields.createdBy'), value: d.createdBy || '—' },
     { label: t('voices.fields.refCount'), value: String(d.refCount ?? 0) },
@@ -101,8 +103,9 @@ const modelOptions = computed(() => {
 
 /** 音色语言，落库到 `language`。 */
 const language = ref('auto')
-const languageOptions = computed(() =>
-  ['auto', 'zh', 'en', 'ja', 'ko'].map((code) => ({ value: code, label: t(`voices.language.${code}`) }))
+const languageOptions = useLanguageOptions(
+  () => ['auto', 'zh', 'en', 'ja', 'ko'].map((code) => ({ value: code, label: t(`voices.language.${code}`) })),
+  () => String(locale.value),
 )
 
 const canSave = computed(() => {

@@ -15,11 +15,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.mdl_registry import MdlBackend, MdlCard, MdlProvider
-from app.models.cfg_template import CfgTemplate
+from app.models.cfg_template import CfgModelStageTemplate
 from app.models.bas_machine import BasMachine
 from app.models.mdl_service import MdlDeployment, MdlService
-from app.models.pipe_binding import PipePipelineModel, PipePipelineService
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.repositories import mdl_provider_repository as provider_repo
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.services import pipe_binding_service
@@ -179,14 +179,14 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     else:
         alerts.append("model_card:skipped_nonempty")
 
-    if not db.query(CfgTemplate).count():
+    if not db.query(CfgModelStageTemplate).count():
         for raw in templates_payload.get("templates", []):
             name = str(raw.get("name") or "")
             if not name:
                 alerts.append("template:missing_name")
                 continue
             db.add(
-                CfgTemplate(
+                CfgModelStageTemplate(
                     name=name,
                     effect=str(raw.get("effect") or "runtime"),
                     platform=str(raw.get("platform") or "gpu"),
@@ -273,7 +273,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     # 再按 JSON 设置 model_id / service_id + params（校验卡片后端匹配与
     # 服务目标匹配），最后重算推荐。坏引用告警跳过，绝不阻断启动。
     if pipe_templates_payload:
-        if not db.query(PipePipeline).filter(PipePipeline.is_template.is_(True)).count():
+        if not db.query(CfgPipelineInstance).filter(CfgPipelineInstance.is_template.is_(True)).count():
             cards_by_id = {row.model_id: row for row in db.query(MdlCard).all()}
             services_by_id = {row.service_id: row for row in db.query(MdlService).all()}
             for raw in pipe_templates_payload.get("templates", []):
@@ -282,7 +282,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                 if not name or not document:
                     alerts.append("pipeline_template:missing_name_or_document")
                     continue
-                row = PipePipeline(
+                row = CfgPipelineInstance(
                     name=name,
                     description=str(raw.get("description") or ""),
                     is_template=True,
@@ -310,9 +310,9 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                         alerts.append(f"pipeline_template:bad_model:{name}:{bid}:{model_id}")
                         continue
                     mr = db.scalar(
-                        select(PipePipelineModel).where(
-                            PipePipelineModel.pipeline_id == row.id,
-                            PipePipelineModel.block_id == bid,
+                        select(CfgPipelineTemplateModel).where(
+                            CfgPipelineTemplateModel.pipeline_id == row.id,
+                            CfgPipelineTemplateModel.block_id == bid,
                         )
                     )
                     if mr is not None:
@@ -326,9 +326,9 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                         alerts.append(f"pipeline_template:bad_service:{name}:{target}")
                         continue
                     sr = db.scalar(
-                        select(PipePipelineService).where(
-                            PipePipelineService.pipeline_id == row.id,
-                            PipePipelineService.target == target,
+                        select(CfgPipelineTemplateService).where(
+                            CfgPipelineTemplateService.pipeline_id == row.id,
+                            CfgPipelineTemplateService.target == target,
                         )
                     )
                     if sr is not None:

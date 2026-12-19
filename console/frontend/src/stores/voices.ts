@@ -16,12 +16,13 @@ function _modelOf(backends: VoiceBackend[], backend: string): string {
   return m || backend
 }
 
-/** 音色的「模型」列：绑定模型时显示模型名；否则内置音色回退到音色名、其余按后端推断。 */
+/** 音色的「模型」列：后端返回的模型名优先；没有时再按 modelId/后端派生。 */
 function _modelLabelOf(
   row: VoiceRow,
   models: voicesApi.VoiceModelOption[],
   backends: VoiceBackend[]
 ): string {
+  if (row.model) return row.model
   if (row.modelId) {
     const hit = models.find((item) => item.modelId === row.modelId)
     return hit?.name || row.modelId
@@ -56,7 +57,7 @@ export const useVoicesStore = defineStore('voices', () => {
   const enrichedRows = computed(() =>
     rows.value.map((row) => ({
       ...row,
-      // 绑定了模型时「模型」列展示注册表里的模型名（见 _modelLabelOf）。
+      // 「模型」列优先用后端返回的 model 展示名（见 _modelLabelOf）。
       model: _modelLabelOf(row, models.value, backends.value),
       external: _isExternal(backends.value, row.backend)
     }))

@@ -7,7 +7,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models.tool_definition import ToolDefinition
+from app.models.tool_definition import SessionToolDefinition
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.repositories.tool_definition_repository import ToolDefinitionRepository
 from app.schemas.tool_definition import ToolDefinitionCreate, ToolDefinitionParamIn, ToolDefinitionUpdate
@@ -84,7 +84,7 @@ def create_tool_definition(db: Session, payload: ToolDefinitionCreate, *, actor:
     if repo.get_by_name(name) is not None:
         raise ValueError(name)
     row = repo.create(
-        row=ToolDefinition(
+        row=SessionToolDefinition(
             id=f"tool-custom-{uuid.uuid4().hex[:8]}",
             name=name,
             type=payload.type,

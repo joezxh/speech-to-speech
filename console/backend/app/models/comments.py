@@ -61,6 +61,7 @@ TABLE_COMMENTS: dict[str, str] = {
     "deploy_agent_sync_run": "每次 Agent 同步的五实体关联映射与一致性校验结果快照",
     "meta_catalog_entry": "pipeline 引擎参数目录：来自 parameter-catalog.yaml 的 parameters 段，单一事实源；按 (stage, backend, name) 唯一，backend 可空表示通用",
     "meta_catalog_console_entry": "控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一",
+    "mdl_metadata_dictionary": "模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目",
 }
 
 #: 列级注释。键必须与 Base.metadata 中对应表的列名一一对应。
@@ -718,6 +719,21 @@ COLUMN_COMMENTS: dict[str, dict[str, str]] = {
         "what": "面向人的一句话说明（what）",
         "created_at": "入库时间（UTC）；catalog 是 immutable 元数据",
         "updated_at": "最近一次 CRUD 变更时间（UTC）；0046 起元数据可维护",
+        "is_deleted": "软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）",
+        "deleted_at": "软删时刻（UTC）；未删除为 NULL",
+    },
+    "mdl_metadata_dictionary": {
+        "id": "主键标识",
+        "category": "元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速",
+        "code": "元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量",
+        "locale": "展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行",
+        "model_id": "所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型",
+        "label": "对应 locale 的展示名称",
+        "sort_order": "同类别内的展示排序，升序",
+        "enabled": "是否启用，停用后前端不展示",
+        "description": "备注说明（可空）",
+        "created_at": "入库时间（UTC）",
+        "updated_at": "最近更新时间（UTC）",
         "is_deleted": "软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）",
         "deleted_at": "软删时刻（UTC）；未删除为 NULL",
     },

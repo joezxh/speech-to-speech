@@ -13,6 +13,7 @@ from .cfg_template import CfgModelStageTemplate
 from .comments import apply_comments
 from .deploy_agent_sync_run import OpsAgentSyncRun
 from .meta_catalog import MetaCatalogEntry
+from .metadata_dictionary import MetadataDictionary
 from .mdl_registry import MdlBackend, MdlCard, MdlProvider
 from .mdl_service import MdlDeployment, MdlService
 from .ops_audit import OpsAudit
@@ -28,7 +29,7 @@ from .ops_allocator_lease import OpsAllocatorLease
 from .pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
 from .pipe_engine_snapshot import OpsEngineSnapshot
 from .pipe_pipeline import CfgPipelineTemplate, CfgPipelineInstance
-from .pipe_turn_event import SessTurnEvent
+from .pipe_turn_event import PipeTurnEvent, SessTurnEvent
 from .sess_record import SessClip, SessMessage, SessRecord, SessToolCall
 from .tool_definition import SessionToolCalendarEvent, SessionToolDefinition
 
@@ -51,6 +52,7 @@ __all__ = [
     "CfgPipelineTemplateService",
     "CfgProfileBaseline",
     "MetaCatalogEntry",
+    "MetadataDictionary",
     "MdlBackend",
     "MdlCard",
     "MdlDeployment",
@@ -75,6 +77,7 @@ __all__ = [
     "SessRecord",
     "SessToolCall",
     "SessTurnEvent",
+    "PipeTurnEvent",
     "SessionToolCalendarEvent",
     "SessionToolDefinition",
 ]

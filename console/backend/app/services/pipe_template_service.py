@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models.bas_machine import BasMachine
-from app.models.pipe_binding import PipePipelineModel, PipePipelineService
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.services import (
     pipe_binding_service,
     pipe_document_service,
@@ -42,8 +42,8 @@ def machines_resolving_to_profiles(db: Session, profiles: set[str] | list[str]) 
     return [m for m in machines if resolve_machine_profile(db, m) in wanted]
 
 
-def _row(db: Session, template_id: int) -> PipePipeline:
-    row = db.get(PipePipeline, template_id)
+def _row(db: Session, template_id: int) -> CfgPipelineInstance:
+    row = db.get(CfgPipelineInstance, template_id)
     if row is None or not row.is_template:
         raise ApiError("not_found", f"pipeline template {template_id} does not exist", 404)
     return row
@@ -62,8 +62,9 @@ def usage_summary(db: Session, template_id: int) -> dict[str, Any]:
     """
     rows = (
         db.scalars(
-            select(PipePipeline).where(
-                PipePipeline.is_template.is_(False), PipePipeline.template_id == template_id
+            select(CfgPipelineInstance).where(
+                CfgPipelineInstance.is_template.is_(False),
+                CfgPipelineInstance.template_id == template_id,
             )
         )
         .all()
@@ -78,7 +79,7 @@ def usage_summary(db: Session, template_id: int) -> dict[str, Any]:
     }
 
 
-def _summary(db: Session, row: PipePipeline) -> dict[str, Any]:
+def _summary(db: Session, row: CfgPipelineInstance) -> dict[str, Any]:
     return {
         "id": row.id,
         "name": row.name,
@@ -95,7 +96,9 @@ def _summary(db: Session, row: PipePipeline) -> dict[str, Any]:
 
 def list_templates(db: Session) -> list[dict[str, Any]]:
     rows = db.scalars(
-        select(PipePipeline).where(PipePipeline.is_template.is_(True)).order_by(PipePipeline.id)
+        select(CfgPipelineInstance)
+        .where(CfgPipelineInstance.is_template.is_(True))
+        .order_by(CfgPipelineInstance.id)
     ).all()
     return [_summary(db, row) for row in rows]
 
@@ -116,10 +119,10 @@ def create_template(
     scene: str | None = None,
 ) -> dict[str, Any]:
     normalized = pipe_document_service.normalize_document(document)
-    existing = db.scalar(select(PipePipeline).where(PipePipeline.name == name))
+    existing = db.scalar(select(CfgPipelineInstance).where(CfgPipelineInstance.name == name))
     if existing is not None:
         raise ApiError("name_conflict", f"pipeline template {name} already exists", 409)
-    row = PipePipeline(
+    row = CfgPipelineInstance(
         name=name,
         description=description,
         is_template=True,
@@ -159,7 +162,7 @@ def update_template(
             409,
             detail=[{"expected": revision, "current": row.revision}],
         )
-    dup = db.scalar(select(PipePipeline).where(PipePipeline.name == name))
+    dup = db.scalar(select(CfgPipelineInstance).where(CfgPipelineInstance.name == name))
     if dup is not None and dup.id != row.id:
         raise ApiError("name_conflict", f"pipeline template {name} already exists", 409)
     normalized = pipe_document_service.normalize_document(document)
@@ -179,8 +182,9 @@ def update_template(
 def delete_template(db: Session, template_id: int, actor: str) -> dict[str, Any]:
     row = _row(db, template_id)
     used = db.scalars(
-        select(PipePipeline).where(
-            PipePipeline.is_template.is_(False), PipePipeline.template_id == template_id
+        select(CfgPipelineInstance).where(
+            CfgPipelineInstance.is_template.is_(False),
+            CfgPipelineInstance.template_id == template_id,
         )
     ).all()
     if used:
@@ -225,13 +229,13 @@ def save_as_template(
 
     原行不动（template_id/profile 语义保持）；name 全表唯一，冲突 409。
     """
-    row = db.get(PipePipeline, pipeline_id)
+    row = db.get(CfgPipelineInstance, pipeline_id)
     if row is None or row.is_template:
         raise ApiError("not_found", f"pipeline row {pipeline_id} does not exist", 404)
-    existing = db.scalar(select(PipePipeline).where(PipePipeline.name == name))
+    existing = db.scalar(select(CfgPipelineInstance).where(CfgPipelineInstance.name == name))
     if existing is not None:
         raise ApiError("name_conflict", f"pipeline template {name} already exists", 409)
-    tpl = PipePipeline(
+    tpl = CfgPipelineInstance(
         name=name,
         description=description or row.name,
         is_template=True,
@@ -259,8 +263,9 @@ def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> d
     """
     tpl = _row(db, template_id)
     row = db.scalar(
-        select(PipePipeline).where(
-            PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+        select(CfgPipelineInstance).where(
+            CfgPipelineInstance.profile == profile,
+            CfgPipelineInstance.is_template.is_(False),
         )
     )
     if row is None:
@@ -278,8 +283,8 @@ def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> d
     row.updated_by = actor
     # P1-1：同步复制模型/服务绑定与能力快照，避免 apply-draft 后绑定丢失。
     pipe_binding_service.delete_bindings(db, row.id)
-    for src in db.scalars(select(PipePipelineModel).where(PipePipelineModel.pipeline_id == tpl.id)):
-        db.add(PipePipelineModel(
+    for src in db.scalars(select(CfgPipelineTemplateModel).where(CfgPipelineTemplateModel.pipeline_id == tpl.id)):
+        db.add(CfgPipelineTemplateModel(
             pipeline_id=row.id, block_id=src.block_id, kind=src.kind,
             backend_name=src.backend_name, model_id=src.model_id,
             params=src.params, recommended=src.recommended,
@@ -287,8 +292,8 @@ def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> d
             model_metadata_version=src.model_metadata_version,
             status=src.status,
         ))
-    for src in db.scalars(select(PipePipelineService).where(PipePipelineService.pipeline_id == tpl.id)):
-        db.add(PipePipelineService(
+    for src in db.scalars(select(CfgPipelineTemplateService).where(CfgPipelineTemplateService.pipeline_id == tpl.id)):
+        db.add(CfgPipelineTemplateService(
             pipeline_id=row.id, target=src.target, service_id=src.service_id,
             params=src.params, recommended=src.recommended,
         ))
@@ -300,7 +305,7 @@ def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> d
     return _row_summary(db, row)
 
 
-def _row_summary(db: Session, row: PipePipeline) -> dict[str, Any]:
+def _row_summary(db: Session, row: CfgPipelineInstance) -> dict[str, Any]:
     """非模板行的发布态摘要（apply-draft 响应用）。"""
     from app.services.pipe_pipeline_service import _row_summary  # noqa: PLC0415
 

@@ -92,6 +92,7 @@ const sections = computed(() => [
     rows: [
       { label: t('voices.fields.name'), value: (d: VoiceRow) => d.name },
       { label: t('voices.fields.source'), value: (d: VoiceRow) => sourceLabel(d.source) },
+      { label: t('voices.fields.isBuiltin'), value: (d: VoiceRow) => d.source === 'builtin' ? t('voices.detail.yes') : t('voices.detail.no') },
       { label: t('voices.fields.backend'), value: (d: VoiceRow) => d.backend },
       { label: t('voices.fields.model'), value: (d: VoiceRow) => d.modelId || '—' },
       { label: t('voices.fields.language'), value: (d: VoiceRow) => d.language || 'auto' },
@@ -146,6 +147,7 @@ const sections = computed(() => [
         <div class="voice-detail__header">
           <a-tag :color="STATUS_COLOR[detail.status] ?? 'default'">{{ statusText(detail.status) }}</a-tag>
           <a-tag>{{ sourceLabel(detail.source) }}</a-tag>
+          <a-tag v-if="detail.source === 'builtin'" color="blue">{{ t('voices.picker.builtinTag') }}</a-tag>
           <a-tag color="blue">{{ detail.backend }}</a-tag>
           <a-tag v-if="detail.modelId" color="purple">{{ detail.modelId }}</a-tag>
         </div>

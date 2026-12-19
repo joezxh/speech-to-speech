@@ -26,8 +26,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.models.mdl_registry import MdlCard
 from app.models.mdl_service import MdlService
-from app.models.pipe_binding import PipePipelineModel, PipePipelineService
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.repositories import mdl_registry_repository
 from app.services import model_capability
 from app.services.pipe_model_status_service import STATUS_OFFLINE
@@ -167,8 +167,8 @@ GLOBALS: list[dict[str, Any]] = [
 _TYPE_MAP = {"integer": "int", "number": "float", "boolean": "bool", "string": "string"}
 
 
-def _row(db: Session, template_id: int) -> PipePipeline:
-    row = db.get(PipePipeline, template_id)
+def _row(db: Session, template_id: int) -> CfgPipelineInstance:
+    row = db.get(CfgPipelineInstance, template_id)
     if row is None or not row.is_template:
         raise ApiError("not_found", f"pipeline template {template_id} does not exist", 404)
     return row
@@ -308,9 +308,9 @@ def _path_set(doc: dict[str, Any], path: list[str], value: Any) -> None:
     node[_first_pipeline(doc) if last == "*" else last] = value
 
 
-def _vram_total(db: Session, row: PipePipeline) -> float:
+def _vram_total(db: Session, row: CfgPipelineInstance) -> float:
     model_rows = db.scalars(
-        select(PipePipelineModel).where(PipePipelineModel.pipeline_id == row.id)
+        select(CfgPipelineTemplateModel).where(CfgPipelineTemplateModel.pipeline_id == row.id)
     ).all()
     total = 0.0
     for mr in model_rows:
@@ -330,7 +330,7 @@ def _global_reco(doc: dict[str, Any], g: dict[str, Any], vram_total: float) -> A
     return g["recommended"]
 
 
-def sync_bindings(db: Session, row: PipePipeline) -> None:
+def sync_bindings(db: Session, row: CfgPipelineInstance) -> None:
     """按文档重建绑定行（create/update/save_as 在 commit 前调用，不自行提交）。
 
     - 模型绑定：params 镜像文档 settings；model_id 仅在卡片仍匹配后端时保留；
@@ -347,7 +347,7 @@ def sync_bindings(db: Session, row: PipePipeline) -> None:
     existing_models = {
         r.block_id: r
         for r in db.scalars(
-            select(PipePipelineModel).where(PipePipelineModel.pipeline_id == row.id)
+            select(CfgPipelineTemplateModel).where(CfgPipelineTemplateModel.pipeline_id == row.id)
         )
     }
     for bid, blk in blocks.items():
@@ -364,7 +364,7 @@ def sync_bindings(db: Session, row: PipePipeline) -> None:
             card = None
         reco, _reason = _model_reco(backend, fields, card, params)
         if mr is None:
-            mr = PipePipelineModel(pipeline_id=row.id, block_id=bid)
+            mr = CfgPipelineTemplateModel(pipeline_id=row.id, block_id=bid)
             db.add(mr)
         mr.kind = kind
         mr.backend_name = key
@@ -377,13 +377,13 @@ def sync_bindings(db: Session, row: PipePipeline) -> None:
     existing_services = {
         r.target: r
         for r in db.scalars(
-            select(PipePipelineService).where(PipePipelineService.pipeline_id == row.id)
+            select(CfgPipelineTemplateService).where(CfgPipelineTemplateService.pipeline_id == row.id)
         )
     }
     for target in _targets(doc):
         sr = existing_services.pop(target, None)
         if sr is None:
-            sr = PipePipelineService(pipeline_id=row.id, target=target)
+            sr = CfgPipelineTemplateService(pipeline_id=row.id, target=target)
             db.add(sr)
         svc = (
             db.scalar(select(MdlService).where(MdlService.service_id == sr.service_id))
@@ -401,7 +401,7 @@ def sync_bindings(db: Session, row: PipePipeline) -> None:
 
 def delete_bindings(db: Session, pipeline_id: int) -> None:
     """显式删除绑定行（sqlite 不启用 FK pragma，级联不可依赖）。"""
-    for model in (PipePipelineModel, PipePipelineService):
+    for model in (CfgPipelineTemplateModel, CfgPipelineTemplateService):
         for r in db.scalars(select(model).where(model.pipeline_id == pipeline_id)):
             db.delete(r)
 
@@ -424,13 +424,13 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
     model_rows = {
         r.block_id: r
         for r in db.scalars(
-            select(PipePipelineModel).where(PipePipelineModel.pipeline_id == row.id)
+            select(CfgPipelineTemplateModel).where(CfgPipelineTemplateModel.pipeline_id == row.id)
         )
     }
     service_rows = {
         r.target: r
         for r in db.scalars(
-            select(PipePipelineService).where(PipePipelineService.pipeline_id == row.id)
+            select(CfgPipelineTemplateService).where(CfgPipelineTemplateService.pipeline_id == row.id)
         )
     }
     services_by_id = {
@@ -554,7 +554,7 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
     }
 
 
-def _check_revision(row: PipePipeline, revision: int | None) -> None:
+def _check_revision(row: CfgPipelineInstance, revision: int | None) -> None:
     if revision is None or row.revision != revision:
         raise ApiError(
             "revision_conflict",
@@ -604,12 +604,12 @@ def put_model_binding(
     row.updated_by = actor
 
     mr = db.scalar(
-        select(PipePipelineModel).where(
-            PipePipelineModel.pipeline_id == row.id, PipePipelineModel.block_id == block_id
+        select(CfgPipelineTemplateModel).where(
+            CfgPipelineTemplateModel.pipeline_id == row.id, CfgPipelineTemplateModel.block_id == block_id
         )
     )
     if mr is None:
-        mr = PipePipelineModel(pipeline_id=row.id, block_id=block_id)
+        mr = CfgPipelineTemplateModel(pipeline_id=row.id, block_id=block_id)
         db.add(mr)
     mr.kind = kind
     mr.backend_name = key
@@ -648,12 +648,12 @@ def put_service_binding(
                 400,
             )
     sr = db.scalar(
-        select(PipePipelineService).where(
-            PipePipelineService.pipeline_id == row.id, PipePipelineService.target == target
+        select(CfgPipelineTemplateService).where(
+            CfgPipelineTemplateService.pipeline_id == row.id, CfgPipelineTemplateService.target == target
         )
     )
     if sr is None:
-        sr = PipePipelineService(pipeline_id=row.id, target=target)
+        sr = CfgPipelineTemplateService(pipeline_id=row.id, target=target)
         db.add(sr)
     sr.service_id = service_id
     sr.params = copy.deepcopy(params)
@@ -689,8 +689,8 @@ def apply_recommended(
         kind = str(blk.get("kind") or "")
         backend = str(blk.get("backend") or "")
         mr = db.scalar(
-            select(PipePipelineModel).where(
-                PipePipelineModel.pipeline_id == row.id, PipePipelineModel.block_id == bid
+            select(CfgPipelineTemplateModel).where(
+                CfgPipelineTemplateModel.pipeline_id == row.id, CfgPipelineTemplateModel.block_id == bid
             )
         )
         card = (
@@ -719,9 +719,9 @@ def apply_recommended(
 
     def apply_service(target: str) -> None:
         sr = db.scalar(
-            select(PipePipelineService).where(
-                PipePipelineService.pipeline_id == row.id,
-                PipePipelineService.target == target,
+            select(CfgPipelineTemplateService).where(
+                CfgPipelineTemplateService.pipeline_id == row.id,
+                CfgPipelineTemplateService.target == target,
             )
         )
         if sr is None or not sr.service_id:

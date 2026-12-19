@@ -14,6 +14,7 @@ import { listVoices } from '@/api/voices'
 import { updateSessions } from '@/api/sessions'
 import { templatesApi } from '@/api/templates'
 import type { FrontField } from '@/api/settings'
+import { useLanguageOptions } from '@/composables/useMetadataDictionary'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useMachineStore } from '@/stores/machine'
@@ -26,7 +27,7 @@ import {
   type ParamRow
 } from '@/views/settings.viewmodel'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const toast = useToast()
 const auth = useAuthStore()
@@ -44,10 +45,16 @@ const machine = computed(
   () => machinesStore.machines.find((item) => item.machineId === selectedMachine.value) ?? null
 )
 const platform = computed(() => machine.value?.platform || 'gpu')
+/** ASR 语言可选项：来自字典 language 类别（短码），缺项回退 auto/zh/en。 */
+const asrLanguageOptions = useLanguageOptions(
+  () => ['auto', 'zh', 'en'].map((code) => ({ value: code, label: code })),
+  () => String(locale.value),
+)
+const asrLanguageOpts = computed(() => asrLanguageOptions.value.map((o) => o.value))
 const fields = computed<FrontField[]>(() => [
   { key: 'thresh', group: 'vad', type: 'number', hot: true, patch: 'audio.input.turn_detection.threshold', catalogKey: 'vad.thresh', src: '§2.2', default: 0.6, min: 0, max: 1, step: 0.05, opts: null, labelKey: 'tpl.field.thresh.label', hintKey: 'tpl.field.thresh.hint', platform: [], patchOwner: 'thresh' },
   { key: 'min_silence_ms', group: 'vad', type: 'number', hot: true, patch: 'audio.input.turn_detection.silence_duration_ms', catalogKey: 'vad.min_silence_ms', src: '§2.7', default: 450, min: 0, max: 5000, step: 50, opts: null, labelKey: 'tpl.field.min_silence_ms.label', hintKey: 'tpl.field.min_silence_ms.hint', platform: [], patchOwner: 'min_silence_ms' },
-  { key: 'qwen3_asr_language', group: 'stt', type: 'select', hot: true, patch: 'audio.input.transcription.language', catalogKey: 'stt.qwen3_asr_language', src: '§3.2', default: 'auto', min: null, max: null, step: null, opts: ['auto', 'zh', 'en'], labelKey: 'tpl.field.qwen3_asr_language.label', hintKey: 'tpl.field.qwen3_asr_language.hint', platform: [], patchOwner: 'qwen3_asr_language' },
+  { key: 'qwen3_asr_language', group: 'stt', type: 'select', hot: true, patch: 'audio.input.transcription.language', catalogKey: 'stt.qwen3_asr_language', src: '§3.2', default: 'auto', min: null, max: null, step: null, opts: asrLanguageOpts.value, labelKey: 'tpl.field.qwen3_asr_language.label', hintKey: 'tpl.field.qwen3_asr_language.hint', platform: [], patchOwner: 'qwen3_asr_language' },
   { key: 'init_chat_prompt', group: 'llm', type: 'textarea', hot: true, patch: 'instructions', catalogKey: 'llm.init_chat_prompt', src: '§4.2', default: '', min: null, max: null, step: null, opts: null, labelKey: 'tpl.field.init_chat_prompt.label', hintKey: 'tpl.field.init_chat_prompt.label', platform: [], patchOwner: 'init_chat_prompt' },
   { key: 'instructions', group: 'llm', type: 'textarea', hot: false, patch: 'instructions', catalogKey: 'llm.instructions', src: '§4.2', default: '', min: null, max: null, step: null, opts: null, labelKey: 'tpl.field.instructions.label', hintKey: 'tpl.field.instructions.label', platform: [], patchOwner: 'instructions' },
   { key: 'qwen3_tts_speaker', group: 'tts', type: 'select', hot: false, patch: 'audio.output.voice', catalogKey: 'tts.qwen3_tts_speaker', src: '§5.2', default: '', min: null, max: null, step: null, opts: 'voices', labelKey: 'tpl.field.qwen3_tts_speaker.label', hintKey: 'tpl.field.qwen3_tts_speaker.hint', platform: [], patchOwner: 'qwen3_tts_speaker' },

@@ -7,6 +7,7 @@ import ErrorBanner from '@/components/ErrorBanner.vue'
 import PModal from '@/components/proto/PModal.vue'
 import PPipe from '@/components/proto/PPipe.vue'
 import VoiceAudition from '@/components/VoiceAudition.vue'
+import { useLanguageOptions } from '@/composables/useMetadataDictionary'
 import { useVoicesStore } from '@/stores/voices'
 import type { PrecomputeError, VoiceRow, VoiceSource } from '@/types/voice-library'
 import { precomputeText, sourceLabel } from '@/utils/voice-text'
@@ -27,7 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useVoicesStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const STEPS = computed(() => stepsFor(source.value))
 
@@ -56,8 +57,9 @@ const modelOptions = computed(() => {
 
 /** 音色语言：落库到 `language`，绑定时按后端映射（kokoro_lang_code 等）。 */
 const language = ref('auto')
-const languageOptions = computed(() =>
-  ['auto', 'zh', 'en', 'ja', 'ko'].map((code) => ({ value: code, label: t(`voices.language.${code}`) }))
+const languageOptions = useLanguageOptions(
+  () => ['auto', 'zh', 'en', 'ja', 'ko'].map((code) => ({ value: code, label: t(`voices.language.${code}`) })),
+  () => String(locale.value),
 )
 const pipeSteps = computed(() =>
   STEPS.value.map((key, index) => ({
@@ -280,6 +282,14 @@ function stopVisualization(): void {
 
 const isClone = computed(() => source.value === 'clone')
 const needsAudio = computed(() => source.value === 'clone')
+/** “是否内置”开关：复用 source，勾选写 builtin，取消回退到第一个非内置来源。 */
+const isBuiltIn = computed({
+  get: () => source.value === 'builtin',
+  set: (checked: boolean) => {
+    if (checked) source.value = 'builtin'
+    else source.value = props.sources.find((s) => s !== 'builtin') ?? 'clone'
+  },
+})
 
 /** §3.11.2 步骤 4：克隆必须逐字转写，非空才允许保存。 */
 const refTextMissing = computed(() => isClone.value && refText.value.trim().length === 0)
@@ -397,6 +407,10 @@ function close(): void {
             {{ sourceLabel(item) }}
           </a-radio-button>
         </a-radio-group>
+        <label class="voice-create__builtin-switch">
+          <a-switch v-model:checked="isBuiltIn" />
+          <span>{{ t('voices.fields.isBuiltin') }}</span>
+        </label>
         <p class="voice-create__hint">
           {{ t('voices.create.backendSupport', { backend, list: sources.length ? sources.map((item) => sourceLabel(item)).join(' / ') : t('voices.create.backendNone') }) }}
         </p>
@@ -661,6 +675,9 @@ function close(): void {
     color: #8b93a7;
     font-size: 12px;
     margin: 0;
+  }
+  &__builtin-switch {
+    display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 13px;
   }
 
   &__actions {

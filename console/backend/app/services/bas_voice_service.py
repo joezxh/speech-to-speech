@@ -24,7 +24,7 @@ from app.config import console
 from app.core.errors import ApiError
 from app.core.ids import ulid
 from app.models.bas_voice import BasVoice
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.repositories.bas_voice_repository import BasVoiceRepository
 from app.schemas.common import iso_utc
 from app.services import catalog_service
@@ -114,7 +114,7 @@ def references(db, voice_id: str) -> dict[str, list]:
     # 继续读旧的 `pipe_draft` 会让「草稿仍引用某音色」被漏判、删除后草稿失效。
     drafts = {
         row.profile: dict(row.patch or {})
-        for row in db.scalars(select(PipePipeline)).all()
+        for row in db.scalars(select(CfgPipelineInstance)).all()
         if row.profile and row.patch
     }
     return count_references(voice_id, drafts=drafts)
@@ -387,7 +387,15 @@ def used_by(db, voice_id: str) -> dict[str, Any]:
     return {"profiles": refs["profiles"], "versions": 0}
 
 
-def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
+def model_names_by_id(db) -> dict[str, str]:
+    """模型注册表 ID → 展示名；给音色列表/详情的「所属模型」列一次性取好。"""
+    return {item["modelId"]: item["name"] for item in model_options(db)}
+
+
+def row_payload(db, row: BasVoice, *, detail: bool = False,
+                model_names: dict[str, str] | None = None) -> dict[str, Any]:
+    if row.model_id and model_names is None:
+        model_names = model_names_by_id(db)
     payload: dict[str, Any] = {
         "id": row.id,
         "name": row.name,
@@ -395,6 +403,7 @@ def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
         "backend": row.backend,
         "language": row.language or "",
         "modelId": row.model_id or "",
+        "model": (model_names or {}).get(row.model_id, row.model_id) if row.model_id else "",
         "status": row.status,
         "audioSeconds": row.audio_seconds,
         "hasAudio": bool(row.audio_relpath),
@@ -427,8 +436,9 @@ def row_payload(db, row: BasVoice, *, detail: bool = False) -> dict[str, Any]:
 
 def list_payload(db, **filters) -> dict[str, Any]:
     rows, total = BasVoiceRepository(db).list(**filters)
+    names = model_names_by_id(db)
     return {
-        "list": [row_payload(db, row) for row in rows],
+        "list": [row_payload(db, row, model_names=names) for row in rows],
         "total": total,
         "page": filters.get("page", 1),
         "pageSize": filters.get("page_size", 20),

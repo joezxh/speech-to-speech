@@ -1,5 +1,19 @@
 export default {
   desc: '集群可用的音色及其后端。',
+  tabs: { voices: '音色列表', dictionary: '能力元数据' },
+  dict: {
+    allCategories: '全部分类', allLocales: '全部语言',
+    category: { language: '语言', emotion: '情感', dialect: '方言', speed: '语速' },
+    categoryLabel: '分类', model: '所属模型', allModels: '全部模型', globalModel: '通用（所有模型）',
+    modelHint: '选择「通用」表示适用于所有模型',
+    localeNames: { 'zh-CN': '中文', 'en-US': 'English' },
+    code: '编码', locale: '展示语言', label: '展示名称', sortOrder: '排序', enabled: '启用', description: '描述',
+    search: '搜索编码 / 名称 / 描述', new: '新增元数据', required: '编码与展示名称必填',
+    saved: '已保存', deleted: '已删除', empty: '暂无匹配数据',
+    total: '共 {total} 条', prev: '上一页', next: '下一页',
+    deleteTitle: '删除元数据', deleteConfirm: '确认删除「{label}」？此操作会软删除该条目。',
+    codeHint: '如 zh-CN / happy / zh-CN:mandarin / 1.5',
+  },
   status: { draft: '草稿', precomputing: '制作中', ready: '可用', failed: '失败' },
   source: { builtin: '内置', clone: '克隆', design: '指令设计' },
   precompute: {
@@ -27,6 +41,7 @@ export default {
     id: 'ID',
     name: '音色名',
     source: '来源',
+    isBuiltin: '是否内置',
     backend: '后端',
     model: '绑定模型',
     modelId: '模型 ID',

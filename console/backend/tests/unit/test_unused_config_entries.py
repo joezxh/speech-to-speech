@@ -25,7 +25,7 @@ import validate_catalog_schema as validator  # noqa: E402
 
 from app.config import _schema  # noqa: E402
 from app.models.cfg_config import CfgConfig  # noqa: E402
-from app.models.cfg_front_setting import CfgFrontSetting  # noqa: E402
+
 from app.models.cfg_machine_config import CfgMachineValue  # noqa: E402
 from app.repositories import mdl_registry_repository  # noqa: E402
 from app.repositories.cfg_config_repository import CfgConfigRepository  # noqa: E402
@@ -56,7 +56,7 @@ def test_catalog_kept_only_keys_with_consumers():
     ("model", "deleted"),
     [
         (CfgConfig, {"value_type", "section", "version"}),
-        (CfgFrontSetting, {"value_type"}),
+
         (CfgMachineValue, {"config_version", "reported_by"}),
     ],
 )

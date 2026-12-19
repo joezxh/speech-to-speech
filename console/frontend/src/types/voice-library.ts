@@ -28,6 +28,8 @@ export interface VoiceRow {
   status: VoiceStatus
   /** 所属的语音模型（模型注册表 `mdl_card.model_id`，空串表示未绑定）。 */
   modelId?: string
+  /** 后端直接返回的模型展示名（由 modelId 解析），列表「模型」列优先用它。 */
+  model?: string
   audioSeconds: number
   /** 磁盘上是否真的有参考音频（内置音色为 false，试听走现场合成）。 */
   hasAudio?: boolean

@@ -7,7 +7,7 @@ import { sourceText, statusText } from '@/utils/voice-text'
 
 const { t } = useI18n()
 const props = defineProps<{
-  rows: (VoiceRow & { model?: string; external?: boolean })[]
+  rows: (VoiceRow & { external?: boolean })[]
   loading?: boolean
 }>()
 
@@ -67,6 +67,7 @@ function errorOf(row: Record<string, unknown>): string {
       <!-- 音色名：原型 id 粗体 + external 橙色 tag -->
       <template v-if="column.key === 'name'">
         <b>{{ record.name }}</b>
+        <a-tag v-if="record.source === 'builtin'" color="blue" style="margin-left: 4px">{{ t('voices.picker.builtinTag') }}</a-tag>
         <a-tag v-if="record.external" color="orange" style="margin-left: 4px">{{ t('external') }}</a-tag>
       </template>
 

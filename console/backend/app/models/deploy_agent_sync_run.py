@@ -35,3 +35,6 @@ class OpsAgentSyncRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     __table_args__ = (Index("ix_deploy_agent_sync_run_machine_id", "machine_id"),)
+
+# 兼容旧导入名；物理表与运行时统一使用新模块前缀模型。
+DeployAgentSyncRun = OpsAgentSyncRun

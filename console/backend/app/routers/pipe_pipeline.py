@@ -211,6 +211,38 @@ def replay_step(
     return ok({"frame": frame, "remaining": remaining, "latest_seq": latest_seq})
 
 
+@router.get("/pipeline/{profile}/draft/patch")
+def get_pipeline_patch(
+    profile: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """R4: expose the unified row's pending flat patch to the editor."""
+    name = validate_profile_name(profile)
+    row = PipeDraftRepository(db).get(name)
+    return ok({"patch": dict(row.patch or {}) if row is not None else {}})
+
+
+@router.post("/pipeline/{profile}/draft/patch/discard")
+def discard_pipeline_patch(
+    profile: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_user),
+):
+    """Clear only the flat patch; retain the full-document draft row."""
+    name = validate_profile_name(profile)
+    if not PipeDraftRepository(db).clear_patch(name):
+        raise ApiError("no_draft", f"profile {name!r} has no param patch to discard", 404)
+    OpsAuditRepository(db).record(
+        actor=user.username,
+        role=user.role,
+        action="draft.discard",
+        profile=name,
+        fields=[],
+    )
+    return ok({"discarded": True})
+
+
 @router.post("/pipeline/draft/merge-param")
 def merge_pipe_draft(
     payload: PipeMergeParamRequest,

@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models.bas_machine import BasMachine, OpsWorkload
-from app.models.pipe_engine_snapshot import PipeEngineSnapshot
-from app.models.pipe_pipeline import PipePipeline
+from app.models.pipe_engine_snapshot import OpsEngineSnapshot
+from app.models.pipe_pipeline import CfgPipelineInstance
 from app.services import cfg_machine_config_service
 from app.services.agent_config_service import resolve_machine_profile
 from app.services.machine_relation_service import acked_deploy_at
@@ -40,17 +40,18 @@ def build_overview(db: Session, machine: BasMachine) -> dict[str, Any]:
 
     profile = resolve_machine_profile(db, machine)
     snapshot = db.scalar(
-        select(PipeEngineSnapshot).where(PipeEngineSnapshot.machine_id == machine.machine_id)
+        select(OpsEngineSnapshot).where(OpsEngineSnapshot.machine_id == machine.machine_id)
     )
     pipeline_row = db.scalar(
-        select(PipePipeline).where(
-            PipePipeline.profile == profile, PipePipeline.is_template.is_(False)
+        select(CfgPipelineInstance).where(
+            CfgPipelineInstance.profile == profile,
+            CfgPipelineInstance.is_template.is_(False),
         )
     )
     template_name = None
     if pipeline_row is not None and pipeline_row.template_id:
         template = db.scalar(
-            select(PipePipeline).where(PipePipeline.id == pipeline_row.template_id)
+            select(CfgPipelineInstance).where(CfgPipelineInstance.id == pipeline_row.template_id)
         )
         template_name = template.name if template else None
 

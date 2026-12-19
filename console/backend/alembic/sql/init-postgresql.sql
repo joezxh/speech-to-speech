@@ -290,6 +290,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -1421,6 +1423,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0007_comments' WHERE alembic_version.version_num = '0006_clusters';
 
@@ -1836,6 +1864,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -2968,6 +2998,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" 
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 UPDATE alembic_version SET version_num='0014_comments_backfill' WHERE alembic_version.version_num = '0013_machine_deploy_details';
 
 -- Running upgrade 0014_comments_backfill -> 0015_callback_subsystem
@@ -3194,13 +3250,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T11:54:40.030607+00:00', '2026-12-19T11:54:40.030607+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-19T11:54:40.030607+00:00', '2026-12-19T11:54:40.030607+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-19T11:54:40.030607+00:00', '2026-12-19T11:54:40.030607+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T11:54:40.030607+00:00', '2026-12-19T11:54:40.030607+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -3257,19 +3313,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+
 CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
 
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
+CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
-CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
 
 CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
-CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
-
-CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
+CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -3719,6 +3775,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -4850,6 +4908,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0031_refresh_comments' WHERE alembic_version.version_num = '0030_normalize_schema';
 
@@ -5225,6 +5309,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -6356,6 +6442,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0045_refresh_comments_0044' WHERE alembic_version.version_num = '0044_meta_catalog';
 
@@ -6475,6 +6587,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -7606,6 +7720,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0047_refresh_comments_0046' WHERE alembic_version.version_num = '0046_meta_catalog_crud';
 
@@ -7709,6 +7849,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -8840,6 +8982,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0049_refresh_comments' WHERE alembic_version.version_num = '0048_pipe_model_status';
 
@@ -9039,6 +9207,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -10170,6 +10340,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."updated_at" 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0050_mdl_backend_console_fields' WHERE alembic_version.version_num = '0049_refresh_comments';
 
@@ -10280,6 +10476,8 @@ DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_entry" IS 'pipeline 引擎参
 
 DO $comments$ BEGIN COMMENT ON TABLE "meta_catalog_console_entry" IS '控制台配置项元数据：来自 parameter-catalog.yaml 的 console_parameters 段；ConfigStore / _schema.py 的白名单来源；按 (stage, name) 唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 DO $comments$ BEGIN COMMENT ON COLUMN "bas_user"."username" IS '登录用户名，全局唯一'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
@@ -11412,6 +11610,32 @@ DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."is_deleted" 
 
 DO $comments$ BEGIN COMMENT ON COLUMN "meta_catalog_console_entry"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
 UPDATE alembic_version SET version_num='0052_profile_doc_and_env_text' WHERE alembic_version.version_num = '0051_backfill_backend_display';
 
 -- Running upgrade 0052_profile_doc_and_env_text -> 0053_sync_parameter_catalog
@@ -11506,9 +11730,33 @@ ALTER TABLE cfg_config ADD COLUMN maximum FLOAT;
 
 ALTER TABLE cfg_config ADD COLUMN stage VARCHAR(32) DEFAULT '' NOT NULL;
 
+ALTER TABLE "meta_catalog_entry" RENAME TO "mdl_parameter_catalog";
+
+ALTER TABLE "bas_voice" RENAME TO "mdl_voice";
+
+ALTER TABLE "tool_definition" RENAME TO "sess_tool_definition";
+
+ALTER TABLE "tool_calendar_event" RENAME TO "sess_tool_calendar_event";
+
+ALTER TABLE "pipe_engine_snapshot" RENAME TO "ops_engine_snapshot";
+
+ALTER TABLE "pipe_turn_event" RENAME TO "sess_turn_event";
+
+ALTER TABLE "deploy_agent_sync_run" RENAME TO "ops_agent_sync_run";
+
+ALTER TABLE "cfg_template" RENAME TO "cfg_model_stage_template";
+
+ALTER TABLE "cfg_profile_doc" RENAME TO "cfg_profile_baseline";
+
+ALTER TABLE "pipe_pipeline_model" RENAME TO "cfg_pipeline_template_model";
+
+ALTER TABLE "pipe_pipeline_service" RENAME TO "cfg_pipeline_template_service";
+
 CREATE TABLE cfg_pipeline_template AS SELECT * FROM pipe_pipeline WHERE is_template = TRUE;
 
 DELETE FROM pipe_pipeline WHERE is_template = TRUE;
+
+ALTER TABLE "pipe_pipeline" RENAME TO "cfg_pipeline_instance";
 
 CREATE TABLE sess_tool_call (
     id SERIAL NOT NULL,
@@ -11536,21 +11784,11 @@ DROP TABLE meta_catalog_console_entry;
 
 ALTER TABLE cfg_pipeline_template ADD CONSTRAINT cfg_pipeline_template_pkey PRIMARY KEY (id);
 
-CREATE UNIQUE INDEX uq_pipe_pipeline_name ON cfg_pipeline_template (name);
+CREATE UNIQUE INDEX uq_cfg_pipeline_template_name ON cfg_pipeline_template (name);
 
-CREATE UNIQUE INDEX uq_pipe_pipeline_profile ON cfg_pipeline_template (profile);
-
-ALTER TABLE "cfg_machine_value" RENAME CONSTRAINT "fk_cfg_machine_value_machine_id_bas_machine" TO "fk_cfg_machine_value_machine_id_bas_machine";
-
-ALTER TABLE "cfg_machine_draft" RENAME CONSTRAINT "fk_cfg_machine_draft_machine_id_bas_machine" TO "fk_cfg_machine_draft_machine_id_bas_machine";
-
-ALTER TABLE "cfg_agent_config_version" RENAME CONSTRAINT "fk_cfg_agent_config_version_machine_id_bas_machine" TO "fk_cfg_agent_config_version_machine_id_bas_machine";
+CREATE UNIQUE INDEX uq_cfg_pipeline_template_profile ON cfg_pipeline_template (profile);
 
 ALTER TABLE "ops_engine_snapshot" RENAME CONSTRAINT "fk_pipe_engine_snapshot_machine_id_bas_machine" TO "fk_ops_engine_snapshot_machine_id_bas_machine";
-
-ALTER TABLE "sess_record" RENAME CONSTRAINT "fk_sess_record_user_id_bas_user" TO "fk_sess_record_user_id_bas_user";
-
-ALTER TABLE "sess_record" RENAME CONSTRAINT "fk_sess_record_instance_id_bas_instance" TO "fk_sess_record_instance_id_bas_instance";
 
 ALTER TABLE "cfg_pipeline_template_model" RENAME CONSTRAINT "fk_pipe_pipeline_model_pipeline_id_pipe_pipeline" TO "fk_cfg_pipeline_template_model_pipeline_id_cfg_pipeline_template";
 
@@ -11561,6 +11799,72 @@ ALTER TABLE "cfg_pipeline_template_service" RENAME CONSTRAINT "fk_pipe_pipeline_
 ALTER TABLE "cfg_pipeline_template_service" RENAME CONSTRAINT "fk_pipe_pipeline_service_service_id_mdl_service" TO "fk_cfg_pipeline_template_service_service_id_mdl_service";
 
 UPDATE alembic_version SET version_num='0056_schema_module_refactor' WHERE alembic_version.version_num = '0055_drop_legacy_pipe_draft';
+
+-- Running upgrade 0056_schema_module_refactor -> 0057_metadata_dictionary
+
+CREATE TABLE mdl_metadata_dictionary (
+    id SERIAL NOT NULL,
+    category VARCHAR(32) NOT NULL,
+    code VARCHAR(128) NOT NULL,
+    locale VARCHAR(16) NOT NULL,
+    label VARCHAR(128) NOT NULL,
+    sort_order INTEGER DEFAULT '0' NOT NULL,
+    enabled BOOLEAN DEFAULT true NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    is_deleted BOOLEAN DEFAULT false NOT NULL,
+    deleted_at TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT pk_mdl_metadata_dictionary PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX uq_mdl_metadata_dictionary_category_code_locale ON mdl_metadata_dictionary (category, code, locale) WHERE is_deleted = FALSE;
+
+CREATE INDEX ix_mdl_metadata_dictionary_category_locale ON mdl_metadata_dictionary (category, locale);
+
+DO $comments$ BEGIN COMMENT ON TABLE "mdl_metadata_dictionary" IS '模型能力元数据字典：ASR/TTS 的语言、情感、方言、语速四类元数据，一行一 locale 一模型，中英双语，按分类、code 与模型查询；model_id 空串表示通用条目'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."id" IS '主键标识'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."category" IS '元数据类型：language 语言 / emotion 情感 / dialect 方言 / speed 语速'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."code" IS '元数据编码：语言用 BCP-47（如 zh-CN、auto），方言用 语言:变体（如 zh-CN:mandarin），语速用倍速字面量'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."locale" IS '展示语言：zh-CN 中文或 en-US 英文，同一 code 每个 locale 各一行'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."label" IS '对应 locale 的展示名称'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."sort_order" IS '同类别内的展示排序，升序'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."enabled" IS '是否启用，停用后前端不展示'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."description" IS '备注说明（可空）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."created_at" IS '入库时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."updated_at" IS '最近更新时间（UTC）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."is_deleted" IS '软删标记；true 表示已下线，唯一索引不占位（WHERE is_deleted = FALSE）'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."deleted_at" IS '软删时刻（UTC）；未删除为 NULL'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+UPDATE alembic_version SET version_num='0057_metadata_dictionary' WHERE alembic_version.version_num = '0056_schema_module_refactor';
+
+-- Running upgrade 0057_metadata_dictionary -> 0058_metadata_dictionary_model
+
+ALTER TABLE mdl_metadata_dictionary ADD COLUMN model_id VARCHAR(128) DEFAULT '' NOT NULL;
+
+DROP INDEX uq_mdl_metadata_dictionary_category_code_locale;
+
+CREATE UNIQUE INDEX uq_mdl_metadata_dictionary_category_code_locale_model ON mdl_metadata_dictionary (category, code, locale, model_id) WHERE is_deleted = FALSE;
+
+CREATE INDEX ix_mdl_metadata_dictionary_model_id ON mdl_metadata_dictionary (model_id);
+
+DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
+
+UPDATE alembic_version SET version_num='0058_metadata_dictionary_model' WHERE alembic_version.version_num = '0057_metadata_dictionary';
 
 COMMIT;
 

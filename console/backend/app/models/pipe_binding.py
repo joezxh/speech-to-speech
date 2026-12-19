@@ -78,3 +78,7 @@ class CfgPipelineTemplateService(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )
+
+# 兼容旧导入名；绑定表统一指向 pipeline 模板。
+PipePipelineModel = CfgPipelineTemplateModel
+PipePipelineService = CfgPipelineTemplateService

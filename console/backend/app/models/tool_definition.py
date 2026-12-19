@@ -48,3 +48,9 @@ class SessionToolCalendarEvent(Base):
     end_at: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     description: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+# 兼容旧导入名；物理表与运行时统一使用新模块前缀模型。
+ToolDefinition = SessionToolDefinition
+
+# 兼容旧导入名；物理表与运行时统一使用新模块前缀模型。
+ToolCalendarEvent = SessionToolCalendarEvent
