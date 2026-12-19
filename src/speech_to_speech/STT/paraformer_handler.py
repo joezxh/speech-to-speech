@@ -55,7 +55,14 @@ class ParaformerSTTHandler(BaseSTTHandler):
                 "Install it with `pip install speech-to-speech[paraformer]`."
             ) from exc
         self.model = AutoModel(model=model_name, device=self.device)
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         logger.info(f"Warming up {self.__class__.__name__}")

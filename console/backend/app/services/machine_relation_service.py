@@ -29,6 +29,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.core.exposure import mask_value
 from app.models.bas_cluster import BasCluster
 from app.models.bas_instance import BasInstance
 from app.models.bas_machine import BasMachine, OpsWorkload
@@ -76,7 +77,7 @@ def _group(rows: list[Any], key: str) -> dict[str, list[Any]]:
 
 
 class _ExpectedCache:
-    """按 profile 缓存期望值表（一次 load_base 定位全部目录键）。"""
+    """按 profile 缓存期望值表（一次读基底文档定位全部目录键）。"""
 
     def __init__(self, db: Session) -> None:
         self._db = db
@@ -297,9 +298,9 @@ def _param_rows(
         rows.append(
             {
                 "key": entry.key,
-                "expected": expected,
-                "actual": actual,
-                "draft": draft_value,
+                "expected": mask_value(entry.key, expected),
+                "actual": mask_value(entry.key, actual),
+                "draft": mask_value(entry.key, draft_value),
                 "state": state,
                 "source": source,
                 "effect": entry.effect,

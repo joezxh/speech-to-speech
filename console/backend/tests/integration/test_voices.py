@@ -40,12 +40,10 @@ def _wav(seconds: float = 8.0, *, rate: int = 16000, channels: int = 1) -> bytes
 
 
 @pytest.fixture
-def client(db_session, monkeypatch, tmp_path):
+def client(db_session, monkeypatch, tmp_path, seed_catalog, seed_profile):
     config = tmp_path / "config"
     config.mkdir()
     (config / "prod.yaml").write_text(PROFILE_YAML, encoding="utf-8")
-    monkeypatch.setattr(console_settings, "param_config_dir", str(config))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
     monkeypatch.setattr(console_settings, "voice_data_dir", str(tmp_path / "voices"))
 
     dist = tmp_path / "dist"
@@ -57,6 +55,10 @@ def client(db_session, monkeypatch, tmp_path):
     # database, in tests it has to be the fixture's engine.
     factory = sessionmaker(bind=db_session.get_bind(), future=True)
     monkeypatch.setattr("app.db.database.SessionLocal", factory)
+
+    # 目录与配置档基底只认数据库——必须在 SessionLocal 被改写之后播种，否则读的是另一个库。
+    seed_catalog(FIXTURE)
+    seed_profile("prod", config / "prod.yaml")
 
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session

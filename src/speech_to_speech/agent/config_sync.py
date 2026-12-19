@@ -1,10 +1,14 @@
-"""目标配置落地：拉取 → 原子替换 → 按 effect 分流 → 回报 → 确认（§5.3.6）。
+"""目标配置落地：拉取 → 原子替换（yaml + .env）→ 按 effect 分流 → 回报 → 确认（§5.3.6）。
 
 effect 分流（生效方式取自本机声明 agent.yaml 的可选 `effects:` 映射，
 缺省 container=只记声明，最安全）：
 - hot → 调本机 pipeline 的 /internal/sessions/update（不中断语音）
 - start → supervisor XML-RPC 重启 pipeline（中断语音，与 console 发布同代价）
 - container → 只更新声明，运维按 compose 流程处理
+
+2026-12-17：console 下发物除 `yaml_text` 外还带 `env_text`（env 绑定参数：API_KEY /
+BASE_URL 等，全文），agent 原子替换目标 `.env`。`.env` 变更需重建容器才生效，
+本模块如实告警而不把它算作「已生效」。
 """
 
 from __future__ import annotations
@@ -239,6 +243,28 @@ def hot_update(settings: AgentSettings, values: dict) -> None:
         connection.close()
 
 
+def apply_env_text(settings: AgentSettings, env_text: str | None) -> bool:
+    """原子写目标 `.env`；内容没变不落盘。返回是否真的改了文件。
+
+    console 每次下发的是**完整** `.env` 全文（基底来自 console DB），所以这里
+    整体替换即可，不需要逐键合并——半写文件永远不会成为启动配置。
+
+    `.env` 变更不会自动生效：compose `env_file` 只在容器启动时读，supervisor 重启
+    pipeline 进程也拿不到新环境变量。调用方据此如实告警，不假装已经生效。
+    """
+    if env_text is None or not settings.target_env:
+        return False
+    destination = Path(settings.target_env)
+    if destination.is_file():
+        try:
+            if destination.read_text(encoding="utf-8") == env_text:
+                return False
+        except OSError:
+            pass  # 读不到就按「可能变了」处理，交给原子写覆盖
+    apply_text_atomically(settings.target_env, env_text)
+    return True
+
+
 def sync_config(
     client: AgentClient,
     token: str,
@@ -264,6 +290,7 @@ def sync_config(
         return None
 
     apply_text_atomically(settings.target_yaml, data["yaml_text"])
+    env_changed = apply_env_text(settings, data.get("env_text"))
     marker.write_text(data["etag"], encoding="utf-8")
 
     effects = declared_effects(settings)
@@ -286,6 +313,15 @@ def sync_config(
     elif hot_values:
         hot_update(settings, hot_values)
         applied.update(hot_values)
+
+    if env_changed:
+        # env_file 只在容器启动时读：supervisor 重启 pipeline 进程不会带上新环境
+        # 变量，必须重建容器才生效。这里如实告警，不把它算进 applied。
+        logger.warning(
+            "target env file {} was updated; container recreate is required for the new "
+            "values to take effect",
+            settings.target_env,
+        )
 
     client.report(
         token,

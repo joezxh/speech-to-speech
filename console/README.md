@@ -53,16 +53,31 @@ the standalone proxies to a remote pipeline, and the pipeline's own `/v1/*` rout
 answer first.
 
 That mode keeps the repository root as its working directory, so the relative paths
-in `console/backend/.env` (`DATABASE_URL`, `USAGE_DB_PATH`, `PARAM_CONFIG_DIR`,
-`PARAM_CATALOG_PATH`) resolve from the repository root rather than from
+in `console/backend/.env` (`DATABASE_URL`, `USAGE_DB_PATH`, `PARAM_CONFIG_DIR`)
+resolve from the repository root rather than from
 `console/backend`. Export the ones you need before starting, or write them relative
 to the repository root; real environment variables win over the preloaded file:
 
 ```bash
 export PARAM_CONFIG_DIR=config
-export PARAM_CATALOG_PATH=docs/parameter-catalog.yaml
 export DATABASE_URL=sqlite:///./dev.db
 ```
+
+## First boot: seed the database (required since 2026-12-17)
+
+The parameter catalog and the console's own config registry now live **only** in the
+database, and the profile base documents too. A console that finds them empty
+**refuses to start** (fail-closed) instead of silently falling back to a file:
+
+```bash
+# inside console/backend
+alembic upgrade head                                  # 建表（含 meta_catalog_* / cfg_profile_doc）
+psql "$DATABASE_URL" -f ../../docs/scene/parameter-catalog-seed.sql   # 目录 + 控制台配置项
+python scripts/import_profile_docs.py --dir ../../config/split-2b    # 配置档基底（yaml + .env）
+```
+
+`docs/scene/parameter-catalog.yaml` is now **seed material only** — nothing in the
+running code reads it.
 
 ## Environment
 
@@ -72,10 +87,9 @@ insensitive). In the container they come from `config/prod.env`.
 | variable | default | notes |
 |---|---|---|
 | `JWT_SECRET_KEY` | — | **required**; the console refuses to start without it. At least 32 bytes from a CSPRNG. Rotating it signs everyone out. |
-| `DATABASE_URL` | `sqlite:////app/data/console.sqlite3` | the `data/` volume; **the image does not migrate on boot** — run `alembic upgrade head` once per new database |
+| `DATABASE_URL` | `sqlite:////app/data/console.sqlite3` | the `data/` volume; **the image does not migrate on boot** — run `alembic upgrade head` once per new database, then seed it (see "First boot") |
 | `RESTART_MODE` | `supervisor` | `noop` disables restarts (tests, CI) |
-| `PARAM_CONFIG_DIR` | `/app/config` | the only directory the console writes to |
-| `PARAM_CATALOG_PATH` | `/app/catalog/parameter-catalog.yaml` | mounted read-only from `docs/parameter-catalog.yaml`. Also the source of the console's own config registry (`console_parameters` section) — without it the console still starts, but every switch falls back to its env default |
+| `PARAM_CONFIG_DIR` | `/app/config` | seed source for `scripts/import_profile_docs.py`; the runtime reads profile bases from `cfg_profile_doc`, not from this directory |
 | `STATIC_DIR` | `/app/console/static` | the built SPA; a missing directory fails at boot |
 | `PIPELINE_BASE_URL` | `http://127.0.0.1:8765` | loopback inside the container |
 | `PIPELINE_CONTAINER` | `speech-to-speech-local-pipeline-1` | label only: the container behind `PIPELINE_BASE_URL`, shown in the voice page's Settings |

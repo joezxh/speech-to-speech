@@ -37,7 +37,6 @@ services:
       - ./silero-vad:/opt/silero-vad:ro
       - ./config.container.0.6b:/app/config
       - ./data:/app/data
-      - ./docs/parameter-catalog.yaml:/app/catalog/parameter-catalog.yaml:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

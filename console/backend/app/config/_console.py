@@ -12,7 +12,6 @@ class ConsoleSettings(BaseSettings):
     )
 
     param_config_dir: str = "/app/config"
-    param_catalog_path: str = "/app/catalog/parameter-catalog.yaml"
     static_dir: str = "/app/console/static"
     pipeline_base_url: str = "http://127.0.0.1:8765"
     # Display-only label for the container behind `pipeline_base_url`. The console

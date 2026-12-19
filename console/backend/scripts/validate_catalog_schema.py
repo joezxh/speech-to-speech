@@ -1,13 +1,13 @@
-"""校验参数目录与控制台配置项登记表一致（CI 闸，spec 2026-11-17 §4.1）。
+"""校验元数据表与控制台配置项登记表一致（CI 闸，spec 2026-11-17 §4.1）。
 
-参数目录 `docs/parameter-catalog.yaml` 的 `console_parameters` 段是控制台配置项
-的**唯一真源**：`console/backend/app/config/_schema.py` 的登记表从它派生。本脚本
-站在目录这一侧，把两份东西对着看，任何漂移都算失败：
+2026-12-17 起控制台配置项的**唯一真源是数据库** `meta_catalog_console_entry`；
+`console/backend/app/config/_schema.py` 的登记表从这张表派生。本脚本站在表这一侧
+把两份东西对着看，任何漂移都算失败：
 
-1. **键集合双向一致**：目录有而登记表没有、登记表有而目录没有，都算失败；
+1. **键集合一致**：表里有而登记表没有（派生漏了）算失败；
 2. **取值域与类型相容**：`choices` 里的每个值都能按该条的 `type` 解析；
-3. **env 名对得上 settings**：`env` 必须是 `pydantic-settings` 字段真实读的那个
-   变量名（`validation_alias`，没有就用字段名大写），否则播种与兜底都读不到；
+3. **env 名对得上 settings**：`env_name` 必须是 `pydantic-settings` 字段真实读的
+   那个变量名（`validation_alias`，没有就用字段名大写），否则播种与兜底都读不到；
 4. **默认值落在取值域内**：settings 的默认值必须满足 `choices` 与
    `minimum`/`maximum`，否则"库里没值 → 回退 env"这条退路会拿到非法值；
 5. **每个键都有行为消费者**：`app/` 下除配置定义/通用读写层外，至少有一处
@@ -15,7 +15,8 @@
 
 用法（从 `console/backend`）：
 
-    python scripts/validate_catalog_schema.py
+    python scripts/validate_catalog_schema.py                 # 校验当前 DATABASE_URL 指向的库
+    python scripts/validate_catalog_schema.py --catalog X.yaml  # 先把该 YAML 灌进临时库再校验
 
 不通过时打印全部问题并以非零码退出。
 """
@@ -26,17 +27,12 @@ import importlib
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, get_args, get_origin
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent.parent
-# catalog 可能在 docs/ 或 docs/scene/（用户/场景拆分后）
-_candidates = [
-    REPO / "docs" / "parameter-catalog.yaml",
-    REPO / "docs" / "scene" / "parameter-catalog.yaml",
-]
-CATALOG = next((p for p in _candidates if p.is_file()), _candidates[0])
 
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
@@ -44,25 +40,46 @@ if str(BACKEND) not in sys.path:
 # `app.config` 没有 JWT 密钥就拒绝导入；这里只是读元数据，不需要真密钥。
 os.environ.setdefault("JWT_SECRET_KEY", "catalog-schema-validator-placeholder-32b")
 
-import yaml  # noqa: E402
-
 from app.config import _schema  # noqa: E402
 
 BOOL_TRUE = ("1", "true", "yes", "on")
 BOOL_FALSE = ("0", "false", "no", "off", "")
 
 
-def load_entries(path: Path) -> list[dict[str, Any]]:
-    """读目录文件里的 `console_parameters` 段。"""
-    document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(document, dict):
-        raise ValueError(f"{path.name} 顶层不是映射")
-    raw = document.get("console_parameters")
-    if raw is None:
-        return []
-    if not isinstance(raw, list):
-        raise ValueError(f"{path.name} 的 console_parameters 不是列表")
-    return [row for row in raw if isinstance(row, dict)]
+def load_db_entries() -> list[dict[str, Any]]:
+    """读 `meta_catalog_console_entry`（未软删），转成条目字典形态。"""
+    from sqlalchemy import select
+
+    from app.db.database import SessionLocal
+    from app.models.meta_catalog import MetaCatalogConsoleEntry
+
+    with SessionLocal() as session:
+        rows = session.scalars(
+            select(MetaCatalogConsoleEntry)
+            .where(MetaCatalogConsoleEntry.is_deleted.is_(False))
+            .order_by(MetaCatalogConsoleEntry.stage, MetaCatalogConsoleEntry.name)
+        ).all()
+    return [
+        {
+            "stage": row.stage,
+            "name": row.name,
+            "type": row.param_type,
+            "env": row.env_name,
+            "choices": list(row.choices_json or []),
+            "minimum": row.minimum,
+            "maximum": row.maximum,
+            "required": bool(row.is_required),
+            "source_priority": list(row.source_priority or []),
+            "effect": row.effect,
+            "exposure": row.exposure,
+            "impact": row.impact,
+            "change_cost": row.change_cost,
+            "risk": row.risk,
+            "source_ref": row.source_ref,
+            "what": row.what,
+        }
+        for row in rows
+    ]
 
 
 def _key(entry: dict[str, Any]) -> str:
@@ -240,24 +257,21 @@ def check_consumers(entries: list[dict[str, Any]]) -> list[str]:
 
 
 def check_consistency(entries: list[dict[str, Any]], items) -> list[str]:
-    """目录 ↔ 登记表的一致性检查。
+    """元数据表 ↔ 登记表的一致性检查。
 
-    DB 是元数据真源，`_schema.items()` 已优先读 DB，YAML 只在表空时参与。
-    所以：DB 有 YAML 没有的条目是**合法的**（前端 CRUD 新增），
-    只有 YAML 有而 DB 没登记、或者 YAML 重复的键才算漂移。
+    两边同源（登记表从表派生），所以表里有而登记表没有 = 派生漏了；重复键也算漂移。
     """
     errors: list[str] = []
 
     catalog_keys = [_key(entry) for entry in entries]
     duplicates = sorted({key for key in catalog_keys if catalog_keys.count(key) > 1})
     if duplicates:
-        errors.append(f"目录里有重复的键：{duplicates}")
+        errors.append(f"元数据表里有重复的键：{duplicates}")
 
     schema_keys = [item.key for item in items]
-    # YAML 有 → DB 必须登记（反向：DB 有 YAML 没有是合法的）
     only_catalog = sorted(set(catalog_keys) - set(schema_keys))
     if only_catalog:
-        errors.append(f"目录里有、登记表没有：{only_catalog}")
+        errors.append(f"元数据表里有、登记表没有：{only_catalog}")
 
     env_owner: dict[str, str] = {}
     for entry in entries:
@@ -278,43 +292,63 @@ def check_consistency(entries: list[dict[str, Any]], items) -> list[str]:
     return errors
 
 
+def _seed_temp_db(catalog_path: Path) -> None:
+    """把指定 YAML 灌进一个临时库并把引擎指过去（注入坏数据 / 离线校验用）。"""
+    import app.models  # noqa: F401 - 注册表
+    from app.db.base import Base
+    from app.db.database import SessionLocal, engine, init_engine
+    from app.services import meta_catalog_seed
+
+    url = f"sqlite:///{Path(tempfile.mkdtemp(prefix='catalog-validate-')) / 'catalog.sqlite3'}"
+    init_engine(url)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as session:
+        meta_catalog_seed.seed_from_yaml(session, catalog_path, reset=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse  # noqa: PLC0415
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog", type=Path, default=CATALOG)
+    parser.add_argument(
+        "--catalog",
+        type=Path,
+        default=None,
+        help="可选：先把这个目录 YAML 灌进临时库再校验（注入坏数据 / 不连真库时用）",
+    )
     args = parser.parse_args(argv)
-    catalog_path = args.catalog
 
-    if not catalog_path.is_file():
-        print(f"找不到参数目录：{catalog_path}")
+    if args.catalog is not None:
+        if not args.catalog.is_file():
+            print(f"找不到参数目录：{args.catalog}")
+            return 1
+        try:
+            _seed_temp_db(args.catalog)
+        except Exception as exc:  # noqa: BLE001 - 播种失败要给出可读原因
+            print(f"参数目录灌库失败：{exc}")
+            return 1
+
+    _schema.invalidate()
+    try:
+        items = _schema.items()
+    except _schema.SchemaError as exc:
+        print(f"控制台登记表不可用（{exc}）")
         return 1
 
-    # DB 优先：_schema.items() 已先查 meta_catalog_console_entry 表
-    # 只有表空时才回退 YAML 登记。打印来源让操作者知晓这次校验基于哪一侧。
-    source = getattr(_schema, "catalog_source", None)
-    try:
-        src_value = source() if callable(source) else None
-    except Exception:
-        src_value = None
-    if src_value:
-        print(f"控制台登记表元数据来源：{src_value}")
-
-    try:
-        entries = load_entries(catalog_path)
-    except (OSError, yaml.YAMLError, ValueError) as exc:
-        print(f"参数目录解析失败：{exc}")
+    entries = load_db_entries()
+    if not entries:
+        print("meta_catalog_console_entry 未播种：请先执行 docs/scene/parameter-catalog-seed.sql")
         return 1
 
-    errors = check_consistency(entries, _schema.items())
+    errors = check_consistency(entries, items)
     errors.extend(check_consumers(entries))
     if errors:
-        print(f"参数目录与配置项登记表不一致（{len(errors)} 处）：")
+        print(f"元数据表与配置项登记表不一致（{len(errors)} 处）：")
         for error in errors:
             print(f"  - {error}")
         return 1
 
-    print(f"参数目录与配置项登记表一致：{len(_schema.items())} 个配置项（{len(entries)} 条目录条目）")
+    print(f"元数据表与配置项登记表一致：{len(items)} 个配置项（{len(entries)} 条表记录）")
     return 0
 
 

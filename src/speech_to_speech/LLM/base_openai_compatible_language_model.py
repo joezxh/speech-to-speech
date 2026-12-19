@@ -381,7 +381,14 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         self._prefetch_workers_lock = Lock()
         self._prefetch_workers: set[Thread] = set()
         self.compactor = build_compactor(self._build_compaction_generate_fn()) if compact_history else None
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def connection_kwargs(self) -> dict[str, Any]:
         """返回保存的连接参数的副本（模型重载复用，不暴露内部字典）。"""

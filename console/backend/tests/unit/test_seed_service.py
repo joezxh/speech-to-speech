@@ -15,7 +15,6 @@ from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.ops_audit import OpsAudit
 from app.models.cfg_template import CfgTemplate
 from app.models.pipe_binding import PipePipelineModel, PipePipelineService
-from app.models.pipe_draft import PipeDraft
 from app.models.pipe_pipeline import PipePipeline
 from app.services.seed_service import SOURCE, apply_seeds, sync_model_cards_from_seed
 
@@ -161,7 +160,7 @@ def test_real_seed_files_cover_models_schemas_and_templates():
     assert len(templates["templates"]) == 2
 
 
-def _write_service_and_draft_seeds(root: Path) -> None:
+def _write_service_seeds(root: Path) -> None:
     (root / "services.json").write_text(
         json.dumps(
             {
@@ -208,34 +207,6 @@ def _write_service_and_draft_seeds(root: Path) -> None:
         ),
         encoding="utf-8",
     )
-    (root / "pipeline_draft.json").write_text(
-        json.dumps(
-            {
-                "profiles": [
-                    {
-                        "profile": "prod",
-                        "baseVersion": 0,
-                        "document": {
-                            "schema_version": 2,
-                            "models": {},
-                            "blocks": {"vad": {"kind": "vad", "backend": "demo"}},
-                            "nodes": {},
-                            "runtime": {"server": {"host": "0.0.0.0", "port": 8765}},
-                            "pipelines": {
-                                "prod": {
-                                    "stages": {"vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts"},
-                                    "num_pipelines": 1,
-                                    "options": {},
-                                }
-                            },
-                        },
-                    }
-                ]
-            }
-        ),
-        encoding="utf-8",
-    )
-
 
 def _add_demo_machine(db_session) -> None:
     db_session.add(BasCluster(name="default"))
@@ -249,15 +220,13 @@ def _add_demo_machine(db_session) -> None:
     db_session.commit()
 
 
-def test_services_and_draft_are_seeded_idempotently(db_session, seed_dir):
+def test_services_are_seeded_idempotently(db_session, seed_dir):
     _add_demo_machine(db_session)
-    _write_service_and_draft_seeds(seed_dir)
+    _write_service_seeds(seed_dir)
 
     summary = apply_seeds(db_session, seed_dir)
 
     assert summary["services"] == 3
-    assert summary["deployments"] == 1
-    assert summary["drafts"] == 1
     services = {row.service_id: row for row in db_session.scalars(select(MdlService)).all()}
     assert set(services) == {"component.stt.demo", "component.vad.demo", "endpoint.realtime.ws"}
     assert services["component.stt.demo"].machine_id == "pipeline-1"
@@ -269,22 +238,13 @@ def test_services_and_draft_are_seeded_idempotently(db_session, seed_dir):
     )
     assert deployment.startup_params == {"device": "cuda"}
 
-    draft = db_session.scalar(select(PipeDraft))
-    assert draft is not None
-    assert draft.profile == "prod"
-    assert draft.schema_version == 2
-    assert draft.document["schema_version"] == 2
-    assert "prod" in draft.document["pipelines"]
-    assert draft.patch == {}
-
     again = apply_seeds(db_session, seed_dir)
-    assert again["services"] == 0 and again["deployments"] == 0 and again["drafts"] == 0
+    assert again["services"] == 0 and again["deployments"] == 0
     assert len(db_session.scalars(select(MdlService)).all()) == 3
-    assert len(db_session.scalars(select(PipeDraft)).all()) == 1
 
 
 def test_service_seed_skips_when_machine_missing(db_session, seed_dir):
-    _write_service_and_draft_seeds(seed_dir)
+    _write_service_seeds(seed_dir)
 
     summary = apply_seeds(db_session, seed_dir)
 
@@ -296,7 +256,7 @@ def test_service_seed_skips_when_machine_missing(db_session, seed_dir):
 
 def test_service_seed_skips_unknown_model_card(db_session, seed_dir):
     _add_demo_machine(db_session)
-    _write_service_and_draft_seeds(seed_dir)
+    _write_service_seeds(seed_dir)
     # Add a service whose modelCardId is absent from mdl_card.
     payload = json.loads((seed_dir / "services.json").read_text(encoding="utf-8"))
     payload["components"][0]["modelCardId"] = "nonexistent-card"
@@ -312,9 +272,8 @@ def test_service_seed_skips_unknown_model_card(db_session, seed_dir):
     assert svc.model_card_id is None  # bad FK nulled, row kept
 
 
-def test_real_service_and_draft_seed_files_are_complete():
+def test_real_service_seed_file_is_complete():
     services = json.loads((REAL_SEED_DIR / "services.json").read_text(encoding="utf-8"))
-    draft = json.loads((REAL_SEED_DIR / "pipeline_draft.json").read_text(encoding="utf-8"))
 
     assert services["machineId"] == "pipeline-1"
     assert len(services["components"]) >= 5
@@ -328,17 +287,6 @@ def test_real_service_and_draft_seed_files_are_complete():
         "/v1/audio/embeddings", "/v1/audio/emotion",
     ):
         assert any(path in ep for ep in endpoints)
-
-    profiles = draft["profiles"]
-    assert profiles and profiles[0]["profile"] == "prod"
-    doc = profiles[0]["document"]
-    assert doc["schema_version"] == 2
-    assert set(doc["nodes"]) >= {"visemes", "diarization"}
-    assert doc["pipelines"]["prod"]["stages"] == {
-        "vad": "vad", "stt": "stt", "llm": "llm", "tts": "tts"
-    }
-    assert doc["runtime"]["server"]["port"] == 8765
-
 
 def test_real_pipeline_template_seed_file_is_complete():
     payload = json.loads((REAL_SEED_DIR / "pipeline_templates.json").read_text(encoding="utf-8"))

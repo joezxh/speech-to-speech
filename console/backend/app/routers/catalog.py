@@ -23,10 +23,13 @@ def get_catalog(
     level shown — asking for basic and advanced and getting expert back would
     defeat the point of the ladder.
     """
-    loaded = catalog_service.load()
+    try:
+        loaded = catalog_service.load()
+    except catalog_service.CatalogError as exc:
+        # 未播种 / 读库失败一律 503：没有可回退的目录文件（fail-closed）。
+        raise ApiError("catalog_not_seeded", str(exc), 503) from exc
     if not loaded.available:
-        raise ApiError("catalog_unavailable", loaded.hint or "catalog not mounted", 503)
-
+        raise ApiError("catalog_unavailable", loaded.hint or "catalog not available", 503)
     levels = [part.strip() for part in (exposure or "").split(",") if part.strip()]
     try:
         entries = loaded.filtered(exposure=levels[-1] if levels else None, stage=stage)

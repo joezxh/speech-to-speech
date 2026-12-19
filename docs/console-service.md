@@ -219,8 +219,7 @@ $env:VITE_DEV_BACKEND="http://127.0.0.1:8001"; npm run dev
 |---|---|---|---|
 | `DATABASE_URL` | `sqlite:////app/data/console.sqlite3` | `sqlite:///./dev.db` | 空库要先 `alembic upgrade head` |
 | `USAGE_DB_PATH` | `/app/data/usage.sqlite3` | `./usage-dev.sqlite3` | demo 面计量库，裸 sqlite3 |
-| `PARAM_CONFIG_DIR` | `/app/config` | `../../config` | 可发布 profile 的 YAML 目录 |
-| `PARAM_CATALOG_PATH` | `/app/catalog/parameter-catalog.yaml` | `../../docs/parameter-catalog.yaml` | 参数目录，缺文件则发布校验降级 |
+| `PARAM_CONFIG_DIR` | `/app/config` | `../../config` | 配置档基底的**播种来源**目录；运行时渲染基底读 `cfg_profile_doc`，不读这里的文件 |
 | `STATIC_DIR` | `/app/console/static` | `../frontend/dist` | SPA 产物 |
 | `PIPELINE_BASE_URL` | `http://127.0.0.1:8765` | 同 | 探活 `/v1/pool` 的目标 |
 | `PIPELINE_TIMEOUT_S` | `180` | 同 | `/v1/pool` 请求超时 |
@@ -236,9 +235,11 @@ $env:VITE_DEV_BACKEND="http://127.0.0.1:8001"; npm run dev
 以及 demo 面的 `SERPER_API_KEY` / `LOAD_BALANCER_URL` / `OAUTH_CLIENT_ID` 等，
 默认全部关闭，与本机开发无关。
 
-> `.env.example` 里的 `PARAM_CONFIG_DIR` / `PARAM_CATALOG_PATH` 早期写成
-> `../../../`，从 `console/backend` 出发会落到仓库外；现已改为 `../../`。
-> 如果你沿用旧值，症状是参数树为空或目录读取失败。
+> **参数目录与配置登记表现在只认数据库（2026-12-17）。** 首次部署必须先
+> `alembic upgrade head` → 灌 `docs/scene/parameter-catalog-seed.sql` →
+> `python scripts/import_profile_docs.py --dir <config 目录>`；未播种时控制台
+> **fail-closed 拒绝启动**。`PARAM_CATALOG_PATH` 已移除，`docs/scene/parameter-catalog.yaml`
+> 只是播种材料。
 
 ### 5.3 实例注册与本地分配
 
@@ -273,13 +274,14 @@ env 名一律走 `validation_alias`（前缀不统一，不能用 `env_prefix`�
 （键名、env 名、类型、取值域、是否需重启、说明）。**只有登记在册的键能进表**——
 配置表是白名单，不是任意键值袋。
 
-登记表**从参数目录派生**：键集合、类型、取值域、说明的唯一真源是
-`docs/parameter-catalog.yaml` 的 `console_parameters` 段（控制台自己的运行开关，
-与 pipeline 部署参数那一段分开，不进部署页的参数树），`_schema.py` 只做翻译，
-不再手写第二份清单。两边漂移由 `console/backend/scripts/validate_catalog_schema.py`
-在 CI 里挡住（双向一致 + `choices` 与 `type` 相容 + env 名对得上 settings +
-默认值落在取值域内）。目录文件不可用时登记表为空，所有开关退回 env 默认值，
-控制台照常启动。
+登记表**从元数据表派生**：键集合、类型、取值域、说明的唯一真源是数据库表
+`meta_catalog_console_entry`（由 `docs/scene/parameter-catalog.yaml` 的
+`console_parameters` 段播种而来——控制台自己的运行开关，与 pipeline 部署参数那一段
+分开，不进部署页的参数树），`_schema.py` 只做翻译，不再手写第二份清单。两边漂移由
+`console/backend/scripts/validate_catalog_schema.py` 在 CI 里挡住（表 ↔ 登记表一致 +
+`choices` 与 `type` 相容 + env 名对得上 settings + 默认值落在取值域内）。
+**表未播种或读库失败时 fail-closed**：控制台拒绝启动（参数接口回 503
+`catalog_not_seeded`），不再静默降级成空登记表。
 
 **读**：调用点不变（`from app.config import console` 后照旧 `console.lb_mode`），
 取值改成库优先。进程内缓存 2s（TTL），本进程写完立即失效，其他副本数秒内跟上。
@@ -426,7 +428,7 @@ pipeline 独立端点（`8765`，由 `create_app()` 直接挂载，非 console �
 | Vite 起在 3001 | 3000 被占用（本机常见），代理仍然正常，用打印出的端口即可 |
 | 前端能开、接口全 404/502 | Vite 代理目标不是 8000；设 `VITE_DEV_BACKEND` |
 | 改了 `.env` 没反应 | 配置以**数据库为准**（env 只做首次播种与兜底）；要改就改表或 `PUT /api/v1/config`，改完数秒内生效 |
-| 改了 `.env` 没反应，且配置页是空的 | 参数目录文件不在（`PARAM_CATALOG_PATH` 指错或挂载丢了）：配置项登记表派生自目录，目录不可用时登记表为空、所有开关退回 env 默认值；看启动日志的"参数目录不可用"告警 |
+| 配置页是空的 / 控制台起不来 | 元数据表未播种：先 `alembic upgrade head` 再灌 `docs/scene/parameter-catalog-seed.sql`（参数目录与配置登记表都只认数据库，未播种时 fail-closed） |
 | 实例行一直停在 `unknown` | 首轮巡检未跑（`ALLOCATOR_MODE=off` 时不起巡检任务），或 seed 落了库但 `enabled=false` |
 | `drain` 后仍拿到 grant | 看到的是已签发未领取的 pending（`INSTANCE_GRANT_TTL_S` 内不会消失），或 console 重启后忘了 `refresh_specs()` |
 | `POST …/hangup` 返回 404/405 | `INSTANCE_WEBRTC_HANGUP_ENABLED` 没开，路由根本没注册（默认关，spec §9.2；SPA catch-all 只注册 GET，故未挂载的 POST 返 405） |

@@ -14,8 +14,7 @@ Revises: 0045_refresh_comments_0044
 from __future__ import annotations
 
 import sqlalchemy as sa
-
-from alembic import op
+from alembic import context, op
 
 revision = "0046_meta_catalog_crud"
 down_revision = "0045_refresh_comments_0044"
@@ -45,9 +44,15 @@ def upgrade() -> None:
             ),
         )
 
+    # 离线 --sql 渲染时 SQLite 的 batch 需反射真实库，不可用（同 0041 的说明）；
+    # 跳过旧全量唯一约束的删除，部分唯一索引仍照常创建。语义差异仅限手工
+    # 初始化的 SQLite 库；在线迁移（含 SQLite）与 PG 不受影响。
+    skip_drop = op.get_bind().dialect.name == "sqlite" and context.is_offline_mode()
+
     # 部分唯一索引：软删行不占唯一位，同名键可重建。
-    with op.batch_alter_table("meta_catalog_entry") as batch:
-        batch.drop_constraint("uq_meta_catalog_entry_stage_backend_name", type_="unique")
+    if not skip_drop:
+        with op.batch_alter_table("meta_catalog_entry") as batch:
+            batch.drop_constraint("uq_meta_catalog_entry_stage_backend_name", type_="unique")
     op.create_index(
         "uq_meta_catalog_entry_stage_backend_name",
         "meta_catalog_entry",
@@ -56,8 +61,9 @@ def upgrade() -> None:
         postgresql_where=sa.text("is_deleted = FALSE"),
         sqlite_where=sa.text("is_deleted = 0"),
     )
-    with op.batch_alter_table("meta_catalog_console_entry") as batch:
-        batch.drop_constraint("uq_meta_catalog_console_entry_stage_name", type_="unique")
+    if not skip_drop:
+        with op.batch_alter_table("meta_catalog_console_entry") as batch:
+            batch.drop_constraint("uq_meta_catalog_console_entry_stage_name", type_="unique")
     op.create_index(
         "uq_meta_catalog_console_entry_stage_name",
         "meta_catalog_console_entry",

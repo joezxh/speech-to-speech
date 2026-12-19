@@ -133,7 +133,14 @@ class ParakeetTDTSTTHandler(BaseSTTHandler):
         self._live_transcription_active = False
         self._live_turn_key: tuple[str | None, int | None] | None = None
 
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def _setup_mlx(self, model_name: str) -> None:
         """Setup for Apple Silicon using mlx-audio."""

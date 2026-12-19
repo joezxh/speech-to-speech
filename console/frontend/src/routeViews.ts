@@ -15,7 +15,6 @@ const PipelineView = () => import('@/views/PipelineView.vue')
 // 管线管理落地页（设计 2026-12-01 §5.2）：标签页外壳按 route.name 解析视图，
 // 新路由必须同时在 router/index.ts 与本 map 注册，否则 shell__content 渲染为空。
 const PipelineManageView = () => import('@/views/PipelineManageView.vue')
-const DeployProfileView = () => import('@/views/ParamsView.vue')
 const VoicesView = () => import('@/views/VoicesView.vue')
 const AuditView = () => import('@/views/AuditView.vue')
 const CallbacksView = () => import('@/views/CallbacksView.vue')
@@ -34,7 +33,6 @@ const viewMap: Record<string, () => Promise<Component>> = {
   services: ServicesView,
   pipeline: PipelineView,
   'pipeline-manage': PipelineManageView,
-  'deploy-profile': DeployProfileView,
   voices: VoicesView,
   audit: AuditView,
   callbacks: CallbacksView
@@ -47,5 +45,4 @@ export function resolveView(name: string): (() => Promise<Component>) | undefine
 export function hasView(name: string): boolean {
   return name in viewMap
 }
-
-export const NAV_TAB_ROUTES = Object.keys(viewMap).filter((n) => n !== 'deploy-profile')
+export const NAV_TAB_ROUTES = Object.keys(viewMap)

@@ -20,24 +20,10 @@ COPY --from=agents-sdk /sdk/node_modules/@ricky0123/vad-web/dist/bundle.min.js /
 COPY --from=agents-sdk /sdk/node_modules/onnxruntime-web/dist/ort.wasm.min.js /sdk/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs /sdk/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm /app/vendor/local-vad/
 
 # ── Deployment parameter console (console.html + /admin/*) ────────────────────
-# `param_platform.catalog` resolves `parameter-catalog.yaml` first-readable-wins:
-#   1. $PARAM_CATALOG_PATH
-#   2. <app>/catalog/parameter-catalog.yaml   -> /app/catalog/... in this image
-#   3. <app>/../docs/parameter-catalog.yaml   -> only true in a source checkout
-#
-# The build context is this directory (demo/), so the 90 KB catalog that lives at
-# speech-to-speech-src/docs/parameter-catalog.yaml never reaches the image and
-# rule 3 cannot fire in a container. Pick exactly one:
-#
-#   A. Baked in (published image). Keep a copy at catalog/ and uncomment the COPY
-#      below:  cp ../docs/parameter-catalog.yaml catalog/
-#      It stays commented because `COPY` of a missing file fails the build, and a
-#      Space running only the voice demo must still build.
-#   B. Mounted at run time. No image change:
-#      -v $PWD/docs/parameter-catalog.yaml:/app/catalog/parameter-catalog.yaml:ro
-#   C. Shipped without it. index.html/console.html still load; /admin/catalog
-#      answers 503 `catalog_unavailable` and the console prints the hint, while
-#      the read-only views (versions / audit / instances) keep working.
+# 2026-12-17：参数目录的唯一来源是 console 数据库（meta_catalog_entry）。本 demo
+# 控制台不再读盘上的 `parameter-catalog.yaml`，镜像里也就不再需要 COPY/挂载它：
+# `/admin/catalog` 恒回 503 `catalog_unavailable` 并给出提示，版本 / 审计 / 实例
+# 三个只读视图照常可用。参数面请用 `console/`。
 #
 # Everything else the console needs is a path or a token, all optional and all
 # resolved at request time: PARAM_CONFIG_DIR (default ./config, one
@@ -47,7 +33,6 @@ COPY --from=agents-sdk /sdk/node_modules/onnxruntime-web/dist/ort.wasm.min.js /s
 # publish flow probes), PARAM_VRAM_GB + PARAM_PIPELINE_VRAM_GB (the VRAM budget a
 # render is validated against), ADMIN_TOKEN + OPERATOR_TOKEN (who may write),
 # S2S_ADMIN_TOKEN (chain B forwarding to the pipeline's own admin route).
-# COPY catalog/parameter-catalog.yaml /app/catalog/parameter-catalog.yaml
 
 EXPOSE 7860
 

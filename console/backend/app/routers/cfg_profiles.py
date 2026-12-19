@@ -3,13 +3,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.core.errors import ApiError
-from app.core.exposure import if_match, refuse_protected, validate_profile_name
+from app.core.exposure import validate_profile_name
 from app.core.security import CurrentUser, require_user
 from app.deps import DbSession
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.schemas.common import iso_utc, ok
-from app.schemas.cfg_draft import CfgDraftPatchRequest
-from app.services import cfg_draft_service, publish_flow_service
+from app.services import cfg_draft_service
 
 router = APIRouter(prefix="/api/v1", tags=["drafts"])
 
@@ -22,33 +21,6 @@ def _request_id(request: Request) -> str:
 def get_draft(profile: str, db: DbSession, user: CurrentUser = Depends(require_user)):
     """A.2: a patch, not a document; secrets come back as `***`."""
     return ok(cfg_draft_service.read_draft(db, validate_profile_name(profile)))
-
-
-@router.post("/profiles/{profile}/draft")
-def post_draft(
-    profile: str,
-    payload: CfgDraftPatchRequest,
-    request: Request,
-    db: DbSession,
-    user: CurrentUser = Depends(require_user),
-):
-    """A.3: `null` falls back to the default, `***` leaves the field alone."""
-    name = validate_profile_name(profile)
-    refuse_protected(user.role, payload.patch, publish_flow_service.entries())
-    claimed = payload.baseVersion
-    if claimed is None:
-        claimed = if_match(request.headers.get("if-match", ""))
-    return ok(
-        cfg_draft_service.save_draft(
-            db,
-            name,
-            payload.patch,
-            base_version=claimed,
-            actor=user.username,
-            role=user.role,
-            request_id=_request_id(request),
-        )
-    )
 
 
 @router.delete("/profiles/{profile}/draft")
@@ -77,8 +49,9 @@ def get_audit(
     user: CurrentUser = Depends(require_user),
 ):
     """A.8: field names, never values (§10.1)."""
+    # 审计日志是历史记录，不依赖 cfg_profile_doc 基底文档是否已导入；
+    # 与全局 /api/v1/audit 保持一致，只校验 profile 名格式，不因未播种而 404。
     name = validate_profile_name(profile)
-    publish_flow_service.require_profile(name)
     rows, total = OpsAuditRepository(db).list(
         profile=name, actor=actor, action=action, result=result, field=field,
         since=_since(from_), until=_since(to), page=page, page_size=pageSize,

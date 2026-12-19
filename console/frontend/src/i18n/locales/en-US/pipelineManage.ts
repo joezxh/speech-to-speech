@@ -135,6 +135,7 @@ export default {
     unbound: 'Not bound',
     noCard: 'No model card (built-in)',
     bind: 'Bind',
+    stageStatus: { online: 'Online', offline: 'Offline' },
     node: { add: 'Add node', enabled: 'enabled', disabled: 'disabled' },
     enabled: 'Enabled',
     remove: 'Remove node',

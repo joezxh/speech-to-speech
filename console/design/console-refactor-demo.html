@@ -394,6 +394,18 @@
   .modal-head h3 { margin: 0; font-size: 15px; }
   .modal-body { padding: 10px 20px 20px; }
   .confirm-head { padding: 16px 20px 0; }
+  /* 模型注册三标签页：弹窗表单与只读横幅（整合自 models-three-tabs-proto.html，设计 2026-12-16） */
+  .mform { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .mform .fld { display: flex; flex-direction: column; gap: 4px; }
+  .mform .fld.wide { grid-column: 1 / -1; }
+  .mform .fld > span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .mform .fld > span em { font-style: normal; color: var(--danger); margin-left: 2px; }
+  .mform input, .mform select, .mform textarea { width: 100%; box-sizing: border-box; background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; font: inherit; font-size: 12.5px; padding: 5px 8px; outline: none; transition: border-color .15s ease; }
+  .mform textarea { font-family: var(--mono); font-size: 12px; resize: vertical; }
+  .mform input:focus, .mform select:focus, .mform textarea:focus { border-color: var(--accent); }
+  .mform input:disabled, .mform select:disabled, .mform textarea:disabled { opacity: .45; cursor: not-allowed; background: var(--surface); }
+  .roband { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm); font-size: 12px; margin-bottom: 12px; background: rgba(139,147,167,.08); border: 1px dashed var(--border-strong); color: var(--muted); line-height: 1.5; }
+  .roband.user { background: rgba(167,139,250,.1); border-color: rgba(167,139,250,.5); }
   .confirm-head h3 { margin: 0; font-size: 15px; }
   .confirm-body { padding: 12px 20px 4px; font-size: 13px; color: var(--muted); line-height: 1.65; }
   .confirm-body .warn { color: var(--warning); }
@@ -498,6 +510,62 @@ tr.pt-subrow td{background:var(--surface-2);padding:10px 14px 12px}
 .pt-vram .bar{flex:1;min-width:100px}
 .pt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
 .pt-node-add{font-size:11px;margin-top:4px}
+
+/* ── 模型能力元数据扩展（2026-12-17）：五维能力徽标 / 编辑 / 预览 / 参数面板 ── */
+.cap-badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.cap-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 16px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.cap-badge.on { color: var(--cyan); border-color: rgba(34,211,238,.45); background: rgba(34,211,238,.1); }
+.cap-badge.voice { color: var(--purple); border-color: rgba(167,139,250,.45); background: rgba(167,139,250,.1); }
+.cap-badge.emotion { color: var(--orange); border-color: rgba(240,160,92,.45); background: rgba(240,160,92,.1); }
+.cap-badge.lang { color: var(--accent); border-color: rgba(91,140,255,.45); background: var(--accent-soft); }
+.cap-badge.dialect { color: var(--success); border-color: rgba(53,196,138,.4); background: rgba(53,196,138,.1); }
+.cap-badge.speed { color: var(--warning); border-color: rgba(232,179,57,.45); background: rgba(232,179,57,.1); }
+.cap-badge.off { color: var(--faint); border-style: dashed; }
+.cap-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 10px 0 4px; }
+@media (max-width: 1100px) { .cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cap-card { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); padding: 10px 11px; min-width: 0; }
+.cap-card h4 { margin: 0 0 6px; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cap-card .cap-k { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; margin-top: 5px; }
+.cap-card .cap-v { font-size: 12px; color: var(--text); line-height: 1.5; word-break: break-word; }
+.cap-form { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px 12px; margin-top: 12px; background: var(--surface-2); }
+.cap-form h4 { margin: 0 0 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.cap-form .mform { margin: 0; }
+.cap-preview { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); padding: 12px 14px; margin-top: 12px; }
+.cap-preview h4 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.cap-preview .cap-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+@media (max-width: 900px) { .cap-preview .cap-controls { grid-template-columns: 1fr; } }
+.cap-preview .fld { margin: 0; }
+.cap-preview .cap-msg { margin-top: 9px; font-size: 12px; color: var(--muted); }
+.cap-preview .cap-msg.err { color: var(--danger); }
+.cap-preview .cap-msg.ok { color: var(--success); }
+.cap-preview .cap-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.cap-param-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 14px 16px; margin-bottom: 16px; }
+.cap-param-card h3 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cap-param-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+@media (max-width: 1100px) { .cap-param-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cap-param-grid .fld { margin: 0; }
+.cap-param-grid .fld.wide { grid-column: 1 / -1; }
+.cap-param-note { font-size: 11.5px; color: var(--faint); margin: 8px 0 0; line-height: 1.5; }
+.cap-param-err { font-size: 12px; color: var(--danger); margin-top: 8px; }
+.cap-param-ok { font-size: 12px; color: var(--success); margin-top: 8px; }
+.cap-param-preview { margin-top: 10px; border-top: 1px dashed var(--border-strong); padding-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cap-filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.cap-filter-row .chips-label { font-size: 12px; color: var(--muted); }
+.cap-doc-list { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.cap-doc-list b { color: var(--text); }
+/* ── 模型表单 Tab 标题栏高对比度 & 能力配置三列行 ── */
+.mt-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.mt-tab { padding: 7px 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.mt-tab:hover { border-color: var(--accent); color: var(--accent); }
+.mt-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+.cap-rows { display: flex; flex-direction: column; gap: 10px; }
+.cap-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 200px; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.cap-row .fld { margin: 0; flex-direction: row; align-items: center; gap: 7px; }
+.cap-row .fld > span { color: var(--text); font-size: 12.5px; font-weight: 600; }
+.cap-list, .cap-default { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; font: inherit; font-size: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); outline: none; }
+.cap-list:focus, .cap-default:focus { border-color: var(--accent); }
+.cap-default:disabled { opacity: .5; }
+@media (max-width: 760px) { .cap-row { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -560,7 +628,7 @@ const I18N = {
     'models.desc': 'Model cards and handler parameter schemas registered from the pipeline (seed data at first boot, refreshed via sync). Single source of truth for template validation, deployment checks and hot-update field declarations.',
     'models.kpi.cards': 'Registered models', 'models.kpi.available': 'Available', 'models.kpi.backends': 'Handler backends',
     'models.kpi.schemas': 'Param schemas', 'models.kpi.planned': 'Planned',
-    'models.sync': 'Collect from agents', 'models.synced': 'Last sync', 'models.never': 'never (seed only)',
+    'models.sync': 'Sync from seed', 'models.synced': 'Last sync', 'models.never': 'never (seed only)',
     'models.sync.hint': 'agent report → console merge', 'models.seed': 'Seed data · exported with /internal/model-cards',
     'models.note': 'managed_status is console-side only: sync refreshes snapshots but never overwrites management fields. Unregistered workload models warn but do not block.',
     'models.col.id': 'Model ID', 'models.col.name': 'Name', 'models.col.kind': 'Kind', 'models.col.backend': 'Backend',
@@ -573,6 +641,32 @@ const I18N = {
     'models.detail.schema': 'Handler param schema · {backend}', 'models.detail.caps': 'Capabilities', 'models.detail.tags': 'Service tags',
     'models.detail.vram': 'backend VRAM', 'models.detail.readonly': 'Validation prefers this schema snapshot with legacy catalog fallback.',
     'models.schema.type': 'Type', 'models.schema.def': 'Default', 'models.schema.choices': 'Choices', 'models.schema.help': 'Help',
+    /* ── 模型能力元数据（五维：音色 / 情感 / 语言 / 方言 / 语速）── */
+    'models.cap.title': 'Model capability metadata', 'models.cap.hint': 'Capability declarations drive model selection, parameter defaults, preview validation and template binding.',
+    'models.cap.voice': 'Voice', 'models.cap.emotion': 'Emotion', 'models.cap.language': 'Language', 'models.cap.dialect': 'Dialect', 'models.cap.speed': 'Speed',
+    'models.cap.supported': 'Supported', 'models.cap.unsupported': 'Not declared', 'models.cap.none': 'None',
+    'models.cap.modes': 'Modes', 'models.cap.default': 'Default', 'models.cap.range': 'Range', 'models.cap.voices': 'Voices', 'models.cap.intensity': 'Intensity',
+    'models.cap.filter': 'Capability filter', 'models.cap.filter.all': 'All', 'models.cap.filter.voice': 'Has voice', 'models.cap.filter.emotion': 'Has emotion',
+    'models.cap.filter.dialect': 'Has dialect', 'models.cap.filter.speed': 'Has speed',
+    'models.cap.edit': 'Edit card', 'models.cap.saved': 'Capability metadata saved for {id}',
+    'models.cap.err.language': 'Default language must be in the supported language list.',
+    'models.cap.err.dialect': 'Dialect language must be one of the supported languages.',
+    'models.cap.err.speed': 'Speed range must satisfy 0.25 <= min < default <= max <= 4.0 and step > 0.',
+    'models.cap.err.emotion': 'Default emotion must be in the supported emotion list.',
+    'models.cap.err.voice': 'Default voice must be in the supported voice list.',
+    'models.cap.preview.title': 'Effect preview', 'models.cap.preview.hint': 'Preview runs capability validation before synthesis; it never writes to templates or pipelines.',
+    'models.cap.preview.text': 'Preview text', 'models.cap.preview.btn': 'Preview', 'models.cap.preview.voiceMode': 'Voice mode',
+    'models.cap.preview.voice': 'Voice', 'models.cap.preview.emotionMode': 'Emotion mode', 'models.cap.preview.emotion': 'Emotion',
+    'models.cap.preview.intensity': 'Intensity', 'models.cap.preview.language': 'Language', 'models.cap.preview.dialect': 'Dialect', 'models.cap.preview.speed': 'Speed',
+    'models.cap.preview.ok': 'Capability check passed · preview ready', 'models.cap.preview.conflict': 'Conflict: {msg}',
+    'models.cap.preview.unsupported': 'This model does not support preview synthesis.',
+    'models.cap.doc.title': 'Capability reference', 'models.cap.doc.hint': 'Generated from model capability metadata and parameter catalog; no manual copy.',
+    'models.cap.stale': 'Model capabilities changed · confirm or reset parameters', 'models.cap.snapshot': 'Capability snapshot',
+    'deploy.cap.title': 'Model capability parameters', 'deploy.cap.hint': 'Controls follow the selected model capability declaration; incompatible values are blocked before save/publish.',
+    'deploy.cap.model': 'Model', 'deploy.cap.defaults': 'Reset to model defaults', 'deploy.cap.validate': 'Validate', 'deploy.cap.ok': 'Capability combination is valid.',
+    'deploy.cap.voiceMode': 'Voice mode', 'deploy.cap.voice': 'Voice', 'deploy.cap.emotionMode': 'Emotion mode', 'deploy.cap.emotion': 'Emotion',
+    'deploy.cap.intensity': 'Emotion intensity', 'deploy.cap.language': 'Language', 'deploy.cap.dialect': 'Dialect', 'deploy.cap.speed': 'Speed',
+    'pt.cap.ok': 'Capability valid', 'pt.cap.stale': 'Capability stale', 'pt.cap.unsupported': 'Unsupported params: {n}',
     'toast.models.synced': 'Sync complete · added {a} / changed {b} / removed {c}',
     'toast.model.enabled': '{id} enabled for deployment', 'toast.model.disabled': '{id} disabled — deployment will be rejected',
     'act.models.sync': 'model.sync', 'act.models.manage': 'model.manage',
@@ -609,6 +703,45 @@ const I18N = {
     'act.agent.verify': 'agent.verify {value}', 'act.agent.collect': 'agent.collect {value}',
     'models.col.deployed': 'Deployed on', 'models.detail.deployments': 'Machine links (agent collected) · {n}',
     'models.detail.nodeploy': 'No machine is running this model yet.',
+    /* ── 模型注册 · 三标签页（供应商 / 后端 / 模型卡片；整合自 models-three-tabs-proto.html，设计 2026-12-16）── */
+    'models.tabs.providers': 'Providers', 'models.tabs.backends': 'Backends', 'models.tabs.cards': 'Model cards',
+    'models.btn.edit': 'Edit', 'models.btn.del': 'Delete',
+    'models.provider.create': 'New provider', 'models.provider.edit': 'Edit provider', 'models.provider.del': 'Delete',
+    'models.provider.builtin': 'built-in',
+    'models.provider.note': 'Built-in provider "self" is protected; deleting a provider clears providerId on linked cards (FK SET NULL).',
+    'models.provider.col.id': 'ID', 'models.provider.col.type': 'Type', 'models.provider.col.baseurl': 'Base URL', 'models.provider.col.refs': 'Linked cards',
+    'models.provider.fields.id': 'Provider ID', 'models.provider.fields.name': 'Name', 'models.provider.fields.type': 'Type',
+    'models.provider.fields.baseurl': 'Base URL', 'models.provider.fields.apikey': 'API key',
+    'models.provider.fields.apikey.hint': 'encrypted at rest · blank = keep current', 'models.provider.fields.notes': 'Notes',
+    'models.provider.err.required': 'Provider ID is required', 'models.provider.err.dup': 'Provider {id} already exists (409 conflict)',
+    'models.provider.confirm': 'Delete provider "{name}"? {n} linked card(s) will lose the provider reference (FK SET NULL).',
+    'models.provider.self.protected': 'Built-in provider "self" cannot be modified (403)',
+    'models.provider.saved': 'Provider {id} saved', 'models.provider.deleted': 'Provider {id} deleted',
+    'models.backend.create': 'New backend', 'models.backend.edit': 'Edit backend', 'models.backend.detail': 'Backend · {id}',
+    'models.backend.col.display': 'Display name', 'models.backend.col.source': 'Source', 'models.backend.col.synced': 'Synced',
+    'models.status.implemented': 'Implemented',
+    'models.source.seed': 'seed', 'models.source.agent': 'agent', 'models.source.orphan': 'orphan', 'models.source.user': 'manual',
+    'models.backend.ro.hint': 'sync-owned fields (kind / VRAM / capabilities / param schema) are maintained by seed & agent sync — edit display name / description / status / notes only.',
+    'models.backend.user.hint': 'source=user row: fully editable; agent sync skips this row (never overwrites).',
+    'models.backend.fields.key': 'Backend key', 'models.backend.fields.kind': 'Kind', 'models.backend.fields.display': 'Display name',
+    'models.backend.fields.status': 'Status', 'models.backend.fields.vram': 'VRAM estimate (MiB)', 'models.backend.fields.desc': 'Description',
+    'models.backend.fields.caps': 'Capabilities (JSON array)', 'models.backend.fields.schema': 'Param schema (JSON object)',
+    'models.backend.fields.notes': 'Notes (never overwritten by sync)',
+    'models.backend.err.key': 'Backend key is required', 'models.backend.err.dup': 'Backend {id} already exists (409 conflict)',
+    'models.backend.err.json': 'Invalid JSON', 'models.backend.err.kind': 'Pick a kind',
+    'models.backend.confirm': 'Delete backend "{id}"? It is not referenced by any card.',
+    'models.backend.blocked': 'Cannot delete {id}: referenced by {n} card(s) (403 forbidden)',
+    'models.backend.saved': 'Backend {id} saved (PUT sends changed fields only)',
+    'models.backend.created': 'Backend {id} created (source=user)', 'models.backend.deleted': 'Backend {id} deleted',
+    'models.card.create': 'New card',
+    'models.card.hint': 'New cards are console_manual: load params and reported status stay pipeline/agent owned; existing cards keep backend read-only (design D6).',
+    'models.card.fields.kind': 'Primary kind', 'models.card.fields.provider': 'Provider', 'models.card.fields.backend': 'Backend',
+    'models.card.fields.version': 'Version', 'models.card.fields.deployment': 'Deployment', 'models.card.fields.vram': 'Min VRAM (GB)',
+    'models.card.fields.repo': 'Repo ID / local path',
+    'models.card.err.id': 'Card ID is required', 'models.card.err.kind': 'Pick a primary kind', 'models.card.err.dup': 'Card {id} already exists (409 conflict)',
+    'models.card.created': 'Card {id} created (source=console_manual)',
+    'models.confirm.ok': 'Confirm delete', 'models.confirm.cancel': 'Cancel',
+    'act.models.provider': 'model.provider.save', 'act.models.backend': 'model.backend.save',
     /* ── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）── */
     'nav.pipeline': 'Pipeline Editor',   /* 编辑页标题：模块入口见 nav.pipelines（管线管理） */
     'pipe.desc': 'Node-based pipeline customization on PipelineSpec v2: the document is the single source of truth, the canvas is its projection. Catalog, runtime graph and engine version come from the target instance via its agent; registered models, templates and schemas drive the node inspector.',
@@ -1032,7 +1165,7 @@ const I18N = {
     'models.desc': '从 pipeline 注册的模型卡片与 handler 参数 schema（首启种子数据，同步刷新）。作为参数模板校验、机器部署校验、热更字段声明的单一事实源。',
     'models.kpi.cards': '已注册模型', 'models.kpi.available': '可用', 'models.kpi.backends': 'Handler 后端',
     'models.kpi.schemas': '参数 schema', 'models.kpi.planned': '规划中',
-    'models.sync': '从 Agent 采集', 'models.synced': '最近同步', 'models.never': '未同步（种子数据）',
+    'models.sync': '从种子同步', 'models.synced': '最近同步', 'models.never': '未同步（种子数据）',
     'models.sync.hint': 'agent 上报 → console 合并', 'models.seed': '种子数据 · 与 /internal/model-cards 同源导出',
     'models.note': 'managed_status 为控制台侧管理字段：同步只刷新快照、不覆盖管理字段。未注册的 workload 模型仅告警不阻断。',
     'models.col.id': '模型 ID', 'models.col.name': '名称', 'models.col.kind': '类型', 'models.col.backend': '后端',
@@ -1045,6 +1178,32 @@ const I18N = {
     'models.detail.schema': 'Handler 参数 schema · {backend}', 'models.detail.caps': '能力', 'models.detail.tags': '服务标签',
     'models.detail.vram': '后端显存', 'models.detail.readonly': '校验以该 schema 快照优先，旧参数目录兜底。',
     'models.schema.type': '类型', 'models.schema.def': '默认值', 'models.schema.choices': '可选值', 'models.schema.help': '说明',
+    /* ── 模型能力元数据（五维：音色 / 情感 / 语言 / 方言 / 语速）── */
+    'models.cap.title': '模型能力元数据', 'models.cap.hint': '能力声明驱动模型选择、参数默认值、预览校验与模板绑定。',
+    'models.cap.voice': '音色', 'models.cap.emotion': '情感', 'models.cap.language': '语言', 'models.cap.dialect': '方言', 'models.cap.speed': '语速',
+    'models.cap.supported': '已支持', 'models.cap.unsupported': '未声明', 'models.cap.none': '无',
+    'models.cap.modes': '模式', 'models.cap.default': '默认', 'models.cap.range': '范围', 'models.cap.voices': '音色', 'models.cap.intensity': '强度',
+    'models.cap.filter': '能力筛选', 'models.cap.filter.all': '全部', 'models.cap.filter.voice': '含音色', 'models.cap.filter.emotion': '含情感',
+    'models.cap.filter.dialect': '含方言', 'models.cap.filter.speed': '含语速',
+    'models.cap.edit': '编辑卡片', 'models.cap.saved': '已保存 {id} 的能力元数据',
+    'models.cap.err.language': '默认语言必须在支持的语言列表中。',
+    'models.cap.err.dialect': '方言所属语言必须在支持的语言列表中。',
+    'models.cap.err.speed': '语速范围需满足 0.25 <= min < default <= max <= 4.0 且 step > 0。',
+    'models.cap.err.emotion': '默认情感必须在支持的情感列表中。',
+    'models.cap.err.voice': '默认音色必须在支持的音色列表中。',
+    'models.cap.preview.title': '效果预览', 'models.cap.preview.hint': '预览先做能力校验再合成，不会写入模板或管线配置。',
+    'models.cap.preview.text': '试听文本', 'models.cap.preview.btn': '预览', 'models.cap.preview.voiceMode': '音色模式',
+    'models.cap.preview.voice': '音色', 'models.cap.preview.emotionMode': '情感模式', 'models.cap.preview.emotion': '情感',
+    'models.cap.preview.intensity': '情感强度', 'models.cap.preview.language': '语言', 'models.cap.preview.dialect': '方言', 'models.cap.preview.speed': '语速',
+    'models.cap.preview.ok': '能力校验通过 · 预览已就绪', 'models.cap.preview.conflict': '冲突：{msg}',
+    'models.cap.preview.unsupported': '该模型不支持预览合成。',
+    'models.cap.doc.title': '能力说明', 'models.cap.doc.hint': '由模型能力元数据与参数目录自动生成，不手工维护副本。',
+    'models.cap.stale': '模型能力已更新 · 请确认或重置参数', 'models.cap.snapshot': '能力快照',
+    'deploy.cap.title': '模型能力参数', 'deploy.cap.hint': '控件跟随所选模型的能力声明；不兼容组合在保存/发布前拦截。',
+    'deploy.cap.model': '模型', 'deploy.cap.defaults': '恢复模型默认值', 'deploy.cap.validate': '校验', 'deploy.cap.ok': '能力组合校验通过。',
+    'deploy.cap.voiceMode': '音色模式', 'deploy.cap.voice': '音色', 'deploy.cap.emotionMode': '情感模式', 'deploy.cap.emotion': '情感',
+    'deploy.cap.intensity': '情感强度', 'deploy.cap.language': '语言', 'deploy.cap.dialect': '方言', 'deploy.cap.speed': '语速',
+    'pt.cap.ok': '能力校验通过', 'pt.cap.stale': '能力已变化', 'pt.cap.unsupported': '不兼容参数：{n}',
     'toast.models.synced': '同步完成 · 新增 {a} / 变更 {b} / 移除 {c}',
     'toast.model.enabled': '{id} 已启用（可参与部署校验）', 'toast.model.disabled': '{id} 已停用（部署将被拒绝）',
     'act.models.sync': 'model.sync', 'act.models.manage': 'model.manage',
@@ -1081,6 +1240,45 @@ const I18N = {
     'act.agent.verify': 'agent.verify {value}', 'act.agent.collect': 'agent.collect {value}',
     'models.col.deployed': '部署机器', 'models.detail.deployments': '机器关联（Agent 采集）· {n}',
     'models.detail.nodeploy': '当前没有机器运行该模型。',
+    /* ── 模型注册 · 三标签页（供应商 / 后端 / 模型卡片；整合自 models-three-tabs-proto.html，设计 2026-12-16）── */
+    'models.tabs.providers': '供应商', 'models.tabs.backends': '后端', 'models.tabs.cards': '模型卡片',
+    'models.btn.edit': '编辑', 'models.btn.del': '删除',
+    'models.provider.create': '新建供应商', 'models.provider.edit': '编辑供应商', 'models.provider.del': '删除',
+    'models.provider.builtin': '内置',
+    'models.provider.note': '内置供应商 self 受保护不可改；删除供应商时其关联卡片的 providerId 置空（FK SET NULL）。',
+    'models.provider.col.id': 'ID', 'models.provider.col.type': '类型', 'models.provider.col.baseurl': 'Base URL', 'models.provider.col.refs': '关联卡片',
+    'models.provider.fields.id': '供应商 ID', 'models.provider.fields.name': '名称', 'models.provider.fields.type': '类型',
+    'models.provider.fields.baseurl': 'Base URL', 'models.provider.fields.apikey': 'API Key',
+    'models.provider.fields.apikey.hint': '加密存储 · 留空 = 不修改', 'models.provider.fields.notes': '备注',
+    'models.provider.err.required': '供应商 ID 不能为空', 'models.provider.err.dup': '供应商 {id} 已存在（409 conflict）',
+    'models.provider.confirm': '删除供应商「{name}」？{n} 张关联卡片将失去供应商引用（FK SET NULL）。',
+    'models.provider.self.protected': '内置供应商 self 不可修改（403）',
+    'models.provider.saved': '供应商 {id} 已保存', 'models.provider.deleted': '供应商 {id} 已删除',
+    'models.backend.create': '新建后端', 'models.backend.edit': '编辑后端', 'models.backend.detail': '后端 · {id}',
+    'models.backend.col.display': '展示名', 'models.backend.col.source': '来源', 'models.backend.col.synced': '同步时间',
+    'models.status.implemented': '已实现',
+    'models.source.seed': '种子', 'models.source.agent': 'Agent', 'models.source.orphan': '孤儿占位', 'models.source.user': '手动登记',
+    'models.backend.ro.hint': '同步字段（kind / 显存 / capabilities / param_schema）由种子与 Agent 同步维护——仅可编辑展示名 / 描述 / 状态 / 备注。',
+    'models.backend.user.hint': 'source=user 行：全字段可编辑；Agent 同步自动跳过本行（永不覆盖）。',
+    'models.backend.fields.key': '后端 Key', 'models.backend.fields.kind': '类型 kind', 'models.backend.fields.display': '展示名',
+    'models.backend.fields.status': '状态', 'models.backend.fields.vram': '显存估算 (MiB)', 'models.backend.fields.desc': '一句话描述',
+    'models.backend.fields.caps': 'capabilities（JSON 数组）', 'models.backend.fields.schema': 'param_schema（JSON 对象）',
+    'models.backend.fields.notes': '备注（同步永不覆盖）',
+    'models.backend.err.key': '后端 Key 不能为空', 'models.backend.err.dup': '后端 {id} 已存在（409 conflict）',
+    'models.backend.err.json': '不是合法的 JSON', 'models.backend.err.kind': '请选择类型 kind',
+    'models.backend.confirm': '删除后端「{id}」？该后端未被任何卡片引用。',
+    'models.backend.blocked': '无法删除 {id}：被 {n} 张模型卡片引用（403 forbidden）',
+    'models.backend.saved': '后端 {id} 已保存（PUT 只发改动字段）',
+    'models.backend.created': '后端 {id} 已创建（source=user）', 'models.backend.deleted': '后端 {id} 已删除',
+    'models.card.create': '新建卡片',
+    'models.card.hint': '新建卡片 source=console_manual：加载参数与上报状态归 pipeline/Agent；编辑现有卡片时后端字段只读（设计 D6）。',
+    'models.card.fields.kind': '主类型', 'models.card.fields.provider': '供应商', 'models.card.fields.backend': '后端',
+    'models.card.fields.version': '版本', 'models.card.fields.deployment': '部署形态', 'models.card.fields.vram': '最低显存 (GB)',
+    'models.card.fields.repo': 'Repo ID / 本地路径',
+    'models.card.err.id': '卡片 ID 不能为空', 'models.card.err.kind': '请选择主类型', 'models.card.err.dup': '卡片 {id} 已存在（409 conflict）',
+    'models.card.created': '卡片 {id} 已创建（source=console_manual）',
+    'models.confirm.ok': '确认删除', 'models.confirm.cancel': '取消',
+    'act.models.provider': 'model.provider.save', 'act.models.backend': 'model.backend.save',
     /* ── Pipeline 编辑器（node 节点编辑；权威设计 §0.2 R11–R23）── */
     'nav.pipeline': '管线编辑',
     'pipe.desc': '基于 PipelineSpec v2 的 node 节点 pipeline 定制：文档是单一事实源，画布是文档投影。目录、运行图、引擎版本来自目标实例经 agent 拉取的快照；已注册模型、参数模板与 schema 驱动节点配置面板。',
@@ -3107,8 +3305,9 @@ const state = {
   settings: loadSettings(),
   /* 模板管理页 */
   tpl: { q: '', effect: 'runtime', type: 'all', status: 'all' },
-  /* 模型注册页（设计 §5.2）：kind 筛选 + 最近同步时间 */
-  models: { kind: 'all', syncedAt: '' },
+  /* 模型注册页（设计 §5.2 + 三标签页整合 2026-12-16）：tab 切换 + kind/供应商筛选 + 最近同步时间 */
+  models: { tab: 'cards', kind: 'all', provider: 'all', bkind: 'all', capFilter: 'all', syncedAt: '', form: null },
+  deployCap: { modelId: 'qwen3-tts-1.7b-customvoice', voiceMode: 'builtin', voiceId: 'zh_female_01', emotionMode: 'preset', emotion: 'neutral', emotionIntensity: 0.5, language: 'zh-CN', dialect: 'zh-CN:mandarin', speed: 1.0, autoDetect: false, msg: '' },
   /* 服务注册页 + agent 通信验证（R2） */
   registry: { svcKind: 'all', checks: {}, lastCollect: '' },
   /* Pipeline 编辑器（node 节点编辑）：所选 pipeline / 实例 / 节点、目录来源、校验与草稿状态 */
@@ -3213,9 +3412,170 @@ const MODEL_CARDS = [
   { id: 'minicpm-homologous-qwen3-8b', name: 'MiniCPM homologous Qwen3 8B', kind: 'llm', version: '8b', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-homologous-Qwen3-8B', backend: 'transformers', weightFormat: 'safetensors', minVram: 24, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat'], notes: '', managed: true },
   { id: 'minicpm-2b', name: 'MiniCPM 2B', kind: 'llm', version: '2b', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-2B', backend: 'transformers', weightFormat: 'safetensors', minVram: 8, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat'], notes: '', managed: true },
   { id: 'minicpm-4b', name: 'MiniCPM 4B', kind: 'llm', version: '4b', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-4B', backend: 'transformers', weightFormat: 'safetensors', minVram: 12, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat'], notes: '', managed: true },
-  { id: 'minicpm-o-2-6', name: 'MiniCPM-o 2.6', kind: 'llm', version: 'o-2.6', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-o-2.6', backend: 'transformers', weightFormat: 'safetensors', minVram: 24, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat', 'omni'], notes: '', managed: true },
+  { id: 'minicpm-o-2-6', name: 'MiniCPM-o 2.6', kind: 'llm', version: 'o-2.6', provider: 'OpenBMB', repoId: 'openbmb/MiniCPM-o-2.6', backend: 'minicpm-o', weightFormat: 'safetensors', minVram: 24, license: 'Apache-2.0', status: 'planned', defaultLoad: {}, serviceTags: ['chat', 'omni'], notes: '', managed: true },
 ];
+/* ── 模型能力元数据（2026-12-17 扩展设计）：mdl_card 五维能力字段 ── */
+const capEmpty = () => ({
+  metadataSchemaVersion: 1,
+  voice: { supported: false, modes: [], defaultMode: null, defaultVoiceId: null, voiceIds: [], allowUserVoice: false, previewRequired: false },
+  emotion: { supported: false, modes: [], defaultMode: null, emotions: [], defaultEmotion: null, intensity: null, paramKey: null, intensityParamKey: null, referenceAudioSupported: false },
+  language: { supported: false, defaultLanguage: null, languages: [], autoDetect: false, codeStandard: 'BCP-47' },
+  dialect: { supported: false, defaultDialect: null, dialects: [] },
+  speed: { supported: false, default: null, min: null, max: null, step: null, unit: 'x', paramKey: null, affectsPitch: false },
+});
+const capWith = (base, patch) => {
+  const out = Object.assign({}, base, patch || {});
+  ['voice','emotion','language','dialect','speed'].forEach((k) => { out[k] = Object.assign({}, base[k], (patch || {})[k] || {}); });
+  return out;
+};
+const CAPABILITY_PRESETS = {
+  'qwen3-tts-1.7b-customvoice': capWith(capEmpty(), {
+    voice: { supported: true, modes: ['builtin','cloned','custom'], defaultMode: 'builtin', defaultVoiceId: 'zh_female_01', voiceIds: ['zh_female_01','zh_male_01','zh_female_02','zh_male_02'], allowUserVoice: true, previewRequired: false },
+    emotion: { supported: true, modes: ['preset','intensity'], defaultMode: 'preset', emotions: ['neutral','happy','sad','angry','excited','whisper'], defaultEmotion: 'neutral', intensity: { min: 0, max: 1, step: 0.1, default: 0.5 }, paramKey: 'tts.emotion', intensityParamKey: 'tts.emotion_intensity', referenceAudioSupported: false },
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN','en-US','ja-JP'], autoDetect: true, codeStandard: 'BCP-47' },
+    dialect: { supported: true, defaultDialect: 'zh-CN:mandarin', dialects: [
+      { code: 'zh-CN:mandarin', label: '普通话', language: 'zh-CN' },
+      { code: 'zh-CN:cantonese', label: '粤语', language: 'zh-CN' },
+      { code: 'zh-CN:sichuanese', label: '四川话', language: 'zh-CN' },
+    ] },
+    speed: { supported: true, default: 1.0, min: 0.5, max: 2.0, step: 0.05, unit: 'x', paramKey: 'tts.speed', affectsPitch: false },
+  }),
+  'cosyvoice2': capWith(capEmpty(), {
+    voice: { supported: true, modes: ['builtin','cloned'], defaultMode: 'builtin', defaultVoiceId: 'zh_female_01', voiceIds: ['zh_female_01','zh_male_01'], allowUserVoice: true, previewRequired: false },
+    emotion: { supported: true, modes: ['preset'], defaultMode: 'preset', emotions: ['neutral','happy','sad'], defaultEmotion: 'neutral', intensity: null, paramKey: 'tts.emotion', intensityParamKey: null, referenceAudioSupported: false },
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN','en-US'], autoDetect: true, codeStandard: 'BCP-47' },
+    dialect: { supported: true, defaultDialect: 'zh-CN:mandarin', dialects: [
+      { code: 'zh-CN:mandarin', label: '普通话', language: 'zh-CN' },
+      { code: 'zh-CN:cantonese', label: '粤语', language: 'zh-CN' },
+    ] },
+    speed: { supported: true, default: 1.0, min: 0.5, max: 1.5, step: 0.05, unit: 'x', paramKey: 'tts.speed', affectsPitch: false },
+  }),
+  'fireredtts3-base': capWith(capEmpty(), {
+    voice: { supported: true, modes: ['builtin'], defaultMode: 'builtin', defaultVoiceId: 'default', voiceIds: ['default'], allowUserVoice: false, previewRequired: false },
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN'], autoDetect: false, codeStandard: 'BCP-47' },
+    speed: { supported: true, default: 1.0, min: 0.8, max: 1.2, step: 0.05, unit: 'x', paramKey: 'tts.speed', affectsPitch: false },
+  }),
+  'voxcpm2-2b': capWith(capEmpty(), {
+    voice: { supported: true, modes: ['builtin','cloned'], defaultMode: 'builtin', defaultVoiceId: 'vox_default', voiceIds: ['vox_default'], allowUserVoice: true, previewRequired: true },
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN','en-US'], autoDetect: true, codeStandard: 'BCP-47' },
+    dialect: { supported: true, defaultDialect: 'zh-CN:mandarin', dialects: [{ code: 'zh-CN:mandarin', label: '普通话', language: 'zh-CN' }] },
+    speed: { supported: true, default: 1.0, min: 0.5, max: 2.0, step: 0.05, unit: 'x', paramKey: 'tts.speed', affectsPitch: true },
+  }),
+  'qwen3-asr-1.7b-hf': capWith(capEmpty(), {
+    emotion: { supported: true, modes: ['preset'], defaultMode: 'preset', emotions: ['neutral','happy','sad','angry'], defaultEmotion: 'neutral', intensity: null, paramKey: 'stt.emotion', intensityParamKey: null, referenceAudioSupported: false },
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN','en-US','ja-JP'], autoDetect: true, codeStandard: 'BCP-47' },
+    dialect: { supported: true, defaultDialect: 'zh-CN:mandarin', dialects: [
+      { code: 'zh-CN:mandarin', label: '普通话', language: 'zh-CN' },
+      { code: 'zh-CN:cantonese', label: '粤语', language: 'zh-CN' },
+    ] },
+  }),
+  'sensevoice-small': capWith(capEmpty(), {
+    emotion: { supported: true, modes: ['preset'], defaultMode: 'preset', emotions: ['neutral','happy','sad','angry'], defaultEmotion: 'neutral', intensity: null, paramKey: 'stt.emotion', intensityParamKey: null, referenceAudioSupported: false },
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN','en-US','ja-JP','ko-KR'], autoDetect: true, codeStandard: 'BCP-47' },
+    dialect: { supported: true, defaultDialect: 'zh-CN:mandarin', dialects: [
+      { code: 'zh-CN:mandarin', label: '普通话', language: 'zh-CN' },
+      { code: 'zh-CN:cantonese', label: '粤语', language: 'zh-CN' },
+    ] },
+  }),
+  'qwen3.5-4b-transformers': capWith(capEmpty(), {
+    language: { supported: true, defaultLanguage: 'zh-CN', languages: ['zh-CN','en-US'], autoDetect: false, codeStandard: 'BCP-47' },
+  }),
+};
+MODEL_CARDS.forEach((c) => { c.capabilities = CAPABILITY_PRESETS[c.id] || capEmpty(); c.capabilitySource = 'derived'; c.capabilityUpdatedAt = '2026-12-17 10:00'; });
+const capabilityOf = (c) => (c && c.capabilities) || capEmpty();
+const capIsOn = (c) => {
+  const cap = capabilityOf(c);
+  return { voice: !!(cap.voice && cap.voice.supported), emotion: !!(cap.emotion && cap.emotion.supported), language: !!(cap.language && cap.language.supported), dialect: !!(cap.dialect && cap.dialect.supported), speed: !!(cap.speed && cap.speed.supported) };
+};
+const capabilityBadges = (c) => {
+  if (c && c.kind === 'llm') return '<span class="cap-badge off">—</span>';
+  const cap = capabilityOf(c), on = capIsOn(c), out = [];
+  if (on.voice) out.push('<span class="cap-badge voice">' + esc(t('models.cap.voice')) + ' · ' + esc((cap.voice.modes || []).join('/')) + '</span>');
+  if (on.emotion) out.push('<span class="cap-badge emotion">' + esc(t('models.cap.emotion')) + ' · ' + esc((cap.emotion.emotions || []).length) + '</span>');
+  if (on.language) out.push('<span class="cap-badge lang">' + esc((cap.language.languages || []).join(' / ')) + '</span>');
+  if (on.dialect) out.push('<span class="cap-badge dialect">' + esc((cap.dialect.dialects || []).map((d) => d.label).join(' / ')) + '</span>');
+  if (on.speed) out.push('<span class="cap-badge speed">' + esc((cap.speed.min + '–' + cap.speed.max + 'x')) + '</span>');
+  if (!out.length) out.push('<span class="cap-badge off">' + esc(t('models.cap.unsupported')) + '</span>');
+  return '<div class="cap-badges">' + out.join('') + '</div>';
+};
+const capBadgeBrief = (c) => {
+  if (c && c.kind === 'llm') return '—';
+  const on = capIsOn(c), cap = capabilityOf(c), parts = [];
+  if (on.voice) parts.push('🎙 ' + (cap.voice.modes || []).join('/'));
+  if (on.emotion) parts.push('🎭 ' + (cap.emotion.emotions || []).length);
+  if (on.language) parts.push('🌐 ' + (cap.language.languages || []).length);
+  if (on.dialect) parts.push('🗣 ' + (cap.dialect.dialects || []).length);
+  if (on.speed) parts.push('⏩ ' + cap.speed.min + '–' + cap.speed.max + 'x');
+  return parts.length ? parts.join(' · ') : '—';
+};
+/* 能力组合校验（原型口径，对应后端 capability_validator） */
+function capValidate(c, p) {
+  const cap = capabilityOf(c), errs = [];
+  const push = (msg) => errs.push(msg);
+  const params = Object.assign({
+    voiceMode: cap.voice.defaultMode, voiceId: cap.voice.defaultVoiceId,
+    emotionMode: cap.emotion.defaultMode, emotion: cap.emotion.defaultEmotion, emotionIntensity: cap.emotion.intensity ? cap.emotion.intensity.default : null,
+    language: cap.language.defaultLanguage, dialect: cap.dialect.defaultDialect, speed: cap.speed.default, autoDetect: false,
+  }, p || {});
+  if (params.voiceMode && !(cap.voice.modes || []).includes(params.voiceMode)) push('Voice mode not supported: ' + params.voiceMode);
+  if (params.voiceMode === 'builtin' && params.refAudio) push('Builtin voice mode cannot be combined with reference audio.');
+  if (params.voiceMode === 'cloned' && params.voiceId) push('Cloned voice mode cannot use a preset voice.');
+  if (params.voiceId && cap.voice.supported && !(cap.voice.voiceIds || []).includes(params.voiceId) && !(params.voiceMode === 'custom')) push('Voice not available: ' + params.voiceId);
+  if (params.emotionMode && !(cap.emotion.modes || []).includes(params.emotionMode)) push('Emotion mode not supported: ' + params.emotionMode);
+  if (params.emotion && cap.emotion.supported && !(cap.emotion.emotions || []).includes(params.emotion)) push('Emotion not supported: ' + params.emotion);
+  if (params.emotionMode === 'preset' && params.emotionIntensity != null) params.emotionIntensity = null;
+  if (params.emotionMode === 'preset' && params.emotionIntensity != null) push('Preset emotion mode cannot use intensity.');
+  if (params.language && cap.language.supported && !(cap.language.languages || []).includes(params.language)) push('Language not supported: ' + params.language);
+  if (params.dialect && cap.dialect.supported) {
+    const d = (cap.dialect.dialects || []).find((x) => x.code === params.dialect);
+    if (!d) push('Dialect not supported: ' + params.dialect);
+    else if (params.language && d.language !== params.language) push('Dialect language mismatch: ' + params.dialect + ' ≠ ' + params.language);
+  }
+  if (params.autoDetect && params.dialect) push('Auto-detect language cannot be combined with an explicit dialect.');
+  if (params.speed != null && cap.speed.supported) {
+    const sp = cap.speed;
+    if (params.speed < sp.min || params.speed > sp.max) push('Speed out of range: ' + params.speed + ' (expected ' + sp.min + '–' + sp.max + ')');
+    if (sp.step && Math.abs(Math.round((params.speed - sp.min) / sp.step) * sp.step + sp.min - params.speed) > 1e-6) push('Speed must align to step ' + sp.step + '.');
+  }
+  return errs;
+}
 const modelBackendByName = (name) => MODEL_BACKENDS.find((b) => b.name === name) || null;
+
+/* ── 三标签页整合（设计 2026-12-16 §D1/D3）：供应商注册表 + 后端控制台字段 ──
+   MODEL_BACKENDS 既有键（name/kind/vramMb/capabilities/paramSchema/syncedAt）保持不动，
+   其余页面（模板校验 / pipe 面板）的消费者不受影响；新增 display/description/status/source/notes。 */
+const MODEL_PROVIDERS = [
+  { id: 'self', name: 'Local Self-Hosted', type: 'self', baseurl: '', notes: '本地部署模型，无需第三方凭证', source: 'builtin_seed' },
+  { id: 'qwen', name: 'Qwen', type: 'custom', baseurl: '', notes: '阿里巴巴通义（HuggingFace / ModelScope 上游）', source: 'builtin_seed' },
+  { id: 'openbmb', name: 'OpenBMB', type: 'custom', baseurl: '', notes: 'MiniCPM 系列上游', source: 'builtin_seed' },
+  { id: 'funaudiollm', name: 'FunAudioLLM', type: 'custom', baseurl: '', notes: 'SenseVoice / CosyVoice 上游', source: 'builtin_seed' },
+  { id: 'nvidia', name: 'NVIDIA', type: 'custom', baseurl: '', notes: '', source: 'builtin_seed' },
+  { id: 'firered', name: 'FireRed', type: 'custom', baseurl: '', notes: '', source: 'builtin_seed' },
+  { id: 'bailian', name: '阿里云百炼', type: 'bailian', baseurl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', notes: 'DashScope OpenAI 兼容端点', source: 'user' },
+  { id: 'gpustack', name: 'GPUStack 40.30', type: 'custom', baseurl: 'http://192.168.40.30/v1-openai', notes: '内网 vLLM 网关', source: 'user' },
+  { id: 'openai', name: 'OpenAI', type: 'openai', baseurl: 'https://api.openai.com/v1', notes: '', source: 'user' },
+];
+MODEL_BACKENDS.forEach((b) => { b.display = b.display || ''; b.description = b.description || ''; b.status = 'implemented'; b.source = 'builtin_seed'; b.notes = b.notes || ''; });
+Object.assign(modelBackendByName('qwen3-asr'), { display: 'Qwen3-ASR 语音识别', description: '通义千问 3 ASR（1.7B / 0.6B HF）' });
+Object.assign(modelBackendByName('sense-voice'), { display: 'SenseVoice 识别', description: 'SenseVoiceSmall，含情感 / 事件标注' });
+Object.assign(modelBackendByName('firered-asr2-aed'), { display: 'FireRed ASR2 AED', description: 'FireRed ASR v2，内置声学端点检测（fp16 峰值 2250 MiB）', vramMb: 2250 });
+Object.assign(modelBackendByName('whisper'), { display: 'Whisper 转写', description: 'OpenAI Whisper（medium）' });
+Object.assign(modelBackendByName('qwen3'), { display: 'Qwen3-TTS 合成', description: '通义千问 3 TTS，ggml/torch 双后端，预设 + 克隆音色' });
+Object.assign(modelBackendByName('firered-tts3'), { display: 'FireRed TTS3 合成', description: 'FireRed TTS v3（bf16 稳态 5863 MiB，RTF≈11 仅离线）', vramMb: 5863 });
+Object.assign(modelBackendByName('cosyvoice2'), { display: 'CosyVoice2 合成', description: 'FunAudioLLM CosyVoice2-0.5B，支持声音克隆' });
+Object.assign(modelBackendByName('voxcpm'), { display: 'VoxCPM 系列', description: 'VoxCPM2 / 1.5 / 0.5B 共用单后端（需 Python < 3.13）' });
+Object.assign(modelBackendByName('breeze'), { display: 'Breeze TTS 2', description: 'BreezeBlue Breeze-TTS-2（商业授权已取得）', status: 'planned' });
+Object.assign(modelBackendByName('transformers'), { display: 'Transformers 本地推理', description: 'HuggingFace Transformers 进程内推理（CUDA / CPU）' });
+/* 卡片 ↔ 供应商关联：按展示名 / ID 回填 providerId（既有 provider 字符串保留为回退显示） */
+MODEL_CARDS.forEach((c) => { const p = MODEL_PROVIDERS.find((x) => x.name === c.provider || x.id === c.provider); if (p) c.providerId = p.id; });
+/* 孤儿占位行（对齐真实库的 llm.minicpm-o orphan_seed）+ 手动登记行（演示 D1 的来源语义） */
+MODEL_BACKENDS.push(
+  { name: 'minicpm-o', kind: 'unknown', vramMb: null, capabilities: [], syncedAt: '', paramSchema: {}, display: '', description: '模型卡 minicpm-o-2-6 的未实现后端（孤儿占位，console 归一化迁移补建）', status: 'planned', source: 'orphan_seed', notes: '' },
+  { name: 'my-vllm-realtime', kind: 'stt', vramMb: null, capabilities: ['stream'], syncedAt: '', display: '自建 vLLM Realtime', description: '控制台手动登记的自定义流式识别端点', status: 'implemented', source: 'user', notes: 'Agent 同步永不覆盖本行',
+    paramSchema: { 'stt.vllm_realtime_base_url': { type: 'string', def: 'ws://localhost:8000/v1', help: 'Realtime API base URL' } } },
+);
+const modelBackendRefs = (name) => MODEL_CARDS.filter((c) => c.backend === name).length;
+const modelProviderRefs = (p) => MODEL_CARDS.filter((c) => c.providerId === p.id || c.provider === p.name || c.provider === p.id).length;
 
 const templateTypeTag = (tp) => '<span class="tag ' + (tp === 'gpu' ? 'accent' : tp === 'npu' ? 'warn' : tp === 'amd' ? 'orange' : '') + '">' + esc(t('tpl.plat.' + tp)) + '</span>';
 const templateEffectTag = (ef) => '<span class="tag ' + (ef === 'runtime' ? 'ok' : 'warn') + '">' + esc(t('tplmgr.effect.' + ef)) + '</span>';
@@ -4249,6 +4609,73 @@ function deployTabModels(m, a) {
     '<p class="note">' + esc(t('deploy.tab.models.note')) + '</p></div>';
 }
 /* Tab 4 · 参数：既有参数组（可按服务节点过滤）+ 智能设置 / 模板 / 场景 / 下发 */
+/* ── 模型能力参数面板（部署参数 Tab）：与模型能力元数据联动 ── */
+function deployCapDefaults(c) {
+  const cap = capabilityOf(c);
+  return {
+    modelId: c.id,
+    voiceMode: cap.voice.defaultMode, voiceId: cap.voice.defaultVoiceId,
+    emotionMode: cap.emotion.defaultMode, emotion: cap.emotion.defaultEmotion,
+    emotionIntensity: cap.emotion.intensity ? cap.emotion.intensity.default : null,
+    language: cap.language.defaultLanguage, dialect: cap.dialect.defaultDialect,
+    speed: cap.speed.default, autoDetect: false,
+  };
+}
+function deployCapabilityCard() {
+  const ttsCards = MODEL_CARDS.filter((c) => c.kind === 'tts');
+  const c = MODEL_CARDS.find((x) => x.id === state.deployCap.modelId) || ttsCards[0] || MODEL_CARDS[0];
+  if (!c) return '';
+  if (!state.deployCap.modelId) Object.assign(state.deployCap, deployCapDefaults(c));
+  const cap = capabilityOf(c), on = capIsOn(c), d = state.deployCap;
+  const opt = (arr, cur, allowEmpty) => (allowEmpty ? '<option value="">—</option>' : '') + (arr || []).map((x) => '<option value="' + escq(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  const sel = (attr, arr, cur, allowEmpty) => '<select data-dcap="' + attr + '"' + (arr && arr.length ? '' : ' disabled') + '>' + opt(arr, cur, allowEmpty) + '</select>';
+  const models = ttsCards.map((x) => '<option value="' + escq(x.id) + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.id) + ' · ' + esc(x.name) + '</option>').join('');
+  const dialects = (cap.dialect.dialects || []).filter((x) => !d.language || x.language === d.language).map((x) => x.code);
+  const emotionModes = cap.emotion.modes || [];
+  const intensityOn = on.emotion && d.emotionMode === 'intensity' && cap.emotion.intensity;
+  const errs = capValidate(c, Object.assign({}, d, { emotionIntensity: d.emotionMode === 'intensity' ? d.emotionIntensity : null }));
+  return '<div class="cap-param-card"><h3>' + esc(t('deploy.cap.title')) + ' ' + capabilityBadges(c) +
+    '<span class="hint" style="font-weight:400;color:var(--faint);font-size:11.5px">' + esc(t('deploy.cap.hint')) + '</span></h3>' +
+    '<div class="cap-param-grid">' +
+    '<label class="fld wide"><span>' + esc(t('deploy.cap.model')) + '</span><select id="deploy-cap-model">' + models + '</select></label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.voiceMode')) + '</span>' + sel('voiceMode', on.voice ? cap.voice.modes : [], d.voiceMode, true) + '</label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.voice')) + '</span>' + sel('voiceId', on.voice && d.voiceMode === 'builtin' ? cap.voice.voiceIds : [], d.voiceId, true) + '</label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.emotionMode')) + '</span>' + sel('emotionMode', on.emotion ? emotionModes : [], d.emotionMode, true) + '</label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.emotion')) + '</span>' + sel('emotion', on.emotion && (d.emotionMode === 'preset' || d.emotionMode === 'intensity') ? cap.emotion.emotions : [], d.emotion, true) + '</label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.intensity')) + '</span><input data-dcap="emotionIntensity" type="number" step="0.1" min="0" max="1" value="' + (intensityOn && d.emotionIntensity != null ? d.emotionIntensity : '') + '"' + (intensityOn ? '' : ' disabled') + '></label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.language')) + '</span>' + sel('language', on.language ? cap.language.languages : [], d.language, true) + '</label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.dialect')) + '</span>' + sel('dialect', on.dialect ? dialects : [], d.dialect, true) + '</label>' +
+    '<label class="fld"><span>' + esc(t('deploy.cap.speed')) + '</span><input data-dcap="speed" type="number" step="' + (cap.speed.step || 0.05) + '" min="' + (cap.speed.min == null ? '' : cap.speed.min) + '" max="' + (cap.speed.max == null ? '' : cap.speed.max) + '" value="' + (on.speed && d.speed != null ? d.speed : '') + '"' + (on.speed ? '' : ' disabled') + '></label>' +
+    '</div>' +
+    '<div id="deploy-cap-msg" class="' + (errs.length ? 'cap-param-err' : 'cap-param-ok') + '">' + esc(errs.length ? t('models.cap.preview.conflict', { msg: errs[0] }) : t('deploy.cap.ok')) + '</div>' +
+    '<div class="cap-param-preview"><button class="btn sm" type="button" onclick="deployCapDefaultsApply()">' + esc(t('deploy.cap.defaults')) + '</button>' +
+    '<button class="btn sm" type="button" onclick="deployCapValidate()">' + esc(t('deploy.cap.validate')) + '</button>' +
+    '<span class="cap-param-note">' + esc(t('models.cap.hint')) + '</span></div></div>';
+}
+function deployCapChange() {
+  const c = MODEL_CARDS.find((x) => x.id === state.deployCap.modelId); if (!c) return;
+  document.querySelectorAll('[data-dcap]').forEach((el) => {
+    const k = el.dataset.dcap;
+    if (el.disabled) return;
+    if (k === 'emotionIntensity' || k === 'speed') state.deployCap[k] = el.value === '' ? null : Number(el.value);
+    else state.deployCap[k] = el.value || null;
+  });
+  const errs = capValidate(c, Object.assign({}, state.deployCap, { emotionIntensity: state.deployCap.emotionMode === 'intensity' ? state.deployCap.emotionIntensity : null }));
+  const msg = document.getElementById('deploy-cap-msg');
+  if (msg) { msg.className = errs.length ? 'cap-param-err' : 'cap-param-ok'; msg.textContent = errs.length ? t('models.cap.preview.conflict', { msg: errs[0] }) : t('deploy.cap.ok'); }
+  /* 语言/模式变化后联动重建控件（仅当依赖字段变化时） */
+  renderPage();
+}
+function deployCapValidate() {
+  const c = MODEL_CARDS.find((x) => x.id === state.deployCap.modelId); if (!c) return;
+  const errs = capValidate(c, Object.assign({}, state.deployCap, { emotionIntensity: state.deployCap.emotionMode === 'intensity' ? state.deployCap.emotionIntensity : null }));
+  if (errs.length) { toast(t('models.cap.preview.conflict', { msg: errs[0] })); return false; }
+  toast(t('deploy.cap.ok')); return true;
+}
+function deployCapDefaultsApply() {
+  const c = MODEL_CARDS.find((x) => x.id === state.deployCap.modelId); if (!c) return;
+  Object.assign(state.deployCap, deployCapDefaults(c)); toast(t('deploy.cap.defaults')); renderPage();
+}
 function deployTabParams(m, a) {
   const mDrift = driftForMachine(m.id);
   const selGroup = state.deployNode ? (NODE_GROUP[state.deployNode] || '') : '';
@@ -4265,7 +4692,7 @@ function deployTabParams(m, a) {
     : '';
   const stackRows = CATALOG.filter((g) => g.cur).map((g) =>
     '<tr><td>' + esc(t('grp.' + g.g)) + '</td><td class="mono">' + esc(g.cur) + '</td><td class="mono">' + groupTotal(g) + '</td></tr>').join('');
-  return smartPanel(m, 'deploy') + templatePanel(m) + scenePanel(m) +
+  return smartPanel(m, 'deploy') + templatePanel(m) + scenePanel(m) + deployCapabilityCard() +
     '<div class="card"><h3>' + esc(t('params.title')) + '<span class="hint">' + esc(t('deploy.col.actual')) + ' · ' + esc(m.id) + '</span></h3>' +
     scope + '<div class="chips">' + gchips + '</div>' + accessLegend() + '</div>' +
     '<div class="grid g2">' +
@@ -6117,13 +6544,17 @@ function ptModelsPane(tpl) {
     const card = MODEL_CARDS.find((c) => c.id === mb.modelId);
     return '<tr class="pt-bind' + (open ? ' sel' : '') + '" data-pt-open="model:' + escq(bid) + '"><td class="mono"><b>' + esc(bid) + '</b><div class="pt-help">' + esc(blk.kind) + '</div></td>' +
       '<td class="mono">' + esc(blk.backend) + '</td>' +
-      '<td>' + (card ? esc(card.name) + faintLine(esc(card.id)) : '<span class="pt-faint">' + esc(blk.kind === 'vad' ? t('pt.noCard') : t('pt.unbound')) + '</span>') + '</td>' +
+      '<td>' + (card ? esc(card.name) + faintLine(esc(card.id)) + capabilityBadges(card) : '<span class="pt-faint">' + esc(blk.kind === 'vad' ? t('pt.noCard') : t('pt.unbound')) + '</span>') + '</td>' +
       '<td class="mono">' + (card && card.minVram ? card.minVram + ' GB' : '—') + '</td><td class="mono">' + fields.length + '</td>' +
-      '<td>' + (off ? tag(t('pt.reco.diff', { n: off }), 'warn') : tag(t('pt.reco.equal'), 'ok')) + '</td>' +
+      '<td>' + (card ? tag(t('pt.cap.ok'), 'ok') + (mb.capabilityStale ? ' ' + tag(t('pt.cap.stale'), 'warn') : '') : '') + ' ' +
+      (off ? tag(t('pt.reco.diff', { n: off }), 'warn') : tag(t('pt.reco.equal'), 'ok')) + '</td>' +
       '<td>' + (blk.kind === 'vad' ? '' : '<select class="fin" data-pt-model="' + escq(bid) + '"><option value="">' + esc(t('pt.unbound')) + '</option>' +
         MODEL_CARDS.filter((c) => c.backend === blk.backend).map((c) => pipeOption(c.id, c.id, mb.modelId || '')).join('') + '</select> ') +
         '<button class="btn sm" data-pt-apply="model:' + escq(bid) + '"' + (mb.modelId || blk.kind === 'vad' ? '' : ' disabled') + '>' + esc(t('pt.apply.reco')) + '</button></td></tr>' +
-      (open ? '<tr class="pt-subrow"><td colspan="7">' + ptParamTable(fields, mb.params, reco.values, 'model:' + bid, reco.reason) + '</td></tr>' : '');
+      (open ? '<tr class="pt-subrow"><td colspan="7">' +
+        (card ? '<div class="cap-badges" style="margin-bottom:8px"><span class="cap-badge">' + esc(t('models.cap.snapshot')) + ': ' + esc(card.capabilityUpdatedAt || '—') + '</span>' +
+          (mb.capabilityStale ? '<span class="cap-badge emotion">' + esc(t('pt.cap.stale')) + '</span>' : '<span class="cap-badge on">' + esc(t('pt.cap.ok')) + '</span>') + '</div>' : '') +
+        ptParamTable(fields, mb.params, reco.values, 'model:' + bid, reco.reason) + '</td></tr>' : '');
   }).join('');
   return '<div class="card" style="margin:0"><div class="rowline"><h3 style="margin:0">' + esc(t('pt.ws.models')) + '</h3>' + ptVramBar(tpl) + '<span class="spacer"></span>' +
     '<button class="btn sm primary" data-pt-apply="model:*">' + esc(t('pt.apply.reco.all')) + '</button></div>' +
@@ -6471,44 +6902,621 @@ const modelManagedTag = (c) => tag(t(c.managed ? 'models.managed.on' : 'models.m
 
 function renderModels() {
   const st = state.models;
-  const cards = MODEL_CARDS.filter((c) => st.kind === 'all' || c.kind === st.kind);
+  const tabDef = [['providers', 'models.tabs.providers', MODEL_PROVIDERS.length], ['backends', 'models.tabs.backends', MODEL_BACKENDS.length], ['cards', 'models.tabs.cards', MODEL_CARDS.length]];
+  const tabBar = '<div class="chips" style="margin-bottom:14px">' + tabDef.map(([key, label, n]) =>
+    '<button class="chip' + (st.tab === key ? ' active' : '') + '" data-mtab="' + key + '">' +
+    esc(t(label)) + ' (' + n + ')</button>').join('') + '</div>';
+  const available = MODEL_CARDS.filter((c) => c.status === 'available').length;
+  const planned = MODEL_CARDS.filter((c) => c.status === 'planned').length;
+  const withSchema = MODEL_BACKENDS.filter((b) => Object.keys(b.paramSchema || {}).length).length;
+  let h3btns = '';
+  if (st.tab === 'providers') h3btns = '<button class="btn sm primary" data-mprov-create="1">' + esc(t('models.provider.create')) + '</button>';
+  if (st.tab === 'backends') h3btns = '<button class="btn sm primary" data-mbackend-create="1">' + esc(t('models.backend.create')) + '</button>';
+  if (st.tab === 'cards') h3btns =
+    '<button class="btn sm" data-agent-collect="1">' + esc(t('agent.collect')) + '</button>' +
+    '<button class="btn sm" data-models-sync="1">' + esc(t('models.sync')) + '</button>' +
+    '<button class="btn sm primary" data-mcard-create="1">' + esc(t('models.card.create')) + '</button>';
+  const body = st.tab === 'providers' ? modelsProvidersBody() : st.tab === 'backends' ? modelsBackendsBody() : modelsCardsBody();
+  return head('nav.models', 'models.desc') +
+    '<div class="grid g4">' +
+    kpi(t('models.kpi.cards'), String(MODEL_CARDS.length), t('models.kpi.available') + ': ' + available) +
+    kpi(t('models.kpi.backends'), String(MODEL_BACKENDS.length), t('models.kpi.schemas') + ': ' + withSchema) +
+    kpi(t('models.kpi.planned'), String(planned), t('models.status.planned')) +
+    kpi(t('models.synced'), esc(st.syncedAt || t('models.never')), t('models.sync.hint')) +
+    '</div>' +
+    /* 标题与副标已由上方 head() 输出，此处不再重复，仅保留右对齐操作按钮 */
+    '<div class="card" style="margin-top:16px">' +
+    (h3btns ? '<div class="rowline" style="justify-content:flex-end;margin-bottom:12px">' + h3btns + '</div>' : '') +
+    tabBar + body + '</div>';
+}
+
+/* ── Tab 1：供应商（mdl_provider CRUD）── */
+function modelsProvidersBody() {
+  const rows = MODEL_PROVIDERS.map((p) => {
+    const isSelf = p.type === 'self';
+    return '<tr><td class="mono">' + esc(p.id) + '</td><td>' + esc(p.name || p.id) + (isSelf ? ' ' + tag(t('models.provider.builtin'), 'ok') : '') + '</td>' +
+      '<td>' + tag(p.type, isSelf ? 'ok' : 'warn') + '</td>' +
+      '<td class="mono">' + esc(p.baseurl ? (p.baseurl.length > 40 ? p.baseurl.slice(0, 40) + '…' : p.baseurl) : '—') + '</td>' +
+      '<td class="num mono">' + modelProviderRefs(p) + '</td>' +
+      '<td class="muted">' + esc(p.notes || '—') + '</td>' +
+      '<td class="acts"><button class="btn sm" data-mprov-edit="' + escq(p.id) + '"' + (isSelf ? ' disabled' : '') + '>' + esc(t('models.btn.edit')) + '</button>' +
+      '<button class="btn sm danger" data-mprov-del="' + escq(p.id) + '"' + (isSelf ? ' disabled' : '') + '>' + esc(t('models.btn.del')) + '</button></td></tr>';
+  }).join('');
+  return '<div class="tscroll"><table class="tbl"><thead><tr>' +
+    ['models.provider.col.id', 'models.col.name', 'models.provider.col.type', 'models.provider.col.baseurl', 'models.provider.col.refs', 'models.col.notes', 'actions']
+      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="faint" style="margin:10px 0 0">' + esc(t('models.provider.note')) + '</p>';
+}
+
+/* ── Tab 2：后端（mdl_backend CRUD，D1 来源语义）── */
+function modelsBackendsBody() {
+  const st = state.models;
+  const chips = ['all', 'stt', 'llm', 'tts', 'vad'].map((k) => {
+    const n = k === 'all' ? MODEL_BACKENDS.length : MODEL_BACKENDS.filter((b) => b.kind === k).length;
+    return '<button class="chip' + (st.bkind === k ? ' active' : '') + '" data-mbkind="' + k + '">' +
+      esc(k === 'all' ? t('all') : k.toUpperCase()) + ' (' + n + ')</button>';
+  }).join('');
+  const rows = MODEL_BACKENDS.filter((b) => st.bkind === 'all' || b.kind === st.bkind).map((b) =>
+    '<tr class="clickable" data-mbackend-view="' + escq(b.name) + '">' +
+    '<td class="mono">' + esc(b.name) + (b.source === 'user' ? ' ' + tag(t('models.source.user'), 'accent') : '') + '</td>' +
+    '<td>' + esc(b.display || '—') + '</td>' +
+    '<td>' + modelKindTag(b.kind) + '</td>' +
+    '<td>' + bStatusTag(b.status) + '</td>' +
+    '<td class="num mono">' + (b.vramMb == null ? '—' : b.vramMb) + '</td>' +
+    '<td class="num mono">' + Object.keys(b.paramSchema || {}).length + '</td>' +
+    '<td>' + bSourceTag(b.source) + '</td>' +
+    '<td class="mono" style="font-size:11px;color:var(--faint)">' + esc(b.syncedAt || t('models.never')) + '</td>' +
+    '<td class="acts" onclick="event.stopPropagation()">' +
+    '<button class="btn sm" data-mbackend-view="' + escq(b.name) + '">' + esc(t('detail')) + '</button>' +
+    '<button class="btn sm" data-mbackend-edit="' + escq(b.name) + '">' + esc(t('models.btn.edit')) + '</button>' +
+    '<button class="btn sm danger" data-mbackend-del="' + escq(b.name) + '">' + esc(t('models.btn.del')) + '</button></td></tr>').join('') ||
+    '<tr><td colspan="9" style="color:var(--faint)">' + esc(t('tplmgr.empty')) + '</td></tr>';
+  return '<div class="chips">' + chips + '</div>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr>' +
+    ['models.backend.fields.key', 'models.backend.col.display', 'models.col.kind', 'models.backend.fields.status', 'models.col.vram',
+     'models.kpi.schemas', 'models.backend.col.source', 'models.backend.col.synced', 'actions']
+      .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="faint" style="margin:10px 0 0">🔒 ' + esc(t('models.backend.ro.hint')) + '</p>';
+}
+
+/* ── Tab 3：模型卡片（既有能力零损失 + 供应商/后端关联筛选）── */
+function modelsCardsBody() {
+  const st = state.models;
   const chips = ['all', 'stt', 'llm', 'tts'].map((k) => {
     const n = k === 'all' ? MODEL_CARDS.length : MODEL_CARDS.filter((c) => c.kind === k).length;
     return '<button class="chip' + (st.kind === k ? ' active' : '') + '" data-model-kind="' + k + '">' +
       esc(k === 'all' ? t('all') : k.toUpperCase()) + ' (' + n + ')</button>';
   }).join('');
+  const provChips = '<button class="chip' + (st.provider === 'all' ? ' active' : '') + '" data-mprov-filter="all">' +
+    esc(t('all')) + ' (' + MODEL_CARDS.length + ')</button>' +
+    MODEL_PROVIDERS.map((p) => '<button class="chip' + (st.provider === p.id ? ' active' : '') + '" data-mprov-filter="' + escq(p.id) + '">' +
+      esc(p.name || p.id) + ' (' + modelProviderRefs(p) + ')</button>').join('');
+  const capFilterDefs = [['all', 'models.cap.filter.all'], ['voice', 'models.cap.filter.voice'], ['emotion', 'models.cap.filter.emotion'], ['dialect', 'models.cap.filter.dialect'], ['speed', 'models.cap.filter.speed']];
+  const capChips = capFilterDefs.map(([k, label]) => {
+    const n = k === 'all' ? MODEL_CARDS.length : MODEL_CARDS.filter((c) => capIsOn(c)[k]).length;
+    return '<button class="chip' + (st.capFilter === k ? ' active' : '') + '" data-mcap-filter="' + k + '">' + esc(t(label)) + ' (' + n + ')</button>';
+  }).join('');
+  const cards = MODEL_CARDS.filter((c) => (st.kind === 'all' || c.kind === st.kind) &&
+    (st.provider === 'all' || c.providerId === st.provider || c.provider === st.provider) &&
+    (st.capFilter === 'all' || capIsOn(c)[st.capFilter]));
   const rows = cards.map((c) =>
-    '<tr><td class="mono">' + esc(c.id) + '</td><td>' + esc(c.name) + '</td><td>' + modelKindTag(c.kind) +
+    '<tr><td class="mono">' + esc(c.id) + '</td><td>' + esc(c.name) + '</td><td>' + esc(c.provider || '—') + '</td><td>' + modelKindTag(c.kind) +
     '</td><td class="mono">' + esc(c.backend) + '</td><td class="mono">' + esc(c.weightFormat) + '</td>' +
     '<td class="num mono">' + (c.minVram ? c.minVram + ' GB' : '—') + '</td>' +
     '<td class="mono">' + esc(c.license || '—') + '</td><td>' + modelStatusTag(c.status) + '</td>' +
     '<td>' + modelManagedTag(c) + '</td>' +
+    '<td>' + capabilityBadges(c) + '</td>' +
     '<td>' + (deployOfModel(c.id).length ? deployOfModel(c.id).map((d) =>
       '<a href="#/services" class="mono">' + esc(d.machineId) + '</a>').join(' ') : '—') + '</td>' +
     '<td class="acts"><button class="btn sm" data-model-view="' + escq(c.id) + '">' + esc(t('detail')) + '</button>' +
+    '<button class="btn sm" data-mcard-edit="' + escq(c.id) + '">' + esc(t('models.cap.edit')) + '</button>' +
+    (c.kind === 'tts' ? '<button class="btn sm" data-mpreview="' + escq(c.id) + '">' + esc(t('models.cap.preview.btn')) + '</button>' : '') +
     '<button class="btn sm' + (c.managed ? ' danger' : '') + '" data-model-toggle="' + escq(c.id) + '">' +
     esc(t(c.managed ? 'models.managed.disable' : 'models.managed.enable')) + '</button></td></tr>').join('') ||
-    '<tr><td colspan="11" style="color:var(--faint)">' + esc(t('tplmgr.empty')) + '</td></tr>';
-  return head('nav.models', 'models.desc') +
-    '<div class="grid g4">' +
-    kpi(t('models.kpi.cards'), String(MODEL_CARDS.length), t('models.kpi.available') + ': ' + MODEL_CARDS.filter((c) => c.status === 'available').length) +
-    kpi(t('models.kpi.backends'), String(MODEL_BACKENDS.length), t('models.kpi.schemas') + ': ' + MODEL_BACKENDS.filter((b) => Object.keys(b.paramSchema || {}).length).length) +
-    kpi(t('models.kpi.planned'), String(MODEL_CARDS.filter((c) => c.status === 'planned').length), t('models.status.planned')) +
-    kpi(t('models.synced'), esc(state.models.syncedAt || t('models.never')), t('models.sync.hint')) +
-    '</div>' +
-    '<div class="card" style="margin-top:16px"><h3>' + esc(t('nav.models')) +
-    '<span class="hint">' + esc(t('models.seed')) + '</span>' +
-    '<span class="spacer"></span>' +
-    '<button class="btn sm" data-agent-collect="1">' + esc(t('agent.collect')) + '</button>' +
-    '<button class="btn sm" data-models-sync="1">' + esc(t('models.sync')) + '</button></h3>' +
-    '<div class="chips">' + chips + '</div>' +
+    '<tr><td colspan="13" style="color:var(--faint)">' + esc(t('tplmgr.empty')) + '</td></tr>';
+  return '<div class="chips">' + chips + '</div>' +
+    '<div class="chips"><span class="chips-label">' + esc(t('models.col.provider')) + '</span>' + provChips + '</div>' +
+    '<div class="cap-filter-row"><span class="chips-label">' + esc(t('models.cap.filter')) + '</span>' + capChips + '</div>' +
     '<div class="tscroll"><table class="tbl"><thead><tr>' +
-    ['models.col.id', 'models.col.name', 'models.col.kind', 'models.col.backend', 'models.col.weight',
-     'models.col.vram', 'models.col.license', 'models.col.status', 'models.col.managed', 'models.col.deployed', 'actions']
+    ['models.col.id', 'models.col.name', 'models.col.provider', 'models.col.kind', 'models.col.backend', 'models.col.weight',
+     'models.col.vram', 'models.col.license', 'models.col.status', 'models.col.managed', 'models.cap.title', 'models.col.deployed', 'actions']
       .map((k) => '<th>' + esc(t(k)) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<p class="note">' + esc(t('models.note')) + '</p></div>';
+    '<p class="note" style="margin:14px 0 0">' + esc(t('models.note')) + '</p>';
 }
 
+/* ── 共享小助手 ── */
+const bSourceTag = (s) => s === 'user' ? tag(t('models.source.user'), 'accent')
+  : s === 'orphan_seed' ? tag(t('models.source.orphan'), 'warn')
+  : s === 'agent' ? tag(t('models.source.agent')) : tag(t('models.source.seed'));
+const bStatusTag = (s) => tag(t('models.status.' + s) === 'models.status.' + s ? s : t('models.status.' + s), s === 'implemented' ? 'ok' : s === 'planned' ? 'warn' : 'bad');
+const mfField = (id, label, value, opts) => {
+  const o = opts || {};
+  return '<label class="fld' + (o.wide ? ' wide' : '') + '"><span>' + esc(label) + (o.required ? '<em>*</em>' : '') +
+    (o.hint ? ' <span style="font-weight:400;font-size:11px;color:var(--faint)">' + esc(o.hint) + '</span>' : '') + '</span>' +
+    (o.select ? '<select id="' + id + '"' + (o.disabled ? ' disabled' : '') + '>' + o.select + '</select>'
+      : o.textarea ? '<textarea id="' + id + '" rows="' + (o.rows || 4) + '"' + (o.disabled ? ' disabled' : '') + '>' + escq(value || '') + '</textarea>'
+      : '<input id="' + id + '" type="' + (o.type || 'text') + '" value="' + escq(value == null ? '' : value) + '"' + (o.disabled ? ' disabled' : '') + (o.placeholder ? ' placeholder="' + escq(o.placeholder) + '"' : '') + '>') +
+    '</label>';
+};
+
+/* ── 供应商 新建/编辑 ── */
+function openProviderForm(id) {
+  const p = id ? MODEL_PROVIDERS.find((x) => x.id === id) : null;
+  state.models.form = p ? { kind: 'provider', id, ro: false } : { kind: 'provider' };
+  const typeOpts = ['self', 'openai', 'bailian', 'azure', 'anthropic', 'custom'].map((tp) =>
+    '<option value="' + tp + '"' + (p && p.type === tp ? ' selected' : !p && tp === 'custom' ? ' selected' : '') + '>' + tp + '</option>').join('');
+  openModal(p ? t('models.provider.edit') + ' · ' + p.id : t('models.provider.create'),
+    '<div class="mform">' +
+    mfField('mf-p-id', t('models.provider.fields.id'), p ? p.id : '', { required: !p, disabled: !!p, placeholder: '如 bailian-hangzhou' }) +
+    mfField('mf-p-name', t('models.provider.fields.name'), p ? p.name : '') +
+    mfField('mf-p-type', t('models.provider.fields.type'), '', { select: typeOpts }) +
+    mfField('mf-p-baseurl', t('models.provider.fields.baseurl'), p ? p.baseurl : '', { wide: true, placeholder: 'https://…/compatible-mode/v1' }) +
+    mfField('mf-p-apikey', t('models.provider.fields.apikey'), '', { wide: true, type: 'password', hint: t('models.provider.fields.apikey.hint'), required: !p }) +
+    mfField('mf-p-notes', t('models.provider.fields.notes'), p ? p.notes : '', { wide: true, textarea: true, rows: 2 }) +
+    '</div><div class="rowline" style="margin-top:14px;justify-content:flex-end">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('models.confirm.cancel')) + '</button>' +
+    '<button class="btn primary" data-mprov-save="1">' + esc(t(p ? 'models.btn.edit' : 'models.provider.create')) + '</button></div>');
+}
+
+function saveProviderForm() {
+  const editing = state.models.form && state.models.form.id;
+  const id = editing || $('#mf-p-id').value.trim();
+  if (!id) return toast(t('models.provider.err.required'));
+  if (!editing && MODEL_PROVIDERS.some((x) => x.id === id)) return toast(t('models.provider.err.dup', { id }));
+  const values = {
+    name: $('#mf-p-name').value.trim() || id, type: $('#mf-p-type').value,
+    baseurl: $('#mf-p-baseurl').value.trim(), notes: $('#mf-p-notes').value.trim(),
+  };
+  const apikey = $('#mf-p-apikey').value;
+  if (editing) {
+    Object.assign(MODEL_PROVIDERS.find((x) => x.id === editing), values);
+    if (apikey) values.apikeyMask = 'sk-' + '****' + apikey.slice(-4);
+  } else {
+    MODEL_PROVIDERS.push(Object.assign({ id, source: 'user', apikeyMask: apikey ? 'sk-****' + apikey.slice(-4) : '' }, values));
+  }
+  audit('models', 'act.models.provider', id, 'ok');
+  toast(t('models.provider.saved', { id }));
+  closeModal(); renderPage();
+}
+
+async function confirmDeleteProvider(id) {
+  const p = MODEL_PROVIDERS.find((x) => x.id === id); if (!p) return;
+  if (p.type === 'self') return toast(t('models.provider.self.protected'));
+  const n = modelProviderRefs(p);
+  const ok = await askConfirm({
+    title: t('models.provider.del') + ' · ' + (p.name || p.id),
+    body: '<p style="margin:0">' + esc(t('models.provider.confirm', { name: p.name || p.id, n })) + '</p>',
+    okLabel: t('models.confirm.ok'), danger: true,
+  });
+  if (!ok) return;
+  MODEL_PROVIDERS.splice(MODEL_PROVIDERS.indexOf(p), 1);
+  MODEL_CARDS.forEach((c) => { if (c.providerId === id) c.providerId = null; });
+  audit('models', 'act.models.provider', id, 'ok');
+  toast(t('models.provider.deleted', { id }));
+  renderPage();
+}
+
+/* ── 后端 详情 / 新建 / 编辑 / 删除（D1：同步字段按 source 决定可编辑性）── */
+function viewBackend(name) {
+  const b = modelBackendByName(name); if (!b) return;
+  const schema = b.paramSchema || {};
+  const schemaRows = Object.keys(schema).map((k) => {
+    const f = schema[k];
+    return '<tr><td class="mono">' + esc(k) + '</td><td class="mono">' + esc(f.type) + '</td>' +
+      '<td class="mono">' + esc(f.def === undefined ? '—' : JSON.stringify(f.def)) + '</td>' +
+      '<td class="mono">' + esc(f.choices ? f.choices.join(' | ') : '—') + '</td>' +
+      '<td style="color:var(--muted)">' + esc(f.help || '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" style="color:var(--faint)">' + esc(t('models.detail.none')) + '</td></tr>';
+  const caps = (b.capabilities || []).map((x) => tag(x, 'accent')).join(' ') || '—';
+  const band = b.source !== 'user'
+    ? '<div class="roband">🔒 ' + bSourceTag(b.source) + ' — ' + esc(t('models.backend.ro.hint')) + '</div>'
+    : '<div class="roband user">🟣 ' + bSourceTag(b.source) + ' — ' + esc(t('models.backend.user.hint')) + '</div>';
+  const body = band +
+    '<dl class="kv"><dt>' + esc(t('models.backend.col.display')) + '</dt><dd>' + esc(b.display || '—') + '</dd>' +
+    '<dt>' + esc(t('models.backend.fields.desc')) + '</dt><dd>' + esc(b.description || '—') + '</dd>' +
+    '<dt>' + esc(t('models.col.kind')) + '</dt><dd>' + modelKindTag(b.kind) + '</dd>' +
+    '<dt>' + esc(t('models.col.vram')) + '</dt><dd class="mono">' + (b.vramMb == null ? '—' : b.vramMb + ' MiB') + '</dd>' +
+    '<dt>' + esc(t('models.detail.caps')) + '</dt><dd>' + caps + '</dd>' +
+    '<dt>' + esc(t('models.backend.fields.status')) + '</dt><dd>' + bStatusTag(b.status) + '</dd></dl>' +
+    '<h3 style="margin:14px 0 8px;font-size:13px">' + esc(t('models.detail.schema', { backend: b.name })) + '</h3>' +
+    '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' + esc(t('models.schema.type')) +
+    '</th><th>' + esc(t('models.schema.def')) + '</th><th>' + esc(t('models.schema.choices')) + '</th><th>' + esc(t('models.schema.help')) +
+    '</th></tr></thead><tbody>' + schemaRows + '</tbody></table></div>' +
+    '<div class="rowline" style="margin-top:14px;justify-content:flex-end">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('models.confirm.cancel')) + '</button>' +
+    '<button class="btn primary" data-mbackend-edit="' + escq(b.name) + '">' + esc(t('models.btn.edit')) + '</button></div>';
+  openModal(t('models.backend.detail', { id: b.name }), body);
+}
+
+function openBackendForm(name) {
+  const b = name ? modelBackendByName(name) : null;
+  const ro = b && b.source !== 'user';
+  state.models.form = b ? { kind: 'backend', id: b.name, ro } : { kind: 'backend' };
+  const kindOpts = ['stt', 'llm', 'tts', 'vad'].map((k) =>
+    '<option value="' + k + '"' + (b && b.kind === k ? ' selected' : !b && k === 'llm' ? ' selected' : '') + '>' + k.toUpperCase() + '</option>').join('');
+  const statusOpts = ['implemented', 'planned', 'deprecated'].map((s) =>
+    '<option value="' + s + '"' + (b && b.status === s ? ' selected' : !b && s === 'implemented' ? ' selected' : '') + '>' + esc(t('models.status.' + s)) + '</option>').join('');
+  const band = ro ? '<div class="roband">🔒 ' + bSourceTag(b.source) + ' — ' + esc(t('models.backend.ro.hint')) + '</div>'
+    : b ? '<div class="roband user">🟣 ' + bSourceTag(b.source) + ' — ' + esc(t('models.backend.user.hint')) + '</div>' : '';
+  const body = band + '<div class="mform">' +
+    mfField('mf-b-key', t('models.backend.fields.key'), b ? b.name : '', { required: !b, disabled: !!b, hint: b ? '' : '如 my-endpoint → llm.my-endpoint', placeholder: 'kind.name' }) +
+    mfField('mf-b-kind', t('models.backend.fields.kind'), '', { select: kindOpts, disabled: ro, required: !b }) +
+    mfField('mf-b-display', t('models.backend.fields.display'), b ? b.display : '') +
+    mfField('mf-b-status', t('models.backend.fields.status'), '', { select: statusOpts }) +
+    mfField('mf-b-vram', t('models.backend.fields.vram'), b ? b.vramMb : '', { type: 'number', disabled: ro, placeholder: '留空 = 未申报' }) +
+    mfField('mf-b-desc', t('models.backend.fields.desc'), b ? b.description : '', { wide: true }) +
+    mfField('mf-b-caps', t('models.backend.fields.caps'), JSON.stringify(b ? b.capabilities || [] : [], null, 2), { wide: true, textarea: true, rows: 3, disabled: ro }) +
+    mfField('mf-b-schema', t('models.backend.fields.schema'), JSON.stringify(b ? b.paramSchema || {} : {}, null, 2), { wide: true, textarea: true, rows: 7, disabled: ro }) +
+    mfField('mf-b-notes', t('models.backend.fields.notes'), b ? b.notes || '' : '', { wide: true }) +
+    '</div><div class="rowline" style="margin-top:14px;justify-content:flex-end">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('models.confirm.cancel')) + '</button>' +
+    '<button class="btn primary" data-mbackend-save="1">' + esc(t(b ? 'models.btn.edit' : 'models.backend.create')) + '</button></div>';
+  openModal(b ? t('models.backend.edit') + ' · ' + b.name : t('models.backend.create'), body);
+}
+
+function saveBackendForm() {
+  const f = state.models.form || {};
+  let caps = null, schema = null;
+  try { caps = JSON.parse($('#mf-b-caps').value || '[]'); } catch { return toast(t('models.backend.err.json') + ': capabilities'); }
+  try { schema = JSON.parse($('#mf-b-schema').value || '{}'); } catch { return toast(t('models.backend.err.json') + ': param schema'); }
+  if (f.id) {
+    const b = modelBackendByName(f.id);
+    /* D1：私有字段对所有行可写；同步字段仅 user 行可写（PUT 只发改动字段，原型全量模拟） */
+    b.display = $('#mf-b-display').value.trim();
+    b.description = $('#mf-b-desc').value.trim();
+    b.status = $('#mf-b-status').value;
+    b.notes = $('#mf-b-notes').value.trim();
+    if (!f.ro) {
+      b.kind = $('#mf-b-kind').value;
+      b.vramMb = $('#mf-b-vram').value ? parseInt($('#mf-b-vram').value, 10) : null;
+      b.capabilities = caps;
+      b.paramSchema = schema;
+    }
+    audit('models', 'act.models.backend', b.name, 'ok');
+    toast(t('models.backend.saved', { id: b.name }));
+  } else {
+    const raw = $('#mf-b-key').value.trim();
+    if (!raw) return toast(t('models.backend.err.key'));
+    const kind = $('#mf-b-kind').value;
+    const name = raw.includes('.') ? raw : kind + '.' + raw;
+    if (modelBackendByName(name)) return toast(t('models.backend.err.dup', { id: name }));
+    MODEL_BACKENDS.push({
+      name, kind, vramMb: $('#mf-b-vram').value ? parseInt($('#mf-b-vram').value, 10) : null,
+      capabilities: caps, syncedAt: '', paramSchema: schema,
+      display: $('#mf-b-display').value.trim(), description: $('#mf-b-desc').value.trim(),
+      status: $('#mf-b-status').value, source: 'user', notes: $('#mf-b-notes').value.trim(),
+    });
+    audit('models', 'act.models.backend', name, 'ok');
+    toast(t('models.backend.created', { id: name }));
+  }
+  closeModal(); renderPage();
+}
+
+async function confirmDeleteBackend(name) {
+  const b = modelBackendByName(name); if (!b) return;
+  const n = modelBackendRefs(name);
+  if (n > 0) return toast(t('models.backend.blocked', { id: name, n }));
+  const ok = await askConfirm({
+    title: t('models.btn.del') + ' · ' + b.name,
+    body: '<p style="margin:0">' + esc(t('models.backend.confirm', { id: b.name })) + '</p>',
+    okLabel: t('models.confirm.ok'), danger: true,
+  });
+  if (!ok) return;
+  MODEL_BACKENDS.splice(MODEL_BACKENDS.indexOf(b), 1);
+  audit('models', 'act.models.backenddel', name, 'ok');
+  toast(t('models.backend.deleted', { id: name }));
+  renderPage();
+}
+
+/* ── 卡片 新建（provider/backend 下拉关联；编辑态后端只读语义不变，见 viewModel）── */
+function openCardForm(id) {
+  const c = id ? MODEL_CARDS.find((x) => x.id === id) : null;
+  state.models.form = { kind: 'card', id: id || null };
+  const cap = capabilityOf(c);
+  const provOpts = '<option value="">—</option>' + MODEL_PROVIDERS.map((p) =>
+    '<option value="' + escq(p.id) + '"' + (c && c.providerId === p.id ? ' selected' : '') + '>' + esc(p.name || p.id) + (p.type !== 'self' ? ' (' + p.type + ')' : '') + '</option>').join('');
+  const backendOpts = '<option value="">—</option>' + MODEL_BACKENDS.map((b) =>
+    '<option value="' + escq(b.name) + '"' + (c && c.backend === b.name ? ' selected' : '') + '>' + esc(b.name) + (b.display ? ' · ' + esc(b.display) : '') + '</option>').join('');
+  const kindOpts = '<option value=""></option>' + ['stt', 'llm', 'tts', 'vad'].map((k) => '<option value="' + k + '"' + (c && c.kind === k ? ' selected' : '') + '>' + k.toUpperCase() + '</option>').join('');
+  const depOpts = ['local', 'cloud'].map((d) => '<option value="' + d + '"' + (c && (c.deployment || 'local') === d ? ' selected' : '') + '>' + d + '</option>').join('');
+  const chk = (id2, label, on) => '<label class="fld" style="flex-direction:row;align-items:center;gap:7px"><input type="checkbox" id="' + id2 + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>';
+  const speedList = (() => {
+    if (!cap.speed || cap.speed.min == null || cap.speed.max == null) return '0.5,0.75,1,1.25,1.5,2';
+    const step = cap.speed.step && cap.speed.step > 0 ? cap.speed.step : (cap.speed.max - cap.speed.min) || 0.05;
+    const vals = [];
+    for (let v = cap.speed.min; v <= cap.speed.max + 1e-9 && vals.length < 20; v += step) vals.push(Number(v.toFixed(2)));
+    return vals.length ? vals.join(',') : String(cap.speed.default || 1);
+  })();
+  const capForm = '<div class="cap-form"><h4>' + esc(t('models.cap.title')) + ' <span class="hint">' + esc(t('models.cap.hint')) + '</span></h4>' +
+    '<input type="hidden" id="mf-c-voice-modes" value="' + escq((cap.voice.modes || []).join(',')) + '">' +
+    '<input type="hidden" id="mf-c-emotion-modes" value="' + escq((cap.emotion.modes || []).join(',')) + '">' +
+    '<div class="cap-rows">' +
+    '<div class="cap-row" id="mf-c-tts-voice">' + chk('mf-c-voice-on', t('models.cap.voice'), cap.voice.supported) +
+    '<input id="mf-c-voice-ids" class="cap-list" placeholder="音色列表，逗号分隔" value="' + escq((cap.voice.voiceIds || []).join(',')) + '">' +
+    '<select id="mf-c-voice-default" class="cap-default" data-default="' + escq(cap.voice.defaultVoiceId || '') + '"></select></div>' +
+    '<div class="cap-row">' + chk('mf-c-emotion-on', t('models.cap.emotion'), cap.emotion.supported) +
+    '<input id="mf-c-emotion-list" class="cap-list" placeholder="情感列表，逗号分隔" value="' + escq((cap.emotion.emotions || []).join(',')) + '">' +
+    '<select id="mf-c-emotion-default" class="cap-default" data-default="' + escq(cap.emotion.defaultEmotion || '') + '"></select></div>' +
+    '<div class="cap-row">' + chk('mf-c-lang-on', t('models.cap.language'), cap.language.supported) +
+    '<input id="mf-c-languages" class="cap-list" placeholder="语言列表，逗号分隔" value="' + escq((cap.language.languages || []).join(',')) + '">' +
+    '<select id="mf-c-lang-default" class="cap-default" data-default="' + escq(cap.language.defaultLanguage || '') + '"></select></div>' +
+    '<div class="cap-row">' + chk('mf-c-dialect-on', t('models.cap.dialect'), cap.dialect.supported) +
+    '<input id="mf-c-dialects" class="cap-list" placeholder="code:label:language;..." value="' + escq((cap.dialect.dialects || []).map((d) => d.code + ':' + d.label + ':' + d.language).join(';')) + '">' +
+    '<select id="mf-c-dialect-default" class="cap-default" data-default="' + escq(cap.dialect.defaultDialect || '') + '"></select></div>' +
+    '<div class="cap-row" id="mf-c-tts-speed">' + chk('mf-c-speed-on', t('models.cap.speed'), cap.speed.supported) +
+    '<input id="mf-c-speed-list" class="cap-list" placeholder="语速列表，逗号分隔" value="' + escq(speedList) + '">' +
+    '<select id="mf-c-speed-default" class="cap-default" data-default="' + escq(String(cap.speed.default == null ? '' : cap.speed.default)) + '"></select></div>' +
+    '</div></div>';
+  const body = '<div class="mt-tabs" role="tablist" style="margin-bottom:12px">' +
+    '<button class="mt-tab active" type="button" data-mcard-step="1">1. 基本信息</button>' +
+    '<button class="mt-tab" type="button" data-mcard-step="2">2. 能力配置</button>' +
+    '<button class="mt-tab" type="button" data-mcard-step="3">3. 确认保存</button></div>' +
+    '<div id="mf-step-1" class="mform">' +
+    mfField('mf-c-id', t('models.col.id'), c ? c.id : '', { required: !c, disabled: !!c, placeholder: '如 qwen3-asr-0.6b-hf' }) +
+    mfField('mf-c-name', t('models.col.name'), c ? c.name : '') +
+    mfField('mf-c-provider', t('models.card.fields.provider'), '', { select: provOpts }) +
+    mfField('mf-c-backend', t('models.card.fields.backend'), '', { select: backendOpts }) +
+    mfField('mf-c-kind', t('models.card.fields.kind'), '', { select: kindOpts, required: true }) +
+    mfField('mf-c-version', t('models.card.fields.version'), c ? c.version : '') +
+    mfField('mf-c-dep', t('models.card.fields.deployment'), '', { select: depOpts }) +
+    mfField('mf-c-vram', t('models.card.fields.vram'), c ? c.minVram : '', { type: 'number' }) +
+    mfField('mf-c-repo', t('models.card.fields.repo'), c ? c.repoId : '', { wide: true }) +
+    mfField('mf-c-notes', t('models.col.notes'), c ? c.notes : '', { wide: true, textarea: true, rows: 2 }) +
+    '</div>' +
+    '<div id="mf-step-2" style="display:none">' +
+    '<div id="mf-c-cap-section">' + capForm + '</div>' +
+    '<div id="mf-c-cap-none" class="note" style="display:none;padding:12px 0">当前模型类型（<span id="mf-c-cap-kind">—</span>）无需配置能力字段。</div>' +
+    '</div>' +
+    '<div id="mf-step-3" style="display:none"><dl class="kv" style="margin:0"><dt>模型 ID</dt><dd id="mf-sum-id" class="mono">—</dd><dt>名称</dt><dd id="mf-sum-name">—</dd><dt>类型</dt><dd id="mf-sum-kind">—</dd><dt>能力维度</dt><dd id="mf-sum-caps">—</dd></dl></div>' +
+    '<p class="faint" style="margin:10px 0 0">' + esc(t('models.card.hint')) + '</p>' +
+    '<div class="rowline" style="margin-top:10px;justify-content:flex-end">' +
+    '<button class="btn" data-modal-close="1">' + esc(t('models.confirm.cancel')) + '</button>' +
+    '<button class="btn" type="button" data-mcard-prev="1" style="display:none">上一步</button>' +
+    '<button class="btn primary" type="button" data-mcard-next="1">下一步</button>' +
+    '<button class="btn primary" type="button" data-mcard-save="1" style="display:none">' + esc(t(c ? 'models.btn.edit' : 'models.card.create')) + '</button></div>';
+  openModal(t(c ? 'models.cap.edit' : 'models.card.create') + (c ? ' · ' + c.id : ''), body);
+  mcardStep(1);
+  mcardKindChange();
+}
+
+function mcardStep(n) {
+  [1, 2, 3].forEach((i) => {
+    const el = document.getElementById('mf-step-' + i);
+    if (el) el.style.display = i === n ? '' : 'none';
+  });
+  document.querySelectorAll('[data-mcard-step]').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.mcardStep) === n);
+  });
+  const prev = document.querySelector('[data-mcard-prev]');
+  const next = document.querySelector('[data-mcard-next]');
+  const save = document.querySelector('[data-mcard-save]');
+  if (prev) prev.style.display = n > 1 ? '' : 'none';
+  if (next) next.style.display = n < 3 ? '' : 'none';
+  if (save) save.style.display = n === 3 ? '' : 'none';
+  if (n === 3) {
+    const kindEl = document.getElementById('mf-c-kind');
+    const kind = kindEl ? kindEl.value : '';
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('mf-sum-id', (document.getElementById('mf-c-id') || {}).value || '—');
+    set('mf-sum-name', (document.getElementById('mf-c-name') || {}).value || '—');
+    set('mf-sum-kind', (kind || '—').toUpperCase());
+    set('mf-sum-caps', kind === 'tts' ? '音色、情感、方言、语速、语言' : kind === 'stt' ? '情感、方言、语言' : '无');
+  }
+}
+function mcardKindChange() {
+  const kindEl = document.getElementById('mf-c-kind');
+  const kind = kindEl ? kindEl.value : '';
+  const capSec = document.getElementById('mf-c-cap-section');
+  const none = document.getElementById('mf-c-cap-none');
+  const kindLabel = document.getElementById('mf-c-cap-kind');
+  const show = kind === 'tts' || kind === 'stt';
+  if (capSec) capSec.style.display = show ? '' : 'none';
+  if (none) none.style.display = show ? 'none' : '';
+  ['mf-c-tts-voice', 'mf-c-tts-speed'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = kind === 'tts' ? 'grid' : 'none';
+  });
+  const step2 = document.querySelector('[data-mcard-step="2"]');
+  if (step2) step2.style.display = show ? '' : 'none';
+  if (kindLabel) kindLabel.textContent = (kind || '未选择').toUpperCase();
+  if (kind === 'stt') {
+    const emo = document.getElementById('mf-c-emotion-modes');
+    if (emo && !emo.value) emo.value = 'preset';
+  }
+  if (!show) {
+    const cur = document.querySelector('[data-mcard-step].active');
+    if (cur && Number(cur.dataset.mcardStep) === 2) mcardStep(3);
+  }
+  mcardSyncDefaults();
+}
+
+function mcardSyncDefaults() {
+  const csvVal = (id) => ((document.getElementById(id) || {}).value || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const fill = (listId, selId, labelFn) => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    const values = csvVal(listId);
+    const wanted = sel.value || sel.dataset.default || '';
+    sel.innerHTML = values.map((v) => '<option value="' + escq(v) + '">' + esc(labelFn ? labelFn(v) : v) + '</option>').join('');
+    if (values.includes(wanted)) sel.value = wanted;
+    else if (values.length) sel.value = values[0];
+    sel.disabled = !values.length;
+  };
+  fill('mf-c-voice-ids', 'mf-c-voice-default');
+  fill('mf-c-emotion-list', 'mf-c-emotion-default');
+  fill('mf-c-languages', 'mf-c-lang-default');
+  const rawDialects = ((document.getElementById('mf-c-dialects') || {}).value || '').split(';').map((x) => x.trim()).filter(Boolean);
+  const dSel = document.getElementById('mf-c-dialect-default');
+  if (dSel) {
+    const wanted = dSel.value || dSel.dataset.default || '';
+    const opts = rawDialects.map((x) => { const p = x.split(':').map((s) => s.trim()); const lang = p[p.length - 1]; const full = p.length >= 4 ? p[0] + ':' + p[1] : p[0] + ':' + (p[1] || ''); const label = p.slice(2, -1).join(':') || p[1] || full; return { value: full, label: label + ' (' + full + ')' }; });
+    dSel.innerHTML = opts.map((o) => '<option value="' + escq(o.value) + '">' + esc(o.label) + '</option>').join('');
+    const vals = opts.map((o) => o.value);
+    if (vals.includes(wanted)) dSel.value = wanted; else if (vals.length) dSel.value = vals[0];
+    dSel.disabled = !vals.length;
+  }
+  fill('mf-c-speed-list', 'mf-c-speed-default', (v) => v + 'x');
+}
+
+function saveCardForm() {
+  const f = state.models.form || {};
+  const editing = f.id;
+  const id = editing || $('#mf-c-id').value.trim();
+  const kind = $('#mf-c-kind').value;
+  if (!id) return toast(t('models.card.err.id'));
+  if (!kind) return toast(t('models.card.err.kind'));
+  if (!editing && MODEL_CARDS.some((c) => c.id === id)) return toast(t('models.card.err.dup', { id }));
+  const csv = (v) => (v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const cap = capEmpty();
+  cap.voice = { supported: $('#mf-c-voice-on').checked, modes: csv($('#mf-c-voice-modes').value), defaultMode: csv($('#mf-c-voice-modes').value)[0] || null,
+    defaultVoiceId: $('#mf-c-voice-default').value.trim() || null, voiceIds: csv($('#mf-c-voice-ids').value), allowUserVoice: true, previewRequired: false };
+  cap.emotion = { supported: $('#mf-c-emotion-on').checked, modes: csv($('#mf-c-emotion-modes').value), defaultMode: csv($('#mf-c-emotion-modes').value)[0] || null,
+    emotions: csv($('#mf-c-emotion-list').value), defaultEmotion: $('#mf-c-emotion-default').value.trim() || null,
+    intensity: $('#mf-c-emotion-on').checked && csv($('#mf-c-emotion-modes').value).includes('intensity') ? { min: 0, max: 1, step: 0.1, default: 0.5 } : null,
+    paramKey: 'tts.emotion', intensityParamKey: 'tts.emotion_intensity', referenceAudioSupported: false };
+  cap.language = { supported: $('#mf-c-lang-on').checked, languages: csv($('#mf-c-languages').value), defaultLanguage: $('#mf-c-lang-default').value.trim() || null, autoDetect: true, codeStandard: 'BCP-47' };
+  const dialects = ($('#mf-c-dialects').value || '').split(';').map((x) => x.trim()).filter(Boolean).map((x) => {
+    const p = x.split(':').map((s) => s.trim());
+    const language = p[p.length - 1];
+    const code = p.length >= 4 ? p[0] + ':' + p[1] : p[0] + ':' + (p[1] || '');
+    const label = p.slice(2, -1).join(':') || p[1] || code;
+    return { code, label, language };
+  });
+  cap.dialect = { supported: $('#mf-c-dialect-on').checked, dialects, defaultDialect: $('#mf-c-dialect-default').value.trim() || null };
+  const speedVals = csv($('#mf-c-speed-list').value).map(Number).filter((v) => !isNaN(v)).sort((a, b) => a - b);
+  const min = speedVals.length ? speedVals[0] : null, max = speedVals.length ? speedVals[speedVals.length - 1] : null;
+  const diffs = speedVals.slice(1).map((v, i) => v - speedVals[i]).filter((d) => d > 0);
+  const step = diffs.length ? Number(Math.min(...diffs).toFixed(2)) : 0.05;
+  const def = parseFloat($('#mf-c-speed-default').value);
+  cap.speed = { supported: $('#mf-c-speed-on').checked, min, max, step,
+    default: isNaN(def) ? null : def, unit: 'x', paramKey: 'tts.speed', affectsPitch: false };
+  if (cap.language.supported && cap.language.defaultLanguage && !cap.language.languages.includes(cap.language.defaultLanguage)) return toast(t('models.cap.err.language'));
+  if (cap.dialect.supported && cap.dialect.dialects.some((d) => cap.language.supported && !cap.language.languages.includes(d.language))) return toast(t('models.cap.err.dialect'));
+  if (cap.emotion.supported && cap.emotion.defaultEmotion && !cap.emotion.emotions.includes(cap.emotion.defaultEmotion)) return toast(t('models.cap.err.emotion'));
+  if (cap.voice.supported && cap.voice.defaultVoiceId && cap.voice.voiceIds.length && !cap.voice.voiceIds.includes(cap.voice.defaultVoiceId)) return toast(t('models.cap.err.voice'));
+  if (cap.speed.supported) {
+    if (cap.speed.min == null || cap.speed.max == null || cap.speed.step == null || cap.speed.default == null || !(cap.speed.min >= 0.25 && cap.speed.min < cap.speed.max && cap.speed.max <= 4 && cap.speed.default >= cap.speed.min && cap.speed.default <= cap.speed.max && cap.speed.step > 0)) return toast(t('models.cap.err.speed'));
+  }
+  if (kind === 'stt') {
+    cap.voice = capEmpty().voice;
+    cap.speed = capEmpty().speed;
+    cap.emotion.modes = cap.emotion.modes.length ? cap.emotion.modes : ['preset'];
+    cap.emotion.defaultMode = cap.emotion.defaultMode || 'preset';
+    cap.emotion.paramKey = 'stt.emotion';
+    cap.emotion.intensity = null;
+  } else if (kind !== 'tts') {
+    Object.assign(cap, capEmpty());
+  }
+  const providerId = $('#mf-c-provider').value || null;
+  const prov = providerId ? MODEL_PROVIDERS.find((p) => p.id === providerId) : null;
+  const base = {
+    id, name: $('#mf-c-name').value.trim() || id, kind, version: $('#mf-c-version').value.trim(),
+    provider: prov ? prov.name : '', providerId,
+    repoId: $('#mf-c-repo').value.trim(), backend: $('#mf-c-backend').value || '',
+    minVram: $('#mf-c-vram').value ? parseFloat($('#mf-c-vram').value) : null,
+    notes: $('#mf-c-notes').value.trim(), capabilities: cap, capabilitySource: 'manual', capabilityUpdatedAt: new Date().toLocaleString(),
+  };
+  if (editing) {
+    const c = MODEL_CARDS.find((x) => x.id === editing); if (!c) return;
+    Object.assign(c, base);
+    c.status = c.status || 'available';
+  } else {
+    MODEL_CARDS.unshift(Object.assign({ weightFormat: '', license: '', status: 'planned', defaultLoad: {}, serviceTags: [], managed: false }, base));
+  }
+  audit('models', 'act.models.manage', id, 'ok');
+  toast(t(editing ? 'models.cap.saved' : 'models.card.created', { id }));
+  closeModal(); renderPage();
+}
+
+/* ── 模型能力元数据：详情卡片 / 能力说明 / 效果预览 ── */
+function capabilityCardsHtml(c) {
+  const cap = capabilityOf(c), on = capIsOn(c);
+  const card = (key, title, cls, supported, rows) => '<div class="cap-card"><h4>' + esc(t('models.cap.' + key)) + ' ' +
+    tag(t(supported ? 'models.cap.supported' : 'models.cap.unsupported'), supported ? 'ok' : '') + '</h4>' +
+    rows.map(([k, v]) => '<div class="cap-k">' + esc(k) + '</div><div class="cap-v">' + v + '</div>').join('') + '</div>';
+  return '<div class="cap-grid">' +
+    card('voice', '', 'voice', on.voice, [
+      [t('models.cap.modes'), on.voice ? esc((cap.voice.modes || []).join(' / ')) : '—'],
+      [t('models.cap.default'), on.voice ? esc(cap.voice.defaultVoiceId || '—') : '—'],
+      [t('models.cap.voices'), on.voice ? esc(String((cap.voice.voiceIds || []).length)) : '—'],
+    ]) +
+    card('emotion', '', 'emotion', on.emotion, [
+      [t('models.cap.modes'), on.emotion ? esc((cap.emotion.modes || []).join(' / ')) : '—'],
+      [t('models.cap.default'), on.emotion ? esc(cap.emotion.defaultEmotion || '—') : '—'],
+      [t('models.cap.intensity'), on.emotion && cap.emotion.intensity ? esc(cap.emotion.intensity.min + '–' + cap.emotion.intensity.max + ' / step ' + cap.emotion.intensity.step) : '—'],
+    ]) +
+    card('language', '', 'lang', on.language, [
+      [t('models.cap.supported'), on.language ? esc((cap.language.languages || []).join(' / ')) : '—'],
+      [t('models.cap.default'), on.language ? esc(cap.language.defaultLanguage || '—') : '—'],
+      ['auto detect', on.language ? esc(String(!!cap.language.autoDetect)) : '—'],
+    ]) +
+    card('dialect', '', 'dialect', on.dialect, [
+      [t('models.cap.supported'), on.dialect ? esc((cap.dialect.dialects || []).map((d) => d.label + ' (' + d.code + ')').join(' / ')) : '—'],
+      [t('models.cap.default'), on.dialect ? esc(cap.dialect.defaultDialect || '—') : '—'],
+    ]) +
+    card('speed', '', 'speed', on.speed, [
+      [t('models.cap.range'), on.speed ? esc(cap.speed.min + '–' + cap.speed.max + ' ' + (cap.speed.unit || 'x') + ' / step ' + cap.speed.step) : '—'],
+      [t('models.cap.default'), on.speed ? esc(String(cap.speed.default)) : '—'],
+      ['affects pitch', on.speed ? esc(String(!!cap.speed.affectsPitch)) : '—'],
+    ]) + '</div>';
+}
+function capabilityDocHtml(c) {
+  const cap = capabilityOf(c), on = capIsOn(c), items = [];
+  if (on.voice) items.push('<b>' + esc(t('models.cap.voice')) + '</b>：' + esc((cap.voice.modes || []).join(' / ')) + '；默认 ' + esc(cap.voice.defaultVoiceId || '—') + '；参数 <span class="mono">tts.voice_id / tts.voice_mode</span>');
+  if (on.emotion) items.push('<b>' + esc(t('models.cap.emotion')) + '</b>：' + esc((cap.emotion.emotions || []).join(' / ')) + '；模式 ' + esc((cap.emotion.modes || []).join(' / ')) + '；参数 <span class="mono">' + esc(cap.emotion.paramKey || '—') + '</span>');
+  if (on.language) items.push('<b>' + esc(t('models.cap.language')) + '</b>：' + esc((cap.language.languages || []).join(' / ')) + '；默认 ' + esc(cap.language.defaultLanguage || '—') + '；自动检测 ' + (cap.language.autoDetect ? '开' : '关'));
+  if (on.dialect) items.push('<b>' + esc(t('models.cap.dialect')) + '</b>：' + esc((cap.dialect.dialects || []).map((d) => d.label).join(' / ')) + '；默认 ' + esc(cap.dialect.defaultDialect || '—'));
+  if (on.speed) items.push('<b>' + esc(t('models.cap.speed')) + '</b>：' + esc(cap.speed.min + '–' + cap.speed.max + 'x，步长 ' + cap.speed.step + '，默认 ' + cap.speed.default) + '；参数 <span class="mono">' + esc(cap.speed.paramKey || '—') + '</span>');
+  items.push('<b>互斥规则</b>：内置音色不使用参考音频；预设情感不启用强度；参考音频情感不使用显式情感枚举；方言语言必须与当前语言一致；语速与固定时长互斥。');
+  return '<ul class="cap-doc-list">' + items.map((x) => '<li>' + x + '</li>').join('') + '</ul>';
+}
+function capPreviewHtml(c) {
+  const cap = capabilityOf(c), on = capIsOn(c);
+  const opt = (arr, cur) => (arr || []).map((x) => '<option value="' + escq(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  const sel = (id, arr, cur) => '<select id="' + id + '">' + opt(arr, cur) + '</select>';
+  const voiceModes = cap.voice.modes || [], emotions = cap.emotion.emotions || [], langs = cap.language.languages || [];
+  const dialects = (cap.dialect.dialects || []).map((d) => d.code);
+  return '<div class="cap-preview" id="cap-preview-box" data-model="' + escq(c.id) + '">' +
+    '<h4>' + esc(t('models.cap.preview.title')) + ' <span class="hint" style="font-weight:400;color:var(--faint);font-size:11.5px">' + esc(t('models.cap.preview.hint')) + '</span></h4>' +
+    '<div class="cap-controls">' +
+    '<label class="fld wide"><span>' + esc(t('models.cap.preview.text')) + '</span><input id="cap-pv-text" value="你好，这是当前模型的效果预览。"></label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.voiceMode')) + '</span>' + sel('cap-pv-vmode', voiceModes, cap.voice.defaultMode) + '</label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.voice')) + '</span>' + sel('cap-pv-voice', cap.voice.voiceIds || [], cap.voice.defaultVoiceId) + '</label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.emotionMode')) + '</span>' + sel('cap-pv-emode', cap.emotion.modes || [], cap.emotion.defaultMode) + '</label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.emotion')) + '</span>' + sel('cap-pv-emotion', emotions, cap.emotion.defaultEmotion) + '</label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.intensity')) + '</span><input id="cap-pv-intensity" type="number" step="0.1" min="0" max="1" value="' + (cap.emotion.intensity ? cap.emotion.intensity.default : '') + '"></label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.language')) + '</span>' + sel('cap-pv-lang', langs, cap.language.defaultLanguage) + '</label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.dialect')) + '</span>' + sel('cap-pv-dialect', dialects, cap.dialect.defaultDialect) + '</label>' +
+    '<label class="fld"><span>' + esc(t('models.cap.preview.speed')) + '</span><input id="cap-pv-speed" type="number" step="0.05" value="' + (cap.speed.default == null ? '' : cap.speed.default) + '"></label>' +
+    '</div>' +
+    '<div class="cap-actions"><button class="btn primary" type="button" onclick="capRunPreview()">' + esc(t('models.cap.preview.btn')) + '</button>' +
+    '<span class="muted" style="font-size:11.5px">' + esc(t('models.cap.preview.hint')) + '</span></div>' +
+    '<div class="cap-msg" id="cap-pv-msg"></div></div>';
+}
+function openModelPreview(c) {
+  if (c.kind !== 'tts') return;
+  openModal(t('models.cap.preview.title') + ' · ' + c.id, capPreviewHtml(c) + '<div class="rowline" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-modal-close="1">' + esc(t('confirm.cancel')) + '</button></div>');
+}
+function capRunPreview() {
+  const box = document.querySelector('#cap-preview-box'); if (!box) return;
+  const c = MODEL_CARDS.find((x) => x.id === box.dataset.model); if (!c) return;
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const p = {
+    voiceMode: val('cap-pv-vmode') || null, voiceId: val('cap-pv-voice') || null,
+    emotionMode: val('cap-pv-emode') || null, emotion: val('cap-pv-emotion') || null,
+    emotionIntensity: (val('cap-pv-emode') === 'intensity' && val('cap-pv-intensity') !== '') ? Number(val('cap-pv-intensity')) : null,
+    language: val('cap-pv-lang') || null, dialect: val('cap-pv-dialect') || null,
+    speed: val('cap-pv-speed') === '' ? null : Number(val('cap-pv-speed')),
+  };
+  const errs = capValidate(c, p);
+  const msg = document.getElementById('cap-pv-msg');
+  if (!capIsOn(c).voice && !capIsOn(c).speed) { msg.className = 'cap-msg err'; msg.textContent = t('models.cap.preview.unsupported'); return; }
+  if (errs.length) { msg.className = 'cap-msg err'; msg.textContent = t('models.cap.preview.conflict', { msg: errs[0] }); return; }
+  msg.className = 'cap-msg ok';
+  msg.innerHTML = esc(t('models.cap.preview.ok')) + ' · ' + esc(c.id) + ' · ' + esc(p.language || 'auto') + ' · ' + esc(p.speed == null ? '—' : p.speed + 'x') +
+    '<div class="bar" style="margin-top:8px"><i style="width:62%"></i></div>';
+  toast(t('models.cap.preview.ok'));
+}
 function viewModel(id) {
   const c = MODEL_CARDS.find((x) => x.id === id);
   if (!c) return;
@@ -6524,7 +7532,7 @@ function viewModel(id) {
       '<td class="mono">' + esc(f.choices ? f.choices.join(' | ') : '—') + '</td>' +
       '<td style="color:var(--muted)">' + esc(f.help || '') + '</td></tr>';
   }).join('') || '<tr><td colspan="5" style="color:var(--faint)">' + esc(t('models.detail.none')) + '</td></tr>';
-  const caps = b ? (b.capabilities || []).map((x) => tag(x, 'accent')).join(' ') : '—';
+  const caps = capabilityBadges(c);
   const tags = (c.serviceTags || []).map((x) => tag(x)).join(' ');
   const deps = deployOfModel(c.id);
   const depHtml = deps.map((d) => {
@@ -6542,7 +7550,13 @@ function viewModel(id) {
       '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' +
       esc(t('tpl.live.col.value')) + '</th></tr></thead><tbody>' + prm + '</tbody></table></div></div>';
   }).join('') || '<p class="note">' + esc(t('models.detail.nodeploy')) + '</p>';
-  const body = '<div class="rowline" style="gap:18px;flex-wrap:wrap;margin-bottom:12px">' +
+  const showCap = c.kind === 'tts' || c.kind === 'stt';
+  const body = '<div class="mt-tabs" role="tablist" style="margin-bottom:12px">' +
+    '<button class="mt-tab active" type="button" data-mdetail-tab="1">1. 基本信息</button>' +
+    (showCap ? '<button class="mt-tab" type="button" data-mdetail-tab="2">2. 能力配置</button>' : '') +
+    '<button class="mt-tab" type="button" data-mdetail-tab="3">' + (showCap ? '3' : '2') + '. 运行参数</button></div>' +
+    '<div id="md-step-1">' +
+    '<div class="rowline" style="gap:18px;flex-wrap:wrap;margin-bottom:12px">' +
     '<span>' + esc(t('models.col.kind')) + ' ' + modelKindTag(c.kind) + '</span>' +
     '<span>' + esc(t('models.col.status')) + ' ' + modelStatusTag(c.status) + '</span>' +
     '<span>' + esc(t('models.col.managed')) + ' ' + modelManagedTag(c) + '</span>' +
@@ -6555,19 +7569,37 @@ function viewModel(id) {
     (b ? ' · ' + esc(t('models.detail.vram')) + ' ' + (Math.round(b.vramMb / 102.4) / 10) + ' GB' : '') + '</dd>' +
     '<dt>' + esc(t('models.detail.caps')) + '</dt><dd>' + caps + '</dd>' +
     '<dt>' + esc(t('models.detail.tags')) + '</dt><dd>' + (tags || '—') + '</dd>' +
-    (c.notes ? '<dt>' + esc(t('models.col.notes')) + '</dt><dd>' + esc(c.notes) + '</dd>' : '') + '</dl>' +
-    '<h3>' + esc(t('models.detail.load')) + '</h3>' +
+    (c.notes ? '<dt>' + esc(t('models.col.notes')) + '</dt><dd>' + esc(c.notes) + '</dd>' : '') + '</dl></div>' +
+    '<div id="md-step-2" style="display:none">' +
+    (c.kind === 'llm' ? '<p class="note">当前模型类型（LLM）无需配置能力字段。</p>' :
+    '<h3 style="margin-top:0">' + esc(t('models.cap.title')) + ' <span class="hint" style="font-weight:400;color:var(--faint);font-size:11.5px">' + esc(t('models.cap.hint')) + '</span></h3>' +
+    capabilityCardsHtml(c) +
+    '<div class="cap-grid" style="grid-template-columns:1fr"><div class="cap-card"><h4>' + esc(t('models.cap.doc.title')) + ' <span class="hint" style="font-weight:400;color:var(--faint);font-size:11.5px">' + esc(t('models.cap.doc.hint')) + '</span></h4>' + capabilityDocHtml(c) + '</div></div>' +
+    (c.kind === 'tts' ? capPreviewHtml(c) : '<p class="note" style="margin-top:12px">' + esc(t('models.cap.preview.unsupported')) + '</p>')) + '</div>' +
+    '<div id="md-step-3" style="display:none">' +
+    '<h3 style="margin-top:0">' + esc(t('models.detail.load')) + '</h3>' +
     '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' + esc(t('tpl.live.col.value')) +
     '</th></tr></thead><tbody>' + loadRows + '</tbody></table></div>' +
     '<h3 style="margin-top:14px">' + esc(t('models.detail.schema', { backend: c.backend })) + '</h3>' +
     '<div class="tscroll"><table class="tbl"><thead><tr><th>' + esc(t('tpl.col.field')) + '</th><th>' + esc(t('models.schema.type')) +
     '</th><th>' + esc(t('models.schema.def')) + '</th><th>' + esc(t('models.schema.choices')) + '</th><th>' + esc(t('models.schema.help')) +
     '</th></tr></thead><tbody>' + schemaRows + '</tbody></table></div>' +
-    '<h3 style="margin-top:14px">' + esc(t('models.detail.deployments', { n: deps.length })) + '</h3>' + depHtml +
+    '<h3 style="margin-top:14px">' + esc(t('models.detail.deployments', { n: deps.length })) + '</h3>' + depHtml + '</div>' +
     '<p class="note">' + esc(t('models.detail.readonly')) + '</p>' +
     '<div class="rowline" style="margin-top:14px;justify-content:flex-end">' +
-    '<button class="btn" data-modal-close="1">' + esc(t('confirm.cancel')) + '</button></div>';
+    '<button class="btn" data-modal-close="1">' + esc(t('confirm.cancel')) + '</button>' +
+    '<button class="btn primary" data-mcard-edit="' + escq(c.id) + '">' + esc(t('models.cap.edit')) + '</button></div>';
   openModal(t('models.detail.title', { id: c.id }), body);
+}
+
+function mdetailTab(n) {
+  [1, 2, 3].forEach((i) => {
+    const el = document.getElementById('md-step-' + i);
+    if (el) el.style.display = i === n ? '' : 'none';
+  });
+  document.querySelectorAll('[data-mdetail-tab]').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.mdetailTab) === n);
+  });
 }
 
 function syncModels() {
@@ -8374,7 +9406,77 @@ document.addEventListener('click', (e) => {
     sToggle.classList.toggle('on', on);
     return;
   }
-  /* ── 模型注册页（设计 §5.2 / §5.3-1）── */
+  /* ── 模型注册页（三标签页：供应商 / 后端 / 模型卡片；整合自 models-three-tabs-proto.html）── */
+  const mTab = el.closest('[data-mtab]');
+  if (mTab) { state.models.tab = mTab.dataset.mtab; renderPage(); return; }
+  const mBKind = el.closest('[data-mbkind]');
+  if (mBKind) { state.models.bkind = mBKind.dataset.mbkind; renderPage(); return; }
+  const mProvF = el.closest('[data-mprov-filter]');
+  if (mProvF) { state.models.provider = mProvF.dataset.mprovFilter; renderPage(); return; }
+  if (el.closest('[data-mprov-create]')) return openProviderForm('');
+  const mProvEdit = el.closest('[data-mprov-edit]');
+  if (mProvEdit) return openProviderForm(mProvEdit.dataset.mprovEdit);
+  const mProvDel = el.closest('[data-mprov-del]');
+  if (mProvDel) return confirmDeleteProvider(mProvDel.dataset.mprovDel);
+  if (el.closest('[data-mprov-save]')) return saveProviderForm();
+  if (el.closest('[data-mbackend-create]')) return openBackendForm('');
+  /* 顺序：行内按钮（edit/del）必须先于行级 view 判定，否则 closest 会爬到 <tr> 截获 */
+  const mBEdit = el.closest('[data-mbackend-edit]');
+  if (mBEdit) return openBackendForm(mBEdit.dataset.mbackendEdit);
+  const mBDel = el.closest('[data-mbackend-del]');
+  if (mBDel) return confirmDeleteBackend(mBDel.dataset.mbackendDel);
+  const mBView = el.closest('[data-mbackend-view]');
+  if (mBView) return viewBackend(mBView.dataset.mbackendView);
+  if (el.closest('[data-mbackend-save]')) return saveBackendForm();
+  const mCapF = el.closest('[data-mcap-filter]');
+  if (mCapF) { state.models.capFilter = mCapF.dataset.mcapFilter; renderPage(); return; }
+  if (el.closest('[data-mcard-create]')) return openCardForm();
+  const mDetailTab = el.closest('[data-mdetail-tab]');
+  if (mDetailTab) return mdetailTab(Number(mDetailTab.dataset.mdetailTab));
+  const mStepBtn = el.closest('[data-mcard-step]');
+  if (mStepBtn) return mcardStep(Number(mStepBtn.dataset.mcardStep));
+  if (el.closest('[data-mcard-next]')) {
+    const cur = document.querySelector('[data-mcard-step].active');
+    const n = cur ? Number(cur.dataset.mcardStep) : 1;
+    if (n === 1) {
+      const kindEl = document.getElementById('mf-c-kind');
+      if (!(document.getElementById('mf-c-id') || {}).value?.trim()) return toast(t('models.card.err.id'));
+      if (!kindEl || !kindEl.value) return toast(t('models.card.err.kind'));
+      const kind = kindEl.value;
+      if (kind !== 'tts' && kind !== 'stt') return mcardStep(3);
+    }
+    if (n === 2) {
+      const kind = (document.getElementById('mf-c-kind') || {}).value;
+      if (kind === 'tts' || kind === 'stt') {
+        const val = (id) => (document.getElementById(id) || {}).value || '';
+        const langs = val('mf-c-languages').split(',').map((x) => x.trim()).filter(Boolean);
+        if ((document.getElementById('mf-c-lang-on') || {}).checked) {
+          if (!langs.length || !langs.includes(val('mf-c-lang-default').trim())) return toast(t('models.cap.err.language'));
+        }
+        if (kind === 'tts' && (document.getElementById('mf-c-speed-on') || {}).checked) {
+          const vals = val('mf-c-speed-list').split(',').map((x) => Number(x.trim())).filter((v) => !isNaN(v));
+          if (!vals.length || vals.some((v) => v < 0.25 || v > 4) || !vals.includes(Number(val('mf-c-speed-default')))) return toast(t('models.cap.err.speed'));
+        }
+      }
+    }
+    return mcardStep(Math.min(3, n + 1));
+  }
+  if (el.closest('[data-mcard-prev]')) {
+    const cur = document.querySelector('[data-mcard-step].active');
+    const n = cur ? Number(cur.dataset.mcardStep) : 1;
+    const kind = (document.getElementById('mf-c-kind') || {}).value;
+    if (n === 3 && kind !== 'tts' && kind !== 'stt') return mcardStep(1);
+    return mcardStep(Math.max(1, n - 1));
+  }
+  const mCardEdit = el.closest('[data-mcard-edit]');
+  if (mCardEdit) return openCardForm(mCardEdit.dataset.mcardEdit);
+  const mPreview = el.closest('[data-mpreview]');
+  if (mPreview) {
+    const mc = MODEL_CARDS.find((x) => x.id === mPreview.dataset.mpreview);
+    if (mc) { if (mc.kind !== 'tts') return; openModelPreview(mc); }
+    return;
+  }
+  if (el.closest('[data-mcard-save]')) return saveCardForm();
   const mKind = el.closest('[data-model-kind]');
   if (mKind) { state.models.kind = mKind.dataset.modelKind; renderPage(); return; }
   if (el.closest('[data-models-sync]')) return syncModels();
@@ -8504,7 +9606,19 @@ document.addEventListener('click', (e) => {
   }
 });
 
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.closest && e.target.closest('#mf-step-2')) mcardSyncDefaults();
+});
 document.addEventListener('change', (e) => {
+  /* ── 模型卡片表单：模型类型切换时条件渲染能力配置 ── */
+  if (e.target && e.target.id === 'mf-c-kind') return mcardKindChange();
+  /* ── 模型能力参数面板（部署参数 Tab）── */
+  if (e.target && e.target.id === 'deploy-cap-model') {
+    const c = MODEL_CARDS.find((x) => x.id === e.target.value);
+    if (c) { Object.assign(state.deployCap, deployCapDefaults(c)); renderPage(); }
+    return;
+  }
+  if (e.target && e.target.closest && e.target.closest('[data-dcap]')) return deployCapChange();
   /* ── 模板工作台表单：块后端 / 绑定模型 / 绑定服务 / 节点设置 / 参数编辑 / 全局参数 ── */
   const ptTpl = state.page === 'pipelines' ? plmTemplateById(state.plm.tplId) : null;
   if (ptTpl && ptTpl.doc && e.target.closest) {

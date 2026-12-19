@@ -49,12 +49,13 @@ def db_session(tmp_path):
 
 
 @pytest.fixture
-def client(db_session, monkeypatch, tmp_path):
+def client(db_session, monkeypatch, tmp_path, seed_catalog, seed_profile):
     directory = tmp_path / "config"
     directory.mkdir()
     (directory / "prod.yaml").write_text(PROFILE_YAML, encoding="utf-8")
-    monkeypatch.setattr(console_settings, "param_config_dir", str(directory))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
+    # 目录与配置档基底都只认数据库：盘上文件只是播种材料。
+    seed_catalog(FIXTURE)
+    seed_profile("prod", directory / "prod.yaml")
 
     dist = tmp_path / "dist"
     dist.mkdir()

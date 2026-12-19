@@ -152,6 +152,7 @@ export default {
       machine: '机器',
       state: '状态',
       cards: '卡片数',
+      backends: '后端数',
       time: '时间',
       error: '错误',
       action: '动作',

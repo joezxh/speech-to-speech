@@ -171,3 +171,22 @@ def test_card_crud_with_provider_id(db_session):
     assert out[0]["providerType"] == "openai"
     assert out[1]["providerId"] == "self"
     assert out[1]["providerName"] == "Local Self-Hosted"
+
+
+def test_cards_json_carries_provider_baseurl_and_apikey(db_session):
+    """部署页按模型联动接入配置：卡随 /models 带出 provider 明文 baseurl/apikey。"""
+    repo.ensure_self_provider(db_session)
+    repo.create_provider(
+        db_session, provider_id="gpustack", name="GPUStack", type="custom",
+        apikey="gpustack_sk_123", baseurl="http://192.168.40.30/v1-openai",
+    )
+    card = card_repo.upsert_card(
+        db_session,
+        {"id": "qwen3-8b-gs", "name": "Qwen3-8B (GPUStack)", "kind": "llm",
+         "providerId": "gpustack", "backendName": "llm.chat-completions", "deployment": "cloud"},
+        source="user",
+        default_provider_id="self",
+    )
+    out = card_repo.cards_json([card], db_session)
+    assert out[0]["providerBaseurl"] == "http://192.168.40.30/v1-openai"
+    assert out[0]["providerApikey"] == "gpustack_sk_123"

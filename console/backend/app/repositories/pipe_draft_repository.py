@@ -12,7 +12,7 @@ class PipeDraftRepository:
 
     统一管线表迁移（设计 2026-12-01 §5.3）：草稿行改存 ``pipe_pipeline`` 的
     非模板 profile 行（每 profile 一行，机器直接关联的管线都不是模板）；
-    ``pipe_draft`` 表停用保留。本类方法面与原 pipe_draft 仓储完全一致，
+    ``pipe_draft`` 表已在 0055 中删除。本类方法面与原 pipe_draft 仓储一致，
     上游（pipe_document_service / publish_flow_service / cfg_draft_service
     经 ``CfgDraftRepository`` facade / voice 适配层）无感。
     """

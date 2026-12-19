@@ -429,7 +429,14 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
         self._operation_lock = Lock()
         self._active_operation: HttpSpeechOperation | None = None
         self._failed_responses: set[tuple[int | None, str | None, str | None, int | None]] = set()
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         """Validate the configured speech endpoint before accepting sessions."""

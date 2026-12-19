@@ -335,19 +335,26 @@ def test_openai_stt_warmup_uses_configured_operation_before_readiness(monkeypatc
     assert handler.queue_out.empty()
 
 
-def test_openai_stt_warmup_failure_prevents_handler_construction(monkeypatch):
+def test_openai_stt_warmup_failure_does_not_block_construction(monkeypatch):
+    """Warmup probe fails (endpoint 404) → handler still constructed.
+
+    Design 2026-12-12: any single-stage warmup failure must not take down the
+    whole pipeline. The handler lives on; the operator sees the failure via
+    console-side status polling and the handler itself emits fail_turn events
+    when real turns hit the endpoint.
+    """
     _FakeOperation.results = []
     _FakeOperation.error = TranscriptionRequestError("transcription server returned HTTP 404")
     _FakeOperation.instances = []
     monkeypatch.setattr(stt_module, "HttpTranscriptionOperation", _FakeOperation)
 
-    with pytest.raises(TranscriptionRequestError, match="transcription server returned HTTP 404"):
-        OpenAICompatibleSTTHandler(
-            Event(),
-            queue_in=Queue(),
-            queue_out=Queue(),
-            setup_kwargs={"model": "missing-model"},
-        )
+    handler = OpenAICompatibleSTTHandler(
+        Event(),
+        queue_in=Queue(),
+        queue_out=Queue(),
+        setup_kwargs={"model": "missing-model"},
+    )
+    assert handler is not None  # constructor must NOT raise on warmup failure
 
 
 def test_openai_stt_returns_final_transcription(monkeypatch):

@@ -14,6 +14,10 @@ from app.services.pool import PoolState
 OFFER = b"v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\n"
 FULL_BODY = json.dumps({"type": "error", "error": {"type": "session_limit_reached"}})
 
+# 启动巡检会用探测结果覆盖内存状态：测试没有真上游，fake 探测须回放用例声明的
+# 负载，否则「更空闲的先选」这类断言会被统一的假 PoolState 冲掉。
+_FAKE_POOLS: dict[str, PoolState] = {}
+
 
 @pytest.fixture
 def dist(tmp_path, monkeypatch):
@@ -26,22 +30,62 @@ def dist(tmp_path, monkeypatch):
 
 @pytest.fixture
 def lb_proxy(monkeypatch):
+    from sqlalchemy import delete
+
+    from app.db.database import SessionLocal
+    from app.models.bas_instance import BasInstance
+    from app.services import capability_probe, ops_instance_probe
+    from app.services.capability_probe import CapabilityReport
+    from app.services.pool import PoolState
+
     monkeypatch.setattr("app.main.console_settings.lb_mode", "proxy")
+    # proxy 启动轮会真去探测不存在的 http://pipe-*:8765；伪造健康与 realtime 能力。
+    def _fake_pool(base_url, timeout=2.0):
+        state = _FAKE_POOLS.get(base_url, PoolState(reachable=True, size=4, in_use=0, units=()))
+        return ops_instance_probe.PoolProbe(ok=True, state=state, probe_ms=1)
+
+    monkeypatch.setattr(ops_instance_probe, "probe_pool", _fake_pool)
+
+    async def _fake_capabilities(base_urls, timeout=1.0):
+        return {
+            instance_id: CapabilityReport(available=frozenset({"realtime"}))
+            for instance_id, _base_url in base_urls
+        }
+
+    monkeypatch.setattr(capability_probe, "probe_all_capabilities", _fake_capabilities)
     ops_instance_monitor.reset_for_tests()
     ops_allocator.store._pending.clear()
     ops_allocator.store._held.clear()
     upstream_resolver.reset_inflight()
+    yield
+    with SessionLocal() as session:
+        session.execute(
+            delete(BasInstance).where(BasInstance.instance_id.in_(("pipe-a", "pipe-b")))
+        )
+        session.commit()
 
 
 def _register(instance_id: str, base_url: str, size: int = 4, in_use: int = 0) -> None:
+    from app.db.database import SessionLocal
+    from app.repositories.bas_instance_repository import BasInstanceRepository
+
+    # registry.sync() 会按 DB 清单对齐内存注册表：只塞内存会被启动轮删掉。
+    with SessionLocal() as session:
+        BasInstanceRepository(session).upsert_seed(
+            instance_id=instance_id,
+            base_url=base_url,
+            weight=1,
+            max_sessions_hint=None,
+            labels={},
+        )
     ops_instance_monitor.registry._states[instance_id] = BasRuntimeState(
         instance_id=instance_id,
         base_url=base_url,
         capabilities=frozenset({"realtime"}),
     )
-    ops_instance_monitor.registry.observe_success(
-        instance_id, PoolState(reachable=True, size=size, in_use=in_use, units=()), 5
-    )
+    state = PoolState(reachable=True, size=size, in_use=in_use, units=())
+    _FAKE_POOLS[base_url] = state
+    ops_instance_monitor.registry.observe_success(instance_id, state, 5)
 
 
 def _answer(url: str) -> httpx.Response:

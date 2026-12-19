@@ -83,7 +83,7 @@ describe('pipeline-template.viewmodel', () => {
   it('displayVal / isEnvValue', () => {
     expect(displayVal(null)).toBe('—')
     expect(displayVal(undefined)).toBe('—')
-    expect(displayVal({ env: 'GPUSTACK_MODEL' })).toBe('{env:GPUSTACK_MODEL}')
+    expect(displayVal({ env: 'BASE_URL' })).toBe('{env:BASE_URL}')
     expect(displayVal(false)).toBe('false')
     expect(isEnvValue({ env: 'X' })).toBe(true)
     expect(isEnvValue({ env: 'X', other: 1 })).toBe(false)

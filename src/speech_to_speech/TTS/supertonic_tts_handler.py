@@ -104,7 +104,14 @@ class SupertonicTTSHandler(BaseTTSHandler):
         self.tts = TTS(auto_download=True)
         self.voice_style = self.tts.get_voice_style(voice_name=self.voice)
         logger.info("Loaded Supertonic TTS with voice %r", self.voice)
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         logger.info("Warming up Supertonic TTS...")

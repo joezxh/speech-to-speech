@@ -304,28 +304,17 @@ container; it does not just write a file.
 | Instances | `GET /admin/instances` | Container status plus the real `/v1/pool` `size` / `in_use` / per-unit state; a degraded read is still a 200 with `alerts` |
 | Audit | `GET /admin/profiles/{p}/audit` | Field names only, never values (a prompt is not kept) |
 
-### Where `parameter-catalog.yaml` has to live
+### Where the parameter catalog lives (2026-12-17)
 
-`param_platform.catalog.default_path()` takes the first readable path:
+The parameter catalog's **only** source is the console database
+(`meta_catalog_entry` / `meta_catalog_console_entry`). This demo console no longer
+reads `parameter-catalog.yaml` at all — no env var, no baked-in copy, no mount.
+`/admin/catalog` always answers `503 catalog_unavailable` with a hint pointing at
+`console/`, while versions / audit / instances keep working. Use `console/` for the
+parameter surface.
 
-1. `$PARAM_CATALOG_PATH`
-2. `<app dir>/catalog/parameter-catalog.yaml`
-3. `<app dir>/../docs/parameter-catalog.yaml`
-
-Rule 3 only holds in a source checkout: the file ships at
-`speech-to-speech-src/docs/parameter-catalog.yaml` (`parameter-catalog.md` is its
-human-readable rendering), so a local `uvicorn server:app` finds it with no
-setup. The image's build context is `demo/`, so `../docs` never gets in — pick
-exactly one placement (the same note sits at the end of `Dockerfile`):
-
-| Placement | How | When |
-|-----------|-----|------|
-| Baked in | `cp ../docs/parameter-catalog.yaml catalog/`, then uncomment the `COPY catalog/parameter-catalog.yaml /app/catalog/…` line in `Dockerfile` | Published images, long-lived deployments |
-| Mounted at run time | `-v <repo>/docs/parameter-catalog.yaml:/app/catalog/parameter-catalog.yaml:ro` | No rebuild wanted |
-| Shipped without it | The pages still load; `/admin/catalog` answers `503 catalog_unavailable` and the console shows the hint, while versions / audit / instances keep working | Voice demo only |
-
-The `COPY` stays commented because a missing file fails `docker build`, and a
-deployment that only runs the voice demo must not be blocked by the console.
+`docs/scene/parameter-catalog.yaml` remains in the repo as **seed material** for
+`docs/scene/parameter-catalog-seed.sql`.
 
 ### Console environment variables
 

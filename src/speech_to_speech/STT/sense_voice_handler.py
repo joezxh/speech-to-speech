@@ -106,7 +106,14 @@ class SenseVoiceSTTHandler(BaseSTTHandler):
 
         self.model = AutoModel(model=model_name, hub="hf", device=device, disable_update=True)
         self._install_emotion_hook()
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def _install_emotion_hook(self) -> None:
         """Hook ctc.ctc_lo to capture rich-info logits for SER confidence.

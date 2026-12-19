@@ -152,6 +152,7 @@ export default {
       machine: 'Machine',
       state: 'State',
       cards: 'Cards',
+      backends: 'Backends',
       time: 'Time',
       error: 'Error',
       action: 'Action',

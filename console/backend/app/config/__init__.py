@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import socket
+from collections.abc import Mapping
 from typing import Any
 
 from ._allocator import AllocatorSettings
@@ -20,7 +21,7 @@ from ._console import ConsoleSettings
 from ._database import DatabaseSettings
 from ._demo import DemoSettings
 from ._schema import item_for, items_for_section
-from ._store import SOURCE_DB, SOURCE_FILE, ConfigStore, coerce
+from ._store import SOURCE_DB, SOURCE_ENV, ConfigStore, coerce
 from ._tools import ToolSettings
 
 _app_settings = settings
@@ -64,11 +65,11 @@ class LiveSettings:
             return getattr(settings_obj, name)
         store = object.__getattribute__(self, "_store")
         raw, source = store.get_raw(item.key)
-        if source in (SOURCE_DB, SOURCE_FILE):
+        if source == SOURCE_DB:
             try:
                 return coerce(item, raw)
             except ValueError:
-                pass  # db/file 存了非法值：回退 env 默认值，别把控制台带崩
+                pass  # db 存了非法值：回退 env 默认值，别把控制台带崩
         return getattr(settings_obj, name)
 
     def __setattr__(self, name: str, value: Any) -> None:
@@ -129,9 +130,41 @@ class DemoLiveSettings(LiveSettings):
         return bool(self.serper_api_key) and (self.auth_enabled or not self.space_id)
 
 
-def _defaults_for(section: str, source: Any) -> dict[str, Any]:
-    """登记项对应的 env 默认值（播种与兜底都用它）。"""
-    return {item.attr: getattr(source, item.attr, None) for item in items_for_section(section)}
+class _LazyDefaults(Mapping):
+    """登记项对应的 env 默认值，**首次访问时才解析**。
+
+    懒解析是硬约束：`alembic env.py` 会 `from app.config import database`，新库上
+    元数据表还没建，导入期查库会让迁移根本跑不起来（元数据未播种时 `_schema`
+    又是 fail-closed 的）。延迟到第一次真正读配置时才查库，失败也只影响读配置
+    的那条路径。
+    """
+
+    def __init__(self, section: str, source: Any) -> None:
+        self._section = section
+        self._source = source
+        self._resolved: dict[str, Any] | None = None
+
+    def _resolve(self) -> dict[str, Any]:
+        if self._resolved is None:
+            self._resolved = {
+                item.attr: getattr(self._source, item.attr, None)
+                for item in items_for_section(self._section)
+            }
+        return self._resolved
+
+    def __getitem__(self, key: str) -> Any:
+        return self._resolve()[key]
+
+    def __iter__(self):
+        return iter(self._resolve())
+
+    def __len__(self) -> int:
+        return len(self._resolve())
+
+
+def _defaults_for(section: str, source: Any) -> Mapping:
+    """登记项对应的 env 默认值（播种与兜底都用它）；懒解析，见 _LazyDefaults。"""
+    return _LazyDefaults(section, source)
 
 
 # 连接串与密钥不搬进配置表，保持走 env。

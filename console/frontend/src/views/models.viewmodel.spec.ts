@@ -219,8 +219,8 @@ describe('models viewmodel', () => {
         { action: 'added', modelId: 'm1', name: 'New model', version: '1', kind: 'llm', kinds: ['llm'], source: 'agent:node1', syncedAt: '2026-11-30T11:00:10Z' }
       ],
       machines: [
-        { machineId: 'node1', state: 'ok', cards: 4, reportedAt: '2026-11-30T11:00:11Z', error: '' },
-        { machineId: 'node2', state: 'degraded', cards: 0, reportedAt: '2026-11-30T11:00:12Z', error: 'timeout' }
+        { machineId: 'node1', state: 'ok', cards: 4, backends: 12, reportedAt: '2026-11-30T11:00:11Z', error: '' },
+        { machineId: 'node2', state: 'degraded', cards: 0, backends: 0, reportedAt: '2026-11-30T11:00:12Z', error: 'timeout' }
       ],
       degraded: ['node2'],
       summary: { added: ['m1'], removed: [], changed: ['m2'], drift: [], ok_machines: ['node1'] }

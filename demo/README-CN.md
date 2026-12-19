@@ -170,23 +170,16 @@ localStorage 键以 `s2s.ws.*` 为命名空间（外加用于传输选择的 `s2
 | 实例 | `GET /admin/instances` | 容器状态 + `/v1/pool` 的真实 `size` / `in_use` / 每 unit 状态；异常仍是 200 并带 `alerts` |
 | 审计 | `GET /admin/profiles/{p}/audit` | 只留字段名，不留值（提示词不进审计表） |
 
-### `parameter-catalog.yaml` 的落位约定
+### 参数目录在哪里（2026-12-17）
 
-`param_platform.catalog.default_path()` 按顺序取**第一个可读**的路径：
+参数目录的**唯一来源是 console 数据库**（`meta_catalog_entry` /
+`meta_catalog_console_entry`）。本 demo 控制台**不再读取** `parameter-catalog.yaml`——
+既没有环境变量、也不烘进镜像、不再挂载。`/admin/catalog` 恒返回
+`503 catalog_unavailable` 并提示去 `console/`；版本 / 审计 / 实例三个只读视图照常可用。
+参数面请使用 `console/`。
 
-1. `$PARAM_CATALOG_PATH`
-2. `<应用目录>/catalog/parameter-catalog.yaml`
-3. `<应用目录>/../docs/parameter-catalog.yaml`
-
-第 3 条只在源码树里成立：仓库里那份在 `speech-to-speech-src/docs/parameter-catalog.yaml`（`parameter-catalog.md` 是人读版本）。所以**本地 `uvicorn server:app` 开箱即有目录**；而镜像的构建上下文就是 `demo/`，`../docs` 进不去，容器里必须显式选一种落地方式（`Dockerfile` 末尾有同一份说明）：
-
-| 方式 | 做法 | 适用 |
-|------|------|------|
-| 烘进镜像 | `cp ../docs/parameter-catalog.yaml catalog/`，再打开 `Dockerfile` 里被注释的 `COPY catalog/parameter-catalog.yaml /app/catalog/…` | 发布镜像、长期部署 |
-| 运行期挂载 | `-v <repo>/docs/parameter-catalog.yaml:/app/catalog/parameter-catalog.yaml:ro` | 不想重建镜像 |
-| 不带 | 页面照常打开，`/admin/catalog` 返回 `503 catalog_unavailable` 并显示 hint；版本 / 审计 / 实例三个只读视图仍可用 | 只要语音 demo |
-
-`COPY` 默认保持注释：文件缺失会让 `docker build` 直接失败，而只跑语音 demo 的部署不该被控制台拖累。
+仓库里的 `docs/scene/parameter-catalog.yaml` 只作为**播种材料**保留（生成
+`docs/scene/parameter-catalog-seed.sql`）。
 
 ### 控制台相关的环境变量
 

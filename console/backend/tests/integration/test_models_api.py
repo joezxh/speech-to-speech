@@ -129,6 +129,100 @@ def test_model_sync_accepts_machine_ids(db_session, monkeypatch, tmp_path):
     assert captured == {"machine_ids": ["node-1"], "timeout_s": 3}
 
 
+def test_model_config_params_returns_complete_params_and_defaults(db_session, monkeypatch, tmp_path):
+    client = _client(db_session, monkeypatch, tmp_path)
+    headers = _headers(client, "op")
+
+    for kind in ("stt", "llm", "tts"):
+        card = db_session.query(MdlCard).filter_by(kind=kind).first()
+        assert card is not None, f"seed 缺少 {kind} 模型卡"
+        resp = client.get(
+            f"/api/v1/models/{card.model_id}/config-params",
+            params={"stage": kind},
+            headers=headers,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["stage"] == kind
+        assert data["backend"]
+        assert data["params"], f"{kind} 未返回任何可配置参数"
+        keys = [p["key"] for p in data["params"]]
+        assert len(keys) == len(set(keys)), "参数 key 不得重复"
+        assert f"{kind}.backend" in keys
+        assert data["defaults"].get(f"{kind}.backend") == data["backend"]
+
+        # 模型标识/连接类公共参数必须自动回填默认值。
+        if any(p["name"].lower() == "model_name" for p in data["params"]):
+            assert any(k.endswith("model_name") for k in data["defaults"])
+
+    # 未登录 / stage 与模型类型不匹配 / 模型不存在
+    card = db_session.query(MdlCard).filter_by(kind="llm").first()
+    assert client.get(
+        f"/api/v1/models/{card.model_id}/config-params", params={"stage": "llm"}
+    ).status_code == 401
+    bad_stage = client.get(
+        f"/api/v1/models/{card.model_id}/config-params", params={"stage": "tts"}, headers=headers
+    )
+    assert bad_stage.status_code == 400
+    missing = client.get(
+        "/api/v1/models/not-a-model/config-params", params={"stage": "llm"}, headers=headers
+    )
+    assert missing.status_code == 404
+
+
+def test_model_config_params_fills_provider_base_url_api_key_and_model_name(
+    db_session, monkeypatch, tmp_path
+):
+    from app.models.mdl_registry import MdlBackend, MdlProvider
+
+    client = _client(db_session, monkeypatch, tmp_path)
+    headers = _headers(client)
+    backend = next(
+        b
+        for b in db_session.query(MdlBackend).filter_by(kind="llm").all()
+        if any(k.endswith("api_key") for k in (b.param_schema or {}))
+        and any(k.endswith("base_url") for k in (b.param_schema or {}))
+        and any(k.endswith("model_name") for k in (b.param_schema or {}))
+    )
+    db_session.add(
+        MdlProvider(
+            provider_id="cfg-provider",
+            name="cfg provider",
+            type="cloud",
+            apikey="sk-test-key",
+            baseurl="https://example.test/v1",
+        )
+    )
+    db_session.add(
+        MdlCard(
+            model_id="cfg-model",
+            name="cfg model",
+            kind="llm",
+            backend_name=backend.backend_name,
+            provider_id="cfg-provider",
+            repo_id="vendor/model-x",
+            default_load_params={},
+        )
+    )
+    db_session.commit()
+
+    data = client.get(
+        "/api/v1/models/cfg-model/config-params", params={"stage": "llm"}, headers=headers
+    ).json()["data"]
+    defaults = data["defaults"]
+    by_leaf = {p["name"]: p["key"] for p in data["params"]}
+    assert defaults[by_leaf["backend"]] == data["backend"]
+    assert defaults[by_leaf["model_name"]] == "vendor/model-x"
+    assert any(
+        leaf.endswith("base_url") and defaults.get(key) == "https://example.test/v1"
+        for leaf, key in by_leaf.items()
+    )
+    assert any(
+        leaf.endswith("api_key") and defaults.get(key) == "sk-test-key"
+        for leaf, key in by_leaf.items()
+    )
+
+
 def test_tts_default_voices_are_written_into_the_voice_table(db_session, monkeypatch, tmp_path):
     client = _client(db_session, monkeypatch, tmp_path)
     card = db_session.query(MdlCard).filter_by(kind="tts").first()

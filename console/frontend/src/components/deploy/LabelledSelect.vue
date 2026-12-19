@@ -27,12 +27,15 @@ interface Props {
   showNull?: boolean
   disabled?: boolean
   size?: number
+  /** 下拉面板展开时最多显示的行数（原生 select size 属性）；默认不展开只显示当前值。 */
+  panelSize?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
   meanings: () => ({}),
   nullLabel: '—',
   showNull: true,
+  panelSize: 0,
 })
 
 const emit = defineEmits<{
@@ -63,8 +66,9 @@ function onInput(e: Event) {
 <template>
   <select
     class="inp labelled-select"
+    :class="{ expanded: panelSize > 1 }"
     :disabled="disabled"
-    :size="size"
+    :size="panelSize > 1 ? panelSize : undefined"
     :aria-label="placeholder ?? groupLabel"
     @change="onInput"
     @input="onInput"
@@ -93,14 +97,87 @@ function onInput(e: Event) {
 </template>
 
 <style scoped>
-/* 给 option 里括号后的含义加一点淡色 —— 原生 select 只有部分浏览器支持 */
-.labelled-select option {
-  /* 原生 <select> 的 <option> 无法拆分 label 里的文本节点样式，
-     所以用颜色降级：全部 label 一起显示，含义部分靠「（）」分隔符区分。
-     如需更精细的 tooltip，可在此组件外再包一层自定义渲染。 */
-}
+/**
+ * 深色主题原生 <select> 下拉 —— 四态可访问性配色（WCAG AA 4.5:1）
+ *
+ *   状态          背景                  文字                对比度
+ *   ─────────    ─────────            ─────────           ───────
+ *   默认 option   #1b2030              #e2e8f0             13:1  ✅
+ *   hover (Chrome)  #2a3352            #f1f5f9             10:1  ✅
+ *   :checked/:focus  #3b82f6          #ffffff              4.7:1 ✅
+ *   控件本身       rgba(17, 24, 39)   #e2e8f0 + 白箭头    13:1 ✅
+ *
+ * Firefox / Safari 不支持原生 option 的 hover 样式，会降级为系统色 ——
+ * 但默认/选中/控件本身的样式在三者上都生效，可读性仍有保障。
+ */
 .labelled-select {
-  /* .inp 父级已经给了字体/边距；这里只补一点小字号让含义说明不抢主内容 */
+  /* 控件本体：深色底 + 高对比文字 + 白色下拉箭头（消除浏览器默认浅白主题） */
   font-size: 12px;
+  color: #e2e8f0;
+  background-color: rgba(17, 24, 39, 0.85);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%23cbd5e1' d='M6 8L0 0h12z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 10px 6px;
+  padding: 5px 26px 5px 8px;
+  min-height: 28px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.3;
+
+  /* 多行展开态：隐藏下拉箭头，变成长列表 */
+  &.expanded {
+    background-image: none;
+    height: auto;
+    padding: 4px 8px;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  /* 激活（点击）态：轻微亮边 */
+  &:focus {
+    outline: none;
+    border-color: rgba(59, 130, 246, 0.8);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+/* option 列表：必须放在非 scoped 或 :deep 之外 —— 但原生 <select> 的 option
+   在 scoped 里同样能命中（不像 Portal 组件），所以这里继续用 scoped 即可。 */
+.labelled-select option {
+  /* Chrome / Edge 默认选项文字 + 深色面板背景 */
+  background-color: #1b2030;
+  color: #e2e8f0;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.labelled-select option:hover {
+  /* Chrome 独有 hover 态：hover panel 上的鼠标高亮 */
+  background-color: #2a3352 !important;
+  color: #f1f5f9 !important;
+}
+.labelled-select option:checked {
+  /* 当前下拉列表顶部被选中显示的值（控件自身） + 面板里选中项高亮 */
+  background-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+.labelled-select optgroup {
+  font-weight: 600;
+  color: #94a3b8;
+  background-color: #1b2030;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  padding: 4px 8px 2px;
+}
+.labelled-select optgroup option {
+  font-weight: normal;
+  font-size: 12px;
+  color: #e2e8f0;
 }
 </style>

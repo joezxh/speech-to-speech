@@ -43,7 +43,7 @@ def test_merge_from_reports_flags_conflict_and_skips_failed_machine():
 
 def test_handle_agent_cards_preserves_managed_fields(db_session):
     card = MdlCard(
-        model_id="m1", name="Old", kind="stt", version="1", provider="p",
+        model_id="m1", name="Old", kind="stt", version="1", provider_id="p",
         weight_format="safetensors", backend_name="stt.demo", status="available",
         managed_status="disabled", managed_notes="do not overwrite",
     )
@@ -62,6 +62,51 @@ def test_handle_agent_cards_preserves_managed_fields(db_session):
     assert updated.managed_status == "disabled"
     assert updated.managed_notes == "do not overwrite"
     assert result["upserted"] == ["m1"]
+
+
+def test_handle_agent_cards_maps_display_name_provider_to_fk(db_session):
+    """agent 上报的 provider 是显示名，必须映射到已登记 provider_id 或回退 self。"""
+    from app.models.mdl_registry import MdlProvider
+    from app.repositories import mdl_provider_repository as provider_repo
+
+    provider_repo.create_provider(
+        db_session, provider_id="bailian", name="阿里百炼", type="bailian", source="builtin_seed"
+    )
+
+    sync.handle_agent_cards(
+        db_session,
+        "node-a01",
+        {"cards": [
+            {"id": "m-bailian", "name": "Bailian model", "kind": "llm", "provider": "阿里百炼"},
+            {"id": "m-unknown", "name": "Unknown vendor", "kind": "stt", "provider": "BreezeBlue"},
+        ], "backends": []},
+    )
+
+    assert db_session.query(MdlCard).filter_by(model_id="m-bailian").one().provider_id == "bailian"
+    assert db_session.query(MdlCard).filter_by(model_id="m-unknown").one().provider_id == "self"
+
+
+def test_sync_all_marks_failed_command_as_degraded(db_session, monkeypatch):
+    """命令返回 ok=False 时机器必须计入顶层 degraded，不能报成功。"""
+    db_session.add(BasCluster(name="c1"))
+    db_session.add(BasMachine(machine_id="node-fail", cluster_id="c1"))
+    db_session.commit()
+
+    def fake_issue(db, machine_id, kind, actor=""):
+        return {"command_id": "cmd-fail"}
+
+    async def fake_wait(command_id, timeout_s):
+        return {"ok": False, "result": {}}
+
+    monkeypatch.setattr(sync.machine_command_service, "issue", fake_issue)
+    monkeypatch.setattr(sync.command_waiter.command_waiter, "wait", fake_wait)
+
+    result = sync.sync_all(db_session)
+
+    assert result["degraded"] == ["node-fail"]
+    assert result["ok"] is False
+    assert result["status"] == "failed"
+    assert result["machines"][0]["state"] == "degraded"
 
 
 def test_sync_all_filters_machines_and_upserts_cards(db_session, monkeypatch):
@@ -143,8 +188,51 @@ def test_sync_all_accepts_count_only_report_from_real_agent(db_session, monkeypa
     assert result["details"][0]["source"] == "agent:node-count"
     assert result["machines"][0]["state"] == "ok"
     assert result["machines"][0]["cards"] == 1
+    assert result["machines"][0]["backends"] == 0
     assert db_session.query(MdlCard).filter_by(model_id="m-count").one().source == "agent:node-count"
     assert sync.handle_agent_cards(db_session, "node-count", {"cards": 3, "backends": 2})["upserted"] == []
+
+
+def test_sync_all_reports_backend_count_from_receipt(db_session, monkeypatch):
+    """回执里的 backends 数量要透传到 machines[].backends。"""
+    db_session.add(BasCluster(name="c1"))
+    db_session.add(BasMachine(machine_id="node-be", cluster_id="c1"))
+    db_session.commit()
+
+    def fake_issue(db, machine_id, kind, actor=""):
+        return {"command_id": "cmd-be"}
+
+    async def fake_wait(command_id, timeout_s):
+        return {"ok": True, "result": {"cards": 5, "backends": 42}}
+
+    monkeypatch.setattr(sync.machine_command_service, "issue", fake_issue)
+    monkeypatch.setattr(sync.command_waiter.command_waiter, "wait", fake_wait)
+
+    result = sync.sync_all(db_session)
+
+    assert result["machines"][0]["backends"] == 42
+    assert result["machines"][0]["cards"] == 5
+
+
+def test_handle_agent_cards_returns_upserted_backend_keys(db_session):
+    """handle_agent_cards 要返回落库的后端 key 列表，供上报链路统计。"""
+    result = sync.handle_agent_cards(
+        db_session,
+        "node-a01",
+        {
+            "cards": [],
+            "backends": [
+                {"backendKey": "stt.demo", "kind": "stt", "configPrefix": "stt"},
+                {"backendKey": "tts.demo", "kind": "tts"},
+            ],
+        },
+    )
+
+    assert result["backends_upserted"] == ["stt.demo", "tts.demo"]
+    from app.models.mdl_registry import MdlBackend
+
+    keys = {row.backend_name for row in db_session.query(MdlBackend).all()}
+    assert keys == {"stt.demo", "tts.demo"}
 
 
 def test_handle_agent_deployments_upserts_and_marks_verification(db_session):

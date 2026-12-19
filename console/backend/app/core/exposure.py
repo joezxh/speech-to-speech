@@ -27,9 +27,20 @@ def is_secret(key: str) -> bool:
     return bool(SECRET_NAME.search(key.rsplit(".", 1)[-1]))
 
 
+def mask_value(key: str, value: Any) -> Any:
+    """单个值的打码：键名像凭据且有值 → MASK，空值原样（空值不算「有秘密」）。
+
+    2026-12-17 起密钥参数也进 DB 并随下发通道写目标机 `.env`，所以**所有读取面**
+    都必须打码——下发通道本身是唯一允许带真值的出口。
+    """
+    if value in (None, ""):
+        return value
+    return MASK if is_secret(key) else value
+
+
 def mask(values: dict[str, Any]) -> dict[str, Any]:
     """`{key: "***"}` for names that look like credentials, values otherwise."""
-    return {key: MASK if is_secret(key) and value not in (None, "") else value for key, value in values.items()}
+    return {key: mask_value(key, value) for key, value in values.items()}
 
 
 def validate_profile_name(profile: str) -> str:

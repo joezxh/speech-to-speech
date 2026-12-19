@@ -79,11 +79,11 @@ def test_duplicate_name_is_409(client):
     assert conflict.json()["code"] == "conflict"
 
 
-def test_unknown_field_key_is_400_when_catalog_mounted(client, monkeypatch):
+def test_unknown_field_key_is_400_when_catalog_seeded(client, seed_catalog):
     from pathlib import Path
 
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
-    monkeypatch.setattr("app.config.console.param_catalog_path", str(fixture))
+    seed_catalog(fixture)
     headers = _auth(client)
     bad = client.post(
         "/api/v1/templates", json=_body(fields=[{"key": "nope.nope"}]), headers=headers

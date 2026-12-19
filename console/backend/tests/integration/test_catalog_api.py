@@ -8,8 +8,8 @@ FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.
 
 
 @pytest.fixture
-def catalog_client(client, monkeypatch):
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
+def catalog_client(client, seed_catalog):
+    seed_catalog(FIXTURE)
     return client
 
 
@@ -46,8 +46,9 @@ def test_unknown_exposure_is_400_invalid_parameter(catalog_client):
     assert response.json()["code"] == "invalid_parameter"
 
 
-def test_missing_catalog_is_503(catalog_client, monkeypatch, tmp_path):
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "nope.yaml"))
+def test_unseeded_catalog_is_503(catalog_client, clear_catalog):
+    """元数据表未播种 = 部署错误：fail-closed 回 503，而不是拿一份没人审核过的目录。"""
+    clear_catalog()
     response = catalog_client.get("/api/v1/catalog", headers=_auth(catalog_client))
     assert response.status_code == 503
-    assert response.json()["code"] == "catalog_unavailable"
+    assert response.json()["code"] == "catalog_not_seeded"

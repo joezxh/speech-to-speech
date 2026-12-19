@@ -23,9 +23,9 @@ blocks:
     kind: llm
     backend: chat-completions
     settings:
-      model_name: {env: GPUSTACK_MODEL}
-      responses_api_base_url: {env: GPUSTACK_BASE_URL}
-      responses_api_api_key: {env: GPUSTACK_API_KEY}
+      model_name: qwen3.5-2b
+      responses_api_base_url: {env: BASE_URL}
+      responses_api_api_key: {env: API_KEY}
       responses_api_stream: true
       responses_api_reasoning_effort: ''
       stream_batch_sentences: 1

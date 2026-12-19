@@ -5,30 +5,38 @@ import { useI18n } from 'vue-i18n'
 
 import MachinePager from '@/components/deploy/MachinePager.vue'
 import DeployPipelineTab from '@/components/deploy/DeployPipelineTab.vue'
+import DeployParamsModal from '@/components/deploy/DeployParamsModal.vue'
 import DeployServicesTab from '@/components/deploy/DeployServicesTab.vue'
 import DeployModelsTab from '@/components/deploy/DeployModelsTab.vue'
 import SmartSettingsPanel from '@/components/proto/SmartSettingsPanel.vue'
 import DeployCatalogTab from '@/components/deploy/DeployCatalogTab.vue'
-import LabelledSelect from '@/components/deploy/LabelledSelect.vue'
-import {
-  BACKEND_MEANINGS,
-  BACKENDS_BY_STAGE,
-  EXPOSURE_MEANINGS,
-  STAGE_MEANINGS,
-} from '@/components/deploy/catalogMeanings'
+
+
 import { machineConfigApi, type AgentSyncRun, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
+import type { ModelConfigResult } from '@/api/models'
 import { listServiceDeployments, listServices, type ServiceRow as RegistryServiceRow } from '@/api/services'
-import { templatesApi, type TemplateRow } from '@/api/templates'
+
 import { useMachineStore as useMachinesStore } from '@/stores/machine'
+import { useModelsStore } from '@/stores/models'
 import { useAuthStore } from '@/stores/auth'
-import { DASH, formatTime } from '@/utils/format'
+import { formatTime } from '@/utils/format'
 import { SCENES } from './scenes'
 import {
   categoryOf,
   deployKpis,
+  isStageModelConfigKey,
+  modelBackendOf,
+  modelConfigPatchFor,
+  modelDefaultFor,
+  modelDefaultsFromConfig,
+  modelDerivedKeys,
   modelRowsFromPull,
+  providerConfigPatchFor,
+  resolvedParamsAsRows,
+  stageModelIdFromPatch,
   pullMultiInstanceHint,
-  rowTone,
+  reloadPlanForPatch,
+  waitForCommandResult,
   type ModelRow,
   type ParamRow,
   type ServiceRow,
@@ -38,6 +46,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const machinesStore = useMachinesStore()
+const modelsStore = useModelsStore()
 const auth = useAuthStore()
 const role = computed<'admin' | 'operator'>(() => (auth.user?.role === 'admin' ? 'admin' : 'operator'))
 
@@ -57,178 +66,10 @@ const patch = computed<Record<string, string>>(() => ({
   ...opsPatch.value,
   ...modelPatch.value,
 }))
-// 三类参数各自过滤的 rows（params tab 重构后按 categoryOf 直出）
-const hotRows = computed(() => rows.value.filter((r) => categoryOf(r) === 'hot'))
-const opsRows = computed(() => rows.value.filter((r) => categoryOf(r) === 'ops'))
-const modelRows = computed(() => rows.value.filter((r) => categoryOf(r) === 'model'))
 const draftVersion = ref(0)
 const notice = ref('')
 const scenes = SCENES
 const selectedScene = ref('')
-
-// ===== 参数 Tab：子 Tab + 完整过滤 =====
-const PARAM_SUB_TABS = ['engine', 'console'] as const
-type ParamSubTab = (typeof PARAM_SUB_TABS)[number]
-const paramSubTab = ref<ParamSubTab>('engine')
-
-// 引擎阶段（有 backend 的 stage）与控制台阶段
-const ENGINE_STAGES_SET = new Set(['vad', 'stt', 'llm', 'tts', 'runtime'])
-function _classifyRowIntoSubTab(row: ParamRow): ParamSubTab {
-  const cat = categoryOf(row)
-  if (cat === 'model') return 'engine'
-  if (cat === 'hot') return 'engine'
-  if (row.stage && ENGINE_STAGES_SET.has(row.stage) && row.backend) return 'engine'
-  return 'console'
-}
-const engineRows = computed(() => rows.value.filter((r) => _classifyRowIntoSubTab(r)))
-const consoleRows = computed(() => rows.value.filter((r) => _classifyRowIntoSubTab(r) === 'console'))
-
-// 过滤状态
-const pQ = ref('')
-const pStage = ref('')
-const pBackend = ref('')
-const pExposure = ref('')
-const pService = ref('')
-const pModel = ref('')
-
-// —— 过滤下拉的枚举（全部复用 catalogMeanings.ts，确保与 DeployCatalogTab 完全对齐）——
-// stage：与 DeployCatalogTab 的 STAGES['parameters'] 完全一致（保持原始顺序）
-const PARAM_STAGES: ReadonlyArray<string> = [
-  'client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad',
-]
-// exposure：后端 EXPOSURE_LEVELS 顺序（basic→advanced→expert→ops，累计含义）
-const PARAM_EXPOSURES: ReadonlyArray<string> = ['basic', 'advanced', 'expert', 'ops']
-// backend 全集：所有 stage 下的 backend 展开
-const PARAM_BACKENDS: ReadonlyArray<string> = [
-  ...BACKENDS_BY_STAGE.vad,
-  ...BACKENDS_BY_STAGE.llm,
-  ...BACKENDS_BY_STAGE.stt,
-  ...BACKENDS_BY_STAGE.tts,
-]
-const pStageOptions = computed<string[]>(() => [...PARAM_STAGES])
-const pBackendOptions = computed<string[]>(() => [...PARAM_BACKENDS])
-const pExposureOptions = computed<string[]>(() => [...PARAM_EXPOSURES])
-const pServiceOptions = computed<string[]>(() => {
-  // 与 "部署参数 · 服务" Tab 完全同数据源：allServiceRows 是该机器的全部服务行
-  const set = new Set<string>()
-  for (const s of allServiceRows.value) if (s.nodeId) set.add(s.nodeId)
-  return [...set].sort()
-})
-const pModelOptions = computed<string[]>(() => {
-  // 与 "部署参数 · 模型" Tab 完全同数据源：displayedModels 就是传入 DeployModelsTab 的 workloads
-  const set = new Set<string>()
-  for (const m of displayedModels.value) if (m.modelId) set.add(m.modelId)
-  return [...set].sort()
-})
-
-// 过滤后行
-function _matchParamFilters(r: ParamRow): boolean {
-  if (pQ.value) {
-    const q = pQ.value.toLowerCase()
-    const haystack = [
-      r.key, r.stage ?? '', r.backend ?? '', r.what ?? '',
-      r.source ?? '', r.exposure ?? '', r.effect ?? '',
-    ].join(' ').toLowerCase()
-    if (!haystack.includes(q)) return false
-  }
-  if (pStage.value && r.stage !== pStage.value) return false
-  if (pBackend.value && r.backend !== pBackend.value) return false
-  if (pExposure.value && r.exposure !== pExposure.value) return false
-  if (pService.value) {
-    if (!(
-      r.scope === 'service' && r.key.includes(pService.value)
-    ) && !(
-      (syncResult.value?.associations?.services ?? []).some((s) => s.serviceId === pService.value)
-    )) return false
-  }
-  if (pModel.value) {
-    if (categoryOf(r) !== 'model') {
-      // 非 model 类参数要通过 stage 或 backend 来关联模型
-      const prefix = r.key.split('.')[0]
-      if (prefix !== pModel.value) return false
-    }
-  }
-  return true
-}
-const filteredEngineRows = computed(() => engineRows.value.filter(_matchParamFilters))
-const filteredConsoleRows = computed(() => consoleRows.value.filter(_matchParamFilters))
-
-// 当前值展示优先级：draft patch > 机器上报 actual > 目录 expected（系统默认）
-function _displayedValue(row: ParamRow): { value: string; isDefault: boolean } {
-  const draftVal = _draftOf(row as ParamRow)
-  if (draftVal !== undefined && draftVal !== '') {
-    return { value: draftVal, isDefault: false }
-  }
-  if (row.actual != null && row.actual !== '') {
-    return { value: row.actual, isDefault: false }
-  }
-  const fallback = row.expected ?? (row.default != null ? String(row.default) : null)
-  if (fallback != null && fallback !== '') {
-    return { value: fallback, isDefault: true }
-  }
-  return { value: '', isDefault: true }
-}
-function _resetParamFilters(): void {
-  pQ.value = ''
-  pStage.value = ''
-  pBackend.value = ''
-  pExposure.value = ''
-  pService.value = ''
-  pModel.value = ''
-}
-
-// ===== 参数模板（按 effect 自动分引擎/控制台两类）=====
-const templates = ref<TemplateRow[]>([])
-const templateLoading = ref(false)
-const selectedEngineTemplate = ref<number | null>(null)
-const selectedConsoleTemplate = ref<number | null>(null)
-
-// 运行时生效 → 引擎参数模板；重启生效 → 控制台参数模板
-const engineTemplates = computed<TemplateRow[]>(() =>
-  templates.value.filter((t) => t.effect === 'runtime'),
-)
-const consoleTemplates = computed<TemplateRow[]>(() =>
-  templates.value.filter((t) => t.effect === 'restart'),
-)
-
-async function loadTemplates(): Promise<void> {
-  templateLoading.value = true
-  try {
-    const res = await templatesApi.list()
-    templates.value = res.templates ?? []
-  } catch {
-    templates.value = []
-  } finally {
-    templateLoading.value = false
-  }
-}
-
-function applyTemplateToPatch(tpl: TemplateRow): void {
-  // fields[{key, patch, value}] 路由到三个隔离 patch
-  for (const f of tpl.fields) {
-    const row = rows.value.find((r) => r.key === f.key)
-    const target = row ? categoryOf(row) : (tpl.effect === 'runtime' ? 'hot' : 'ops')
-    const value = f.patch ?? f.value
-    if (target === 'hot') hotPatch.value = { ...hotPatch.value, [f.key]: value }
-    else if (target === 'model') modelPatch.value = { ...modelPatch.value, [f.key]: value }
-    else opsPatch.value = { ...opsPatch.value, [f.key]: value }
-  }
-  notice.value = t('deploy.template.applied')
-}
-function applyEngineTemplate(): void {
-  if (!selectedEngineTemplate.value) return
-  const tpl = templates.value.find((t) => t.id === selectedEngineTemplate.value)
-  if (!tpl) return
-  applyTemplateToPatch(tpl)
-  selectedEngineTemplate.value = null
-}
-function applyConsoleTemplate(): void {
-  if (!selectedConsoleTemplate.value) return
-  const tpl = templates.value.find((t) => t.id === selectedConsoleTemplate.value)
-  if (!tpl) return
-  applyTemplateToPatch(tpl)
-  selectedConsoleTemplate.value = null
-}
 
 // ===== agent 拉取状态 =====
 const pulling = ref(false)
@@ -253,7 +94,7 @@ const machine = computed(() =>
 // ===== 数据派生 =====
 const kpis = computed(() => deployKpis(rows.value, driftCount.value, selectedScene.value))
 
-// ===== 四 Tab 数据（agent 同步关联优先，机器上报兜底，绝不编造） =====
+// ===== 四 Tab 数据（agent 同步关动优先，机器上报兜底，绝不编造） =====
 // 服务注册表：endpoint 作为「接口」列真源；regInfo / 部署参数作为接口参数信息。
 const serviceRegistry = ref<RegistryServiceRow[]>([])
 const serviceParams = ref<Record<string, string>>({})
@@ -368,7 +209,7 @@ const pagedServiceRows = computed(() =>
   allServiceRows.value.slice((servicePage.value - 1) * SERVICE_PAGE_SIZE, servicePage.value * SERVICE_PAGE_SIZE)
 )
 
-// 模型：agent 拉取 → agent 同步关联 → 机器上报负载，优先级由真源强度决定。
+// 模型：agent 拉取 → agent 同步关动 → 机器上报负载，优先级由真源强度决定。
 const displayedModels = computed<ModelRow[]>(() => {
   if (pullResult.value?.ok) {
     const fromAgent = modelRowsFromPull(pullResult.value)
@@ -386,21 +227,208 @@ const displayedModels = computed<ModelRow[]>(() => {
   return modelWorkloads.value
 })
 
-// ===== 加载 & 事件 =====
-async function load(): Promise<void> {
-  await machinesStore.fetch({ page: currentPage.value, pageSize: currentPageSize.value })
-  if (!selectedMachine.value && machinesStore.machines.length) {
-    selectedMachine.value = machinesStore.machines[0].machineId
+// —— Pipeline 流程图模型下拉 ——
+
+/** ENGINE_STAGES 常量，从 catalogMeanings 重导出一次方便使用。 */
+const _ENGINE_STAGES = ['vad', 'stt', 'llm', 'tts'] as const
+
+/**
+ * 用户在模型下拉里选择的模型 ID（stage → modelId 的 UI 选择态）。
+ * 选中后按模型卡派生**真实 catalog 键**写入 modelPatch：
+ * `{stage}.backend` + 该 stage 的 `*model_name` 行（llm.model_name / stt.qwen3_asr_model_name /
+ * tts.qwen3_tts_model_name …）。键不存在 `runtime.*` 形态——catalog 外的键 putDraft 会 400。
+ */
+const stageSelectedModel = ref<Record<string, string>>({})
+/** 每个引擎 stage 最近一次解析出的完整模型参数与默认值 */
+const resolvedModelConfigs = ref<Record<string, ModelConfigResult | null>>({})
+const modelConfigLoading = ref<Record<string, boolean>>({})
+const modelConfigError = ref<Record<string, string>>({})
+
+/**
+ * 每个阶段当前使用的模型 ID（下拉/弹窗回显口径）：
+ * 用户选择态优先，其次 displayedModels（agent 同步 / 负载上报）。
+ */
+const stageModels = computed<Record<string, string | null>>(() => {
+  const map: Record<string, string | null> = {}
+  for (const stage of _ENGINE_STAGES) {
+    const selected = stageSelectedModel.value[stage]
+    if (selected) {
+      map[stage] = selected
+      continue
+    }
+    const row = displayedModels.value.find((m) => m.serviceId === stage)
+    map[stage] = row?.modelId ?? null
   }
+  return map
+})
+
+/** 每个阶段的可选模型列表：从 modelsStore.rows 按 kind/kinds 过滤后去重。 */
+const stageModelOptions = computed<Record<string, Array<{ value: string; label: string }>>>(() => {
+  const result: Record<string, Array<{ value: string; label: string }>> = {}
+  for (const stage of _ENGINE_STAGES) {
+    const seen = new Set<string>()
+    const options: Array<{ value: string; label: string }> = []
+    for (const card of modelsStore.rows) {
+      const matches = card.kind === stage || (card.kinds && card.kinds.includes(stage))
+      if (!matches) continue
+      if (seen.has(card.modelId)) continue
+      seen.add(card.modelId)
+      const label = card.name && card.name !== card.modelId
+        ? `${card.modelId} · ${card.name}`
+        : card.modelId
+      options.push({ value: card.modelId, label })
+    }
+    result[stage] = options
+  }
+  return result
+})
+
+/**
+ * 处理模型下拉变更（主界面与参数弹窗共用）：
+ * - 记录选择态（回显用）
+ * - 清掉该 stage 旧的模型派生键（backend 键 + 该 stage 全部 *model_name / llm.GPUSTACK_* 草稿键）
+ * - 按所选模型卡派生真实 catalog 键写入 modelPatch；clear 时只清不写（回退运行值）
+ * - llm：卡关联 provider 的接入配置（baseurl/apikey 随 /models 明文返回）联动 llm.BASE_URL / llm.API_KEY
+ */
+async function onStageModelChange(stage: string, modelId: string): Promise<void> {
+  const nextSelected = { ...stageSelectedModel.value }
+  if (modelId) nextSelected[stage] = modelId
+  else delete nextSelected[stage]
+  stageSelectedModel.value = nextSelected
+
+  const stageOfKey = (key: string): string | undefined =>
+    rows.value.find((r) => r.key === key)?.stage
+  const next = { ...modelPatch.value }
+  const previous = resolvedModelConfigs.value[stage]
+  const oldKeys = new Set<string>([
+    ...modelDerivedKeys(stage, previous),
+    ...Object.keys(next).filter((key) => isStageModelConfigKey(key, stage, stageOfKey)),
+  ])
+  for (const key of oldKeys) delete next[key]
+  modelConfigError.value = { ...modelConfigError.value, [stage]: '' }
+
+  if (!modelId) {
+    resolvedModelConfigs.value = { ...resolvedModelConfigs.value, [stage]: null }
+    modelPatch.value = next
+    return
+  }
+
+  modelConfigLoading.value = { ...modelConfigLoading.value, [stage]: true }
+  try {
+    const resolved = await modelsStore.resolveModelConfig(modelId, stage)
+    if (stageSelectedModel.value[stage] !== modelId) return
+    if (resolved) {
+      resolvedModelConfigs.value = { ...resolvedModelConfigs.value, [stage]: resolved }
+      Object.assign(next, modelDefaultsFromConfig(resolved))
+    } else {
+      const card = modelsStore.rows.find((c) => c.modelId === modelId)
+      Object.assign(next, modelConfigPatchFor(stage, card, rows.value))
+      Object.assign(
+        next,
+        providerConfigPatchFor(
+          stage,
+          card ? { baseurl: card.providerBaseurl, apikey: card.providerApikey } : null,
+          rows.value
+        )
+      )
+      modelConfigError.value = {
+        ...modelConfigError.value,
+        [stage]: t('deploy.params.model.resolveFailed'),
+      }
+    }
+  } catch (e: any) {
+    if (stageSelectedModel.value[stage] !== modelId) return
+    const card = modelsStore.rows.find((c) => c.modelId === modelId)
+    Object.assign(next, modelConfigPatchFor(stage, card, rows.value))
+    Object.assign(
+      next,
+      providerConfigPatchFor(
+        stage,
+        card ? { baseurl: card.providerBaseurl, apikey: card.providerApikey } : null,
+        rows.value
+      )
+    )
+    modelConfigError.value = {
+      ...modelConfigError.value,
+      [stage]: e?.message ?? t('deploy.params.model.resolveFailed'),
+    }
+  } finally {
+    if (stageSelectedModel.value[stage] === modelId) {
+      modelConfigLoading.value = { ...modelConfigLoading.value, [stage]: false }
+      modelPatch.value = { ...modelPatch.value, ...next }
+    }
+  }
+}
+
+/** 弹窗打开/切换 stage 时，若当前模型尚未解析则补齐解析；只补缺失默认值，不覆盖已有草稿。 */
+async function ensureStageModelConfig(stage: string): Promise<void> {
+  if (!(_ENGINE_STAGES as readonly string[]).includes(stage)) return
+  const modelId = stageModels.value[stage]
+  if (!modelId || resolvedModelConfigs.value[stage] || modelConfigLoading.value[stage]) return
+  modelConfigLoading.value = { ...modelConfigLoading.value, [stage]: true }
+  try {
+    const resolved = await modelsStore.resolveModelConfig(modelId, stage)
+    if (resolved && stageModels.value[stage] === modelId) {
+      resolvedModelConfigs.value = { ...resolvedModelConfigs.value, [stage]: resolved }
+      const next = { ...modelPatch.value }
+      for (const [key, value] of Object.entries(modelDefaultsFromConfig(resolved))) {
+        if (next[key] === undefined) next[key] = value
+      }
+      modelPatch.value = next
+    }
+  } finally {
+    if (stageModels.value[stage] === modelId) {
+      modelConfigLoading.value = { ...modelConfigLoading.value, [stage]: false }
+    }
+  }
+}
+
+// ===== 按模型配置：backend 过滤参数视图 + defaultLoadParams 兜底 =====
+
+/** 某引擎 stage 当前生效的模型 ID（stageModels 已含草稿 patch 优先级）。 */
+function currentStageModel(stage: string): string | null {
+  return stageModels.value[stage] ?? null
+}
+
+/** 每个引擎 stage 当前模型的 backend 裸名（供参数视图按 backend 过滤）；null = 不过滤。 */
+const stageModelBackends = computed<Record<string, string | null>>(() => {
+  const map: Record<string, string | null> = {}
+  for (const stage of _ENGINE_STAGES) {
+    const resolved = resolvedModelConfigs.value[stage]
+    map[stage] = resolved?.backend
+      ? resolved.backend
+      : modelBackendOf(modelsStore.rows, currentStageModel(stage))
+  }
+  return map
+})
+
+/** 当前模型解析结果 / defaultLoadParams 折算成目录 key → 显示兜底值。 */
+const modelDefaults = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  for (const stage of _ENGINE_STAGES) {
+    const mid = currentStageModel(stage)
+    const card = mid ? modelsStore.rows.find((c) => c.modelId === mid) : undefined
+    const resolved = resolvedModelConfigs.value[stage]
+    if (resolved) {
+      Object.assign(out, modelDefaultsFromConfig(resolved))
+      continue
+    }
+    if (!card?.defaultLoadParams) continue
+    for (const row of rows.value) {
+      if (row.stage !== stage) continue
+      const value = modelDefaultFor(card, row.key)
+      if (value !== undefined) out[row.key] = value
+    }
+  }
+  return out
+})
+
+
+
+// ===== 加载 & 事件 =====
+/** 只刷新参数行/漂移/草稿与版本；保留模型解析态，供「仅保存」后继续编辑。 */
+async function reloadParams(): Promise<void> {
   if (!selectedMachine.value) return
-  selectedObject.value = null
-  syncResult.value = null
-  pullResult.value = null
-  pulledAt.value = null
-  servicePage.value = 1
-  void loadWorkloadsFor(selectedMachine.value)
-  void loadServiceRegistry()
-  void loadSyncLatest()
   const [view, drift, draft] = await Promise.all([
     machineConfigApi.view(selectedMachine.value),
     machineConfigApi.drift(selectedMachine.value),
@@ -420,7 +448,37 @@ async function load(): Promise<void> {
     else if (target === 'model') modelPatch.value[key] = value
     else opsPatch.value[key] = value
   }
+  // 回显模型下拉：从草稿中该 stage 的模型派生键反推出选中的模型卡，
+  // 否则保存/刷新后 stageSelectedModel 丢失，下拉会回退到 agent 上报的旧模型。
+  const nextSelected: Record<string, string> = {}
+  for (const stage of _ENGINE_STAGES) {
+    const mid = stageModelIdFromPatch(stage, modelPatch.value, modelsStore.rows, rows.value)
+    if (mid) nextSelected[stage] = mid
+  }
+  stageSelectedModel.value = nextSelected
   draftVersion.value = draft.version
+}
+
+async function load(): Promise<void> {
+  await machinesStore.fetch({ page: currentPage.value, pageSize: currentPageSize.value })
+  if (!selectedMachine.value && machinesStore.machines.length) {
+    selectedMachine.value = machinesStore.machines[0].machineId
+  }
+  if (!selectedMachine.value) return
+  selectedObject.value = null
+  syncResult.value = null
+  pullResult.value = null
+  pulledAt.value = null
+  servicePage.value = 1
+  resolvedModelConfigs.value = {}
+  modelConfigLoading.value = {}
+  modelConfigError.value = {}
+  draftNotice.value = ''
+  draftError.value = ''
+  void loadWorkloadsFor(selectedMachine.value)
+  void loadServiceRegistry()
+  void loadSyncLatest()
+  await reloadParams()
 }
 
 watch(
@@ -485,10 +543,10 @@ async function doPull(instanceId: string): Promise<void> {
   }
 }
 
-// ===== 跨 tab 下钻：选中 pipeline/model/service 后跳到 params 对应分类 =====
+// ===== 跨 tab 下钻：选中 pipeline/model/service 后打开参数 Modal =====
 function selectObject(type: 'pipeline' | 'model' | 'service', id: string, name?: string): void {
   selectedObject.value = { type, id, name: name || id }
-  tab.value = 'params'
+  openParamsModal()
 }
 
 // ===== Agent 同步 =====
@@ -541,9 +599,6 @@ function _setPatch(row: ParamRow, next: Record<string, string>): void {
   else if (cat === 'model') modelPatch.value = next
   else opsPatch.value = next
 }
-function _draftOf(row: ParamRow): string | undefined {
-  return _patchFor(row)[row.key] ?? row.draft ?? undefined
-}
 function onParamInput(key: string, value: string): void {
   const row = rows.value.find((r) => r.key === key)
   if (!row) {
@@ -554,11 +609,6 @@ function onParamInput(key: string, value: string): void {
 }
 function resetParam(row: ParamRow): void {
   _setPatch(row, { ..._patchFor(row), [row.key]: row.expected ?? '' })
-}
-function rowToneClass(row: ParamRow): string {
-  const tone = rowTone({ ...row, draft: _draftOf(row) })
-  if (tone === 'ops') return 'opsrow'
-  return tone ?? ''
 }
 function sceneLabel(name: string): string {
   const found = scenes.find((s) => s.name === name)
@@ -575,6 +625,36 @@ const opsError = ref('')
 const modelLoading = ref(false)
 const modelNotice = ref('')
 const modelError = ref('')
+const draftSaving = ref(false)
+const draftNotice = ref('')
+const draftError = ref('')
+
+/** 三类 patch 共用同一条落库路径：变更先写入 cfg_machine_draft，再考虑生效方式。 */
+async function persistDraft(): Promise<void> {
+  if (!selectedMachine.value) return
+  const values = patch.value
+  if (!Object.keys(values).length) {
+    throw new Error(t('deploy.params.emptyPatch'))
+  }
+  await machineConfigApi.putDraft(selectedMachine.value, values, draftVersion.value)
+}
+
+/** 仅保存草稿：不调用任何 agent 命令，刷新草稿版本后可继续选择生效方式。 */
+async function saveParams(): Promise<void> {
+  if (!selectedMachine.value) return
+  draftSaving.value = true
+  draftNotice.value = ''
+  draftError.value = ''
+  try {
+    await persistDraft()
+    draftNotice.value = t('deploy.modal.saved')
+    await reloadParams()
+  } catch (e: any) {
+    draftError.value = e?.message ?? t('deploy.modal.saveFailed')
+  } finally {
+    draftSaving.value = false
+  }
+}
 
 async function applyHotParams(): Promise<void> {
   if (!selectedMachine.value) return
@@ -587,7 +667,7 @@ async function applyHotParams(): Promise<void> {
   hotError.value = ''
   try {
     // 先持久化 draft，再下发 sessions_update 命令
-    await machineConfigApi.putDraft(selectedMachine.value, patch.value, draftVersion.value)
+    await persistDraft()
     await machineConfigApi.sessionsUpdate(selectedMachine.value, hotPatch.value)
     hotNotice.value = t('deploy.params.hotApplied')
     await load()
@@ -607,7 +687,7 @@ async function applyOpsParams(): Promise<void> {
   opsNotice.value = ''
   opsError.value = ''
   try {
-    await machineConfigApi.putDraft(selectedMachine.value, patch.value, draftVersion.value)
+    await persistDraft()
     await machineConfigApi.rebootAgent(selectedMachine.value)
     opsNotice.value = t('deploy.params.opsApplied')
     await load()
@@ -623,14 +703,53 @@ async function applyModelParams(): Promise<void> {
     modelError.value = t('deploy.params.emptyPatch')
     return
   }
+  // 由改动 key 的 stage 精确推断 reload 计划：stt→asr / llm→llm / tts→tts；vad 无热重载 → 重启
+  const plan = reloadPlanForPatch(modelPatch.value, rows.value)
+  if (!plan.modules.length && !plan.needsRestart) {
+    modelError.value = t('deploy.params.model.noModule')
+    return
+  }
   modelLoading.value = true
   modelNotice.value = ''
   modelError.value = ''
   try {
-    await machineConfigApi.putDraft(selectedMachine.value, patch.value, draftVersion.value)
-    const reloadModules = _affectedModelModules()
-    await machineConfigApi.modelReload(selectedMachine.value, reloadModules)
-    modelNotice.value = t('deploy.params.modelApplied')
+    // 先持久化 draft，再按计划下发模型重载 / 重启命令
+    await persistDraft()
+    const parts: string[] = []
+    if (plan.modules.length) {
+      const issued = await machineConfigApi.modelReload(selectedMachine.value, plan.modules)
+      const wait = await waitForCommandResult(
+        () => machineConfigApi.listCommands(selectedMachine.value!, 50),
+        issued.command_id
+      )
+      if (wait.status === 'succeeded') {
+        parts.push(t('deploy.params.model.appliedOk', { modules: plan.modules.join('/') }))
+      } else if (wait.status === 'failed') {
+        modelError.value = t('deploy.params.model.appliedFailed', {
+          error: wait.command?.error || 'unknown',
+        })
+        return
+      } else {
+        parts.push(t('deploy.params.model.appliedTimeout'))
+      }
+    }
+    if (plan.needsRestart) {
+      // VAD 参数不支持热重载：附带重启使配置生效，并明示差异
+      const issued = await machineConfigApi.rebootAgent(selectedMachine.value)
+      const wait = await waitForCommandResult(
+        () => machineConfigApi.listCommands(selectedMachine.value!, 50),
+        issued.command_id,
+        { timeoutMs: 120_000 }
+      )
+      if (wait.status === 'succeeded') {
+        parts.push(t('deploy.params.model.restartOk'))
+      } else if (wait.status === 'failed') {
+        parts.push(t('deploy.params.model.restartFailed', { error: wait.command?.error || 'unknown' }))
+      } else {
+        parts.push(t('deploy.params.model.restartTimeout'))
+      }
+    }
+    modelNotice.value = parts.join(' · ')
     await load()
   } catch (e: any) {
     modelError.value = e?.message ?? t('deploy.params.applyFailed')
@@ -638,22 +757,37 @@ async function applyModelParams(): Promise<void> {
     modelLoading.value = false
   }
 }
-function _affectedModelModules(): string[] {
-  // 从模型参数 key 里推断影响的模块（asr / llm / tts）
-  const keys = Object.keys(modelPatch.value)
-  const modules = new Set<string>()
-  for (const k of keys) {
-    const lower = k.toLowerCase()
-    if (lower.includes('asr')) modules.add('asr')
-    if (lower.includes('llm') || lower.includes('embedding')) modules.add('llm')
-    if (lower.includes('tts') || lower.includes('tts_model')) modules.add('tts')
+
+// ===== DeployParamsModal 控制 =====
+const paramsModalOpen = ref(false)
+const paramsModalStage = ref<string | undefined>(undefined)
+/** 各引擎 stage 的模型完整参数行（补全目录缺失项）。 */
+const modalModelResolvedParams = computed<
+  Record<string, Array<ParamRow & { type?: string; choices?: string[] }>>
+>(() => {
+  const map: Record<string, Array<ParamRow & { type?: string; choices?: string[] }>> = {}
+  for (const stage of _ENGINE_STAGES) {
+    map[stage] = resolvedParamsAsRows(resolvedModelConfigs.value[stage])
   }
-  return modules.size ? [...modules] : ['tts']
+  return map
+})
+function openParamsModal(stage?: string): void {
+  paramsModalStage.value = stage
+  paramsModalOpen.value = true
+  if (stage) ensureStageModelConfig(stage)
+}
+watch([paramsModalOpen, paramsModalStage], ([open, stage]) => {
+  if (open && stage) ensureStageModelConfig(stage)
+})
+// Modal emit resetParam(key: string)，现有 resetParam(row: ParamRow) 签名不匹配，加 wrapper
+function resetParamKey(key: string): void {
+  const row = rows.value.find((r) => r.key === key)
+  if (row) resetParam(row)
 }
 
 onMounted(() => {
   void load()
-  void loadTemplates()
+  void modelsStore.load()
 })
 </script>
 
@@ -799,11 +933,11 @@ onMounted(() => {
                     </span>
                   </span>
                 </template>
-                <!-- Drift jump link -->
+                <!-- Drift jump link → 打开参数 Modal 让用户看到漂移参数 -->
                 <span v-if="(syncResult.summary?.driftCount ?? 0) > 0"
                       class="hint drift-link"
                       style="cursor: pointer; color: var(--s2s-color-warning)"
-                      @click="tab = 'params'">
+                      @click="openParamsModal()">
                   ⚠ {{ t('deploy.agentSync.summary.drift') }} {{ syncResult.summary?.driftCount }} →
                 </span>
               </div>
@@ -819,7 +953,6 @@ onMounted(() => {
       <button class="tabbtn" :class="{ active: tab === 'pipeline' }" role="tab" @click="tab = 'pipeline'">{{ t('deploy.tab.pipeline') }}</button>
       <button class="tabbtn" :class="{ active: tab === 'services' }" role="tab" @click="tab = 'services'">{{ t('deploy.tab.services') }}</button>
       <button class="tabbtn" :class="{ active: tab === 'models' }" role="tab" @click="tab = 'models'">{{ t('deploy.tab.models') }}</button>
-      <button class="tabbtn" :class="{ active: tab === 'params' }" role="tab" @click="tab = 'params'">{{ t('deploy.tab.params') }}</button>
       <button class="tabbtn" :class="{ active: tab === 'catalog' }" role="tab" @click="tab = 'catalog'">{{ t('deploy.tab.catalog') }}</button>
     </div>
 
@@ -836,8 +969,13 @@ onMounted(() => {
         :model-patch="modelPatch"
         :ops-patch="opsPatch"
         :selected-id="selectedObject?.type === 'pipeline' ? selectedObject.id : ''"
-        @goto-params="() => { tab = 'params' }"
+        :stage-models="stageModels"
+        :stage-model-options="stageModelOptions"
+        :stage-model-backends="stageModelBackends"
+        @goto-params="() => openParamsModal()"
+        @open-params="openParamsModal"
         @select="(id) => selectObject('pipeline', id, id)"
+        @model-change="(stage, modelId) => onStageModelChange(stage, modelId)"
       />
     </div>
 
@@ -853,7 +991,7 @@ onMounted(() => {
         :total="allServiceRows.length"
         @update:page="(v) => { servicePage = v }"
         @goto-editor="(node) => goEditor(node)"
-        @goto-params="() => { tab = 'params' }"
+        @goto-params="() => openParamsModal()"
         @select="(id) => selectObject('service', id, id)"
       />
     </div>
@@ -872,259 +1010,50 @@ onMounted(() => {
       />
     </div>
 
-    <!-- Params Tab -->
-    <div v-show="tab === 'params'">
-      <!-- 子 Tab + 过滤 + 表格 -->
-      <div class="card" style="padding: 0">
-        <div class="param-subtab-bar">
-          <button
-            v-for="sub in PARAM_SUB_TABS"
-            :key="sub"
-            class="param-subtab"
-            :class="{ active: paramSubTab === sub }"
-            @click="paramSubTab = sub"
-          >
-            {{ t(`deploy.params.subTab.${sub}`) }}
-            <span class="count-badge">
-              {{ sub === 'engine' ? filteredEngineRows.length : filteredConsoleRows.length }}
-            </span>
-          </button>
-          <span class="grow" />
-          <span class="hint" v-if="paramSubTab === 'engine'">{{ t('deploy.params.subTab.engineHint') }}</span>
-          <span class="hint" v-else>{{ t('deploy.params.subTab.consoleHint') }}</span>
-        </div>
-
-        <!-- 过滤条 -->
-        <div class="param-filters">
-          <input
-            v-model="pQ"
-            class="inp search"
-            :placeholder="t('deploy.params.filter.searchPlaceholder')"
-          />
-          <LabelledSelect
-            v-model="pStage"
-            :options="pStageOptions"
-            :meanings="STAGE_MEANINGS"
-            :group-label="t('deploy.params.filter.stage')"
-            :null-label="t('deploy.params.filter.allStages')"
-          />
-          <LabelledSelect
-            v-model="pBackend"
-            :options="pBackendOptions"
-            :meanings="BACKEND_MEANINGS"
-            :group-label="t('deploy.params.filter.backend')"
-            :null-label="t('deploy.params.filter.allBackends')"
-          />
-          <LabelledSelect
-            v-model="pExposure"
-            :options="pExposureOptions"
-            :meanings="EXPOSURE_MEANINGS"
-            :group-label="t('deploy.params.filter.exposure')"
-            :null-label="t('deploy.params.filter.allExposures')"
-          />
-          <LabelledSelect
-            v-model="pService"
-            :options="pServiceOptions"
-            :group-label="t('deploy.params.filter.service')"
-            :null-label="t('deploy.params.filter.allServices')"
-          />
-          <LabelledSelect
-            v-model="pModel"
-            :options="pModelOptions"
-            :group-label="t('deploy.params.filter.model')"
-            :null-label="t('deploy.params.filter.allModels')"
-          />
-          <button v-if="pQ || pStage || pBackend || pExposure || pService || pModel" class="btn sm" @click="_resetParamFilters">
-            {{ t('deploy.params.filter.reset') }}
-          </button>
-
-          <!-- 模板选择：跟随当前子 tab 自动切换 engine / console 模板 -->
-          <span class="filter-sep" />
-          <span class="filter-tpl-label">
-            {{ paramSubTab === 'engine'
-              ? t('deploy.params.filter.templateLabel.engine')
-              : t('deploy.params.filter.templateLabel.console') }}
-          </span>
-          <select
-            class="inp filter-tpl-select"
-            :value="(paramSubTab === 'engine' ? selectedEngineTemplate : selectedConsoleTemplate) ?? ''"
-            :disabled="templateLoading || !machine || (paramSubTab === 'engine' ? !engineTemplates.length : !consoleTemplates.length)"
-            @change="(e) => {
-              const id = Number((e.target as HTMLSelectElement).value) || null
-              if (paramSubTab === 'engine') selectedEngineTemplate = id
-              else selectedConsoleTemplate = id
-            }"
-          >
-            <option value="" disabled>
-              {{ templateLoading ? t('common.loading') : (
-                (paramSubTab === 'engine' ? engineTemplates : consoleTemplates).length
-                  ? (paramSubTab === 'engine' ? t('deploy.params.filter.templatePlaceholder.engine') : t('deploy.params.filter.templatePlaceholder.console'))
-                  : t('deploy.params.filter.noTemplates')
-              ) }}
-            </option>
-            <option
-              v-for="tpl in (paramSubTab === 'engine' ? engineTemplates : consoleTemplates)"
-              :key="tpl.id"
-              :value="tpl.id"
-            >
-              {{ tpl.name }}{{ tpl.desc ? ` — ${tpl.desc}` : '' }}
-            </option>
-          </select>
-          <button
-            class="btn primary btn--sized filter-tpl-btn"
-            :disabled="paramSubTab === 'engine' ? !selectedEngineTemplate : !selectedConsoleTemplate"
-            @click="paramSubTab === 'engine' ? applyEngineTemplate() : applyConsoleTemplate()"
-          >{{ t('deploy.params.template.apply') }}</button>
-        </div>
-
-        <!-- 引擎参数 -->
-        <div v-if="paramSubTab === 'engine'" style="padding: 12px">
-          <div class="rowline" style="justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px">
-            <div class="rowline" style="gap: 8px; flex-wrap: wrap">
-              <span class="tag accent">
-                {{ t('deploy.params.hot.title') }} · {{ hotRows.filter(_matchParamFilters).length }}
-                <span v-if="Object.keys(hotPatch).length" class="badge-inline">{{ t('deploy.params.draft', { n: Object.keys(hotPatch).length }) }}</span>
-              </span>
-              <span class="tag accent">
-                {{ t('deploy.params.model.title') }} · {{ modelRows.filter(_matchParamFilters).length }}
-                <span v-if="Object.keys(modelPatch).length" class="badge-inline">{{ t('deploy.params.draft', { n: Object.keys(modelPatch).length }) }}</span>
-              </span>
-            </div>
-            <div class="rowline" style="gap: 8px">
-              <button
-                class="btn primary btn--sized"
-                :disabled="hotLoading || !Object.keys(hotPatch).length"
-                @click="applyHotParams"
-              >{{ hotLoading ? t('common.applying') : t('deploy.params.hot.apply') }}</button>
-              <button
-                class="btn primary btn--sized"
-                :disabled="modelLoading || !Object.keys(modelPatch).length"
-                @click="applyModelParams"
-              >{{ modelLoading ? t('common.applying') : t('deploy.params.model.apply') }}</button>
-            </div>
-          </div>
-          <p v-if="hotNotice" class="note">{{ hotNotice }}</p>
-          <p v-if="hotError" class="note warn">{{ hotError }}</p>
-          <p v-if="modelNotice" class="note">{{ modelNotice }}</p>
-          <p v-if="modelError" class="note warn">{{ modelError }}</p>
-          <div class="tscroll">
-            <table class="tbl ptbl">
-              <thead>
-                <tr>
-                  <th class="c-param">{{ t('deploy.col.param') }}</th>
-                  <th class="c-meta">阶段</th>
-                  <th class="c-meta">后端</th>
-                  <th class="c-exp2">{{ t('deploy.group.current') }}</th>
-                  <th class="c-def">{{ t('deploy.col.default') }}</th>
-                  <th class="c-src">{{ t('deploy.col.source') }}</th>
-                  <th class="c-eff">{{ t('deploy.col.effect') }}</th>
-                  <th class="c-act">{{ t('common.actions') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in filteredEngineRows" :key="row.key" :class="rowToneClass(row)">
-                  <td class="c-param">
-                    <div class="mono">{{ row.key }}</div>
-                    <div v-if="row.what" class="p-what">{{ row.what }}</div>
-                  </td>
-                  <td class="c-meta"><span class="tag">{{ row.stage ?? DASH }}</span></td>
-                  <td class="c-meta"><span v-if="row.backend" class="tag accent">{{ row.backend }}</span><span v-else class="muted">{{ DASH }}</span></td>
-                  <td class="c-exp2">
-                    <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
-                      @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
-                    <span v-if="!_draftOf(row) && row.actual == null && (_displayedValue(row).isDefault || row.expected != null)" class="default-marker">{{ t('deploy.params.defaultTag') }}</span>
-                  </td>
-                  <td class="c-def">
-                    <span class="mono">{{ row.expected ?? DASH }}</span>
-                    <span v-if="row.default != null && String(row.default) !== String(row.expected)" class="hint"> · 目录 {{ row.default }}</span>
-                  </td>
-                  <td class="c-src">{{ row.source || DASH }}</td>
-                  <td class="c-eff">
-                    <span v-if="row.effect" class="tag accent">{{ row.effect }}</span>
-                    <span v-else class="muted">{{ DASH }}</span>
-                  </td>
-                  <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
-                </tr>
-                <tr v-if="!filteredEngineRows.length"><td colspan="8" class="hint">{{ t('deploy.params.none') }}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 控制台参数 -->
-        <div v-if="paramSubTab === 'console'" style="padding: 12px">
-          <div class="rowline" style="justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px">
-            <div class="rowline" style="gap: 8px">
-              <span class="tag warn">
-                {{ t('deploy.params.ops.title') }} · {{ opsRows.filter(_matchParamFilters).length }}
-                <span v-if="Object.keys(opsPatch).length" class="badge-inline">{{ t('deploy.params.draft', { n: Object.keys(opsPatch).length }) }}</span>
-              </span>
-            </div>
-            <div class="rowline" style="gap: 8px">
-              <button
-                class="btn primary btn--sized"
-                :disabled="opsLoading || !Object.keys(opsPatch).length"
-                @click="applyOpsParams"
-              >{{ opsLoading ? t('common.applying') : t('deploy.params.ops.apply') }}</button>
-            </div>
-          </div>
-          <p v-if="opsNotice" class="note">{{ opsNotice }}</p>
-          <p v-if="opsError" class="note warn">{{ opsError }}</p>
-          <div class="tscroll">
-            <table class="tbl ptbl">
-              <thead>
-                <tr>
-                  <th class="c-param">{{ t('deploy.col.param') }}</th>
-                  <th class="c-meta">阶段</th>
-                  <th class="c-meta">后端</th>
-                  <th class="c-exp2">{{ t('deploy.group.current') }}</th>
-                  <th class="c-def">{{ t('deploy.col.default') }}</th>
-                  <th class="c-src">{{ t('deploy.col.source') }}</th>
-                  <th class="c-eff">{{ t('deploy.col.effect') }}</th>
-                  <th class="c-act">{{ t('common.actions') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in filteredConsoleRows" :key="row.key" :class="rowToneClass(row)">
-                  <td class="c-param">
-                    <div class="mono">{{ row.key }}</div>
-                    <div v-if="row.what" class="p-what">{{ row.what }}</div>
-                  </td>
-                  <td class="c-meta"><span class="tag">{{ row.stage ?? DASH }}</span></td>
-                  <td class="c-meta"><span v-if="row.backend" class="tag accent">{{ row.backend }}</span><span v-else class="muted">{{ DASH }}</span></td>
-                  <td class="c-exp2">
-                    <input class="pv" :class="{ isdrift: row.drift }" :value="_draftOf(row) ?? row.actual ?? ''"
-                      @input="onParamInput(row.key, ($event.target as HTMLInputElement).value)" />
-                    <span v-if="!_draftOf(row) && row.actual == null && (_displayedValue(row).isDefault || row.expected != null)" class="default-marker">{{ t('deploy.params.defaultTag') }}</span>
-                  </td>
-                  <td class="c-def">
-                    <span class="mono">{{ row.expected ?? DASH }}</span>
-                    <span v-if="row.default != null && String(row.default) !== String(row.expected)" class="hint"> · 目录 {{ row.default }}</span>
-                  </td>
-                  <td class="c-src">{{ row.source || DASH }}</td>
-                  <td class="c-eff">
-                    <span v-if="row.effect" class="tag accent">{{ row.effect }}</span>
-                    <span v-else class="muted">{{ DASH }}</span>
-                  </td>
-                  <td class="c-act"><button class="btn sm" @click="resetParam(row)">{{ t('deploy.restoreDefault') }}</button></td>
-                </tr>
-                <tr v-if="!filteredConsoleRows.length"><td colspan="8" class="hint">{{ t('deploy.params.none') }}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- 漂移提示 -->
-      <p v-if="driftCount" class="note warn" style="margin-top: 12px">
-        {{ t('deploy.drift.note', { n: driftCount, machine: selectedMachine }) }}
-      </p>
-    </div>
-
     <!-- Catalog Tab -->
     <div v-show="tab === 'catalog'">
       <DeployCatalogTab :role="role" />
     </div>
+
+    <!-- DeployParamsModal -->
+    <DeployParamsModal
+      v-if="paramsModalOpen"
+      v-model:open="paramsModalOpen"
+      :machine-id="selectedMachine"
+      :profile="profile"
+      :rows="rows"
+      :hot-patch="hotPatch"
+      :model-patch="modelPatch"
+      :ops-patch="opsPatch"
+      :default-stage="paramsModalStage"
+      :stage-models="stageModels"
+      :stage-model-backends="stageModelBackends"
+      :stage-model-options="stageModelOptions"
+      :model-defaults="modelDefaults"
+      :model-resolved-params="modalModelResolvedParams"
+      :model-config-loading="modelConfigLoading"
+      :model-config-error="modelConfigError"
+      :apply-hot="applyHotParams"
+      :apply-model="applyModelParams"
+      :apply-ops="applyOpsParams"
+      :save-draft="saveParams"
+      :draft-saving="draftSaving"
+      :hot-loading="hotLoading"
+      :model-loading="modelLoading"
+      :ops-loading="opsLoading"
+      :hot-error="hotError"
+      :model-error="modelError"
+      :ops-error="opsError"
+      :draft-error="draftError"
+      :hot-notice="hotNotice"
+      :model-notice="modelNotice"
+      :ops-notice="opsNotice"
+      :draft-notice="draftNotice"
+      @setValue="onParamInput"
+      @resetParam="resetParamKey"
+      @stage-change="ensureStageModelConfig"
+      @model-change="(stage, modelId) => onStageModelChange(stage, modelId)"
+    />
   </section>
 </template>
 
@@ -1229,32 +1158,6 @@ onMounted(() => {
   padding: 4px 10px;
   font-size: 12px;
   white-space: nowrap;
-}
-/* 过滤栏末尾的模板选择 —— 与 LabelledSelect 同高同色，紧跟 reset 按钮 */
-.filter-sep {
-  width: 1px;
-  height: 20px;
-  background: rgba(148, 163, 184, 0.25);
-  margin: 0 4px;
-  flex-shrink: 0;
-}
-.filter-tpl-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #93c5fd;
-  white-space: nowrap;
-  padding-right: 2px;
-}
-.filter-tpl-select {
-  min-width: 200px;
-  max-width: 360px;
-}
-.filter-tpl-btn {
-  white-space: nowrap;
-  font-size: 12px;
-  padding: 5px 14px;
-  min-height: 28px;
-  border-radius: 4px;
 }
 .default-marker {
   display: inline-block;
@@ -1384,7 +1287,7 @@ onMounted(() => {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* Tooltip 容器：内联，hover/focus 时弹出 tip-box */
+/* Tooltip 容器：内动，hover/focus 时弹出 tip-box */
 .tip {
   position: relative;
   display: inline-flex;

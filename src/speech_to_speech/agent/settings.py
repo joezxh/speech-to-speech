@@ -25,6 +25,10 @@ class AgentSettings:
     # 本机 pipeline 日志与目标配置的落点（pipeline-node 形态；workload-node 无日志）。
     pipeline_log: str = "/var/log/supervisor/pipeline-stdout.log"
     target_yaml: str = ""
+    # 目标 `.env` 落点（2026-12-17）：console 把 env 绑定参数（API_KEY/BASE_URL 等）
+    # 渲染成全文随配置一起下发，agent 原子替换。默认与 target_yaml 同名不同后缀
+    # （`/app/config/prod.yaml` → `/app/config/prod.env`），与 compose env_file 一致。
+    target_env: str = ""
     # supervisor 的 unix socket（start 类参数重启 pipeline 用）。
     supervisor_socket: str = "/run/s2s-console/supervisor.sock"
     supervisor_program: str = "pipeline"
@@ -36,6 +40,10 @@ class AgentSettings:
 
     @classmethod
     def from_env(cls) -> "AgentSettings":
+        target_yaml = os.environ.get("S2S_AGENT_TARGET_YAML") or _local_config("prod.yaml")
+        target_env = os.environ.get("S2S_AGENT_TARGET_ENV") or (
+            str(Path(target_yaml).with_suffix(".env")) if target_yaml else ""
+        )
         return cls(
             console_url=os.environ.get("S2S_AGENT_CONSOLE_URL", "").rstrip("/"),
             register_code=os.environ.get("S2S_AGENT_REGISTER_CODE", ""),
@@ -43,7 +51,8 @@ class AgentSettings:
             machine_id=os.environ.get("S2S_AGENT_MACHINE_ID", ""),
             heartbeat_s=int(os.environ.get("S2S_AGENT_HEARTBEAT_S", str(HEARTBEAT_DEFAULT_S))),
             pipeline_log=os.environ.get("S2S_AGENT_PIPELINE_LOG", cls.pipeline_log),
-            target_yaml=os.environ.get("S2S_AGENT_TARGET_YAML") or _local_config("prod.yaml"),
+            target_yaml=target_yaml,
+            target_env=target_env,
             supervisor_socket=os.environ.get(
                 "S2S_AGENT_SUPERVISOR_SOCKET", cls.supervisor_socket
             ),

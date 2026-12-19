@@ -53,6 +53,13 @@ def _server_default(value: object):
 def upgrade() -> None:
     bind = op.get_bind()
     sqlite = bind.dialect.name == "sqlite"
+    if sqlite and context.is_offline_mode():
+        # 离线 --sql 无连接可反射，batch 重建必报错（同 0029 的说明）；
+        # SQLite 3.35+ 原生支持 DROP COLUMN，直接出 ALTER，与在线重建结果一致。
+        for table, columns in DROPS.items():
+            for name in columns:
+                op.execute(sa.text(f'ALTER TABLE "{table}" DROP COLUMN "{name}"'))
+        return
     if sqlite:
         for table, columns in DROPS.items():
             with op.batch_alter_table(table) as batch_op:

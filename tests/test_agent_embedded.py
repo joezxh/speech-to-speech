@@ -419,6 +419,46 @@ def test_the_embedded_agent_never_restarts_its_own_process_on_config_sync(agent,
     assert result["changed"] is True
 
 
+def test_env_text_is_written_next_to_the_target_yaml(agent, monkeypatch, tmp_path):
+    """console 下发物带 env_text 时，agent 原子写目标 `.env`（密钥参数的唯一落点）。"""
+
+    class _ConfigClient(FakeClient):
+        def pull_config(self, token: str, machine_id: str, if_none_match: str = ""):
+            return 200, {
+                "yaml_text": "tts:\n  speech_rate: 1.15\n",
+                "env_text": "LLM_API_KEY=sk-1\n",
+                "etag": "v1",
+                "config_version": 3,
+            }
+
+    agent._client = _ConfigClient()
+    agent.save_token("tok-123")
+    agent.settings.target_yaml = str(tmp_path / "prod.yaml")
+    agent.settings.target_env = str(tmp_path / "prod.env")
+    monkeypatch.setattr(
+        "speech_to_speech.agent.config_sync.declared_effects", lambda _settings: {}
+    )
+
+    agent.sync_config_once()
+
+    assert (tmp_path / "prod.env").read_text(encoding="utf-8") == "LLM_API_KEY=sk-1\n"
+
+
+def test_unchanged_env_text_is_not_rewritten(settings, tmp_path):
+    """内容没变不落盘：避免每次轮询都改写文件、惊动 compose 的文件监听。"""
+
+    from speech_to_speech.agent import config_sync
+
+    settings.target_env = str(tmp_path / "prod.env")
+
+    assert config_sync.apply_env_text(settings, "A=1\n") is True
+    assert config_sync.apply_env_text(settings, "A=1\n") is False
+    assert config_sync.apply_env_text(settings, "A=2\n") is True
+    assert (tmp_path / "prod.env").read_text(encoding="utf-8") == "A=2\n"
+    # console 没带 env_text（老版本）时不动目标文件。
+    assert config_sync.apply_env_text(settings, None) is False
+
+
 def test_the_standalone_entry_point_uses_the_same_implementation(monkeypatch):
     from speech_to_speech.agent import runner
 

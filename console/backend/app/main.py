@@ -25,6 +25,7 @@ from app.services import (
     bas_instance_seed,
     metering_service,
     ops_route_log_writer,
+    pipe_model_status_service,
     seed_service,
     ops_turn_latency_indexer,
 )
@@ -80,6 +81,20 @@ async def _route_log_flush_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 参数目录与配置登记表是配置面的地基（2026-12-17 起唯一来源是 console 数据库）：
+    # 未播种就继续启动，只会让每个参数接口 503、每次配置读取抛错。这里 fail-closed，
+    # 尽早把「先执行播种 SQL」这句话说清楚。
+    try:
+        from app.config import _schema
+        from app.services import catalog_service
+
+        catalog_service.load()
+        _schema.items()
+    except Exception as exc:  # noqa: BLE001 - 任何目录不可用都拒绝启动
+        raise RuntimeError(
+            f"console refuses to start: parameter catalog is not available in the database: {exc}"
+        ) from exc
+
     session = SessionLocal()
     try:
         # 配置面（spec 2026-11-17 §4.5）：首次启动把 env 默认值播种进配置表。
@@ -126,6 +141,14 @@ async def lifespan(app: FastAPI):
             logger.error("model registry seed skipped: {}", exc)
     finally:
         session.close()
+
+    # 环节状态采集（2026-12-12）：vad/stt/llm/tts 连通性检测并落库，须在启动
+    # 完成（yield）前结束。refresh_all 内部已容错重试，外层兜底确保单模型
+    # 失败或 DB 异常都不阻断启动。
+    try:
+        await asyncio.to_thread(pipe_model_status_service.refresh_all, SessionLocal)
+    except Exception as exc:  # noqa: BLE001 - 状态采集失败不得阻断启动
+        logger.error("model stage status refresh failed: {}", exc)
 
     # Order matters: the sweeper depends on the metering tables existing (§9.1).
     # The parameter tree is already up; the usage store is bare sqlite3 (D11).

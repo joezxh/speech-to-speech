@@ -39,6 +39,7 @@ class MetaCatalogEntry(Base):
         Index("ix_meta_catalog_entry_stage", "stage"),
         Index("ix_meta_catalog_entry_exposure", "exposure"),
         Index("ix_meta_catalog_entry_backend", "backend"),
+        Index("ix_meta_catalog_capability", "capability_key", "stage", "backend"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -63,6 +64,16 @@ class MetaCatalogEntry(Base):
     scope: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     product_baseline: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     anchor: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    backend_key: Mapped[str] = mapped_column(String(128), nullable=False, default="", server_default="")
+    capability_key: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    value_source: Mapped[str] = mapped_column(String(32), nullable=False, default="static", server_default="static")
+    depends_on: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
+    mutex_group: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    default_policy: Mapped[str] = mapped_column(String(32), nullable=False, default="model_then_catalog", server_default="model_then_catalog")
+    unit: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    step: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ui_group: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    capability_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     generated_from: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     generated_at: Mapped[str] = mapped_column(String(16), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(

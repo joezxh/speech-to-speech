@@ -12,9 +12,9 @@ import time
 from typing import Any
 
 from app.core.errors import ApiError
-from app.core.exposure import MASK, is_secret, mask
-from app.repositories.ops_audit_repository import OpsAuditRepository
+from app.core.exposure import is_secret, mask
 from app.repositories.draft_repository import CfgDraftRepository
+from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.schemas.common import iso_utc
 from app.services import publish_flow_service
 
@@ -43,73 +43,6 @@ def read_draft(db, profile: str) -> dict[str, Any]:
         "masked": sorted(key for key in row.patch if is_secret(key)),
         "updatedAt": _iso(row.updated_at),
         "updatedBy": row.updated_by,
-    }
-
-
-def save_draft(
-    db,
-    profile: str,
-    patch: dict[str, Any],
-    *,
-    base_version: int | None,
-    actor: str,
-    role: str,
-    request_id: str = "",
-) -> dict[str, Any]:
-    """Merge `patch` onto the stored draft, validate, then persist.
-
-    Validation runs before the write on purpose: the draft is what publish
-    reads, so an unpublishable draft is only a way to lose work later. `null`
-    is a value here — "drop this key and fall back to the default" — and has to
-    survive the merge.
-    """
-    publish_flow_service.require_profile(profile)
-    live = publish_flow_service.live_version(profile)
-    if base_version is not None and base_version != live:
-        raise ApiError(
-            "version_conflict",
-            f"the live version moved to {live}",
-            409,
-            detail=[{"expected": live, "got": base_version}],
-        )
-
-    stored = CfgDraftRepository(db).get(profile)
-    existing = dict(stored.patch) if stored is not None else {}
-    skipped = [key for key, value in patch.items() if value == MASK]
-    merged = {**existing, **{key: value for key, value in patch.items() if value != MASK}}
-    # `null` means "back to the catalog default" (A.3). A draft is a patch, so a
-    # stored `key: null` would be a key that reads as default yet still counts as
-    # "in draft": the page keeps its badge on, sees no dirty field, and the row
-    # can never be cleared again.
-    merged = {key: value for key, value in merged.items() if value is not None}
-
-    started = time.monotonic()
-    rendered = publish_flow_service.render(profile, merged)
-
-    CfgDraftRepository(db).put(profile, base_version=live, patch=merged, actor=actor)
-    audit = OpsAuditRepository(db).record(
-        actor=actor,
-        role=role,
-        action="draft.patch",
-        profile=profile,
-        fields=sorted(patch),
-        duration_s=round(time.monotonic() - started, 3),
-        request_id=request_id,
-    )
-    return {
-        "draft": mask(merged),
-        "baseVersion": live,
-        "skippedMasked": skipped,
-        "validation": {
-            "ok": True,
-            # Structural mode means the runtime package was absent, so the UI
-            # can say "checked for shape only" rather than implying more.
-            "mode": "runtime" if rendered.resolved else "structural",
-            "resolvedPipelines": rendered.resolved.get("pipelines", []),
-            "expectedPoolSize": rendered.expected_size,
-            "warnings": rendered.warnings,
-        },
-        "auditId": str(audit.id),
     }
 
 

@@ -17,6 +17,10 @@ depends_on = None
 
 
 def upgrade() -> None:
+    if op.get_bind().dialect.name == "sqlite":
+        # SQLite 不强制 VARCHAR 长度（512 与 2048 同为 TEXT 亲和），加宽无意义；
+        # 且 SQLite 无 ALTER COLUMN TYPE，batch 重建在离线渲染时不可行。跳过。
+        return
     op.alter_column(
         "mdl_provider",
         "apikey",
@@ -27,6 +31,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if op.get_bind().dialect.name == "sqlite":
+        # 同 upgrade：SQLite 无需收窄。
+        return
     op.alter_column(
         "mdl_provider",
         "apikey",

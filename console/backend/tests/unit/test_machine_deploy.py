@@ -27,7 +27,7 @@ PROFILE = "schema_version: 1\nruntime:\n  log_level: info\nblocks:\n  vad-main: 
 
 
 @pytest.fixture
-def db_session(tmp_path, monkeypatch):
+def db_session(tmp_path, seed_catalog, seed_profile):
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", future=True)
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, future=True)
@@ -35,8 +35,9 @@ def db_session(tmp_path, monkeypatch):
     directory = tmp_path / "config"
     directory.mkdir()
     (directory / "prod.yaml").write_text(PROFILE, encoding="utf-8")
-    monkeypatch.setattr(console_settings, "param_config_dir", str(directory))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
+    # 目录与配置档基底都只认数据库：盘上文件只是播种材料。
+    seed_catalog(FIXTURE)
+    seed_profile("prod", directory / "prod.yaml")
     from app.services import bas_machine_service
 
     bas_machine_service.create_bas_machine(session, BasMachineCreate(machineId="node-a01"), actor="alice")

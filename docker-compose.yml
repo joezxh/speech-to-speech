@@ -71,7 +71,6 @@ services:
       # console is the only writer of /app/config; pipeline only reads it.
       - ./config:/app/config
       - ./data:/app/data
-      - ./docs/parameter-catalog.yaml:/app/catalog/parameter-catalog.yaml:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
       interval: 15s

@@ -56,9 +56,9 @@
         "backendKey": "llm.chat-completions",
         "description": "内网 GPUStack Qwen3-8B（chat-completions 兼容，关思考链，句内流式）",
         "settings": {
-          "model_name": { "env": "GPUSTACK_MODEL" },
-          "responses_api_base_url": { "env": "GPUSTACK_BASE_URL" },
-          "responses_api_api_key": { "env": "GPUSTACK_API_KEY" },
+          "model_name": "Qwen3-8B",
+          "responses_api_base_url": { "env": "BASE_URL" },
+          "responses_api_api_key": { "env": "API_KEY" },
           "responses_api_stream": true,
           "responses_api_reasoning_effort": "",
           "stream_batch_sentences": 1,
@@ -505,8 +505,8 @@
       "serviceId": "component.llm.chat-completions",
       "modelCardId": "qwen3.5-4b-transformers",
       "startupParams": {
-        "model_name": { "env": "GPUSTACK_MODEL" },
-        "responses_api_base_url": { "env": "GPUSTACK_BASE_URL" },
+        "model_name": "Qwen3-8B",
+        "responses_api_base_url": { "env": "BASE_URL" },
         "responses_api_stream": true,
         "stream_batch_sentences": 1
       }

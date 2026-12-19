@@ -151,7 +151,14 @@ class KokoroTTSHandler(BaseTTSHandler):
         self._initial_voice = self.voice
         self._initial_lang_code = self.lang_code
 
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def _setup_mlx(self, model_name: str) -> None:
         """Setup for Apple Silicon using mlx-audio."""

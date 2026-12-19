@@ -29,7 +29,7 @@ DRAFT_URL = "/api/v1/pipeline/prod/draft"
 
 
 @pytest.fixture
-def client(db_session, monkeypatch, tmp_path):
+def client(db_session, monkeypatch, tmp_path, seed_catalog, seed_profile):
     from app.services import (
         pipe_diff_service,
         pipe_document_service,
@@ -41,8 +41,10 @@ def client(db_session, monkeypatch, tmp_path):
     config = tmp_path / "config"
     config.mkdir()
     (config / "prod.yaml").write_text(BASE_YAML, encoding="utf-8")
+    # 目录与配置档基底都只认数据库：盘上文件只是播种材料。
+    seed_catalog(FIXTURE)
+    seed_profile("prod", config / "prod.yaml")
     monkeypatch.setattr(console_settings, "param_config_dir", str(config))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
 
     monkeypatch.setattr(restart_runner, "restart", lambda: 1.0)
     monkeypatch.setattr(

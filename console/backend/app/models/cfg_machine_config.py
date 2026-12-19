@@ -75,6 +75,9 @@ class CfgAgentConfigVersion(Base):
     # agent_config_service.ack；64 列会触发 StringDataRightTruncation（2026-11-27 实测）。
     yaml_hash: Mapped[str] = mapped_column(String(80), nullable=False, default="")
     yaml_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # 下发的 `.env` 全文快照（2026-12-17）：与 yaml_text 同生命周期，agent 侧
+    # 原子写目标机 `.env`。默认空串=该版没有 env 绑定参数要下发。
+    env_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
     rendered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

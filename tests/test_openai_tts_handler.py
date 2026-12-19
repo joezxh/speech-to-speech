@@ -156,19 +156,25 @@ def test_openai_tts_warmup_uses_configured_request(monkeypatch):
     assert operation.cancelled is False
 
 
-def test_openai_tts_warmup_http_failure_aborts_construction(monkeypatch):
+def test_openai_tts_warmup_http_failure_does_not_block_construction(monkeypatch):
+    """Warmup probe fails (endpoint 404) → handler still constructed.
+
+    Design 2026-12-12: single-stage warmup failures must not abort pipeline
+    construction. The handler is ready; real synthesis requests still hit the
+    endpoint and will surface the error per-turn.
+    """
     transport = tts_module.httpx2.MockTransport(lambda request: tts_module.httpx2.Response(404, request=request))
     client = tts_module.httpx2.AsyncClient(transport=transport)
     monkeypatch.setattr(tts_module.httpx2, "AsyncClient", lambda **kwargs: client)
 
-    with pytest.raises(tts_module.SpeechRequestError, match="speech server returned HTTP 404"):
-        OpenAICompatibleTTSHandler(
-            Event(),
-            queue_in=Queue(),
-            queue_out=Queue(),
-            setup_args=(Event(),),
-            setup_kwargs={"sample_rate": 24000, "blocksize": 512},
-        )
+    handler = OpenAICompatibleTTSHandler(
+        Event(),
+        queue_in=Queue(),
+        queue_out=Queue(),
+        setup_args=(Event(),),
+        setup_kwargs={"sample_rate": 24000, "blocksize": 512},
+    )
+    assert handler is not None  # constructor must NOT raise on warmup failure
 
 
 def test_openai_tts_streams_resampled_pcm_with_short_tail(monkeypatch):

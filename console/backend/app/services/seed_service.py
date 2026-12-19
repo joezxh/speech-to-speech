@@ -19,7 +19,6 @@ from app.models.cfg_template import CfgTemplate
 from app.models.bas_machine import BasMachine
 from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.pipe_binding import PipePipelineModel, PipePipelineService
-from app.models.pipe_draft import PipeDraft
 from app.models.pipe_pipeline import PipePipeline
 from app.repositories import mdl_provider_repository as provider_repo
 from app.repositories.ops_audit_repository import OpsAuditRepository
@@ -84,16 +83,15 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
     schemas_payload = _load(Path(seed_dir) / "param_schemas.json")
     templates_payload = _load(Path(seed_dir) / "config_templates.json")
     services_payload = _load(Path(seed_dir) / "services.json")
-    draft_payload = _load(Path(seed_dir) / "pipeline_draft.json")
     pipe_templates_payload = _load(Path(seed_dir) / "pipeline_templates.json")
     if not any(
-        (cards_payload, schemas_payload, templates_payload, services_payload, draft_payload, pipe_templates_payload)
+        (cards_payload, schemas_payload, templates_payload, services_payload, pipe_templates_payload)
     ):
         alerts.append("seed_files_missing")
 
     counts = {
         "providers": 0, "cards": 0, "backends": 0, "templates": 0, "services": 0,
-        "deployments": 0, "drafts": 0, "pipelineTemplates": 0,
+        "deployments": 0, "pipelineTemplates": 0,
     }
 
     provider_repo.ensure_self_provider(db)
@@ -271,43 +269,6 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
         else:
             alerts.append("mdl_deployment:skipped_nonempty")
 
-    # 本地 pipeline 草稿种子：document 已是合规 v2（含 nodes），lift 为 no-op；
-    # 对历史手写 v1 种子仍调用引擎 lift，保持与 console 编辑器同源。
-    if draft_payload:
-        if not db.query(PipeDraft).count():
-            for raw in draft_payload.get("profiles") or []:
-                profile = str(raw.get("profile") or "")
-                document = dict(raw.get("document") or {})
-                if not profile or not document:
-                    alerts.append("draft:missing_profile_or_document")
-                    continue
-                try:
-                    from speech_to_speech.pipeline.spec.lift_v1 import lift_v1_to_v2
-
-                    lifted, _changes = lift_v1_to_v2(document)
-                except Exception as exc:  # noqa: BLE001 - lift 不可用时直接用原文档
-                    logger.warning("pipeline draft lift unavailable: {}", exc)
-                    lifted = document
-                if int(lifted.get("schema_version", 1)) < 2:
-                    lifted["schema_version"] = 2
-                if profile not in (lifted.get("pipelines") or {}):
-                    alerts.append(f"draft:profile_not_in_pipelines:{profile}")
-                    continue
-                db.add(
-                    PipeDraft(
-                        profile=profile,
-                        base_version=int(raw.get("baseVersion") or 0),
-                        revision=1,
-                        schema_version=2,
-                        document=lifted,
-                        patch={},
-                        updated_by=SOURCE,
-                    )
-                )
-                counts["drafts"] += 1
-        else:
-            alerts.append("pipe_draft:skipped_nonempty")
-
     # 管线模板种子：模板行计数为 0 才写。绑定行由 sync_bindings 按文档重建，
     # 再按 JSON 设置 model_id / service_id + params（校验卡片后端匹配与
     # 服务目标匹配），最后重算推荐。坏引用告警跳过，绝不阻断启动。
@@ -383,7 +344,7 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
         role="",
         action="seed.apply",
         profile="model_registry",
-        fields=["providers", "cards", "backends", "templates", "services", "deployments", "drafts", "pipelineTemplates"],
+        fields=["providers", "cards", "backends", "templates", "services", "deployments", "pipelineTemplates"],
         result="warn" if alerts else "ok",
         # ops_audit.error_code is varchar(48); truncate instead of overflowing
         # the audit write and aborting the whole seed transaction.

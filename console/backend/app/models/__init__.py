@@ -9,6 +9,7 @@ from .cb_callback import CbDeliveryLog, CbTarget
 from .cfg_config import CfgConfig
 from .cfg_front_setting import CfgFrontSetting
 from .cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachineValue
+from .cfg_profile_doc import CfgProfileDoc
 from .cfg_template import CfgTemplate
 from .deploy_agent_sync_run import DeployAgentSyncRun
 from .comments import apply_comments
@@ -26,7 +27,6 @@ from .ops_token_metric import OpsTokenMetric
 from .ops_turn_latency import OpsTurnLatency
 from .ops_allocator_lease import OpsAllocatorLease
 from .pipe_binding import PipePipelineModel, PipePipelineService
-from .pipe_draft import PipeDraft
 from .pipe_engine_snapshot import PipeEngineSnapshot
 from .pipe_pipeline import PipePipeline
 from .pipe_turn_event import PipeTurnEvent
@@ -46,6 +46,7 @@ __all__ = [
     "CfgFrontSetting",
     "CfgMachineDraft",
     "CfgMachineValue",
+    "CfgProfileDoc",
     "CfgTemplate",
     "DeployAgentSyncRun",
     "MetaCatalogConsoleEntry",
@@ -67,7 +68,6 @@ __all__ = [
     "OpsTokenMetric",
     "OpsTurnLatency",
     "OpsWorkload",
-    "PipeDraft",
     "PipeEngineSnapshot",
     "PipePipeline",
     "PipePipelineModel",

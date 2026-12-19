@@ -1,4 +1,60 @@
-import { api } from './client'
+import { api, client } from './client'
+
+export interface VoiceCapabilities {
+  supported: boolean
+  modes: string[]
+  defaultMode: string | null
+  defaultVoiceId: string | null
+  voiceIds: string[]
+  allowUserVoice: boolean
+  previewRequired?: boolean
+}
+
+export interface EmotionCapabilities {
+  supported: boolean
+  modes: string[]
+  defaultMode: string | null
+  emotions: string[]
+  defaultEmotion: string | null
+  intensity: { min: number; max: number; step: number; default: number } | null
+  paramKey?: string | null
+  intensityParamKey?: string | null
+  referenceAudioSupported?: boolean
+}
+
+export interface LanguageCapabilities {
+  supported: boolean
+  defaultLanguage: string | null
+  languages: string[]
+  autoDetect: boolean
+  codeStandard?: string
+}
+
+export interface DialectCapabilities {
+  supported: boolean
+  defaultDialect: string | null
+  dialects: Array<{ code: string; label: string; language: string }>
+}
+
+export interface SpeedCapabilities {
+  supported: boolean
+  default: number | null
+  min: number | null
+  max: number | null
+  step: number | null
+  unit?: string
+  paramKey?: string | null
+  affectsPitch?: boolean
+}
+
+export interface ModelCapabilities {
+  metadataSchemaVersion?: number
+  voice: VoiceCapabilities
+  emotion: EmotionCapabilities
+  language: LanguageCapabilities
+  dialect: DialectCapabilities
+  speed: SpeedCapabilities
+}
 
 export interface ModelCard {
   modelId: string
@@ -10,6 +66,9 @@ export interface ModelCard {
   providerId: string | null
   providerName: string | null
   providerType: string | null
+  /** provider 接入配置明文（console:model:query 口径；仅用于按模型联动接入参数，不得落仓） */
+  providerBaseurl?: string | null
+  providerApikey?: string | null
   repoId: string
   backendName: string
   weightFormat: string
@@ -25,6 +84,14 @@ export interface ModelCard {
   managedNotes: string
   serviceTags: string[]
   source: string
+  metadataSchemaVersion?: number
+  voiceCapabilities?: VoiceCapabilities
+  emotionCapabilities?: EmotionCapabilities
+  languageCapabilities?: LanguageCapabilities
+  dialectCapabilities?: DialectCapabilities
+  speedCapabilities?: SpeedCapabilities
+  capabilitySource?: string
+  capabilityUpdatedAt?: string | null
   syncedAt: string | null
 }
 
@@ -76,6 +143,45 @@ export interface BackendList {
   total: number
 }
 
+export interface ModelConfigParam {
+  key: string
+  stage: string
+  backend: string | null
+  name: string
+  type: string
+  default: unknown
+  choices: string[]
+  required: boolean
+  effect: string
+  exposure: string
+  scope: string
+  impact: string
+  changeCost: string
+  risk: string
+  what: string
+  sourceRef: string
+  capabilityKey?: string | null
+  valueSource?: string
+  dependsOn?: unknown[]
+  mutexGroup?: string | null
+  defaultPolicy?: string
+  unit?: string | null
+  step?: number | null
+  uiGroup?: string | null
+  capabilityOrder?: number
+}
+
+export interface ModelConfigResult {
+  modelId: string
+  stage: string
+  backend: string
+  backendName: string
+  providerId: string | null
+  capabilities?: ModelCapabilities
+  params: ModelConfigParam[]
+  defaults: Record<string, string>
+}
+
 export interface ModelList {
   items: ModelCard[]
   total: number
@@ -98,6 +204,7 @@ export interface SyncMachine {
   machineId: string
   state: 'ok' | 'degraded'
   cards: number
+  backends: number
   reportedAt: string
   error: string
 }
@@ -141,6 +248,12 @@ export interface ModelMetaUpdatePayload {
   managedNotes?: string
   defaultVoices?: string[]
   defaultVoiceLanguage?: string
+  metadataSchemaVersion?: number
+  voiceCapabilities?: VoiceCapabilities
+  emotionCapabilities?: EmotionCapabilities
+  languageCapabilities?: LanguageCapabilities
+  dialectCapabilities?: DialectCapabilities
+  speedCapabilities?: SpeedCapabilities
 }
 
 export interface ModelCreatePayload {
@@ -159,6 +272,12 @@ export interface ModelCreatePayload {
   modelNames?: string | null
   modelFileNames?: string | null
   deployment?: string | null
+  metadataSchemaVersion?: number
+  voiceCapabilities?: VoiceCapabilities
+  emotionCapabilities?: EmotionCapabilities
+  languageCapabilities?: LanguageCapabilities
+  dialectCapabilities?: DialectCapabilities
+  speedCapabilities?: SpeedCapabilities
 }
 
 export interface SyncModelsPayload {
@@ -213,17 +332,32 @@ export interface ProviderUpdatePayload {
 }
 
 export function listModels(
-  params: { kind?: string; search?: string; provider_id?: string } = {}
+  params: {
+    kind?: string; search?: string; provider_id?: string
+    language?: string; dialect?: string; emotion?: string
+    voice_mode?: string; supports_speed?: boolean
+  } = {}
 ): Promise<ModelList> {
   const q: Record<string, unknown> = {}
   if (params.kind) q.kind = params.kind
   if (params.search) q.search = params.search
   if (params.provider_id) q.provider_id = params.provider_id
+  if (params.language) q.language = params.language
+  if (params.dialect) q.dialect = params.dialect
+  if (params.emotion) q.emotion = params.emotion
+  if (params.voice_mode) q.voice_mode = params.voice_mode
+  if (params.supports_speed !== undefined) q.supports_speed = params.supports_speed
   return api.get<ModelList>('/models', { params: q })
 }
 
 export function getBackend(key: string): Promise<BackendDetail> {
   return api.get<BackendDetail>(`/models/backends/${encodeURIComponent(key)}`)
+}
+
+export function getModelConfigParams(modelId: string, stage: string): Promise<ModelConfigResult> {
+  return api.get<ModelConfigResult>(`/models/${encodeURIComponent(modelId)}/config-params`, {
+    params: { stage },
+  })
 }
 
 export function listBackends(kind?: string): Promise<BackendList> {
@@ -248,6 +382,26 @@ export function updateModel(modelId: string, body: ModelMetaUpdatePayload): Prom
 
 export function createModel(body: ModelCreatePayload): Promise<ModelCard> {
   return api.post<ModelCard>('/models', body)
+}
+
+export interface ModelPreviewRequest {
+  text?: string
+  stage?: string
+  language?: string | null
+  dialect?: string | null
+  voiceMode?: string | null
+  voiceId?: string | null
+  emotionMode?: string | null
+  emotion?: string | null
+  emotionIntensity?: number | null
+  speed?: number | null
+}
+
+export async function previewModel(modelId: string, body: ModelPreviewRequest): Promise<Blob> {
+  const response = await client.post(`/models/${encodeURIComponent(modelId)}/preview`, body, {
+    responseType: 'blob',
+  })
+  return response.data as Blob
 }
 
 export function syncModels(payload: SyncModelsPayload = {}): Promise<SyncResult> {

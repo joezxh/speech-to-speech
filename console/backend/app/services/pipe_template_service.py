@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models.bas_machine import BasMachine
+from app.models.pipe_binding import PipePipelineModel, PipePipelineService
 from app.models.pipe_pipeline import PipePipeline
 from app.services import (
     pipe_binding_service,
@@ -275,6 +276,22 @@ def apply_draft(db: Session, template_id: int, *, profile: str, actor: str) -> d
     row.document = tpl.document
     row.template_id = tpl.id
     row.updated_by = actor
+    # P1-1：同步复制模型/服务绑定与能力快照，避免 apply-draft 后绑定丢失。
+    pipe_binding_service.delete_bindings(db, row.id)
+    for src in db.scalars(select(PipePipelineModel).where(PipePipelineModel.pipeline_id == tpl.id)):
+        db.add(PipePipelineModel(
+            pipeline_id=row.id, block_id=src.block_id, kind=src.kind,
+            backend_name=src.backend_name, model_id=src.model_id,
+            params=src.params, recommended=src.recommended,
+            capability_snapshot=src.capability_snapshot,
+            model_metadata_version=src.model_metadata_version,
+            status=src.status,
+        ))
+    for src in db.scalars(select(PipePipelineService).where(PipePipelineService.pipeline_id == tpl.id)):
+        db.add(PipePipelineService(
+            pipeline_id=row.id, target=src.target, service_id=src.service_id,
+            params=src.params, recommended=src.recommended,
+        ))
     # 复审 P2：递增 revision，否则持有旧 revision 的并发编辑者 PUT 仍会
     # 以 CAS 相等命中并悄悄覆盖刚应用的模板（草稿 CAS 以 revision 相等为准）。
     row.revision = (row.revision or 0) + 1

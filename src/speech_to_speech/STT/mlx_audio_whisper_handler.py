@@ -94,7 +94,14 @@ class MLXAudioWhisperSTTHandler(BaseSTTHandler):
 
         logger.info(f"Model {model_name} loaded successfully")
 
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         logger.info(f"Warming up {self.__class__.__name__}")

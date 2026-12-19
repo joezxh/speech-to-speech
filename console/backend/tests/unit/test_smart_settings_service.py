@@ -13,15 +13,16 @@ from app.services.log_analysis_service import AnalysisUnavailable
 
 
 @pytest.fixture(autouse=True)
-def _profile_yaml(monkeypatch, tmp_path):
-    # config_view resolves expected values against prod.yaml; tests use an
-    # isolated minimal document so no checked-in machine config is required.
-    monkeypatch.setattr(console_settings, "param_config_dir", str(tmp_path))
-    # 默认 log_dir（/var/log/supervisor）在有真实日志的机器上会让 logs 断言翻车——统一隔离。
-    monkeypatch.setattr(console_settings, "log_dir", str(tmp_path / "missing-logs"))
-    (tmp_path / "prod.yaml").write_text(
+def _profile_yaml(monkeypatch, tmp_path, seed_profile):
+    # config_view 的期望值来自 DB 里的配置档基底；测试用一份最小文档，避免依赖
+    # 仓库里签入的机器配置。
+    profile = tmp_path / "prod.yaml"
+    profile.write_text(
         "schema_version: 1\nblocks: {}\npipelines: {}\nruntime: {}\n", encoding="utf-8"
     )
+    seed_profile("prod", profile)
+    # 默认 log_dir（/var/log/supervisor）在有真实日志的机器上会让 logs 断言翻车——统一隔离。
+    monkeypatch.setattr(console_settings, "log_dir", str(tmp_path / "missing-logs"))
 
 
 @pytest.fixture

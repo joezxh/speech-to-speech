@@ -95,7 +95,14 @@ class CosyVoiceTTSHandler(BaseHandler[TTSIn, TTSOut]):
         # CosyVoice2 chooses CUDA automatically when available; fp16 kept off for
         # maximum stability on first bring-up.
         self.model = CosyVoice2(model_dir, load_jit=load_jit, load_trt=load_trt, fp16=fp16)
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     @staticmethod
     def _resolve_model_dir(model_name: str) -> str:

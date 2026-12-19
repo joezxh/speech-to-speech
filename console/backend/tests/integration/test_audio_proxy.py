@@ -11,6 +11,10 @@ from app.services import ops_allocator, audio_proxy_service, ops_instance_monito
 from app.services.bas_instance_registry import BasRuntimeState
 from app.services.pool import PoolState
 
+# 启动能力轮要把fake报告替换成当前用例声明的能力，否则"缺能力不该被选中"的
+# 用例会被 mock 的全能力报告破坏。
+_FAKE_CAPABILITIES: set[str] = set()
+
 
 @pytest.fixture
 def dist(tmp_path, monkeypatch):
@@ -23,14 +27,64 @@ def dist(tmp_path, monkeypatch):
 
 @pytest.fixture
 def lb_proxy(monkeypatch):
+    from sqlalchemy import delete
+
+    from app.db.database import SessionLocal
+    from app.models.bas_instance import BasInstance
+    from app.repositories.bas_instance_repository import BasInstanceRepository
+    from app.services import capability_probe, ops_instance_probe
+    from app.services.capability_probe import CapabilityReport
+    from app.services.pool import PoolState
+
     monkeypatch.setattr("app.main.console_settings.lb_mode", "proxy")
+    # 启动 probe_all / probe_capabilities_round 会真去探测 http://pipe:8765
+    # （并不存在）；伪造健康结果与全能力，注册表才能保留声明的实例。
+    monkeypatch.setattr(
+        ops_instance_probe,
+        "probe_pool",
+        lambda base_url, timeout=2.0: ops_instance_probe.PoolProbe(
+            ok=True,
+            state=PoolState(reachable=True, size=4, in_use=0, units=()),
+            probe_ms=1,
+        ),
+    )
+
+    async def _fake_capabilities(base_urls, timeout=1.0):
+        return {
+            instance_id: CapabilityReport(available=frozenset(_FAKE_CAPABILITIES))
+            for instance_id, _base_url in base_urls
+        }
+
+    monkeypatch.setattr(capability_probe, "probe_all_capabilities", _fake_capabilities)
     ops_instance_monitor.reset_for_tests()
     ops_allocator.store._pending.clear()
     ops_allocator.store._held.clear()
     upstream_resolver.reset_inflight()
 
+    yield
+    with SessionLocal() as session:
+        session.execute(delete(BasInstance).where(BasInstance.instance_id == "pipe"))
+        session.commit()
+
 
 def _register(capabilities, base_url="http://pipe:8765"):
+    from app.db.database import SessionLocal
+    from app.repositories.bas_instance_repository import BasInstanceRepository
+
+    _FAKE_CAPABILITIES.clear()
+    _FAKE_CAPABILITIES.update(capabilities)
+
+    # proxy 模式启动时 probe_all → registry.sync() 会按 DB 清单对齐注册表：只把
+    # instance 塞进内存会被 sync 删掉（选台变 503 no_available_instance）。
+    # 这里同步把声明行写进 DB，并在 fixture 结束后清掉，避免污染其它测试。
+    with SessionLocal() as session:
+        BasInstanceRepository(session).upsert_seed(
+            instance_id="pipe",
+            base_url=base_url,
+            weight=1,
+            max_sessions_hint=None,
+            labels={},
+        )
     ops_instance_monitor.registry._states["pipe"] = BasRuntimeState(
         instance_id="pipe",
         base_url=base_url,

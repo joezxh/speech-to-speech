@@ -28,11 +28,10 @@ depends_on = None
 def _execute(statement: str) -> None:
     """在线 PostgreSQL 下容错：表/列不存在时跳过，不让迁移整体失败。
 
-    离线模式（--sql）不能包 DO block，保持原语句由 Alembic 原样渲染。
+    离线渲染（--sql）同样输出 DO block：DO 语句本身是合法 SQL 文本，执行方
+    会同样执行；注释文案覆盖全库注册表，其中后段迁移才建的表若不包 DO block，
+    离线生成的 init-postgresql.sql 在新库上会因引用未建表而报错。
     """
-    if op.get_context().as_sql:
-        op.execute(sa.text(statement))
-        return
     # statement 里的单引号已由 comments._literal 正确转义；这里不再二次转义。
     wrapped = (
         "DO $comments$ BEGIN "

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.secrets import EncryptedString
@@ -87,9 +87,39 @@ class MdlCard(Base):
     managed_status: Mapped[str] = mapped_column(String(16), nullable=False, default="enabled")
     managed_notes: Mapped[str] = mapped_column(String(512), nullable=False, default="")
     service_tags: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    metadata_schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    voice_capabilities: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    emotion_capabilities: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    language_capabilities: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    dialect_capabilities: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    speed_capabilities: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    capability_source: Mapped[str] = mapped_column(String(32), nullable=False, default="derived", server_default="derived")
+    capability_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     source: Mapped[str] = mapped_column(String(32), nullable=False, default="builtin_seed")
     synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+
+class MdlCardVoice(Base):
+    __tablename__ = "mdl_card_voice"
+    __table_args__ = (UniqueConstraint("model_id", "voice_id", name="uq_mdl_card_voice"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    model_id: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("mdl_card.model_id", name="fk_mdl_card_voice_model_id_mdl_card", ondelete="CASCADE"),
+        nullable=False,
+    )
+    voice_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False, default="builtin")
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    languages: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    dialects: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    emotion_modes: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )

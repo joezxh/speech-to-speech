@@ -43,6 +43,13 @@ class PipePipelineModel(Base):
     )
     params: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     recommended: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    capability_snapshot: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    model_metadata_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # 环节连通状态（vad/stt/llm/tts 启动期采集，2026-12-12）：online=连通正常，
+    # offline=未配置/卡片缺失/探测失败。存量行经迁移 server_default 回填 offline。
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="offline", server_default="offline"
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )

@@ -18,9 +18,8 @@ depends_on = None
 
 
 def _execute(statement: str) -> None:
-    if op.get_context().as_sql:
-        op.execute(sa.text(statement))
-        return
+    # 同 0007：在线容错，离线渲染同样输出 DO block，
+    # 避免离线 init-postgresql.sql 在新库上报错。
     wrapped = (
         "DO $comments$ BEGIN "
         + statement

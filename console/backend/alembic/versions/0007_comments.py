@@ -28,11 +28,10 @@ def _execute(statement: str) -> None:
     param_instance_runtime）要到 0010 才建；0007 先跑时 COMMENT ON 会抛
     UndefinedTable。用 DO block 捕获该异常后静默跳过，等 0010 建成后这些
     表的注释由模型层 create_all / 后续补注释流程处理。
-    离线模式（--sql）不能包 DO block，保持原语句由 alembic 原样渲染。
+    离线渲染（--sql）同样输出 DO block：DO 语句本身是合法 SQL 文本，执行方
+    会按原样执行；否则离线 init-postgresql.sql 会带裸 COMMENT 引用链上后段
+    才建的表，全新库加载即失败。
     """
-    if op.get_context().as_sql:
-        op.execute(sa.text(statement))
-        return
     # statement 里的单引号已由 comments._literal 正确转义；这里不再二次转义。
     wrapped = (
         "DO $comments$ BEGIN "

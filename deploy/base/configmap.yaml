@@ -35,10 +35,10 @@ data:
         kind: llm
         backend: chat-completions
         settings:
-          # External qwen4 on OpenELB (192.168.110.222:8080). model_id maps to GPUSTACK_MODEL.
-          model_name: {env: GPUSTACK_MODEL}
-          responses_api_base_url: {env: GPUSTACK_BASE_URL}
-          responses_api_api_key: {env: GPUSTACK_API_KEY}
+          # External qwen4 on OpenELB (192.168.110.222:8080). model_id maps to the pipeline model_name setting.
+          model_name: qwen4-35b-a3b-ud-q8_k_xl
+          responses_api_base_url: {env: BASE_URL}
+          responses_api_api_key: {env: API_KEY}
           responses_api_stream: true
           responses_api_reasoning_effort: ""
           stream_batch_sentences: 1
@@ -89,8 +89,7 @@ data:
   PYTORCH_CUDA_ALLOC_CONF: "garbage_collection_threshold:0.85,expandable_segments:True"
   CONSOLE_LB_MODE: "off"
   SPEECH_TO_SPEECH_URL: "ws://s2s.test/v1/realtime"
-  GPUSTACK_BASE_URL: "http://192.168.110.222:8080/v1"
-  GPUSTACK_MODEL: "qwen4-35b-a3b-ud-q8_k_xl"
+  BASE_URL: "http://192.168.110.222:8080/v1"
   S2S_ASR_MODEL_DIR: "/root/.cache/FireRedASR2-AED"
   S2S_TTS_MODEL_DIR: "/root/.cache/voxcpm2-2b"
   S2S_SENSEVOICE_MODEL_DIR: "/root/.cache/sensevoice-small"

@@ -1,7 +1,9 @@
-"""参数 schema 消费者：类型/choices 以模型后端注册为首选，旧目录兜底。
+"""参数 schema 消费者：类型/choices 以模型后端注册为首选，DB 参数目录兜底。
 
-schema 来自 `param_model_backend.param_schema`（由种子/agent 快照维护）；
-空快照时回退 parameter-catalog，避免老部署在注册数据没同步前失去校验。
+schema 首选来自 `mdl_backend.param_schema`（由种子/agent 快照维护）；快照为空时
+回退 console 数据库的参数目录 `meta_catalog_entry`（`catalog_service`）。盘上的
+`parameter-catalog.yaml` 已不再是运行时依赖——未播种时 `catalog_service.load()`
+是 fail-closed 的，这里不再吞异常假装「没有 schema」。
 """
 
 from __future__ import annotations
@@ -19,18 +21,20 @@ def _schemas(db: Session) -> dict[str, dict]:
     return [row for row in rows if isinstance(row, dict)]
 
 
+def _catalog_entries() -> dict[str, Any]:
+    """参数目录（parameters 段）唯一来源：meta_catalog_entry。"""
+    from app.services import catalog_service  # noqa: PLC0415 - 避免环
+
+    return catalog_service.load().by_key()
+
+
 def all_param_keys(db: Session) -> set[str]:
     keys: set[str] = set()
     for schema in _schemas(db):
         keys.update(schema)
     if keys:
         return keys
-    try:
-        from app.services import publish_flow_service# noqa: PLC0415 - 避免环
-
-        keys.update(publish_flow_service.entries())
-    except Exception:  # noqa: BLE001 - 目录缺失不该让注册数据为空时崩掉
-        pass
+    keys.update(_catalog_entries())
     return keys
 
 
@@ -52,13 +56,8 @@ def resolve_schema(db: Session, kind: str) -> dict:
     return merged
 
 
-def _catalog_entry(key: str) -> dict | None:
-    try:
-        from app.services import publish_flow_service# noqa: PLC0415
-
-        entry = publish_flow_service.entries().get(key)
-    except Exception:  # noqa: BLE001
-        return None
+def _catalog_definition(key: str) -> dict | None:
+    entry = _catalog_entries().get(key)
     if entry is None:
         return None
     return {
@@ -72,7 +71,7 @@ def _find_definition(db: Session, key: str) -> dict | None:
     for schema in _schemas(db):
         if key in schema and isinstance(schema[key], dict):
             return schema[key]
-    return _catalog_entry(key)
+    return _catalog_definition(key)
 
 
 def default_for_key(db: Session, key: str) -> Any:

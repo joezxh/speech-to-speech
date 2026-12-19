@@ -1,60 +1,63 @@
 # 参数目录结构化清单
 
-> 来源: `parameter-catalog.yaml` (parameters 段 228 条 + console_parameters 段 58 条)
-> 提取字段: `stage` 阶段 / `backend` 后端实现 / `scope` 影响范围
+> 来源: `parameter-catalog.yaml`（由 `console/backend/scripts/sync_parameter_catalog.py` 从最新代码同步生成：parameters 段 725 条 + console_parameters 段 57 条）
+> 提取字段: `stage` 阶段 / `backend` 后端实现 / `scope` 影响范围（`global` / `pipeline` / `model` / `service`）
+
+> **2026-12-17 起该 YAML 只是播种材料。** 运行时参数目录与控制台配置登记表的唯一
+> 来源是 console 数据库（`meta_catalog_entry` / `meta_catalog_console_entry`）——
+> `catalog_service` / `config/_schema` 不再读盘上文件，表未播种时 fail-closed。
+> 灌库：`docs/scene/parameter-catalog-seed.sql`（由
+> `console/backend/scripts/generate_catalog_seed_sql.py` 从本 YAML 生成），或直接
+> 用 `console/backend/app/services/meta_catalog_seed.py`。配置档基底
+> （`config/<profile>.yaml` + `.env`）同理，只在首次导入时作为种子
+> （`console/backend/scripts/import_profile_docs.py` → `cfg_profile_doc`）。
 
 ---
 
 ## 一、Stage（9 个阶段枚举）
 
-| Stage | 条目数 | Backend 存在情况 | Scope 特点 | 含义 |
-|-------|--------|-----------------|-----------|------|
-| **tts** | 66 | ✅ 5 种专属 backend | `global` / `model` / `tts` | 文本转语音引擎，多实现并存 |
-| **runtime** | 33 | ❌ 全部 null | `runtime` | Python 运行时本身（事件环、日志、指标上报等） |
-| **llm** | 31 | ✅ 3 种专属 backend | `global` / `llm` | 大语言模型层，多实现并存 |
-| **stt** | 22 | ✅ 4 种专属 backend | `global` / `stt` | 语音识别引擎，多实现并存 |
-| **vad** | 22 | ✅ 1 种 backend | `global` / `vad` | 语音活动检测，仅 firered 实现 |
-| **client** | 18 | ❌ 全部 null | `client` | 桌面/浏览器客户端配置（api_key、麦克风、本地缓存等） |
-| **env** | 18 | ❌ 全部 null | `env` | 进程级环境变量兜底（DB/YAML 未配置时回退） |
-| **deploy** | 16 | ❌ 全部 null | `deploy` | 部署/运维参数（端口、日志级别、节点注册等） |
-| **server** | 2 | ❌ 全部 null | `server` | WebSocket/LiveKit 服务端参数 |
+| Stage | 条目数 | Backend 存在情况 | Scope | 含义 |
+|-------|--------|-----------------|-------|------|
+| **llm** | 246 | ✅ 全部注册后端 | `model` | 大语言模型层，多实现并存 |
+| **tts** | 188 | ✅ 全部注册后端 | `model` | 文本转语音引擎，多实现并存 |
+| **stt** | 129 | ✅ 全部注册后端 | `model` | 语音识别引擎，多实现并存 |
+| **vad** | 78 | ✅ 全部注册后端 | `model` | 语音活动检测 |
+| **runtime** | 33 | ❌ 全部 null | `pipeline` | Python 运行时本身（事件环、日志、指标上报等） |
+| **client** | 18 | ❌ 全部 null | `global` | 桌面/浏览器客户端配置（api_key、麦克风、本地缓存等） |
+| **deploy** | 16 | ❌ 全部 null | `global` | 部署/运维参数（端口、日志级别、节点注册等） |
+| **env** | 15 | ❌ 全部 null | `global` | 进程级环境变量兜底（DB/YAML 未配置时回退） |
+| **server** | 2 | ❌ 全部 null | `service` | WebSocket/LiveKit 服务端参数 |
 
 **规律**：
 - 需要多实现切换的引擎层（tts/stt/llm/vad）才有 `backend` 字段；基础设施层（client/deploy/env/runtime/server）**永远 null**。
-- scope 值总是与 stage 同名（`stage=tts` → `scope=tts`）或为 `global`（跨 backend 通用）。
+- `scope` 按 `cfg_param_scope` 规则统一为 `model` / `pipeline` / `service` / `global` 四类。
 
 ---
 
-## 二、Backend（12 个实现枚举，全属于引擎层）
+## 二、Backend（41 个注册表实现，全属于引擎层）
 
-| Backend | 所属 Stage | 数量级 | 含义 |
-|---------|-----------|--------|------|
-| `voxcpm2` | tts | 大 | VCPM v2 声码器，流式高质量 |
-| `openai_compatible` | tts / stt | 中 | OpenAI `/v1` 协议兼容层（任何厂商） |
-| `qwen3` | tts | 大 | 通义千问 3 系列 TTS 模型 |
-| `firered-tts3` | tts | 中 | FireRed 自研 TTS v3 |
-| `kokoro` | tts | 小 | Kokoro 轻量 TTS（本地/边缘） |
-| `chat-completions` | llm | 中 | OpenAI Chat Completions 协议 |
-| `responses-api` | llm | 中 | OpenAI Responses API 协议（2025 新） |
-| `transformers` | llm | 大 | HuggingFace Transformers 本地推理 |
-| `qwen3-asr` | stt | 大 | 通义千问 3 ASR 模型 |
-| `firered-asr2-aed` | stt | 中 | FireRed ASR v2，内置 AED（声学端点检测） |
-| `parakeet-tdt` | stt | 小 | NVIDIA Parakeet 框架 |
-| `firered` | vad | 大 | FireRed VAD（只有一个实现，无切换） |
+引擎层后端参数由 `src/speech_to_speech/backend_registry.py` 注册的 dataclass 反射生成，后端名与注册表保持一致（历史别名 `openai_compatible` → `openai`、`voxcpm2` → `voxcpm` 自动归一）。新增/删除后端字段后运行：
 
-**重要规则**：`backend` 只在 stage 内部唯一约束（`(stage, backend, name)` 三元组）；**不同 stage 可以用同名 backend 吗？** 目前 catalog 没有这种情况，但 DB 唯一索引只在 `(stage, backend, name)` 上加——stage 天然隔离 backend 命名空间。
+```bash
+.venv/Scripts/python.exe console/backend/scripts/sync_parameter_catalog.py
+```
+
+会同步更新 YAML、seed SQL、`app/seed_data/parameter_catalog.json` 快照，`--check` 用于 CI 漂移校验。
+
+**重要规则**：`backend` 只在 stage 内部唯一约束（`(stage, backend, name)` 三元组）；不同 stage 天然隔离 backend 命名空间。
 
 ---
 
-## 三、Scope（11 个影响范围枚举）
+## 三、Scope（4 个影响范围枚举）
 
 | Scope | 含义 | 典型例子 |
 |-------|------|---------|
-| `global` | 跨 backend 通用，切换后端不改变语义 | vad 阈值、stt 端点阈值、tts 重采样率 |
-| `stage 同名`（`llm` / `stt` / `tts` / `vad` / `runtime` / `server` / `client` / `deploy` / `env`） | 该 stage 专属，不跨层 | 端口号、模型路径、录音文件落盘目录 |
-| `model` | TTS 模型实例级（同一 backend 多模型配置不同） | 每个 Kokoro 模型的采样率 |
+| `global` | 跨 backend 通用，切换后端不改变语义 | vad 阈值、stt 端点阈值、tts 重采样率、client/env/deploy 配置 |
+| `pipeline` | 运行期管线级配置 | runtime 事件环、日志、指标上报 |
+| `model` | 模型/后端实例级（同一 backend 多模型配置不同） | 各 STT/LLM/TTS/VAD 后端参数 |
+| `service` | 服务进程级配置 | WebSocket/LiveKit 服务端参数 |
 
-**规律**：scope 与 stage 一一对应关系非常稳定——`scope=client` 的条目 `stage` 一定是 `client`，不会串层。这意味着 scope 实际上是 stage 的**冗余标签**（或更细粒度补充），前端展示时可以直接复用 stage 列。
+**规律**：前端 `categoryOf` 按 `scope=model` → Model、`effect=hot/both` → Hot、其余 → Ops 分类展示。
 
 ---
 

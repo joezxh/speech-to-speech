@@ -42,17 +42,18 @@ HOT_FIELDS: dict[str, str] = {
 
 
 def _catalog_entries() -> dict:
-    """目录条目（key → entry）；目录未挂载时返回空表并跳过 key 校验。"""
-    try:
-        from app.services import publish_flow_service# noqa: PLC0415 - 延迟导入避免环
+    """目录条目（key → entry）。
 
-        return publish_flow_service.entries()
-    except ApiError:
-        return {}
+    2026-12-17 起不再吞掉目录不可用：参数目录只认数据库，未播种是部署错误，
+    悄悄跳过 key 校验等于让模板带着不存在的参数键落库。
+    """
+    from app.services import publish_flow_service  # noqa: PLC0415 - 延迟导入避免环
+
+    return publish_flow_service.entries()
 
 
 def normalize_fields(raw_fields, db: Session | None = None) -> list[dict]:
-    """补 patch / hot / source 派生列；key 不合法（目录已挂载时）→ 400。"""
+    """补 patch / hot / source 派生列；key 不合法 → 400。"""
     entries = _catalog_entries()
     known = set(entries)
     if db is not None:
@@ -76,7 +77,7 @@ def normalize_fields(raw_fields, db: Session | None = None) -> list[dict]:
         patch = str(item.patch or "").strip() or HOT_FIELDS.get(key, key)
         entry = entries.get(key)
         source = str(item.source or "").strip() or (entry.source_ref if entry else "")
-        if entry and not hot and entry.effect in ("hot", "start+hot"):
+        if entry and not hot and entry.effect in ("hot", "both"):
             hot = True
         out.append({"key": key, "value": str(item.value or ""), "patch": patch, "source": source, "hot": hot})
     return out

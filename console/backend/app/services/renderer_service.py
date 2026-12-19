@@ -1,9 +1,11 @@
-"""Turn a patch into the bytes of `config/<profile>.yaml` and `<profile>.env`.
+"""Turn a patch into the bytes of the target YAML and `.env`.
 
-The renderer never invents structure. It loads the file that is already there,
-applies the patch at the paths `layout` names, prunes what a delete emptied, and
-dumps. That keeps a publish diff to the parameters actually touched instead of
-rewriting the whole file from a template and burying the change.
+The renderer never invents structure. It takes the base document the caller hands
+it (since 2026-12-17 that base comes from console DB `cfg_profile_doc`, not from
+`config/<profile>.yaml`), applies the patch at the paths `layout` names, prunes
+what a delete emptied, and dumps. That keeps a publish diff to the parameters
+actually touched instead of rewriting the whole file from a template and burying
+the change.
 
 Byte-stability matters: the same draft must render to the same bytes, or an
 audit diff shows noise and a rolled-back version cannot be compared to the one
@@ -14,7 +16,6 @@ from __future__ import annotations
 
 import copy
 import re
-from pathlib import Path
 from typing import Any
 
 import yaml
@@ -42,38 +43,22 @@ def _represent_dict(dumper: yaml.SafeDumper, data: dict[str, Any]) -> yaml.Node:
 _Dumper.add_representer(dict, _represent_dict)
 
 
-def load_base(path: Path) -> dict[str, Any]:
-    """The file as it is now, or an empty scaffold when it does not exist yet.
-
-    Deliberately `yaml.safe_load` rather than `load_config`: rendering must
-    round-trip everything in the file, including keys the runtime would reject,
-    so that a broken file stays visible instead of being silently normalised.
-    """
-    if not path.is_file():
-        return {"schema_version": 1, "blocks": {}, "pipelines": {}, "runtime": {}}
-
-    document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(document, dict):
-        raise ValueError(f"{path} does not hold a mapping at the top level")
-    return document
-
-
 def split_patches(
     patches: dict[str, Any], entries: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Split `<stage>.<name>` patches into YAML values and `.env` values.
 
-    The 18 `stage: env` parameters have no YAML location by construction — they
-    are the values `{env: NAME}` resolves against. Routing them to the wrong
-    file would either be rejected by `apply` or, worse, written into the YAML as
-    a literal.
+    `.env`-bound entries（stage=env，或 GPUSTACK_* 这类 source_ref 指向 .env 的
+    跨组条目）没有 YAML 位置——它们是 `{env: NAME}` 展开的来源。判定与
+    `layout.locate` 共用 `is_env_bound`，否则会被写进 YAML 成为字面量。
     """
     yaml_patches: dict[str, Any] = {}
     env_patches: dict[str, Any] = {}
     for key, value in patches.items():
         entry = entries.get(key)
-        if entry is not None and entry.stage == "env":
-            env_patches[entry.name] = value
+        if entry is not None and layout.is_env_bound(entry):
+            # 变量名取 source_ref 锚点段（兼容既有容器/compose 消费名），非目录参数名
+            env_patches[layout.env_var_name(entry)] = value
         else:
             yaml_patches[key] = value
     return yaml_patches, env_patches

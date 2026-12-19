@@ -2,6 +2,8 @@
 
 export interface ParamRow {
   key: string
+  stage?: string
+  backend?: string | null
   expected: string | null
   actual: string | null
   drift: boolean
@@ -17,6 +19,7 @@ export interface ParamRow {
   impact?: string
   changeCost?: string
   sourceRef?: string
+  default?: unknown
 }
 
 export interface Scene {
@@ -349,4 +352,321 @@ export function pullMultiInstanceHint(
 ): string | null {
   if (instances.length <= 1) return null
   return `机器级采集，本机挂 ${instances.length} 个 pipeline 实例共享`
+}
+
+// ===== 按模型配置（模型下拉 → backend 过滤参数视图 → 精确 model_reload） =====
+
+import type { ModelCard, ModelConfigResult } from '@/api/models'
+import type { OpsMachineCommandResult } from '@/api/machineConfig'
+
+/** 引擎 stage → model_reload 模块；console/agent 白名单只有 asr/llm/tts，vad 无热重载。 */
+export const STAGE_RELOAD_MODULE: Record<string, string | null> = {
+  vad: null,
+  stt: 'asr',
+  llm: 'llm',
+  tts: 'tts',
+}
+
+/** 历史控制台/目录标签 → 代码注册表 backend 名。 */
+export const BACKEND_ALIASES: Record<string, string> = {
+  openai_compatible: 'openai',
+  voxcpm2: 'voxcpm',
+}
+
+/** 归一 backend 裸名，兼容旧模型卡/旧目录标签。 */
+export function canonicalBackend(value: string | null | undefined): string | null {
+  if (!value) return null
+  return BACKEND_ALIASES[value] ?? value
+}
+
+/** 注册卡 backendName（形如 stt.qwen3-asr）→ 目录 backend 裸名（qwen3-asr）。 */
+export function plainBackend(backendName: string | null | undefined): string | null {
+  if (!backendName) return null
+  const parts = backendName.split('.')
+  return canonicalBackend(parts[parts.length - 1] || null)
+}
+
+/**
+ * 参数行是否属于当前所选模型的 backend：
+ * backend 未解析出（未选模型/模型不在注册表）或行本身无 backend（stage 共享参数）时恒显示。
+ */
+export function paramVisibleForModel(row: ParamRow, backend: string | null | undefined): boolean {
+  if (!backend) return true
+  if (!row.backend) return true
+  return canonicalBackend(row.backend) === canonicalBackend(backend)
+}
+
+/** 当前模型 ID → 注册卡的 backend 裸名；找不到注册卡返回 null（参数视图不过滤）。 */
+export function modelBackendOf(
+  cards: Array<Pick<ModelCard, 'modelId' | 'backendName'>>,
+  currentModelId: string | null | undefined
+): string | null {
+  if (!currentModelId) return null
+  const card = cards.find((c) => c.modelId === currentModelId)
+  return card ? plainBackend(card.backendName) : null
+}
+
+/** 模型卡 defaultLoadParams 里找某目录 key 的默认值：按 key 段后缀匹配
+ * （defaultLoadParams 存短名如 model_name，目录 key 是 stt.qwen3_asr_model_name / llm.model_name）。
+ */
+export function modelDefaultFor(
+  card: Pick<ModelCard, 'defaultLoadParams'> | null | undefined,
+  rowKey: string
+): string | undefined {
+  if (!card?.defaultLoadParams) return undefined
+  for (const [name, value] of Object.entries(card.defaultLoadParams)) {
+    if (value === null || value === undefined) continue
+    if (rowKey === name || rowKey.endsWith(`.${name}`)) return String(value)
+  }
+  return undefined
+}
+
+/**
+ * 选择某模型卡后应写入草稿的**真实 catalog 配置键**（键形如 llm.model_name /
+ * stt.qwen3_asr_model_name / vad.backend——注意没有 runtime.* 前缀，catalog 外的键
+ * 会被后端 putDraft 校验 400 拒绝）：
+ * - `{stage}.backend` = 裸后端名（qwen3-asr / chat-completions / silero…）
+ * - 该 stage 目录中的 `*model_name` 行：值优先取卡 defaultLoadParams 对应短名，
+ *   其次 repoId（本地权重 HF id），再次 modelNames 分号列表第一项（API 卡）。
+ */
+export function modelConfigPatchFor(
+  stage: string,
+  card: {
+    backendName?: string | null
+    defaultLoadParams?: Record<string, unknown> | null
+    repoId?: string | null
+    modelNames?: string | null
+  } | null | undefined,
+  catalogRows: Array<Pick<ParamRow, 'key' | 'stage' | 'backend'>>
+): Record<string, string> {
+  if (!card) return {}
+  const backend = plainBackend(card.backendName)
+  const out: Record<string, string> = { [`${stage}.backend`]: backend || '' }
+  const fromCard =
+    (name: string): string | undefined => {
+      const dl = card.defaultLoadParams?.[name]
+      if (dl !== null && dl !== undefined && dl !== '') return String(dl)
+      if (card.repoId) return card.repoId
+      const first = (card.modelNames || '')
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)[0]
+      return first || undefined
+    }
+  for (const row of catalogRows) {
+    if (row.stage !== stage) continue
+    if (!row.key.endsWith('model_name')) continue
+    // 只写属于该卡后端的行（backend=null/缺省 = stage 通用行，如 llm.model_name），
+    // 避免把其它后端的模型名也改掉
+    if (row.backend && canonicalBackend(row.backend) !== canonicalBackend(backend)) continue
+    const short = row.key.slice(stage.length + 1)
+    const value = fromCard(short)
+    if (value !== undefined) out[row.key] = value
+  }
+  return out
+}
+
+function isBaseUrlKey(leaf: string): boolean {
+  const low = leaf.toLowerCase()
+  return low === 'base_url' || low === 'baseurl' || low === 'api_base' || low === 'endpoint' || low === 'url'
+    || low.endsWith('_base_url') || low.endsWith('_baseurl')
+}
+
+function isApiKeyKey(leaf: string): boolean {
+  const low = leaf.toLowerCase()
+  return low === 'api_key' || low === 'apikey' || low.endsWith('_api_key') || low.endsWith('_apikey')
+}
+
+/**
+ * 模型卡关联 provider（服务接入配置）应写入草稿的键：
+ * 兼容旧 llm.BASE_URL / llm.API_KEY，也覆盖 STT/TTS/LLM 的 *_base_url / *_api_key 字段。
+ */
+export function providerConfigPatchFor(
+  stage: string,
+  provider: { baseurl?: string | null; apikey?: string | null } | null | undefined,
+  catalogRows: Array<Pick<ParamRow, 'key' | 'stage'>>
+): Record<string, string> {
+  if (!provider) return {}
+  const out: Record<string, string> = {}
+  for (const row of catalogRows) {
+    if (row.stage !== stage) continue
+    const leaf = row.key.slice(stage.length + 1)
+    if (isBaseUrlKey(leaf) && provider.baseurl) out[row.key] = provider.baseurl
+    if (isApiKeyKey(leaf) && provider.apikey) out[row.key] = provider.apikey
+  }
+  return out
+}
+
+/** 接口返回的 defaults → 目录 key → 字符串值。 */
+export function modelDefaultsFromConfig(
+  result: Pick<ModelConfigResult, 'defaults'> | null | undefined
+): Record<string, string> {
+  if (!result?.defaults) return {}
+  return { ...result.defaults }
+}
+
+/** 接口返回的完整参数列表 → 弹窗行形态（用于补全目录缺失项）。 */
+export function resolvedParamsAsRows(
+  result: Pick<ModelConfigResult, 'params'> | null | undefined
+): Array<ParamRow & { type?: string; choices?: string[] }> {
+  if (!result?.params) return []
+  return result.params.map((param) => ({
+    key: param.key,
+    stage: param.stage,
+    backend: canonicalBackend(param.backend),
+    expected: null,
+    actual: null,
+    drift: false,
+    source: 'model',
+    effect: param.effect,
+    exposure: param.exposure,
+    risk: param.risk,
+    anchor: param.sourceRef,
+    what: param.what,
+    scope: param.scope,
+    impact: param.impact,
+    changeCost: param.changeCost,
+    sourceRef: param.sourceRef,
+    default: param.default,
+    type: param.type,
+    choices: param.choices,
+  }))
+}
+
+/** 该模型配置涉及的草稿键（切换模型时用于清理旧值）。 */
+export function modelDerivedKeys(
+  stage: string,
+  result: Pick<ModelConfigResult, 'defaults' | 'params'> | null | undefined
+): string[] {
+  const keys = new Set<string>([`${stage}.backend`])
+  for (const key of Object.keys(result?.defaults ?? {})) keys.add(key)
+  for (const param of result?.params ?? []) {
+    if (param.backend) keys.add(param.key)
+  }
+  return [...keys]
+}
+
+/** 判断某 patch 键是否属于指定 stage 的模型派生键（backend 键 / *model_name 行 / llm.BASE_URL / llm.API_KEY）。 */
+export function isStageModelConfigKey(
+  key: string,
+  stage: string,
+  stageOfKey: (k: string) => string | undefined
+): boolean {
+  if (key === `${stage}.backend`) return true
+  if (stage === 'llm' && (key === 'llm.BASE_URL' || key === 'llm.API_KEY')) {
+    return true
+  }
+  if (!key.endsWith('model_name')) return false
+  return stageOfKey(key) === stage || key.startsWith(`${stage}.`)
+}
+
+/**
+ * 从模型草稿 patch 反推某 stage 当前选中的模型卡：
+ * 对每张候选卡按 modelConfigPatchFor 同口径计算「选中该卡会写入的派生键」，
+ * 与 patch 中该 stage 的键值比对打分，唯一最高分者即为选中模型。
+ * patch 不含该 stage 的模型派生键、或命中歧义时返回 null
+ * （由页面沿用 agent 上报/负载兜底，避免把不确定的模型强塞回下拉）。
+ */
+export function stageModelIdFromPatch(
+  stage: string,
+  patch: Record<string, string>,
+  cards: Array<
+    Pick<
+      ModelCard,
+      'modelId' | 'kind' | 'kinds' | 'backendName' | 'defaultLoadParams' | 'repoId' | 'modelNames'
+    >
+  >,
+  catalogRows: Array<Pick<ParamRow, 'key' | 'stage' | 'backend'>>
+): string | null {
+  if (patch[`${stage}.backend`] === undefined) return null
+  let bestId: string | null = null
+  let bestScore = 0
+  let tied = false
+  for (const card of cards) {
+    if (card.kind !== stage && !(card.kinds ?? []).includes(stage)) continue
+    const derived = modelConfigPatchFor(stage, card, catalogRows)
+    if (!Object.keys(derived).length) continue
+    let score = 0
+    for (const [key, value] of Object.entries(derived)) {
+      if (patch[key] === value) score += 1
+    }
+    if (!score) continue
+    if (score > bestScore) {
+      bestId = card.modelId
+      bestScore = score
+      tied = false
+    } else if (score === bestScore) {
+      tied = true
+    }
+  }
+  return tied ? null : bestId
+}
+
+export interface ReloadPlan {
+  /** 需要下发 model_reload 的模块（白名单内） */
+  modules: string[]
+  /** 含 VAD 改动 → model_reload 不支持，需附带重启 */
+  needsRestart: boolean
+}
+
+/** 由模型草稿 patch 精确推断 reload 计划：按目录行的 stage 映射模块，vad 转 restart。 */
+export function reloadPlanForPatch(
+  patch: Record<string, string>,
+  rows: Array<Pick<ParamRow, 'key' | 'stage'>>
+): ReloadPlan {
+  const modules = new Set<string>()
+  let needsRestart = false
+  for (const key of Object.keys(patch)) {
+    const stage = rows.find((r) => r.key === key)?.stage ?? ''
+    const mod = STAGE_RELOAD_MODULE[stage]
+    if (mod) {
+      modules.add(mod)
+    } else if (stage === 'vad') {
+      needsRestart = true
+    } else {
+      // key 不在目录里（罕见）：按前缀兜底，与旧逻辑口径一致
+      const lower = key.toLowerCase()
+      if (lower.includes('asr') || lower.startsWith('stt.')) modules.add('asr')
+      else if (lower.startsWith('llm.')) modules.add('llm')
+      else if (lower.startsWith('tts.')) modules.add('tts')
+    }
+  }
+  return { modules: [...modules], needsRestart }
+}
+
+export type CommandTerminalStatus = 'succeeded' | 'failed' | 'expired'
+
+export interface CommandWaitResult {
+  status: CommandTerminalStatus | 'timeout'
+  command?: OpsMachineCommandResult
+}
+
+/**
+ * 轮询命令列表直到目标命令进入终态（succeeded/failed/expired）或超时。
+ * fetchCommands 由调用方注入（便于测试）；单次拉取失败按网络抖动处理继续轮询。
+ */
+export async function waitForCommandResult(
+  fetchCommands: () => Promise<OpsMachineCommandResult[]>,
+  commandId: string,
+  opts: { timeoutMs?: number; intervalMs?: number } = {}
+): Promise<CommandWaitResult> {
+  const timeoutMs = opts.timeoutMs ?? 180_000
+  const intervalMs = opts.intervalMs ?? 2_000
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const list = await fetchCommands()
+      const command = list.find((c) => c.command_id === commandId)
+      if (
+        command &&
+        (command.status === 'succeeded' || command.status === 'failed' || command.status === 'expired')
+      ) {
+        return { status: command.status, command }
+      }
+    } catch {
+      // 网络抖动 / 后端瞬时不可达：继续轮询直到超时
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs))
+  }
+  return { status: 'timeout' }
 }

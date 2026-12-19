@@ -43,6 +43,32 @@ UNREACHABLE = {
     "env": "written to the .env file, not the YAML",
 }
 
+
+def is_env_bound(entry: Any) -> bool:
+    """写 `.env` 而非 YAML 的条目：`stage: env`，或 source_ref 指向 .env 文件。
+
+    catalog 的 stage 是文档分组如如 llm.API_KEY / llm.BASE_URL 与 llm.model_name
+    同组展示在 LLM 下），但这些值落点是 `.env`/compose environment——`split_patches`
+    与 `locate` 必须用同一判定，否则会被写进 YAML 成为字面量。
+    """
+    if str(getattr(entry, "stage", "") or "") == "env":
+        return True
+    return str(getattr(entry, "source_ref", "") or "").startswith(".env")
+
+
+def env_var_name(entry: Any) -> str:
+    """env 绑定条目落盘 `.env` 的变量名：优先 source_ref 的 `.env*:NAME` 锚点段，回退参数名。
+
+    目录参数名可以独立演进（如 llm.API_KEY 的 .env 变量名取锚点段），而容器/compose
+    消费的变量名必须稳定——锚点段就是它的历史出处与兼容契约。
+    """
+    ref = str(getattr(entry, "source_ref", "") or "")
+    if ".env" in ref:
+        tail = ref.rsplit(":", 1)[-1].strip()
+        if tail and tail != ref:
+            return tail
+    return str(getattr(entry, "name", "") or "")
+
 # Distinguishes "key absent" from "key present with value null": a null in the
 # YAML means "unset this", which the console should show differently from "this
 # parameter is not in the file".
@@ -58,8 +84,11 @@ def locate(document: dict[str, Any], profile: str, entry: Any) -> tuple[list[str
         # cors_policy is "no CORSMiddleware installed". Editing is not configuration.
         return None, "code constant, not configurable"
 
-    if stage in UNREACHABLE:
-        return None, UNREACHABLE[stage]
+    if is_env_bound(entry):
+        return None, UNREACHABLE["env"]
+
+    if stage == "deploy":
+        return None, UNREACHABLE["deploy"]
 
     if stage == "server":
         return ["runtime", "server", name], ""

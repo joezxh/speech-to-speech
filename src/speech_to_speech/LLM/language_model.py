@@ -964,7 +964,14 @@ class LanguageModelHandler(BaseLanguageModelHandler):
     def setup(self, **kwargs: Any) -> None:  # type: ignore[override]
         super().setup(**kwargs)
         logger.info(f"LLM Backend: {self.backend}")
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def _load_model(
         self,

@@ -73,13 +73,13 @@ blocks:
     kind: llm
     backend: chat-completions
     settings:
-      # LLM 走内网 GPUStack 的 Qwen3-32B（与 config/prod.env 的 GPUSTACK_* 一致，
+      # LLM 走内网 GPUStack 的 Qwen3-32B（与 config/prod.env 的 BASE_URL/API_KEY 一致，
       # 与基准 config/prod.yaml 同模型名）。
-      model_name: {env: GPUSTACK_MODEL}
-      responses_api_base_url: {env: GPUSTACK_BASE_URL}
+      model_name: qwen3-32b
+      responses_api_base_url: {env: BASE_URL}
       # chat-completions 后端同样读这组 responses_api_* 字段；环境变量缺失是
       # resolve 期硬错误，没有默认值兜底。
-      responses_api_api_key: {env: GPUSTACK_API_KEY}
+      responses_api_api_key: {env: API_KEY}
       responses_api_stream: true
       # 空串 = 不发 reasoning_effort；chat-completions 会回退到
       # chat_template_kwargs.enable_thinking=false，关闭 Qwen3 思考链。

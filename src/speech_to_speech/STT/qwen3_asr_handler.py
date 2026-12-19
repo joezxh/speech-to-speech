@@ -107,7 +107,14 @@ class Qwen3ASRSTTHandler(BaseSTTHandler):
             model_name, revision=revision, dtype=self.torch_dtype
         )
         self.model = model.to(self.device).eval()
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def configure_language(self, language: Optional[str]) -> None:
         """Set the forced language, or ``None`` for per-turn detection."""

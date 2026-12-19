@@ -88,7 +88,14 @@ class FireRedASR2Handler(BaseSTTHandler):
             supports_language_selection=True,
             supports_auto=(language == "auto"),
         )
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         logger.info("Warming up %s", self.__class__.__name__)

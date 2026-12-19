@@ -814,6 +814,14 @@ def bind(
     )
 
 
+def _catalog_or_503() -> catalog_service.Catalog:
+    """参数目录（唯一来源 DB）；未播种/读库失败 → 503，而不是 500。"""
+    try:
+        return catalog_service.load()
+    except catalog_service.CatalogError as exc:
+        raise ApiError("catalog_not_seeded", str(exc), 503) from exc
+
+
 def backends() -> dict[str, Any]:
     """Which sources and fields each TTS backend exposes (registry-derived).
 
@@ -822,7 +830,7 @@ def backends() -> dict[str, Any]:
     False when declared but not present (spec §6.2). Backends the runtime
     registry does not declare are not shown.
     """
-    loaded = catalog_service.load()
+    loaded = _catalog_or_503()
     present = {entry.backend for entry in loaded.entries if entry.stage == "tts" and entry.backend}
     rows = []
     for registry_name, cap in _voice_caps().items():

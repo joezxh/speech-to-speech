@@ -32,7 +32,7 @@ from app.repositories.cfg_config_repository import CfgConfigRepository  # noqa: 
 
 
 def test_every_catalog_key_has_a_real_consumer():
-    entries = validator.load_entries(validator.CATALOG)
+    entries = validator.load_db_entries()
     assert validator.check_consumers(entries) == []
 
 

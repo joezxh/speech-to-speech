@@ -53,9 +53,9 @@ LLM_BLOCK = {
     "kind": "llm",
     "backend": "chat-completions",
     "settings": {
-        "model_name": {"env": "GPUSTACK_MODEL"},
-        "responses_api_base_url": {"env": "GPUSTACK_BASE_URL"},
-        "responses_api_api_key": {"env": "GPUSTACK_API_KEY"},
+        "model_name": "Qwen3-8B",
+        "responses_api_base_url": {"env": "BASE_URL"},
+        "responses_api_api_key": {"env": "API_KEY"},
         "responses_api_stream": False,
         "stream_batch_sentences": 3,
         "responses_api_reasoning_effort": "high",
@@ -142,8 +142,10 @@ def test_seeded_meeting_template_bindings(client):
     assert models["stt"]["recommended"]["sense_voice_stt_model_name"] == {"env": "S2S_SENSEVOICE_MODEL_DIR"}
     assert models["stt"]["recommended"]["sense_voice_stt_language"] == "zh"
     assert models["stt"]["offCount"] == 0
-    # llm 故意偏离：reasoning_effort low / batch 2 / 中文提示词 / 语言提示开关。
-    assert models["llm"]["offCount"] == 4
+    # llm 故意偏离：reasoning_effort high / batch 3 / stream False，以及
+    # model_name 与绑定卡 default_load_params 推荐值不同（MODEL_ENV 已不含
+    # model_name——它与平台参数 llm.model_name 同源，推荐回落到卡片）。
+    assert models["llm"]["offCount"] == 5
 
     services = {s["target"]: s for s in data["services"]}
     assert set(services) == {"@process", "vad", "stt", "llm", "tts", "diarization", "visemes"}

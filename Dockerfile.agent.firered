@@ -10,7 +10,7 @@
 #
 # Build on 40.30 (GitHub unreachable there, so the suite is vendored locally):
 #   docker build -f Dockerfile.agent.firered -t s2s-agent:k8s-20261209 .
-ARG BASE_IMAGE=s2s-agent:4030-4
+ARG BASE_IMAGE=registry.cn-hangzhou.aliyuncs.com/tianque-cloud/s2s-agent:k8s-20261209b
 FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive

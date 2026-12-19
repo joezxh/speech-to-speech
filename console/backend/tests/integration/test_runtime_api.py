@@ -37,8 +37,6 @@ def client(db_session, monkeypatch, tmp_path):
     (config_dir / "prod.yaml").write_text(PROFILE_YAML, encoding="utf-8")
 
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
-    monkeypatch.setattr(console_settings, "param_config_dir", str(config_dir))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "missing.yaml"))
     monkeypatch.setattr(console_settings, "model_metrics_log", str(tmp_path / "model_metrics.log"))
 
     app = create_app()

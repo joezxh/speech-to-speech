@@ -12,11 +12,12 @@ from app.services.auth_service import hash_password
 
 
 @pytest.fixture
-def client(db_session, monkeypatch, tmp_path):
+def client(db_session, monkeypatch, tmp_path, seed_profile):
     config = tmp_path / "config"
     config.mkdir()
-    (config / "prod.yaml").write_text("schema_version: 1\n", encoding="utf-8")
-    monkeypatch.setattr(console_settings, "param_config_dir", str(config))
+    profile = config / "prod.yaml"
+    profile.write_text("schema_version: 1\n", encoding="utf-8")
+    seed_profile("prod", profile)
 
     dist = tmp_path / "dist"
     dist.mkdir()

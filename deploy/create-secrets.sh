@@ -10,7 +10,7 @@ set -euo pipefail
 
 kubectl -n speech-to-speech create secret generic s2s-secrets \
   --from-literal=DATABASE_URL='postgresql+psycopg2://postgres:postgres%402026%21@192.168.110.225:5432/s2s_db_v1' \
-  --from-literal=GPUSTACK_API_KEY='eeb304754911e931fc85019ba8d4fae3fbb1a7f94cab659c' \
+  --from-literal=API_KEY='eeb304754911e931fc85019ba8d4fae3fbb1a7f94cab659c' \
   --from-literal=JWT_SECRET_KEY='change-me-before-production' \
   --from-literal=S2S_ADMIN_TOKEN='change-me-before-production' \
   --from-literal=LIVEKIT_URL='ws://192.168.110.169:7880' \

@@ -60,6 +60,7 @@
               <th>{{ t('models.syncResult.col.machine') }}</th>
               <th>{{ t('models.syncResult.col.state') }}</th>
               <th>{{ t('models.syncResult.col.cards') }}</th>
+              <th>{{ t('models.syncResult.col.backends') }}</th>
               <th>{{ t('models.syncResult.col.time') }}</th>
               <th>{{ t('models.syncResult.col.error') }}</th>
             </tr>
@@ -73,11 +74,12 @@
                 </span>
               </td>
               <td class="num">{{ machine.cards }}</td>
+              <td class="num">{{ machine.backends }}</td>
               <td class="mono muted">{{ formatSyncTime(machine.reportedAt) }}</td>
               <td class="muted" :class="{ 'error-text': machine.error }">{{ machine.error || '—' }}</td>
             </tr>
             <tr v-if="!machines.length">
-              <td colspan="5" class="empty-cell">{{ t('models.syncResult.emptyMachine') }}</td>
+              <td colspan="6" class="empty-cell">{{ t('models.syncResult.emptyMachine') }}</td>
             </tr>
           </tbody>
         </table>

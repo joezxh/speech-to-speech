@@ -40,9 +40,12 @@ COPY console/backend/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 
 COPY console/backend /app/console
-RUN rm -f /app/console/.env && mkdir -p /app/console/data /app/catalog
+RUN rm -f /app/console/.env && mkdir -p /app/console/data
 COPY --from=frontend-build /build/dist /app/console/static
-COPY docs/parameter-catalog.yaml /app/catalog/parameter-catalog.yaml
+# 2026-12-17：参数目录不再随镜像分发——运行时只认数据库（meta_catalog_entry）。
+# 首次部署须先执行 alembic upgrade head + docs/scene/parameter-catalog-seed.sql
+# （未播种时控制台 fail-closed 拒绝启动），再跑 scripts/import_profile_docs.py
+# 导入配置档基底。
 
 # Layout note: the console package lives at /app/console and the SPA at
 # /app/console/static — the SAME paths the all-in-one image uses. The
@@ -53,7 +56,6 @@ ENV PYTHONPATH=/app/console \
     STATIC_DIR=/app/console/static \
     DATABASE_URL=sqlite:////app/console/data/console.sqlite3 \
     PARAM_CONFIG_DIR=/app/config \
-    PARAM_CATALOG_PATH=/app/catalog/parameter-catalog.yaml \
     LOG_DIR=/app/console/data/logs \
     DATA_DIR=/app/console/data \
     VOICE_DATA_DIR=/app/console/data/voices \

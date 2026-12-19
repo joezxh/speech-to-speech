@@ -73,9 +73,8 @@ export const routes: RouteRecordRaw[] = [
           // 管线编辑页：不在侧栏（入口在管线管理/机器管理），旧直达链接保留。
           { path: 'pipeline', name: 'pipeline', component: () => import('@/views/PipelineView.vue'),
             meta: { navGroup: 'ops', navIcon: 'pipeline', navOrder: 23, hidden: true } },
-          // 旧的 profile 参数树保留为子页（草稿/发布仍可用）。
-          { path: 'deploy/profile', name: 'deploy-profile', component: () => import('@/views/ParamsView.vue'),
-            meta: { navGroup: 'ops', navIcon: 'sliders', navOrder: 21, hidden: true } },
+          // 旧隐藏参数页已退役，保留直达链接重定向到部署参数主页。
+          { path: 'deploy/profile', redirect: (to) => ({ name: 'deploy', query: to.query }) },
           // 会话热更已并入设置页；旧路径保留为重定向，查询参数（machine）不丢。
           { path: 'session-update', redirect: (to) => ({ name: 'settings', query: to.query }) },
           { path: 'voices', name: 'voices', component: () => import('@/views/VoicesView.vue'),

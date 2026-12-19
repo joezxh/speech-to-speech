@@ -23,9 +23,8 @@ depends_on = None
 
 
 def _execute(statement: str) -> None:
-    if op.get_context().as_sql:
-        op.execute(sa.text(statement))
-        return
+    # 离线渲染同样输出 DO block：文案覆盖全库注册表，含链上后段才建的表；
+    # 裸 COMMENT 会让离线 init-postgresql.sql 在新库上报错，DO block 两者通吃。
     wrapped = (
         "DO $comments$ BEGIN "
         + statement

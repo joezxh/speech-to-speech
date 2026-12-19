@@ -42,8 +42,26 @@ parameters:
     risk: 改线程数会改变实时性
   - stage: env
     backend: null
-    name: GPUSTACK_API_KEY
+    name: API_KEY
     type: string
     default: not-needed
     exposure: ops
     effect: 供应商凭据
+console_parameters:
+  - stage: console
+    name: static_dir
+    type: string
+    env: STATIC_DIR
+    choices: []
+    required: false
+    source_priority:
+      - db
+      - env
+      - default
+    effect: hot
+    exposure: expert
+    impact: platform
+    change_cost: seconds
+    risk: ''
+    what: 前端静态资源目录
+    source_ref: console/backend/app/config/_console.py:ConsoleSettings.static_dir

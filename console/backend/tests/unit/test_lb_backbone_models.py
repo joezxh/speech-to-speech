@@ -57,8 +57,8 @@ def test_ten_backbone_tables_are_registered():
 
 
 def test_head_is_current():
-    # 0050 为控制台后端管理字段与种子预置；后续新增迁移时同步此值。
-    assert _head().startswith("0050")
+    # Keep this in sync when a new migration is added.
+    assert _head() == "0055_drop_legacy_pipe_draft"
 
 
 def test_bas_machine_state_defaults_to_pending_register():
@@ -134,6 +134,4 @@ def test_baseline_tables_are_provisioned_by_migration_on_sqlite(tmp_path):
     # merged legacy tables must be gone; new payload columns present
     present = tables()
     assert "model_report" not in present and "param_draft" not in present
-    with sqlite3.connect(database) as conn:
-        cols = {row[1] for row in conn.execute("PRAGMA table_info(pipe_draft)")}
-        assert "patch" in cols
+    assert "pipe_draft" not in present

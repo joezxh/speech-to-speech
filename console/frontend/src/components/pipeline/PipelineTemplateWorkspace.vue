@@ -334,6 +334,8 @@ const trunkCols = computed(() => {
       bid,
       backend: String(block?.backend ?? '—'),
       modelId: model?.modelId ?? null,
+      // 环节连通状态（启动期采集）：缺失按 offline 渲染。
+      status: model?.status === 'online' ? 'online' : 'offline',
       nodes: bid ? attachedNodes(d, bid) : []
     }
   })
@@ -891,7 +893,13 @@ defineExpose({ openCreate })
                           :class="{ 'pt__node--sel': sel === col.bid }"
                           @click="selectCanvas(col.bid)"
                         >
-                          <div class="pt__node-name">{{ col.role.toUpperCase() }}</div>
+                          <div class="pt__node-name">
+                            <i
+                              class="pt__st-dot"
+                              :class="col.status === 'online' ? 'pt__st-dot--on' : 'pt__st-dot--off'"
+                              :title="col.status === 'online' ? t('pipelineManage.pt.stageStatus.online') : t('pipelineManage.pt.stageStatus.offline')"
+                            />{{ col.role.toUpperCase() }}
+                          </div>
                           <div class="pt__node-sub">
                             {{ col.backend }}<template v-if="col.modelId"><br />{{ col.modelId }}</template>
                           </div>
@@ -1120,7 +1128,15 @@ defineExpose({ openCreate })
                         <td class="mono"><b>{{ m.blockId }}</b><div class="pt__help">{{ m.kind }}</div></td>
                         <td class="mono">{{ m.backend }}</td>
                         <td>
-                          <template v-if="m.card">{{ m.card.name }}<div class="pt__help mono">{{ m.card.modelId }}</div></template>
+                          <template v-if="m.card">
+                            {{ m.card.name }}
+                            <span
+                              class="pt__st"
+                              :class="m.status === 'online' ? 'pt__st--on' : 'pt__st--off'"
+                              :title="m.status === 'online' ? t('pipelineManage.pt.stageStatus.online') : t('pipelineManage.pt.stageStatus.offline')"
+                            ><i class="pt__st-dot" />{{ m.status === 'online' ? t('pipelineManage.pt.stageStatus.online') : t('pipelineManage.pt.stageStatus.offline') }}</span>
+                            <div class="pt__help mono">{{ m.card.modelId }}</div>
+                          </template>
                           <span v-else class="muted">{{ m.kind === 'vad' ? t('pipelineManage.pt.noCard') : t('pipelineManage.pt.unbound') }}</span>
                         </td>
                         <td class="mono">{{ m.card?.minVramGb != null ? `${m.card.minVramGb} GB` : '—' }}</td>
@@ -1511,6 +1527,13 @@ defineExpose({ openCreate })
 .pt__node--off { opacity: 0.55; }
 .pt__node-name { font-weight: 600; font-size: 13px; }
 .pt__node-sub { font-size: 11px; color: var(--s2s-color-muted); margin-top: 2px; font-family: var(--s2s-font-mono); }
+/* 环节连通状态标识（启动期采集，2026-12-12）：绿=online，灰=offline */
+.pt__st-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--s2s-color-muted); margin-right: 5px; }
+.pt__st { display: inline-flex; align-items: center; margin-left: 6px; font-size: 11px; line-height: 1; }
+.pt__st .pt__st-dot { margin: 0 4px 0 0; }
+.pt__st--on { color: var(--s2s-color-success); }
+.pt__st--on .pt__st-dot { background: var(--s2s-color-success); }
+.pt__st--off { color: var(--s2s-color-muted); }
 .pt__add { font-size: 11px; margin-top: 4px; }
 .pt__arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 44px; font-size: 11px; color: var(--s2s-color-muted); }
 .pt__arrow b { font-size: 16px; color: var(--s2s-color-faint); font-weight: 400; line-height: 1; }

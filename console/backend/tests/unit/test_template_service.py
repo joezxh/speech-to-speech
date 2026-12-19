@@ -38,21 +38,23 @@ def test_hot_field_gets_patch_path_and_hot_flag(db_session):
     ]
 
 
-def test_unknown_key_is_refused_only_when_catalog_is_mounted(db_session, monkeypatch):
-    # 目录已挂载：未知 key 拒绝。
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
+def test_unknown_key_is_refused_by_the_seeded_catalog(db_session, seed_catalog):
+    seed_catalog(FIXTURE)
     with pytest.raises(ApiError) as exc:
         cfg_template_service.normalize_fields([CfgTemplateFieldIn(key="nope.nope")])
     assert exc.value.code == "invalid_request"
-    # 目录未挂载（真实部署可能没带目录）：降级为只存不校验。
-    monkeypatch.setattr(console_settings, "param_catalog_path", "missing.yaml")
-    fields = cfg_template_service.normalize_fields([CfgTemplateFieldIn(key="nope.nope", value="1")])
-    assert fields[0]["patch"] == "nope.nope"
-    assert fields[0]["hot"] is False
 
 
-def test_catalog_key_passes_through_with_entry_metadata(db_session, monkeypatch):
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
+def test_unseeded_catalog_is_fail_closed(db_session, clear_catalog):
+    """目录未播种 = 部署错误：模板保存不能悄悄跳过 key 校验。"""
+    clear_catalog()
+    with pytest.raises(ApiError) as exc:
+        cfg_template_service.normalize_fields([CfgTemplateFieldIn(key="nope.nope", value="1")])
+    assert exc.value.status == 503
+
+
+def test_catalog_key_passes_through_with_entry_metadata(db_session, seed_catalog):
+    seed_catalog(FIXTURE)
     # fixture 条目无 source_ref、effect 非 hot → 只透传 key 作为 patch、hot=False。
     fields = cfg_template_service.normalize_fields([CfgTemplateFieldIn(key="vad.min_silence_ms", value="400")])
     assert fields[0]["patch"] == "vad.min_silence_ms"

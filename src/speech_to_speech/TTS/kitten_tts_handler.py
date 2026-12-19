@@ -65,7 +65,14 @@ class KittenTTSHandler(BaseTTSHandler):
         self.model = download_from_huggingface(model_name, backend="cpu")
         if not self._voice_available(voice):
             raise ValueError(f"Unsupported KittenTTS voice {voice!r}")
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def _voice_available(self, voice: str) -> bool:
         internal_voice = self.model.voice_aliases.get(voice, voice)

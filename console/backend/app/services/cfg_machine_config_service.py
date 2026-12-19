@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
+from app.core.exposure import MASK, mask, mask_value
 from app.db.base import utcnow
 from app.models.ops_audit import OpsAudit
 from app.schemas.common import json_safe
@@ -17,7 +18,7 @@ from app.schemas.common import json_safe
 from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineValue, CfgMachineDraft
 from app.repositories.bas_machine_repository import BasMachineRepository
 from app.services import agent_config_service, layout_service as layout
-from app.services import publish_flow_service, renderer_service
+from app.services import publish_flow_service
 from app.services.cfg_param_scope import resolve_scope
 
 SOURCE_PROFILE = "profile"
@@ -56,19 +57,19 @@ def _locate_live(profile: str, key: str) -> str | None:
     entry = _catalog_entry(key)
     if entry is None:
         return None
-    base = renderer_service.load_base(publish_flow_service.require_profile(profile))
+    base = publish_flow_service.require_profile(profile)
     return _locate_in(base, profile, entry)
 
 
 def expected_map(db: Session, profile: str) -> dict[str, tuple[str | None, str]]:
-    """一次 load_base 定位全部目录键的期望值：key → (值, 基线来源)。
+    """一次读基底文档定位全部目录键的期望值：key → (值, 基线来源)。
 
     列表级聚合按 profile 缓存本结果：逐键定位是纯内存操作，而重复读取
-    profile YAML 会把一次列表请求放大成 N 台机器 × N 个参数的磁盘读。
+    基底文档会把一次列表请求放大成 N 台机器 × N 个参数的库读。
     """
     entries = publish_flow_service.entries()
     try:
-        base = renderer_service.load_base(publish_flow_service.require_profile(profile))
+        base = publish_flow_service.require_profile(profile)
     except ApiError:
         base = None
     out: dict[str, tuple[str | None, str]] = {}
@@ -107,6 +108,10 @@ def config_view(db: Session, machine_id: str) -> list[dict]:
 
     元数据（default/what/type/choices/scope/impact/changeCost/sourceRef）来自
     catalog 条目，供部署页参数表与模板面板共用（原型 11 列的前 6 列取这里）。
+
+    密钥类键的 expected/actual/draft 一律打码（`***`）——2026-12-17 起密钥参数
+    也进 DB 并随下发通道写目标机 `.env`，读取面不能把真值回显到浏览器。drift
+    仍按真值计算，只是不外泄。
     """
     reported = {
         row.param_key: row.actual_value
@@ -116,7 +121,7 @@ def config_view(db: Session, machine_id: str) -> list[dict]:
     }
     draft = draft_values(db, machine_id)
     profile = _machine_profile(db, machine_id)
-    # 一次 load_base 定位全部期望值（逐键定位是内存操作，读文件才是贵的）。
+    # 一次读基底文档定位全部期望值（逐键定位是内存操作，读库才是贵的）。
     expected_all = expected_map(db, profile)
     rows: list[dict] = []
     for entry in publish_flow_service.entries().values():
@@ -125,8 +130,10 @@ def config_view(db: Session, machine_id: str) -> list[dict]:
         rows.append(
             {
                 "key": entry.key,
-                "expected": expected,
-                "actual": actual,
+                "stage": entry.stage,
+                "backend": entry.backend,
+                "expected": mask_value(entry.key, expected),
+                "actual": mask_value(entry.key, actual),
                 "drift": actual is not None and str(actual) != str(expected),
                 "source": source,
                 "effect": entry.effect,
@@ -141,7 +148,7 @@ def config_view(db: Session, machine_id: str) -> list[dict]:
                 "impact": entry.impact,
                 "changeCost": entry.change_cost,
                 "sourceRef": entry.source_ref,
-                "draft": draft.get(entry.key),
+                "draft": mask_value(entry.key, draft.get(entry.key)),
             }
         )
     return sorted(rows, key=lambda row: row["key"])
@@ -201,27 +208,36 @@ def _draft_version(db: Session, machine_id: str) -> int:
 
 
 def put_draft(db: Session, machine_id: str, patch: dict[str, str], *, base_version: int, actor: str) -> dict:
-    """保存草稿：校验不合法 → 400 不落库；base_version 过期 → 409（乐观锁）。"""
+    """保存草稿：校验不合法 → 400 不落库；base_version 过期 → 409（乐观锁）。
+
+    读取面把密钥类键打成 `***`，前端原样回传时**不能**把 `***` 写回库里——那样
+    会把真密钥覆盖成字面量。MASK 值的既有行按「未修改」处理。
+    """
     _machine_profile(db, machine_id)  # 机器存在性
     _validate_patch(patch)
     current = _draft_version(db, machine_id)
     if base_version != current:
         raise ApiError("conflict", f"draft version changed: expected {base_version}, got {current}", 409)
+    applied: list[str] = []
     for key, raw in patch.items():
         row = db.scalar(
             select(CfgMachineDraft).where(
                 CfgMachineDraft.machine_id == machine_id, CfgMachineDraft.param_key == key
             )
         )
+        if str(raw) == MASK and row is not None:
+            continue  # 读取面打码值回传：保持原值不动
         if row is None:
             row = CfgMachineDraft(machine_id=machine_id, param_key=key)
             db.add(row)
         row.value = str(raw)
         row.updated_by = actor
         row.updated_at = utcnow()
-    db.add(OpsAudit(actor=actor, action="machine.draft.set", profile=machine_id, fields=sorted(patch), at=utcnow()))
+        applied.append(key)
+    db.add(OpsAudit(actor=actor, action="machine.draft.set", profile=machine_id, fields=sorted(applied), at=utcnow()))
     db.commit()
-    return dict(patch)
+    # 回显打码：密钥类键只确认「写进去了」，不把真值回给浏览器。
+    return mask(dict(patch))
 
 
 def get_draft(db: Session, machine_id: str) -> dict:
@@ -230,7 +246,7 @@ def get_draft(db: Session, machine_id: str) -> dict:
     ).all()
     return {
         "version": len(rows),
-        "values": {row.param_key: row.value for row in rows},
+        "values": mask({row.param_key: row.value for row in rows}),
         "updated_by": rows[-1].updated_by if rows else "",
         "updated_at": rows[-1].updated_at.isoformat() if rows else None,
     }
@@ -281,14 +297,20 @@ def deploy(
         if not snapshot:
             raise ApiError("conflict", "no acked snapshot to roll back to", 409)
         source_text = snapshot[0].yaml_text
+        source_env_text = snapshot[0].env_text or ""
     elif mode == "push":
         source_text = None
+        source_env_text = None
     else:
         raise ApiError("invalid_request", f"unknown deploy mode {mode}", 400)
 
     allowed = set(rows) if rows else None
-    version, _etag, text = agent_config_service.render_target(
-        db, machine_id, patch=allowed, source_text=source_text
+    version, _etag, text, _env_text = agent_config_service.render_target(
+        db,
+        machine_id,
+        patch=allowed,
+        source_text=source_text,
+        source_env_text=source_env_text,
     )
     restored = machine.role
     db.add(

@@ -20,7 +20,6 @@ def _make_client(db_session, monkeypatch, tmp_path) -> TestClient:
     dist.mkdir()
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "missing.yaml"))
     users = BasUserRepository(db_session)
     users.create("ad", hash_password("correct-horse"), "admin")
     users.create("op", hash_password("correct-horse"), "operator")

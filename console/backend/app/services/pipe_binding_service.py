@@ -29,6 +29,8 @@ from app.models.mdl_service import MdlService
 from app.models.pipe_binding import PipePipelineModel, PipePipelineService
 from app.models.pipe_pipeline import PipePipeline
 from app.repositories import mdl_registry_repository
+from app.services import model_capability
+from app.services.pipe_model_status_service import STATUS_OFFLINE
 
 VRAM_BUDGET_GB = 80
 
@@ -58,13 +60,14 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 #: 发布时由环境变量解析的字段（后端短名 → 裸键 → 环境变量名）。
+#: model_name 不在此列——它与平台参数 llm.model_name 同源（文档字面值，
+#: 平台草稿直接覆盖），不再经 env 变量间接。
 MODEL_ENV: dict[str, dict[str, str]] = {
     "sense-voice": {"sense_voice_stt_model_name": "S2S_SENSEVOICE_MODEL_DIR"},
     "qwen3": {"qwen3_tts_model_name": "S2S_TTS_MODEL_DIR"},
     "chat-completions": {
-        "model_name": "GPUSTACK_MODEL",
-        "responses_api_base_url": "GPUSTACK_BASE_URL",
-        "responses_api_api_key": "GPUSTACK_API_KEY",
+        "responses_api_base_url": "BASE_URL",
+        "responses_api_api_key": "API_KEY",
     },
 }
 
@@ -456,6 +459,20 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
             if f["rk"] in reco
             and not _json_eq(params.get(f["rk"], f["default"]), reco[f["rk"]])
         )
+        caps = model_capability.capabilities_of(card) if card else None
+        snap = model_capability.snapshot(card) if card else {}
+        stale = bool(card and mr and mr.capability_snapshot and mr.capability_snapshot != snap)
+        validation = {"ok": True}
+        if card:
+            try:
+                model_capability.validate_params(card, kind, params, db)
+            except ApiError as exc:
+                validation = {
+                    "ok": False,
+                    "code": getattr(exc, "code", "invalid_request"),
+                    "message": getattr(exc, "message", str(exc)),
+                    "detail": getattr(exc, "detail", []),
+                }
         models_out.append(
             {
                 "blockId": bid,
@@ -464,11 +481,18 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
                 "backendKey": key,
                 "modelId": model_id,
                 "card": mdl_registry_repository.card_json(card) if card else None,
+                "capabilities": caps,
+                "capabilitySnapshot": mr.capability_snapshot if mr and mr.capability_snapshot else {},
+                "modelMetadataVersion": mr.model_metadata_version if mr else 0,
+                "stale": stale,
+                "validation": validation,
                 "params": params,
                 "recommended": reco,
                 "reason": reason,
                 "fields": fields,
                 "offCount": off,
+                # 环节连通状态（启动期采集，2026-12-12）；无绑定行按 offline。
+                "status": mr.status if mr and mr.status else STATUS_OFFLINE,
             }
         )
 
@@ -573,6 +597,7 @@ def put_model_binding(
                 400,
                 detail=[{"modelBackend": card.backend_name, "blockBackend": key}],
             )
+        model_capability.validate_params(card, kind, params, db)
     blk["settings"] = copy.deepcopy(params)
     row.document = doc
     row.revision += 1
@@ -591,6 +616,8 @@ def put_model_binding(
     mr.model_id = model_id
     mr.params = copy.deepcopy(params)
     mr.recommended = _model_reco(backend, _backend_fields(db, key), card, params)[0]
+    mr.capability_snapshot = model_capability.snapshot(card) if card else {}
+    mr.model_metadata_version = int(getattr(card, "metadata_schema_version", 0) or 0) if card else 0
     db.commit()
     return get_bindings(db, template_id)
 
@@ -649,6 +676,7 @@ def apply_recommended(
     """
     row = _row(db, template_id)
     doc = copy.deepcopy(row.document or {})
+    skipped: list[dict[str, Any]] = []
     touches_doc = ctx.startswith("model:") or ctx == "global:*"
     if touches_doc:
         _check_revision(row, revision)
@@ -676,6 +704,16 @@ def apply_recommended(
         defaults = {f["rk"]: f["default"] for f in fields}
         for rk, v in reco.items():
             if not _json_eq(settings.get(rk, defaults.get(rk)), v):
+                if card is not None:
+                    try:
+                        model_capability.validate_params(card, kind, {**settings, rk: v}, db)
+                    except ApiError as exc:
+                        skipped.append({
+                            "key": rk,
+                            "reason": getattr(exc, "message", str(exc)),
+                            "code": getattr(exc, "code", "invalid_request"),
+                        })
+                        continue
                 settings[rk] = copy.deepcopy(v)
         blk["settings"] = settings
 
@@ -728,4 +766,7 @@ def apply_recommended(
         row.updated_by = actor
         sync_bindings(db, row)
     db.commit()
-    return get_bindings(db, template_id)
+    out = get_bindings(db, template_id)
+    if skipped:
+        out["skipped"] = skipped
+    return out

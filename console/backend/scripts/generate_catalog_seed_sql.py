@@ -1,5 +1,9 @@
 """从 parameter-catalog.yaml 生成 PostgreSQL 播种 SQL。
 
+**定位（2026-12-17）**：参数目录 YAML 已不再是运行时依赖——console 只认数据库里的
+`meta_catalog_entry` / `meta_catalog_console_entry`。本脚本把 YAML 当作**播种材料**
+生成 SQL，供首次部署/重置时灌库（运行时零引用）。
+
 输出三个部分：
   1. meta_catalog_entry (parameters 段, 228 行)
   2. meta_catalog_console_entry (console_parameters 段, 58 行)

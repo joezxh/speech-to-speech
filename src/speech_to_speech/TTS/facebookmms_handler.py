@@ -96,7 +96,14 @@ class FacebookMMSTTSHandler(BaseTTSHandler):
         self._initial_language = self.language
         self._initial_model_name = model_name
         self.load_model(self.language, model_name)
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def load_model(self, language_code: str, model_name: str | None = None) -> None:
         try:

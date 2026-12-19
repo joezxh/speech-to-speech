@@ -234,7 +234,14 @@ class Qwen3TTSHandler(BaseTTSHandler):
         self._initial_ref_spk = self.ref_spk
         self._initial_ref_rvq = self.ref_rvq
 
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def _setup_faster(self, model_name: str, dtype: Any, attn_implementation: str, backend: str) -> None:
         try:

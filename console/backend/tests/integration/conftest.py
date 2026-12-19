@@ -36,7 +36,7 @@ def client(db_session, monkeypatch, tmp_path):
     app.dependency_overrides[get_db] = lambda: db_session
     BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
     # catalog_service 的缓存是进程级的（DB 侧 2 秒 TTL）：上一个测试的目录会漏进
-    # 下一个测试，改了 param_catalog_path 也照样命中旧缓存，所以前后都失效一次。
+    # 下一个测试，改了库里的元数据也照样命中旧缓存，所以前后都失效一次。
     catalog_service.invalidate()
     try:
         yield TestClient(app)

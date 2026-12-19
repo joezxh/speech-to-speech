@@ -23,12 +23,38 @@ _META_FIELDS = {
     "modelNames": "model_names", "model_names": "model_names",
     "modelFileNames": "model_file_names", "model_file_names": "model_file_names",
     "deployment": "deployment",
+    "metadataSchemaVersion": "metadata_schema_version", "metadata_schema_version": "metadata_schema_version",
+    "voiceCapabilities": "voice_capabilities", "voice_capabilities": "voice_capabilities",
+    "emotionCapabilities": "emotion_capabilities", "emotion_capabilities": "emotion_capabilities",
+    "languageCapabilities": "language_capabilities", "language_capabilities": "language_capabilities",
+    "dialectCapabilities": "dialect_capabilities", "dialect_capabilities": "dialect_capabilities",
+    "speedCapabilities": "speed_capabilities", "speed_capabilities": "speed_capabilities",
+    "capabilitySource": "capability_source", "capability_source": "capability_source",
+    "capabilityUpdatedAt": "capability_updated_at", "capability_updated_at": "capability_updated_at",
 }
 
 
 def _tags(kind: str) -> list[str]:
     return {"stt": ["asr", "transcription"], "llm": ["chat", "responses"],
             "tts": ["speech"], "vad": ["vad"]}.get(kind, [])
+
+
+def resolve_provider_id(db: Session, raw: Any, *, default: str = "self") -> str:
+    """把 agent 上报的 provider 解析为已登记 provider_id。
+
+    agent 报的是自由文本/显示名（如 "阿里百炼"/"OpenAI"），不能直接写入 FK 列。
+    优先精确匹配 provider_id，其次按显示名匹配；匹配不到回退 ``default``。
+    """
+    value = str(raw or "").strip()
+    if not value:
+        return default
+    if db.scalar(select(MdlProvider).where(MdlProvider.provider_id == value)) is not None:
+        return value
+    by_name = db.scalar(select(MdlProvider).where(MdlProvider.name == value))
+    if by_name is not None:
+        return by_name.provider_id
+    logger.warning("unknown provider '{}' from agent report; falling back to '{}'", value, default)
+    return default
 
 
 def _fetch_provider_map(db: Session, provider_ids: list[str]) -> dict[str, MdlProvider]:
@@ -40,9 +66,22 @@ def _fetch_provider_map(db: Session, provider_ids: list[str]) -> dict[str, MdlPr
     return {p.provider_id: p for p in rows}
 
 
+def provider_lookup(db: Session) -> dict[str, str]:
+    """返回 {provider_id 或显示名: provider_id}，供 agent 上报批量解析。"""
+    lookup: dict[str, str] = {}
+    for provider in db.scalars(select(MdlProvider)).all():
+        lookup[provider.provider_id] = provider.provider_id
+        if provider.name:
+            lookup.setdefault(provider.name, provider.provider_id)
+    lookup.setdefault("self", "self")
+    return lookup
+
+
 def _card_out(row: MdlCard, *, provider_map: dict[str, MdlProvider] | None = None) -> dict[str, Any]:
     prov_name = None
     prov_type = None
+    prov_baseurl = None
+    prov_apikey = None
     if row.provider_id:
         provider = None
         if provider_map is not None:
@@ -52,6 +91,10 @@ def _card_out(row: MdlCard, *, provider_map: dict[str, MdlProvider] | None = Non
         if provider is not None:
             prov_name = provider.name
             prov_type = provider.type
+            # 接入配置明文随卡返回（部署页按模型联动 llm.BASE_URL / llm.API_KEY 用）；
+            # 权限口径与 GET /providers/{id} 相同（console:model:query），调用方不得落仓。
+            prov_baseurl = provider.baseurl
+            prov_apikey = provider.apikey
         else:
             prov_name = row.provider_id
     return {
@@ -60,6 +103,8 @@ def _card_out(row: MdlCard, *, provider_map: dict[str, MdlProvider] | None = Non
         "providerId": row.provider_id,
         "providerName": prov_name,
         "providerType": prov_type,
+        "providerBaseurl": prov_baseurl,
+        "providerApikey": prov_apikey,
         "provider": row.provider_id,
         "repoId": row.repo_id, "backendName": row.backend_name,
         "weightFormat": row.weight_format, "defaultLoadParams": row.default_load_params,
@@ -68,6 +113,14 @@ def _card_out(row: MdlCard, *, provider_map: dict[str, MdlProvider] | None = Non
         "modelFileNames": row.model_file_names, "deployment": row.deployment,
         "managedStatus": row.managed_status, "managedNotes": row.managed_notes,
         "serviceTags": row.service_tags, "source": row.source,
+        "metadataSchemaVersion": row.metadata_schema_version,
+        "voiceCapabilities": row.voice_capabilities or {},
+        "emotionCapabilities": row.emotion_capabilities or {},
+        "languageCapabilities": row.language_capabilities or {},
+        "dialectCapabilities": row.dialect_capabilities or {},
+        "speedCapabilities": row.speed_capabilities or {},
+        "capabilitySource": row.capability_source,
+        "capabilityUpdatedAt": row.capability_updated_at.isoformat() if row.capability_updated_at else None,
         "syncedAt": row.synced_at.isoformat() if row.synced_at else None,
     }
 
@@ -102,16 +155,29 @@ def create_card(db: Session, payload: dict) -> MdlCard:
 
 def upsert_card(
     db: Session, payload: dict, *, source: str = "agent", synced_at: datetime | None = None,
-    default_provider_id: str | None = None,
+    default_provider_id: str | None = None, provider_names: dict[str, str] | None = None,
 ) -> MdlCard:
     model_id = str(payload.get("id") or payload.get("modelId") or "")
     row = get_card(db, model_id)
     if row is None:
         row = MdlCard(model_id=model_id, provider_id=default_provider_id)
         db.add(row)
+    capability_attrs = {
+        "voice_capabilities", "emotion_capabilities", "language_capabilities",
+        "dialect_capabilities", "speed_capabilities", "metadata_schema_version",
+    }
     for raw_key, attr in _META_FIELDS.items():
-        if raw_key in payload:
-            setattr(row, attr, payload[raw_key])
+        if raw_key not in payload:
+            continue
+        if source == "agent" and attr in capability_attrs and row.capability_source == "manual":
+            continue
+        value = payload[raw_key]
+        if attr == "provider_id" and source.startswith("agent"):
+            raw_provider = str(value or "").strip()
+            value = (provider_names or {}).get(raw_provider)
+            if value is None:
+                value = resolve_provider_id(db, raw_provider)
+        setattr(row, attr, value)
     if row.provider_id is None and default_provider_id is not None:
         row.provider_id = default_provider_id
     if row.backend_name and "." not in row.backend_name:
@@ -122,6 +188,9 @@ def upsert_card(
     row.service_tags = _tags(row.kind)
     row.source = source
     row.synced_at = synced_at or datetime.now(UTC)
+    if source == "agent" and row.capability_source == "manual":
+        # 人工维护的能力元数据不被 agent 上报覆盖。
+        pass
     return row
 
 
@@ -134,10 +203,17 @@ def update_card_metadata(db: Session, model_id: str, changes: dict[str, Any]) ->
     if row is None:
         return None
     read_only = {"status", "backend_name"}
+    capability_attrs = {
+        "voice_capabilities", "emotion_capabilities", "language_capabilities",
+        "dialect_capabilities", "speed_capabilities", "metadata_schema_version",
+    }
     for raw_key, attr in _META_FIELDS.items():
         if attr in read_only or attr == "default_load_params" or raw_key not in changes:
             continue
         setattr(row, attr, changes[raw_key])
+        if attr in capability_attrs:
+            row.capability_source = "manual"
+            row.capability_updated_at = utcnow()
     if row.backend_name and "." not in row.backend_name and row.kind:
         row.backend_name = f"{row.kind}.{row.backend_name}"
     current_kinds = row.kinds or []

@@ -47,7 +47,7 @@ def db_session(tmp_path):
 
 
 @pytest.fixture
-def config_dir(tmp_path, monkeypatch):
+def config_dir(tmp_path, seed_catalog, seed_profile):
     directory = tmp_path / "config"
     directory.mkdir()
     # staging 的内容刻意不同，供“profile 回落”用例区分渲染源。
@@ -55,8 +55,10 @@ def config_dir(tmp_path, monkeypatch):
     (directory / "staging.yaml").write_text(
         PROFILE_YAML.replace("log_level: info", "log_level: debug"), encoding="utf-8"
     )
-    monkeypatch.setattr(console_settings, "param_config_dir", str(directory))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(FIXTURE))
+    # 运行时只认数据库：目录与配置档基底都要先灌库（盘上文件只是播种材料）。
+    seed_catalog(FIXTURE)
+    seed_profile("prod", directory / "prod.yaml")
+    seed_profile("staging", directory / "staging.yaml")
     return directory
 
 
@@ -69,8 +71,8 @@ def _machine(db_session, machine_id: str = "node-a01", profile: str | None = Non
 
 def test_render_target_increments_version_but_keeps_stable_etag(config_dir, db_session):
     _machine(db_session)
-    version_one, etag_one, _ = agent_config_service.render_target(db_session, "node-a01")
-    version_two, etag_two, text = agent_config_service.render_target(db_session, "node-a01")
+    version_one, etag_one, *_ = agent_config_service.render_target(db_session, "node-a01")
+    version_two, etag_two, text, _env_text = agent_config_service.render_target(db_session, "node-a01")
 
     assert (version_one, version_two) == (1, 2)
     assert etag_two == etag_one, "内容未变时 etag 必须稳定"
@@ -82,13 +84,13 @@ def test_render_target_overlays_machine_draft(config_dir, db_session):
     db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="vad.min_silence_ms", value="900"))
     db_session.commit()
 
-    _, _, text = agent_config_service.render_target(db_session, "node-a01")
+    _version, _etag, text, _env_text = agent_config_service.render_target(db_session, "node-a01")
     assert "min_silence_ms: 900" in text
 
 
 def test_draft_free_render_equals_live(config_dir, db_session):
     _machine(db_session)
-    _, _, text = agent_config_service.render_target(db_session, "node-a01")
+    _version, _etag, text, _env_text = agent_config_service.render_target(db_session, "node-a01")
     assert "min_silence_ms: 700" in text
     assert "min_silence_ms: 900" not in text
 
@@ -96,7 +98,7 @@ def test_draft_free_render_equals_live(config_dir, db_session):
 def test_profile_falls_back_to_cluster_baseline(config_dir, db_session):
     db_session.add(BasCluster(name="gamma", baseline_profile="staging"))
     _machine(db_session, cluster_id="gamma")
-    _, _, text = agent_config_service.render_target(db_session, "node-a01")
+    _version, _etag, text, _env_text = agent_config_service.render_target(db_session, "node-a01")
     assert "log_level: debug" in text, "回落到集群 baseline_profile=staging"
 
 

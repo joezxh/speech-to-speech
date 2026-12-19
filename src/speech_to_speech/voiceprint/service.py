@@ -131,12 +131,26 @@ class VoiceprintService:
                 encoder_dir,
                 self._embedder.dim,
             )
-            self.warmup()
+            try:
+                self.warmup()
+            except Exception:
+                logger.warning(
+                    "%s warmup failed; handler construction continues",
+                    self.__class__.__name__,
+                    exc_info=True,
+                )
             return
 
         if handler is not None:
             logger.info("voiceprint: bound to the loaded Qwen3-TTS model object")
-            self.warmup()
+            try:
+                self.warmup()
+            except Exception:
+                logger.warning(
+                    "%s warmup failed; handler construction continues",
+                    self.__class__.__name__,
+                    exc_info=True,
+                )
         else:
             logger.warning(
                 "voiceprint: no Qwen3TTSHandler found in the pipeline pool. "

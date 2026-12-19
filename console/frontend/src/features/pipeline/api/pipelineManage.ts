@@ -96,6 +96,13 @@ export interface ModelBinding {
   reason: string
   fields: BindingField[]
   offCount: number
+  /** 环节连通状态（启动期采集）：online / offline */
+  status?: string
+  capabilities?: Record<string, unknown> | null
+  capabilitySnapshot?: Record<string, unknown>
+  modelMetadataVersion?: number
+  stale?: boolean
+  validation?: { ok: boolean; code?: string; message?: string; detail?: unknown[] }
 }
 
 export interface ServiceRef {

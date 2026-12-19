@@ -93,7 +93,14 @@ class WhisperSTTHandler(BaseSTTHandler):
         if self.compile_mode:
             self.model.generation_config.cache_implementation = "static"
             self.model.forward = torch.compile(self.model.forward, mode=self.compile_mode, fullgraph=True)
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def prepare_model_inputs(self, audio: np.ndarray) -> torch.Tensor:
         input_features = self.processor(audio, sampling_rate=16000, return_tensors="pt").input_features

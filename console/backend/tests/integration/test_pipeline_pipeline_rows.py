@@ -2,7 +2,7 @@
 
 既有契约由 test_pipeline_draft.py 全量把守（不改一行）；本文件断言切换后的
 存储落点与响应增量字段：
-- PUT draft 写入 pipe_pipeline 非模板行（pipe_draft 停用、保持为空）；
+- PUT draft 写入 pipe_pipeline 非模板行（旧 pipe_draft 已删表）；
 - GET draft 响应带 pipelineId / templateId / isTemplate。
 """
 from __future__ import annotations
@@ -34,10 +34,6 @@ def test_put_draft_writes_pipe_pipeline_row(client, db_session):
     assert row.document == V2_DOC
     assert row.revision == 1
     assert row.updated_by == "alice"
-
-    from app.models.pipe_draft import PipeDraft
-
-    assert db_session.query(PipeDraft).count() == 0
 
 
 def test_get_draft_exposes_pipeline_row_fields(client):

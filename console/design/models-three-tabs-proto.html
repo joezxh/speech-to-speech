@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型注册 · 三标签页原型（供应商 / 后端 / 模型卡片）</title>
+<style>
+  /* tokens 与 console/design/console-refactor-demo.html 完全一致 */
+  :root {
+    --bg: #0b1020; --surface: #141a2e; --surface-2: #1a2138; --surface-3: #212a45;
+    --border: #232b45; --border-strong: #2e3856;
+    --text: #e6e8f0; --muted: #8b93a7; --faint: #5b6478;
+    --accent: #5b8cff; --accent-soft: rgba(91, 140, 255, 0.16);
+    --success: #35c48a; --warning: #e8b339; --danger: #f0655c;
+    --purple: #a78bfa; --orange: #f0a05c; --cyan: #22d3ee;
+    --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+    --font: -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+    --mono: ui-monospace, Consolas, 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+
+  .content { max-width: 1280px; margin: 0 auto; padding: 26px 28px 80px; }
+  .page-head { margin: 0 0 18px; }
+  .page-head h1 { margin: 0 0 6px; font-size: 20px; }
+  .page-head p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 18px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card h3 .hint { font-weight: 400; font-size: 12px; color: var(--faint); }
+  .grid { display: grid; gap: 14px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--muted); }
+  .kpi .value { font-size: 24px; font-weight: 680; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 11px; color: var(--faint); margin-top: 4px; }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; color: var(--faint); font-weight: 500; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+  .tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl tbody tr.clickable { cursor: pointer; }
+  .tbl tbody tr.clickable:hover td { background: var(--surface-2); }
+  .tbl th.num, .tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl td.acts { white-space: nowrap; }
+  .tbl td.acts .btn { margin-right: 6px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .faint { color: var(--faint); font-size: 11.5px; }
+  .tscroll { overflow-x: auto; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--muted); }
+  .tag.ok { color: var(--success); border-color: rgba(53,196,138,.4); background: rgba(53,196,138,.1); }
+  .tag.warn { color: var(--warning); border-color: rgba(232,179,57,.4); background: rgba(232,179,57,.1); }
+  .tag.bad { color: var(--danger); border-color: rgba(240,101,92,.4); background: rgba(240,101,92,.1); }
+  .tag.accent { color: var(--accent); border-color: rgba(91,140,255,.4); background: var(--accent-soft); }
+  .tag.purple { color: var(--purple); border-color: rgba(167,139,250,.4); background: rgba(167,139,250,.1); }
+  .tag.orange { color: var(--orange); border-color: rgba(240,160,92,.4); background: rgba(240,160,92,.1); }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.1); color: #fff; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { border-color: var(--danger); }
+  .btn.sm { padding: 3px 9px; font-size: 12px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chips .chips-label { font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 6px 4px 0; white-space: nowrap; }
+  .chip { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  /* 页面级 Tab 比普通 chips 更醒目 */
+  .tabs { display: flex; gap: 10px; margin: 0 0 16px; }
+  .tabs .tab { padding: 7px 18px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .tabs .tab .cnt { font-size: 11px; color: var(--faint); }
+  .tabs .tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .tabs .tab.active .cnt { color: var(--accent); }
+
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .note { font-size: 12px; color: var(--warning); background: rgba(232,179,57,.08); border: 1px solid rgba(232,179,57,.35); border-radius: var(--radius-sm); padding: 8px 12px; margin: 0 0 14px; }
+  .rowline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .lockhint { font-size: 11px; color: var(--faint); }
+
+  /* modal（原生 dialog，与 demo 一致） */
+  .modal { width: 640px; max-width: 94vw; max-height: 88vh; overflow-y: auto; padding: 0;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg); box-shadow: 0 18px 60px rgb(0 0 0 / 45%); }
+  .modal.wide { width: 960px; }
+  .modal::backdrop { background: rgba(5,8,18,.6); backdrop-filter: blur(3px); }
+  .modal[open] { animation: modalIn .18s ease; }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+  .modal-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { margin: 0; font-size: 15px; }
+  .modal-body { padding: 12px 20px 20px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .pf-field { display: flex; flex-direction: column; gap: 4px; }
+  .pf-field.pf-wide { grid-column: 1 / -1; }
+  .pf-label { font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1; }
+  .pf-label em { font-style: normal; color: var(--danger); margin-left: 2px; }
+  .pf-label .pf-hint { color: var(--faint); font-weight: 400; font-size: 11px; }
+  .pf-field input, .pf-field select, .pf-field textarea {
+    width: 100%; padding: 6px 8px; font-size: 12.5px; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    font-family: inherit; outline: none; transition: border-color .15s ease;
+  }
+  .pf-field textarea { resize: vertical; font-family: var(--mono); }
+  .pf-field input:focus, .pf-field select:focus, .pf-field textarea:focus { border-color: var(--accent); }
+  .pf-field input:disabled, .pf-field select:disabled, .pf-field textarea:disabled { opacity: .45; cursor: not-allowed; background: var(--surface); }
+  .pf-hint-inline { font-size: 11px; color: var(--faint); line-height: 1.4; }
+  .pf-error { margin-top: 10px; color: var(--danger); font-size: 12px; padding: 6px 10px; background: rgba(240,101,92,.12); border-radius: var(--radius-sm); }
+  .ro-band { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); font-size: 12px; margin-bottom: 12px;
+    background: rgba(139,147,167,.08); border: 1px dashed var(--border-strong); color: var(--muted); }
+
+  /* toast */
+  #toast { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 99; }
+  #toast .t { padding: 9px 14px; border-radius: var(--radius-sm); font-size: 12.5px; border: 1px solid var(--border-strong); background: var(--surface-3); color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / 40%); animation: modalIn .18s ease; }
+  #toast .t.ok { border-color: rgba(53,196,138,.5); }
+  #toast .t.bad { border-color: rgba(240,101,92,.5); }
+  #toast .t.warn { border-color: rgba(232,179,57,.5); }
+
+  .subtabs-note { font-size: 11.5px; color: var(--faint); margin: -6px 0 12px; }
+</style>
+</head>
+<body>
+<div class="content">
+  <div class="page-head">
+    <h1>模型注册</h1>
+    <p>供应商 · 后端 · 模型卡片 三标签页统一管理（原型：数据为示意，交互按设计 D1–D8 模拟）</p>
+  </div>
+
+  <!-- 页面级 Tab（设计 D2：chips 风格，默认停在模型卡片） -->
+  <div class="tabs" id="tabs">
+    <button class="tab" data-tab="providers">供应商 <span class="cnt" id="cnt-providers"></span></button>
+    <button class="tab" data-tab="backends">后端 <span class="cnt" id="cnt-backends"></span></button>
+    <button class="tab active" data-tab="cards">模型卡片 <span class="cnt" id="cnt-cards"></span></button>
+  </div>
+
+  <!-- KPI：三个 Tab 共享（设计 D2） -->
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="kpi"><div class="label">模型卡片</div><div class="value" id="kpi-cards">0</div><div class="sub" id="kpi-cards-sub"></div></div>
+    <div class="kpi"><div class="label">后端</div><div class="value" id="kpi-backends">0</div><div class="sub" id="kpi-backends-sub"></div></div>
+    <div class="kpi"><div class="label">计划中</div><div class="value" id="kpi-planned">0</div><div class="sub">status = planned</div></div>
+    <div class="kpi"><div class="label">最近同步</div><div class="value" style="font-size:14px">2026-12-16 09:30</div><div class="sub">Agent 上报快照</div></div>
+  </div>
+
+  <!-- ═══════════ Tab 1：供应商 ═══════════ -->
+  <section id="tab-providers" style="display:none">
+    <div class="card">
+      <h3>供应商管理 <span class="hint">mdl_provider · API Key 加密存储、列表脱敏</span><span class="spacer"></span>
+        <button class="btn sm primary" onclick="openProviderModal()">＋ 新建供应商</button></h3>
+      <div class="tscroll"><table class="tbl"><thead><tr>
+        <th>ID</th><th>名称</th><th>类型</th><th>Base URL</th><th class="num">超时(s)</th><th>关联卡片</th><th>备注</th><th>操作</th>
+      </tr></thead><tbody id="provider-rows"></tbody></table></div>
+      <p class="faint" style="margin:10px 0 0">内置供应商 self 不可编辑/删除；删除供应商时其卡片 provider 置空（FK SET NULL）。</p>
+    </div>
+  </section>
+
+  <!-- ═══════════ Tab 2：后端 ═══════════ -->
+  <section id="tab-backends" style="display:none">
+    <div class="card">
+      <h3>后端实现管理 <span class="hint">mdl_backend · 种子/Agent 行的同步字段只读（设计 D1）</span><span class="spacer"></span>
+        <button class="btn sm primary" onclick="openBackendModal()">＋ 新建后端</button></h3>
+      <div class="chips" id="backend-kind-chips"></div>
+      <div class="tscroll"><table class="tbl"><thead><tr>
+        <th>后端 Key</th><th>展示名</th><th>类型</th><th>状态</th><th>参数前缀</th><th class="num">显存(MiB)</th>
+        <th class="num">参数数</th><th>来源</th><th>同步时间</th><th>操作</th>
+      </tr></thead><tbody id="backend-rows"></tbody></table></div>
+      <p class="faint" style="margin:10px 0 0">
+        🔒 <span class="lockhint">builtin_seed / agent / orphan_seed 行：核心同步字段（kind、参数前缀、显存、capabilities、param_schema）由种子与 Agent 同步维护，控制台仅可编辑展示名/描述/备注/状态/文档链接；source=user 行全字段可编辑。被卡片引用的行不可删除（403）。</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════ Tab 3：模型卡片 ═══════════ -->
+  <section id="tab-cards">
+    <div class="card">
+      <h3>模型卡片 <span class="hint">mdl_card · 与供应商/后端关联</span><span class="spacer"></span>
+        <button class="btn sm" onclick="toast('已触发 Agent 采集（原型演示）','warn')">Agent 采集</button>
+        <button class="btn sm" onclick="toast('模型同步完成：新增 0 · 变更 2 · 移除 0')">同步</button>
+        <button class="btn sm primary" onclick="openCardModal()">＋ 新建卡片</button></h3>
+      <div class="chips" id="card-kind-chips"></div>
+      <div class="chips"><span class="chips-label">供应商</span><span id="card-provider-chips"></span></div>
+      <div class="tscroll"><table class="tbl"><thead><tr>
+        <th>ID</th><th>名称</th><th>供应商</th><th>类型</th><th>后端</th><th>权重</th>
+        <th class="num">显存(GB)</th><th>状态</th><th>受管</th><th>操作</th>
+      </tr></thead><tbody id="card-rows"></tbody></table></div>
+      <p class="note" style="margin:14px 0 0">managed_status 仅控制台维护：同步刷新快照但绝不覆盖管理字段。编辑现有卡片时后端字段只读（pipeline/agent 上报字段，设计 D6）。</p>
+    </div>
+  </section>
+</div>
+
+<!-- 供应商 新建/编辑 -->
+<dialog class="modal" id="provider-modal">
+  <div class="modal-head"><h3 id="provider-modal-title">新建供应商</h3>
+    <button class="btn ghost sm" onclick="closeModal('provider-modal')">✕</button></div>
+  <div class="modal-body">
+    <div class="pf-grid">
+      <label class="pf-field"><span class="pf-label">供应商 ID<em>*</em></span>
+        <input id="pf-id" placeholder="如 bailian-hangzhou" maxlength="64"></label>
+      <label class="pf-field"><span class="pf-label">名称</span>
+        <input id="pf-name" placeholder="如 阿里云百炼（杭州）" maxlength="128"></label>
+      <label class="pf-field"><span class="pf-label">类型</span>
+        <select id="pf-type"><option>self</option><option>openai</option><option>bailian</option><option>azure</option><option>anthropic</option><option selected>custom</option></select></label>
+      <label class="pf-field"><span class="pf-label">超时 (秒)</span>
+        <input id="pf-timeout" type="number" value="30" min="0" max="600"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">Base URL</span>
+        <input id="pf-baseurl" placeholder="https://.../compatible-mode/v1"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">API Key<em>*</em></span>
+        <input id="pf-apikey" type="password" placeholder="sk-...（加密存储，列表脱敏展示）"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">备注</span>
+        <textarea id="pf-notes" rows="2" maxlength="2048"></textarea></label>
+    </div>
+    <div class="pf-error" id="provider-error" style="display:none"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal('provider-modal')">取消</button>
+    <button class="btn primary" onclick="saveProvider()">创建</button>
+  </div>
+</dialog>
+
+<!-- 后端 新建/编辑 -->
+<dialog class="modal wide" id="backend-modal">
+  <div class="modal-head"><h3 id="backend-modal-title">编辑后端</h3>
+    <button class="btn ghost sm" onclick="closeModal('backend-modal')">✕</button></div>
+  <div class="modal-body">
+    <div class="ro-band" id="backend-ro-band" style="display:none">🔒 该行由 <b id="backend-ro-source">builtin_seed</b> 同步维护：下方灰色字段只读，仅展示名 / 描述 / 状态 / 文档链接 / 备注可编辑</div>
+    <div class="pf-grid">
+      <label class="pf-field"><span class="pf-label">后端 Key<em>*</em><span class="pf-hint">（如 llm.vllm-custom）</span></span>
+        <input id="bf-key" placeholder="kind.name"></label>
+      <label class="pf-field"><span class="pf-label">类型 kind<em>*</em></span>
+        <select id="bf-kind"><option>stt</option><option>llm</option><option>tts</option><option>vad</option></select></label>
+      <label class="pf-field"><span class="pf-label">展示名</span>
+        <input id="bf-display"></label>
+      <label class="pf-field"><span class="pf-label">状态</span>
+        <select id="bf-status"><option>implemented</option><option>planned</option><option>deprecated</option></select></label>
+      <label class="pf-field"><span class="pf-label">参数前缀 config_prefix</span>
+        <input id="bf-prefix" placeholder="如 responses_api"></label>
+      <label class="pf-field"><span class="pf-label">显存估算 (MiB)</span>
+        <input id="bf-vram" type="number" min="0" placeholder="留空 = 未申报"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">一句话描述</span>
+        <input id="bf-desc" maxlength="512"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">capabilities（JSON）</span>
+        <textarea id="bf-caps" rows="3"></textarea></label>
+      <label class="pf-field pf-wide"><span class="pf-label">param_schema（JSON，配置校验首选真源）</span>
+        <textarea id="bf-schema" rows="6"></textarea></label>
+      <label class="pf-field"><span class="pf-label">文档链接</span>
+        <input id="bf-docurl" placeholder="https://..."></label>
+      <label class="pf-field"><span class="pf-label">备注<span class="pf-hint">（同步不覆盖）</span></span>
+        <input id="bf-notes" maxlength="1024"></label>
+    </div>
+    <div class="pf-error" id="backend-error" style="display:none"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal('backend-modal')">取消</button>
+    <button class="btn primary" id="backend-save-btn" onclick="saveBackend()">保存</button>
+  </div>
+</dialog>
+
+<!-- 后端 详情 -->
+<dialog class="modal wide" id="backend-detail">
+  <div class="modal-head"><h3 id="backend-detail-title">后端详情</h3>
+    <button class="btn ghost sm" onclick="closeModal('backend-detail')">✕</button></div>
+  <div class="modal-body" id="backend-detail-body"></div>
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal('backend-detail')">关闭</button>
+    <button class="btn primary" id="backend-detail-edit">编辑</button>
+  </div>
+</dialog>
+
+<!-- 卡片 新建 -->
+<dialog class="modal wide" id="card-modal">
+  <div class="modal-head"><h3>新建模型卡片</h3>
+    <button class="btn ghost sm" onclick="closeModal('card-modal')">✕</button></div>
+  <div class="modal-body">
+    <div class="pf-grid">
+      <label class="pf-field"><span class="pf-label">卡片 ID<em>*</em></span>
+        <input id="cf-id" placeholder="如 qwen3-asr-1.7b-hf" maxlength="128"></label>
+      <label class="pf-field"><span class="pf-label">名称</span>
+        <input id="cf-name" maxlength="128"></label>
+      <label class="pf-field"><span class="pf-label">供应商</span>
+        <select id="cf-provider"></select></label>
+      <label class="pf-field"><span class="pf-label">后端</span>
+        <select id="cf-backend"></select></label>
+      <label class="pf-field"><span class="pf-label">主类型<em>*</em></span>
+        <select id="cf-kind"><option value="">请选择</option><option>stt</option><option>llm</option><option>tts</option><option>vad</option></select></label>
+      <label class="pf-field"><span class="pf-label">版本</span>
+        <input id="cf-version" maxlength="64"></label>
+      <label class="pf-field"><span class="pf-label">部署形态</span>
+        <select id="cf-deployment"><option value="">—</option><option>local</option><option>cloud</option></select></label>
+      <label class="pf-field"><span class="pf-label">最低显存 (GB)</span>
+        <input id="cf-vram" type="number" min="0" step="0.1"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">Repo ID / 本地路径</span>
+        <input id="cf-repo" maxlength="256"></label>
+      <label class="pf-field pf-wide"><span class="pf-label">备注</span>
+        <textarea id="cf-notes" rows="2" maxlength="2048"></textarea></label>
+    </div>
+    <p class="faint" style="margin:10px 0 0">新建后 source=console_manual；加载参数与状态由 pipeline/Agent 维护。</p>
+    <div class="pf-error" id="card-error" style="display:none"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal('card-modal')">取消</button>
+    <button class="btn primary" onclick="saveCard()">创建</button>
+  </div>
+</dialog>
+
+<!-- 卡片 详情 -->
+<dialog class="modal wide" id="card-detail">
+  <div class="modal-head"><h3 id="card-detail-title">卡片详情</h3>
+    <button class="btn ghost sm" onclick="closeModal('card-detail')">✕</button></div>
+  <div class="modal-body" id="card-detail-body"></div>
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal('card-detail')">关闭</button>
+    <button class="btn primary" onclick="toast('进入编辑表单（ModelEditForm，原型略）')">编辑</button>
+  </div>
+</dialog>
+
+<!-- 确认删除 -->
+<dialog class="modal" id="confirm-modal" style="width:460px">
+  <div class="modal-head"><h3 id="confirm-title">确认删除</h3>
+    <button class="btn ghost sm" onclick="closeModal('confirm-modal')">✕</button></div>
+  <div class="modal-body"><p id="confirm-body" style="margin:0;font-size:13px;line-height:1.7"></p></div>
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal('confirm-modal')">取消</button>
+    <button class="btn danger" id="confirm-ok">确认删除</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+/* ───────── 示意数据（摘自 model_cards.json / 实际注册表） ───────── */
+const PROVIDERS = [
+  { id: 'self',     name: 'Local Self-Hosted', type: 'self',     baseurl: '', notes: '本地部署模型，无需第三方凭证', source: 'builtin_seed' },
+  { id: 'bailian',  name: '阿里云百炼',        type: 'bailian',  baseurl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', notes: 'DashScope OpenAI 兼容端点', source: 'user' },
+  { id: 'gpustack', name: 'GPUStack 40.30',    type: 'custom',   baseurl: 'http://192.168.40.30/v1-openai', notes: '内网 vLLM 网关', source: 'user' },
+  { id: 'openai',   name: 'OpenAI',            type: 'openai',   baseurl: 'https://api.openai.com/v1', notes: '', source: 'user' },
+];
+
+const cap = (o) => o;
+const BACKENDS = [
+  { key: 'llm.zerogpu', kind: 'llm', display: 'ZeroGPU 远程推理', desc: 'HuggingFace ZeroGPU Spaces 托管推理', status: 'implemented', prefix: 'zerogpu_llm', vram: null, caps: {}, params: 12, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: 'zerogpu',
+    schema: { 'zerogpu_llm.space_url': { type: 'string', def: '""', help: 'ZeroGPU Space 地址' }, 'zerogpu_llm.chat_size': { type: 'integer', def: 30, help: '保留的交互轮数' } } },
+  { key: 'llm.transformers', kind: 'llm', display: 'Transformers 本地推理', desc: 'HuggingFace Transformers 进程内推理（CUDA/CPU）', status: 'implemented', prefix: 'llm', vram: null, caps: {}, params: 14, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null,
+    schema: { 'llm.model_name': { type: 'string', def: '"Qwen/Qwen3-4B-Instruct-2507"', help: '模型 ID' }, 'llm.device': { type: 'string', def: '"auto"', choices: ['auto','cuda','cpu','mps'], help: '设备' }, 'llm.torch_dtype': { type: 'string', def: '"float16"', choices: ['float32','float16','bfloat16'], help: '精度' }, 'llm.load_in_4bit': { type: 'boolean', def: false, help: 'NF4 量化' }, 'llm.gen_max_new_tokens': { type: 'integer', def: 1024, help: '最大生成 token' } } },
+  { key: 'llm.mlx-lm', kind: 'llm', display: 'MLX-LM（Apple Silicon）', desc: 'MLX 本地推理，默认 4-bit Qwen3.5-4B', status: 'implemented', prefix: 'llm', vram: null, caps: {}, params: 12, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: 'mlx-lm', schema: {} },
+  { key: 'llm.responses-api', kind: 'llm', display: 'OpenAI Responses API', desc: 'OpenAI 兼容 /v1/responses 远程模型', status: 'implemented', prefix: 'responses_api', vram: null, caps: { supports_audio_input: false, supports_llm_proxy: true }, params: 22, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null,
+    schema: { 'responses_api.model_name': { type: 'string', def: '"gpt-5.6-terra"', help: '模型标识' }, 'responses_api.base_url': { type: 'string', def: null, help: 'OpenAI 兼容端点' }, 'responses_api.api_key': { type: 'string', def: null, help: '鉴权 Key' }, 'responses_api.stream': { type: 'boolean', def: true, help: '流式响应' }, 'responses_api.reasoning_effort': { type: 'string', def: '"none"', choices: ['none','low','medium','high'], help: '推理力度' } } },
+  { key: 'llm.chat-completions', kind: 'llm', display: 'Chat Completions 兼容端点', desc: 'OpenAI /v1/chat/completions 协议，支持音频直入', status: 'implemented', prefix: 'responses_api', vram: null, caps: { supports_audio_input: true, supports_llm_proxy: true }, params: 23, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null,
+    schema: { 'responses_api.model_name': { type: 'string', def: '"gpt-5.6-terra"', help: '模型标识' }, 'responses_api.base_url': { type: 'string', def: null, help: '端点地址' }, 'responses_api.audio_content_type': { type: 'string', def: '"input_audio"', choices: ['input_audio','audio_url'], help: '音频内容形态' }, 'responses_api.request_timeout_s': { type: 'number', def: 20.0, help: '请求超时（OpenAI SDK 重试 2x）' } } },
+  { key: 'llm.minicpm-o', kind: 'unknown', display: '', desc: '孤儿占位：模型卡 minicpm-o-2-6 的未实现后端', status: 'planned', prefix: '', vram: null, caps: {}, params: 0, source: 'orphan_seed', syncedAt: null, extra: null, schema: {} },
+  { key: 'stt.qwen3-asr', kind: 'stt', display: 'Qwen3-ASR 语音识别', desc: '通义千问 3 ASR（1.7B/0.6B HF）', status: 'implemented', prefix: 'qwen3_asr', vram: null, caps: {}, params: 16, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'stt.parakeet-tdt', kind: 'stt', display: 'Parakeet TDT', desc: 'NVIDIA Parakeet 框架流式识别', status: 'implemented', prefix: 'parakeet_tdt', vram: null, caps: {}, params: 18, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'stt.firered-asr2-aed', kind: 'stt', display: 'FireRed ASR2 AED', desc: 'FireRed ASR v2，内置声学端点检测（fp16 峰值 2250 MiB）', status: 'implemented', prefix: 'firered_asr2_aed', vram: 2250, caps: {}, params: 9, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'stt.openai', kind: 'stt', display: 'OpenAI 兼容转写', desc: 'OpenAI /v1/audio/transcriptions 兼容端点', status: 'implemented', prefix: 'openai_stt', vram: null, caps: {}, params: 10, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'tts.qwen3', kind: 'tts', display: 'Qwen3-TTS', desc: '通义千问 3 TTS（ggml/torch 双后端，内置+克隆+design 音色）', status: 'implemented', prefix: 'qwen3_tts', vram: null, caps: {}, params: 26, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'tts.kokoro', kind: 'tts', display: 'Kokoro 轻量 TTS', desc: 'Kokoro 边缘端 TTS，15 内置音色', status: 'implemented', prefix: 'kokoro', vram: null, caps: {}, params: 8, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: 'kokoro', schema: {} },
+  { key: 'tts.firered-tts3', kind: 'tts', display: 'FireRed TTS3', desc: 'FireRed TTS v3（bf16 稳态 5863 MiB，RTF≈11，仅离线）', status: 'implemented', prefix: 'firered_tts3', vram: 5863, caps: {}, params: 12, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'tts.voxcpm', kind: 'tts', display: 'VoxCPM 系列', desc: 'VoxCPM2/1.5/0.5B 共用单后端（需 Python < 3.13）', status: 'implemented', prefix: 'voxcpm_tts', vram: null, caps: {}, params: 10, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: 'voxcpm', schema: {} },
+  { key: 'vad.silero', kind: 'vad', display: 'Silero VAD', desc: 'Silero 语音活动检测（需挂载 silero-vad）', status: 'implemented', prefix: 'silero', vram: null, caps: {}, params: 24, source: 'builtin_seed', syncedAt: '2026-12-16 09:30', extra: null, schema: {} },
+  { key: 'stt.my-vllm-realtime', kind: 'stt', display: '自建 vLLM Realtime', desc: '控制台手动登记的自定义流式端点', status: 'implemented', prefix: 'vllm_realtime_stt', vram: null, caps: { streams_audio_chunks: true }, params: 6, source: 'user', syncedAt: null, extra: null,
+    schema: { 'vllm_realtime_stt.base_url': { type: 'string', def: '"ws://localhost:8000/v1"', help: 'Realtime API 地址' } } },
+];
+
+const CARDS = [
+  { id: 'qwen3-tts-1.7b-customvoice', name: 'Qwen3-TTS 1.7B CustomVoice', kind: 'tts', providerId: 'self', backend: 'tts.qwen3', weight: 'safetensors', vram: null, status: 'available', managed: true, deployment: 'local', repo: '/models/qwen3-tts', notes: '预设音色 9 个（Aiden/Ryan/Sohee…），TTFA 1.85s', load: { qwen3_tts_device: 'cpu' } },
+  { id: 'qwen3-asr-1.7b-hf', name: 'Qwen3-ASR 1.7B (HF)', kind: 'stt', providerId: 'self', backend: 'stt.qwen3-asr', weight: 'safetensors', vram: null, status: 'available', managed: true, deployment: 'local', repo: '/models/qwen3-asr', notes: '首次调用 28s 懒预热，后续 <1s', load: {} },
+  { id: 'minicpm-homologous-qwen3-8b', name: 'Qwen3-8B（MiniCPM-o 同源 LLM）', kind: 'llm', providerId: 'self', backend: 'llm.transformers', weight: 'safetensors', vram: 16.0, status: 'planned', managed: false, deployment: 'local', repo: 'Qwen/Qwen3-8B', notes: 'Q8 ≈8.5 GB / Q4 ≈5.0 GB', load: {} },
+  { id: 'dashscope-qwen-plus', name: 'Qwen-Plus（百炼）', kind: 'llm', providerId: 'bailian', backend: 'llm.chat-completions', weight: 'remote', vram: null, status: 'available', managed: true, deployment: 'cloud', repo: 'qwen-plus', notes: '本地 S2S 当前默认 LLM', load: { responses_api_base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1' } },
+  { id: 'gpustack-qwen3-8b', name: 'Qwen3-8B（GPUStack）', kind: 'llm', providerId: 'gpustack', backend: 'llm.chat-completions', weight: 'remote', vram: null, status: 'available', managed: true, deployment: 'cloud', repo: 'openai/qwen3-8b', notes: '137 生产基线', load: {} },
+  { id: 'fireredtts3-base', name: 'FireRed TTS3 Base', kind: 'tts', providerId: 'self', backend: 'tts.firered-tts3', weight: 'safetensors', vram: 5.8, status: 'available', managed: false, deployment: 'local', repo: 'FireRed/FireRed-TTS-3', notes: '仅离线/研究用途', load: {} },
+  { id: 'minicpm-o-2-6', name: 'MiniCPM-o 2.6', kind: 'llm', providerId: 'self', backend: 'llm.minicpm-o', weight: 'safetensors', vram: null, status: 'planned', managed: false, deployment: 'local', repo: 'openbmb/MiniCPM-o-2_6', notes: '8B 全模态，非独立后端，仅元信息', load: {} },
+  { id: 'kokoro-82m', name: 'Kokoro 82M', kind: 'tts', providerId: 'self', backend: 'tts.kokoro', weight: 'safetensors', vram: null, status: 'available', managed: false, deployment: 'local', repo: 'hexgrad/Kokoro-82M', notes: '', load: {} },
+];
+
+/* 卡片引用计数（演示"删除保护"） */
+const backendRefs = (key) => CARDS.filter((c) => c.backend === key).length;
+
+/* ───────── 渲染 ───────── */
+const KIND_LABEL = { stt: 'STT', llm: 'LLM', tts: 'TTS', vad: 'VAD', unknown: '未知' };
+const STATUS_TAG = { implemented: '<span class="tag ok">implemented</span>', planned: '<span class="tag warn">planned</span>', deprecated: '<span class="tag bad">deprecated</span>' };
+const SOURCE_TAG = { builtin_seed: '<span class="tag">种子</span>', agent: '<span class="tag accent">Agent</span>', orphan_seed: '<span class="tag warn">孤儿占位</span>', user: '<span class="tag purple">手动登记</span>' };
+
+function renderCounts() {
+  document.getElementById('cnt-providers').textContent = `(${PROVIDERS.length})`;
+  document.getElementById('cnt-backends').textContent = `(${BACKENDS.length})`;
+  document.getElementById('cnt-cards').textContent = `(${CARDS.length})`;
+  document.getElementById('kpi-cards').textContent = CARDS.length;
+  document.getElementById('kpi-cards-sub').textContent = `available: ${CARDS.filter(c => c.status === 'available').length}`;
+  document.getElementById('kpi-backends').textContent = BACKENDS.length;
+  document.getElementById('kpi-backends-sub').textContent = `带参数 schema: ${BACKENDS.filter(b => Object.keys(b.schema || {}).length || b.params).length}`;
+  document.getElementById('kpi-planned').textContent = CARDS.filter(c => c.status === 'planned').length;
+}
+
+function renderProviders() {
+  const refCount = (pid) => CARDS.filter(c => c.providerId === pid).length;
+  document.getElementById('provider-rows').innerHTML = PROVIDERS.map(p => `
+    <tr><td class="mono">${p.id}</td><td>${p.name || '—'} ${p.type === 'self' ? '<span class="tag ok">内置</span>' : ''}</td>
+    <td><span class="tag ${p.type !== 'self' ? 'warn' : ''}">${p.type}</span></td>
+    <td class="mono">${p.baseurl ? p.baseurl.slice(0, 42) + (p.baseurl.length > 42 ? '…' : '') : '—'}</td>
+    <td class="num mono">30</td>
+    <td class="num mono">${refCount(p.id)}</td>
+    <td class="muted">${p.notes || '—'}</td>
+    <td class="acts">
+      <button class="btn sm" ${p.type === 'self' ? 'disabled' : ''} onclick="openProviderModal('${p.id}')">编辑</button>
+      <button class="btn sm danger" ${p.type === 'self' ? 'disabled' : ''} onclick="confirmDeleteProvider('${p.id}')">删除</button>
+    </td></tr>`).join('');
+}
+
+let backendKind = 'all';
+function renderBackendChips() {
+  const kinds = ['all', 'stt', 'llm', 'tts', 'vad'];
+  document.getElementById('backend-kind-chips').innerHTML = kinds.map(k => {
+    const n = k === 'all' ? BACKENDS.length : BACKENDS.filter(b => b.kind === k).length;
+    return `<button class="chip ${backendKind === k ? 'active' : ''}" onclick="setBackendKind('${k}')">${k === 'all' ? '全部' : KIND_LABEL[k]} (${n})</button>`;
+  }).join('');
+}
+function setBackendKind(k) { backendKind = k; renderBackendChips(); renderBackends(); }
+
+function renderBackends() {
+  const rows = BACKENDS.filter(b => backendKind === 'all' || b.kind === backendKind);
+  document.getElementById('backend-rows').innerHTML = rows.map(b => `
+    <tr class="clickable" onclick="viewBackend('${b.key}')">
+      <td class="mono">${b.key}${b.source === 'user' ? ' <span class="tag purple">手动</span>' : ''}</td>
+      <td>${b.display || '—'}</td>
+      <td><span class="tag ${b.kind === 'unknown' ? 'warn' : 'accent'}">${KIND_LABEL[b.kind] || b.kind}</span></td>
+      <td>${STATUS_TAG[b.status] || '—'}</td>
+      <td class="mono">${b.prefix || '—'}</td>
+      <td class="num mono">${b.vram ?? '—'}</td>
+      <td class="num mono">${b.params}</td>
+      <td>${SOURCE_TAG[b.source] || b.source}</td>
+      <td class="mono faint">${b.syncedAt || '未同步'}</td>
+      <td class="acts" onclick="event.stopPropagation()">
+        <button class="btn sm" onclick="viewBackend('${b.key}')">详情</button>
+        <button class="btn sm" onclick="openBackendModal('${b.key}')">编辑</button>
+        <button class="btn sm danger" onclick="confirmDeleteBackend('${b.key}')">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="10" class="faint">无匹配后端</td></tr>';
+}
+
+let cardKind = 'all', cardProvider = 'all';
+function renderCardChips() {
+  const kinds = ['all', 'stt', 'llm', 'tts'];
+  document.getElementById('card-kind-chips').innerHTML = kinds.map(k => {
+    const n = k === 'all' ? CARDS.length : CARDS.filter(c => c.kind === k).length;
+    return `<button class="chip ${cardKind === k ? 'active' : ''}" onclick="setCardKind('${k}')">${k === 'all' ? '全部' : KIND_LABEL[k]} (${n})</button>`;
+  }).join('');
+  document.getElementById('card-provider-chips').innerHTML =
+    `<button class="chip ${cardProvider === 'all' ? 'active' : ''}" onclick="setCardProvider('all')">全部 (${CARDS.length})</button>` +
+    PROVIDERS.map(p => `<button class="chip ${cardProvider === p.id ? 'active' : ''}" onclick="setCardProvider('${p.id}')">${p.name} (${CARDS.filter(c => c.providerId === p.id).length})</button>`).join('');
+}
+function setCardKind(k) { cardKind = k; renderCardChips(); renderCards(); }
+function setCardProvider(p) { cardProvider = p; renderCardChips(); renderCards(); }
+
+function renderCards() {
+  const rows = CARDS.filter(c => (cardKind === 'all' || c.kind === cardKind) && (cardProvider === 'all' || c.providerId === cardProvider));
+  document.getElementById('card-rows').innerHTML = rows.map(c => {
+    const prov = PROVIDERS.find(p => p.id === c.providerId);
+    return `
+    <tr class="clickable" onclick="viewCard('${c.id}')">
+      <td class="mono">${c.id}</td><td>${c.name}</td>
+      <td>${prov ? `<span class="tag ${prov.type !== 'self' ? 'warn' : ''}">${prov.name}</span>` : '—'}</td>
+      <td><span class="tag accent">${KIND_LABEL[c.kind]}</span></td>
+      <td class="mono">${c.backend}</td><td class="mono">${c.weight}</td>
+      <td class="num mono">${c.vram ?? '—'}</td>
+      <td>${c.status === 'available' ? '<span class="tag ok">available</span>' : '<span class="tag warn">planned</span>'}</td>
+      <td>${c.managed ? '<span class="tag ok">开启</span>' : '<span class="tag">关闭</span>'}</td>
+      <td class="acts" onclick="event.stopPropagation()">
+        <button class="btn sm" onclick="viewCard('${c.id}')">详情</button>
+        <button class="btn sm ${c.managed ? 'danger' : ''}" onclick="toggleManaged('${c.id}')">${c.managed ? '停用' : '启用'}</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10" class="faint">无匹配卡片</td></tr>';
+}
+
+/* ───────── Tab 切换 ───────── */
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab'); if (!btn) return;
+  document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('active', t === btn));
+  const name = btn.dataset.tab;
+  ['providers', 'backends', 'cards'].forEach(n =>
+    document.getElementById('tab-' + n).style.display = n === name ? '' : 'none');
+});
+
+/* ───────── 详情弹窗 ───────── */
+function viewBackend(key) {
+  const b = BACKENDS.find(x => x.key === key); if (!b) return;
+  const capsRows = Object.entries(b.caps || {}).map(([k, v]) => `<span class="tag accent" style="margin-right:6px">${k} = ${v}</span>`).join('') || '—';
+  const schemaRows = Object.entries(b.schema || {}).map(([k, f]) =>
+    `<tr><td class="mono">${k}</td><td class="mono">${f.type}</td><td class="mono">${f.def === undefined ? '—' : JSON.stringify(f.def)}</td><td class="mono">${(f.choices || []).join(' | ') || '—'}</td><td class="muted">${f.help || ''}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="faint">无参数 schema（如为 orphan 占位或 Agent 未上报）</td></tr>';
+  document.getElementById('backend-detail-title').textContent = `后端详情 · ${b.key}`;
+  document.getElementById('backend-detail-body').innerHTML = `
+    ${b.source !== 'user' ? `<div class="ro-band">🔒 来源 ${SOURCE_TAG[b.source]} · 核心同步字段由种子/Agent 维护，控制台仅可编辑展示名 / 描述 / 状态 / 文档 / 备注</div>` : '<div class="ro-band" style="border-color:rgba(167,139,250,.5)">🟣 source=user 手动登记行：全字段可编辑，Agent 同步自动跳过本行</div>'}
+    <dl class="kv">
+      <dt>展示名</dt><dd>${b.display || '—'}</dd>
+      <dt>描述</dt><dd>${b.desc || '—'}</dd>
+      <dt>类型 / 前缀</dt><dd class="mono">${b.kind} · ${b.prefix || '—'}</dd>
+      <dt>required_extra</dt><dd class="mono">${b.extra || '—'}</dd>
+      <dt>capabilities</dt><dd>${capsRows}</dd>
+      <dt>状态</dt><dd>${STATUS_TAG[b.status]}</dd>
+    </dl>
+    <h3 style="margin:14px 0 8px;font-size:13px">param_schema（配置校验首选真源，${Object.keys(b.schema || {}).length} 键 / 上报 ${b.params} 参数）</h3>
+    <div class="tscroll"><table class="tbl"><thead><tr><th>字段</th><th>类型</th><th>默认</th><th>可选值</th><th>说明</th></tr></thead><tbody>${schemaRows}</tbody></table></div>`;
+  document.getElementById('backend-detail-edit').onclick = () => { closeModal('backend-detail'); openBackendModal(b.key); };
+  document.getElementById('backend-detail').showModal();
+}
+
+function viewCard(id) {
+  const c = CARDS.find(x => x.id === id); if (!c) return;
+  const b = BACKENDS.find(x => x.key === c.backend);
+  const loadRows = Object.entries(c.load || {}).map(([k, v]) => `<tr><td class="mono">${k}</td><td class="mono">${JSON.stringify(v)}</td></tr>`).join('') || '<tr><td colspan="2" class="faint">无加载参数</td></tr>';
+  document.getElementById('card-detail-title').textContent = `卡片详情 · ${c.id}`;
+  document.getElementById('card-detail-body').innerHTML = `
+    <dl class="kv">
+      <dt>名称</dt><dd>${c.name}</dd>
+      <dt>供应商</dt><dd>${(PROVIDERS.find(p => p.id === c.providerId) || {}).name || '—'}</dd>
+      <dt>后端</dt><dd class="mono">${c.backend}${b && b.vram ? ' · ' + (Math.round(b.vram / 102.4) / 10) + ' GB' : ''}</dd>
+      <dt>Repo</dt><dd class="mono">${c.repo || '—'}</dd>
+      <dt>状态</dt><dd>${c.status === 'available' ? '<span class="tag ok">available</span>' : '<span class="tag warn">planned</span>'}</dd>
+      <dt>备注</dt><dd>${c.notes || '—'}</dd>
+    </dl>
+    <h3 style="margin:14px 0 8px;font-size:13px">默认加载参数</h3>
+    <div class="tscroll"><table class="tbl"><thead><tr><th>字段</th><th>值</th></tr></thead><tbody>${loadRows}</tbody></table></div>`;
+  document.getElementById('card-detail').showModal();
+}
+
+/* ───────── 供应商 编辑 ───────── */
+function openProviderModal(id) {
+  const p = id ? PROVIDERS.find(x => x.id === id) : null;
+  document.getElementById('provider-modal-title').textContent = p ? `编辑供应商 · ${p.id}` : '新建供应商';
+  document.getElementById('pf-id').value = p ? p.id : '';
+  document.getElementById('pf-id').disabled = !!p;
+  document.getElementById('pf-name').value = p ? p.name : '';
+  document.getElementById('pf-type').value = p ? p.type : 'custom';
+  document.getElementById('pf-baseurl').value = p ? p.baseurl : '';
+  document.getElementById('pf-apikey').value = '';
+  document.getElementById('pf-notes').value = p ? p.notes : '';
+  document.getElementById('provider-error').style.display = 'none';
+  document.getElementById('provider-modal').dataset.editing = p ? p.id : '';
+  document.getElementById('provider-modal').showModal();
+}
+function saveProvider() {
+  const id = document.getElementById('pf-id').value.trim();
+  const err = document.getElementById('provider-error');
+  if (!id) { err.textContent = '供应商 ID 不能为空'; err.style.display = ''; return; }
+  const editing = document.getElementById('provider-modal').dataset.editing;
+  const name = document.getElementById('pf-name').value.trim() || id;
+  const type = document.getElementById('pf-type').value;
+  const baseurl = document.getElementById('pf-baseurl').value.trim();
+  const notes = document.getElementById('pf-notes').value.trim();
+  if (editing) {
+    const p = PROVIDERS.find(x => x.id === editing);
+    Object.assign(p, { name, type, baseurl, notes });
+    toast(`供应商 ${id} 已更新`);
+  } else {
+    if (PROVIDERS.some(x => x.id === id)) { err.textContent = `供应商 ${id} 已存在（409 conflict）`; err.style.display = ''; return; }
+    PROVIDERS.push({ id, name, type, baseurl, notes, source: 'user' });
+    toast(`供应商 ${id} 已创建`);
+  }
+  closeModal('provider-modal'); refresh();
+}
+function confirmDeleteProvider(id) {
+  const p = PROVIDERS.find(x => x.id === id); if (!p) return;
+  if (p.type === 'self') { toast('内置供应商 self 不可删除（403）', 'bad'); return; }
+  const n = CARDS.filter(c => c.providerId === id).length;
+  openConfirm(`删除供应商「${p.name || p.id}」？`, `该供应商关联 ${n} 张模型卡片，删除后这些卡片的供应商将置空（FK SET NULL），不影响卡片本身。`, () => {
+    const i = PROVIDERS.findIndex(x => x.id === id);
+    PROVIDERS.splice(i, 1);
+    toast(`供应商 ${id} 已删除`); refresh();
+  });
+}
+
+/* ───────── 后端 编辑（D1 source 规则） ───────── */
+function openBackendModal(key) {
+  const b = key ? BACKENDS.find(x => x.key === key) : null;
+  const ro = b && b.source !== 'user';
+  document.getElementById('backend-modal-title').textContent = b ? `编辑后端 · ${b.key}` : '新建后端';
+  document.getElementById('backend-ro-band').style.display = ro ? '' : 'none';
+  document.getElementById('backend-ro-source').textContent = b ? b.source : '';
+  const set = (id, v) => document.getElementById(id).value = v ?? '';
+  set('bf-key', b ? b.key : ''); document.getElementById('bf-key').disabled = !!b;   // 不可改名
+  set('bf-kind', b && b.kind !== 'unknown' ? b.kind : 'llm');
+  set('bf-display', b ? b.display : ''); set('bf-status', b ? b.status : 'implemented');
+  set('bf-prefix', b ? b.prefix : ''); set('bf-vram', b ? b.vram : '');
+  set('bf-desc', b ? b.desc : ''); set('bf-docurl', ''); set('bf-notes', '');
+  document.getElementById('bf-caps').value = b ? JSON.stringify(b.caps || {}, null, 2) : '{}';
+  document.getElementById('bf-schema').value = b ? JSON.stringify(b.schema || {}, null, 2) : '{}';
+  ['bf-kind', 'bf-prefix', 'bf-vram', 'bf-caps', 'bf-schema'].forEach(id => document.getElementById(id).disabled = !!ro);
+  document.getElementById('backend-error').style.display = 'none';
+  document.getElementById('backend-modal').dataset.editing = b ? b.key : '';
+  document.getElementById('backend-modal').showModal();
+}
+function saveBackend() {
+  const err = document.getElementById('backend-error');
+  const editing = document.getElementById('backend-modal').dataset.editing;
+  const display = document.getElementById('bf-display').value.trim();
+  const status = document.getElementById('bf-status').value;
+  const desc = document.getElementById('bf-desc').value.trim();
+  const notes = document.getElementById('bf-notes').value.trim();
+  const capsText = document.getElementById('bf-caps').value;
+  let caps; try { caps = JSON.parse(capsText || '{}'); } catch { err.textContent = 'capabilities 不是合法 JSON'; err.style.display = ''; return; }
+  if (editing) {
+    const b = BACKENDS.find(x => x.key === editing);
+    b.display = display; b.status = status; b.desc = desc; b.notes = notes; b.caps = caps;
+    if (!document.getElementById('bf-kind').disabled) {   // user 行：同步字段也可编辑
+      b.kind = document.getElementById('bf-kind').value;
+      b.prefix = document.getElementById('bf-prefix').value.trim();
+      b.vram = document.getElementById('bf-vram').value ? Number(document.getElementById('bf-vram').value) : null;
+      try { b.schema = JSON.parse(document.getElementById('bf-schema').value || '{}'); } catch { err.textContent = 'param_schema 不是合法 JSON'; err.style.display = ''; return; }
+    }
+    toast(`后端 ${b.key} 已保存（PUT 只发改动字段）`);
+  } else {
+    const key = document.getElementById('bf-key').value.trim();
+    const kind = document.getElementById('bf-kind').value;
+    if (!key) { err.textContent = '后端 Key 不能为空'; err.style.display = ''; return; }
+    const fullKey = key.includes('.') ? key : `${kind}.${key}`;
+    if (BACKENDS.some(x => x.key === fullKey)) { err.textContent = `后端 ${fullKey} 已存在（409 conflict）`; err.style.display = ''; return; }
+    let schema = {}; try { schema = JSON.parse(document.getElementById('bf-schema').value || '{}'); } catch { err.textContent = 'param_schema 不是合法 JSON'; err.style.display = ''; return; }
+    BACKENDS.unshift({ key: fullKey, kind, display, desc, status, prefix: document.getElementById('bf-prefix').value.trim(),
+      vram: document.getElementById('bf-vram').value ? Number(document.getElementById('bf-vram').value) : null,
+      caps, params: Object.keys(schema).length, source: 'user', syncedAt: null, extra: null, schema });
+    toast(`后端 ${fullKey} 已创建（source=user）`);
+  }
+  closeModal('backend-modal'); refresh();
+}
+function confirmDeleteBackend(key) {
+  const b = BACKENDS.find(x => x.key === key); if (!b) return;
+  const n = backendRefs(key);
+  if (n > 0) { toast(`无法删除 ${key}：被 ${n} 张模型卡片引用（403 forbidden）——请先调整卡片的后端关联`, 'bad'); return; }
+  openConfirm(`删除后端「${b.key}」？`, `该后端未被任何卡片引用，删除后不可恢复（原型演示）。`, () => {
+    BACKENDS.splice(BACKENDS.findIndex(x => x.key === key), 1);
+    toast(`后端 ${key} 已删除`); refresh();
+  });
+}
+
+/* ───────── 卡片 新建 ───────── */
+function openCardModal() {
+  document.getElementById('cf-provider').innerHTML =
+    `<option value="">— 不关联 —</option>` + PROVIDERS.map(p => `<option value="${p.id}">${p.name}${p.type !== 'self' ? ' (' + p.type + ')' : ''}</option>`).join('');
+  document.getElementById('cf-backend').innerHTML =
+    `<option value="">— 不关联 —</option>` + BACKENDS.filter(b => b.kind !== 'unknown').map(b => `<option value="${b.key}">${b.key}${b.display ? ' · ' + b.display : ''}</option>`).join('');
+  document.getElementById('card-error').style.display = 'none';
+  document.getElementById('card-modal').showModal();
+}
+function saveCard() {
+  const id = document.getElementById('cf-id').value.trim();
+  const kind = document.getElementById('cf-kind').value;
+  const err = document.getElementById('card-error');
+  if (!id) { err.textContent = '卡片 ID 不能为空'; err.style.display = ''; return; }
+  if (!kind) { err.textContent = '请选择主类型'; err.style.display = ''; return; }
+  if (CARDS.some(c => c.id === id)) { err.textContent = `卡片 ${id} 已存在（409 conflict）`; err.style.display = ''; return; }
+  CARDS.unshift({ id, name: document.getElementById('cf-name').value.trim() || id, kind,
+    providerId: document.getElementById('cf-provider').value || null,
+    backend: document.getElementById('cf-backend').value || '',
+    weight: '', vram: document.getElementById('cf-vram').value ? Number(document.getElementById('cf-vram').value) : null,
+    status: 'planned', managed: false, deployment: document.getElementById('cf-deployment').value || 'local',
+    repo: document.getElementById('cf-repo').value.trim(), notes: document.getElementById('cf-notes').value.trim(), load: {} });
+  toast(`卡片 ${id} 已创建（source=console_manual）`);
+  closeModal('card-modal'); refresh();
+}
+function toggleManaged(id) {
+  const c = CARDS.find(x => x.id === id); if (!c) return;
+  c.managed = !c.managed;
+  toast(`${id} 受管已${c.managed ? '开启' : '关闭'}`); refresh();
+}
+
+/* ───────── 确认 / Toast / 刷新 ───────── */
+let confirmAction = null;
+function openConfirm(title, body, action) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').textContent = body;
+  confirmAction = action;
+  document.getElementById('confirm-modal').showModal();
+}
+document.getElementById('confirm-ok').addEventListener('click', () => {
+  closeModal('confirm-modal');
+  if (confirmAction) { const a = confirmAction; confirmAction = null; a(); }
+});
+function closeModal(id) { document.getElementById(id).close(); }
+function toast(msg, kind = 'ok') {
+  const el = document.createElement('div');
+  el.className = 't ' + kind; el.textContent = msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+function refresh() { renderCounts(); renderProviders(); renderBackendChips(); renderBackends(); renderCardChips(); renderCards(); }
+refresh();
+</script>
+</body>
+</html>

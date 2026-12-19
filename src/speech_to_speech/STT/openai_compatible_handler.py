@@ -367,7 +367,14 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
         self._workers_running: set[str] = set()
         self._progressive_thread: Thread | None = None
         self._final_thread: Thread | None = None
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         """Validate the configured transcription endpoint before accepting sessions."""

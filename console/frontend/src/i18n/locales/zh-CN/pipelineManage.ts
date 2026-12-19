@@ -135,6 +135,7 @@ export default {
     unbound: '未绑定',
     noCard: '无模型卡片（内置）',
     bind: '去绑定',
+    stageStatus: { online: '在线', offline: '离线' },
     node: { add: '添加节点', enabled: '已启用', disabled: '已停用' },
     enabled: '启用',
     remove: '移除节点',

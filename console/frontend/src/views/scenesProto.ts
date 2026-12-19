@@ -191,7 +191,7 @@ export const SCENE_PROTOS: SceneProto[] = [
         gain: { zh: '本地 GPU 释放，num_pipelines 有空间上调。', en: 'Local GPU freed, so num_pipelines can grow.' },
         cost: { zh: '每轮多一次网络往返，20s 读取超时是源码常量。', en: 'Per-turn RTT plus a 20s source-constant timeout.' },
         risk: { zh: '启动生效；配错表现为 404/502。', en: 'Start-only; a wrong host shows up as 404/502.' } },
-      { p: 'llm.responses_api_api_key', v: '{env: GPUSTACK_API_KEY}', ref: 'catalog §4.3 · §6.7',
+      { p: 'llm.responses_api_api_key', v: '{env: API_KEY}', ref: 'catalog §4.3 · §6.7',
         why: { zh: '用 {env: NAME} 形式让密钥不落文件。', en: 'The env reference form keeps the secret out of the file.' },
         gain: { zh: '换密钥不用改 YAML。', en: 'Rotatable without touching the YAML.' },
         cost: { zh: '部署多一层环境依赖。', en: 'The deployment depends on env provisioning first.' },

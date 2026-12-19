@@ -80,17 +80,26 @@ def handle_agent_cards(db: Session, machine_id: str, payload: dict) -> dict[str,
     body = payload if isinstance(payload, dict) else {}
     cards = _dict_list(body.get("cards"))
     upserted: list[str] = []
+    provider_names = repo.provider_lookup(db) if cards else {}
     for card in cards:
-        row = repo.upsert_card(db, card, source=f"agent:{machine_id}")
+        row = repo.upsert_card(
+            db, card, source=f"agent:{machine_id}", provider_names=provider_names
+        )
         upserted.append(row.model_id)
+    backends_upserted: list[str] = []
     for backend in _dict_list(body.get("backends")):
-        repo.upsert_backend(db, backend)
+        row = repo.upsert_backend(db, backend)
+        backends_upserted.append(row.backend_name)
     try:
         db.commit()
     except Exception:
         db.rollback()
         raise
-    return {"machine_id": machine_id, "upserted": upserted}
+    return {
+        "machine_id": machine_id,
+        "upserted": upserted,
+        "backends_upserted": backends_upserted,
+    }
 
 
 def handle_agent_deployments(db: Session, machine_id: str, payload: dict) -> dict[str, Any]:
@@ -147,7 +156,7 @@ def handle_agent_deployments(db: Session, machine_id: str, payload: dict) -> dic
 
 
 def sync_all(
-    db: Session, *, timeout_s: float = 10.0, machine_ids: list[str] | None = None
+    db: Session, *, timeout_s: float = 25.0, machine_ids: list[str] | None = None
 ) -> dict[str, Any]:
     """采集模型卡片：可限定机器，按 model_id 幂等覆盖，单机失败降级。"""
     machines = list(db.scalars(select(BasMachine)).all())
@@ -165,6 +174,7 @@ def sync_all(
     for machine in machines:
         reported_at = utcnow().isoformat()
         cards_reported = 0
+        backends_reported = 0
         try:
             command = machine_command_service.issue(
                 db, machine.machine_id, "refresh_model_cards", actor="system-sync"
@@ -177,7 +187,8 @@ def sync_all(
             degraded.append(machine.machine_id)
             reports.append({
                 "machine_id": machine.machine_id, "ok": False,
-                "cards": [], "cards_reported": 0, "reported_at": reported_at,
+                "cards": [], "cards_reported": 0,
+                "backends_reported": 0, "reported_at": reported_at,
             })
         else:
             result = report.get("result")
@@ -185,15 +196,20 @@ def sync_all(
             cards = _dict_list(result.get("cards"))
             raw_count = result.get("cards")
             cards_reported = raw_count if isinstance(raw_count, int) else len(cards)
-            # 真实 agent 的 refresh_model_cards 回执只有数量：卡片已由
-            # POST /ops/agent/model-cards 直接落库；列表型回执仅用于兼容旧调用方。
+            raw_backends = result.get("backends")
+            backends_reported = raw_backends if isinstance(raw_backends, int) else 0
+            # 真实 agent 的 refresh_model_cards 回执只有数量：卡片/后端已由
+            # POST /agent/model-cards 直接落库；列表型回执仅用于兼容旧调用方。
             if report.get("ok") and cards:
                 handle_agent_cards(db, machine.machine_id, result)
+            if not report.get("ok"):
+                degraded.append(machine.machine_id)
             reports.append({
                 "machine_id": machine.machine_id,
                 "ok": bool(report.get("ok")),
                 "cards": cards,
                 "cards_reported": cards_reported,
+                "backends_reported": backends_reported,
                 "reported_at": reported_at,
             })
     after_rows = {row.model_id: _row_snapshot(row) for row in repo.list_cards(db)}
@@ -226,12 +242,13 @@ def sync_all(
             "machineId": item["machine_id"],
             "state": "ok" if item["ok"] else "degraded",
             "cards": item["cards_reported"],
+            "backends": item["backends_reported"],
             "reportedAt": item["reported_at"],
             "error": "" if item["ok"] else "agent did not report in time",
         }
         for item in reports
     ] + [
-        {"machineId": machine_id, "state": "degraded", "cards": 0,
+        {"machineId": machine_id, "state": "degraded", "cards": 0, "backends": 0,
          "reportedAt": started_at.isoformat(), "error": "machine not found"}
         for machine_id in missing
     ]

@@ -22,7 +22,6 @@ def client(db_session, monkeypatch, tmp_path):
     dist.mkdir()
     (dist / "index.html").write_text("<html></html>", encoding="utf-8")
     monkeypatch.setattr("app.main.console_settings.static_dir", str(dist))
-    monkeypatch.setattr(console_settings, "param_catalog_path", str(tmp_path / "missing.yaml"))
     app = create_app()
     app.dependency_overrides[get_db] = lambda: db_session
     BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")

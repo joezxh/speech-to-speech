@@ -98,7 +98,14 @@ class IrodoriTTSHandler(BaseTTSHandler):
             num_steps=num_steps,
             seed=VOICE_SEED,
         )
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         # The first call takes seconds: it encodes the reference clip, which the runtime then caches,

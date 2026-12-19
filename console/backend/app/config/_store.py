@@ -1,10 +1,13 @@
-"""配置读取门面背后的存储（spec 2026-11-17 §4.2–4.5）。
+"""配置读取门面背后的存储（spec 2026-11-17 §4.2–4.5，2026-12-17 起两级链）。
 
 `ConfigStore` 只做三件事：
 
 1. **播种**：把 env 解析出的默认值写进 `param_config`（只写缺失的键）；
 2. **读取**：库优先，库里没有或读库失败就回退 env 默认值（进程内 TTL 缓存）；
 3. **写入**：校验类型与取值域 → 写表 → 让本进程缓存立即失效。
+
+原先夹在中间的「参数目录文件 default」一级已随参数目录文件一起移除——目录文件
+不再是运行时依赖，元数据表也没有 default 列，值链路收敛为 db → env 两级。
 
 DB 不可用不是故障：读路径静默降级到 env，语音链路不受影响（设计 §5.1）。
 """
@@ -23,7 +26,6 @@ from app.config import _schema
 from app.repositories.cfg_config_repository import CfgConfigRepository
 
 SOURCE_DB = "db"
-SOURCE_FILE = "file"
 SOURCE_ENV = "env"
 
 # re-exports：__init__.py 对外暴露 `coerce` 时保持 import 路径不变
@@ -94,17 +96,14 @@ class ConfigStore:
         return _schema.render(item, value)
 
     def get_raw(self, key: str) -> tuple[str, str]:
-        """返回 (值, 来源)；来源是 db / file / env。"""
+        """返回 (值, 来源)；来源是 db / env。"""
         rows = self._rows()
         if key in rows:
             return rows[key], SOURCE_DB
-        f = _schema.file_default(key)
-        if f is not None:
-            return f, SOURCE_FILE
         return self.env_value(key), SOURCE_ENV
 
     def get(self, key: str):
-        """按登记类型返回有效值：db → file → env，逐级 coerce，非法则降级。"""
+        """按登记类型返回有效值：db → env，逐级 coerce，非法则降级。"""
         item = _schema.item_by_key(key)
         if item is None:
             raise KeyError(key)
@@ -115,15 +114,8 @@ class ConfigStore:
             try:
                 return _schema.coerce(item, raw)
             except ValueError:
-                logger.warning(f"配置 {key} 的 db 值 {raw!r} 不合法，降级到 file")
-        # Tier 2: file
-        f = _schema.file_default(key)
-        if f is not None:
-            try:
-                return _schema.coerce(item, f)
-            except ValueError:
-                logger.warning(f"配置 {key} 的 file 值 {f!r} 不合法，降级到 env")
-        # Tier 3: env
+                logger.warning(f"配置 {key} 的 db 值 {raw!r} 不合法，降级到 env")
+        # Tier 2: env
         return self._defaults.get(item.section, {}).get(item.attr)
 
     def source(self, key: str) -> str:
@@ -137,11 +129,7 @@ class ConfigStore:
             if item.key in rows:
                 raw, source = rows[item.key], SOURCE_DB
             else:
-                f = _schema.file_default(item.key)
-                if f is not None:
-                    raw, source = f, SOURCE_FILE
-                else:
-                    raw, source = self.env_value(item.key), SOURCE_ENV
+                raw, source = self.env_value(item.key), SOURCE_ENV
             out.append(
                 {
                     "key": item.key,
@@ -161,23 +149,16 @@ class ConfigStore:
         return out
 
     def source_summary(self) -> str:
-        """来源概览：db / file / env / mixed。"""
+        """来源概览：db / env / mixed。"""
         rows = self._rows()
         total = len(_schema.items())
         if not total:
             return SOURCE_ENV
         db_count = len(rows)
-        file_count = sum(
-            1
-            for item in _schema.items()
-            if item.key not in rows and _schema.file_default(item.key) is not None
-        )
         if db_count >= total:
             return SOURCE_DB
-        if db_count == 0 and file_count == 0:
+        if db_count == 0:
             return SOURCE_ENV
-        if db_count == 0 and file_count >= total:
-            return SOURCE_FILE
         return "mixed"
 
     # ── 写入 ────────────────────────────────────────────────────────────

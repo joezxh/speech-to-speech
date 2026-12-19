@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import * as api from '@/api/models'
-import type { BackendCreatePayload, BackendDetail, BackendRow, BackendUpdatePayload, ModelCard, ModelCreatePayload, ModelMetaUpdatePayload, Provider, ProviderCreatePayload, ProviderUpdatePayload, SyncModelsPayload, SyncResult } from '@/api/models'
+import type { BackendCreatePayload, BackendDetail, BackendRow, BackendUpdatePayload, ModelCard, ModelConfigResult, ModelCreatePayload, ModelMetaUpdatePayload, Provider, ProviderCreatePayload, ProviderUpdatePayload, SyncModelsPayload, SyncResult } from '@/api/models'
 import { listServices } from '@/api/services'
 import type { ServiceRow } from '@/api/services'
 import { filterModels, lastSyncOf } from '@/views/models.viewmodel'
@@ -82,6 +82,25 @@ export const useModelsStore = defineStore('models', () => {
   async function loadBackend(key: string): Promise<BackendDetail | null> {
     try {
       return await api.getBackend(key)
+    } catch (caught) {
+      error.value = messageOf(caught)
+      return null
+    }
+  }
+
+  const modelConfigCache = new Map<string, ModelConfigResult>()
+
+  async function resolveModelConfig(
+    modelId: string,
+    stage: string
+  ): Promise<ModelConfigResult | null> {
+    const cacheKey = `${stage}:${modelId}`
+    const cached = modelConfigCache.get(cacheKey)
+    if (cached) return cached
+    try {
+      const result = await api.getModelConfigParams(modelId, stage)
+      modelConfigCache.set(cacheKey, result)
+      return result
     } catch (caught) {
       error.value = messageOf(caught)
       return null
@@ -245,6 +264,7 @@ export const useModelsStore = defineStore('models', () => {
     load,
     loadProviders,
     loadBackend,
+    resolveModelConfig,
     createModel,
     saveManaged,
     saveMetadata,

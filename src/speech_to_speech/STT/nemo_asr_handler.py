@@ -156,7 +156,14 @@ class NemoASRSTTHandler(BaseSTTHandler):
             self.model.encoder.set_default_att_context_size([56, 13])
             self.model.change_decoding_strategy(OmegaConf.structured(RNNTDecodingConfig(fused_batch_size=-1)))
             self.model.set_inference_prompt("fa-IR")
-        self.warmup()
+        try:
+            self.warmup()
+        except Exception:
+            logger.warning(
+                "%s warmup failed; handler construction continues",
+                self.__class__.__name__,
+                exc_info=True,
+            )
 
     def warmup(self) -> None:
         logger.info("Warming up %s", self.__class__.__name__)
