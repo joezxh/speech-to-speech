@@ -1,5 +1,6 @@
 export default {
   page: { desc: '当前账号的语音模型、角色提示词与通话参数。' },
+  retired: '前台设置已下线，基础参数请到配置模块维护。',
   reset: { label: '重置', body: '所有参数将恢复为默认值。' },
   err: { prompt: 'role 提示词需控制在 2000 字以内。' },
   save: '保存设置',

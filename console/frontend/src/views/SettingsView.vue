@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 前台「设置」页（原型 #/settings）：机器条 + 模板横幅 + 智能设置 + 热更只读表 +
 // 热更字段编辑 + 动作条。结构逐字对齐 console/design/console-refactor-demo.html 的 renderSettings()。
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
@@ -13,17 +13,15 @@ import { machineConfigApi } from '@/api/machineConfig'
 import { listVoices } from '@/api/voices'
 import { updateSessions } from '@/api/sessions'
 import { templatesApi } from '@/api/templates'
-import type { FrontSettingValue } from '@/api/settings'
+import type { FrontField } from '@/api/settings'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useMachineStore } from '@/stores/machine'
-import { useFrontSettingsStore } from '@/stores/settings'
 import { buildSessionPatch } from '@/utils/hotParams'
 import {
   initialValues,
   liveValue,
   overTextareaLimit,
-  visibleFields,
   voiceOptions,
   type ParamRow
 } from '@/views/settings.viewmodel'
@@ -33,10 +31,9 @@ const route = useRoute()
 const toast = useToast()
 const auth = useAuthStore()
 const machinesStore = useMachineStore()
-const settingsStore = useFrontSettingsStore()
 
 const selectedMachine = ref(String(route.query.machine ?? ''))
-const draft = ref<Record<string, FrontSettingValue>>({})
+const draft = ref<Record<string, string | number | boolean>>({})
 const liveRows = ref<ParamRow[]>([])
 const voiceIds = ref<string[]>([])
 const resetOpen = ref(false)
@@ -47,7 +44,15 @@ const machine = computed(
   () => machinesStore.machines.find((item) => item.machineId === selectedMachine.value) ?? null
 )
 const platform = computed(() => machine.value?.platform || 'gpu')
-const fields = computed(() => visibleFields(settingsStore.fields, platform.value))
+const fields = computed<FrontField[]>(() => [
+  { key: 'thresh', group: 'vad', type: 'number', hot: true, patch: 'audio.input.turn_detection.threshold', catalogKey: 'vad.thresh', src: '§2.2', default: 0.6, min: 0, max: 1, step: 0.05, opts: null, labelKey: 'tpl.field.thresh.label', hintKey: 'tpl.field.thresh.hint', platform: [], patchOwner: 'thresh' },
+  { key: 'min_silence_ms', group: 'vad', type: 'number', hot: true, patch: 'audio.input.turn_detection.silence_duration_ms', catalogKey: 'vad.min_silence_ms', src: '§2.7', default: 450, min: 0, max: 5000, step: 50, opts: null, labelKey: 'tpl.field.min_silence_ms.label', hintKey: 'tpl.field.min_silence_ms.hint', platform: [], patchOwner: 'min_silence_ms' },
+  { key: 'qwen3_asr_language', group: 'stt', type: 'select', hot: true, patch: 'audio.input.transcription.language', catalogKey: 'stt.qwen3_asr_language', src: '§3.2', default: 'auto', min: null, max: null, step: null, opts: ['auto', 'zh', 'en'], labelKey: 'tpl.field.qwen3_asr_language.label', hintKey: 'tpl.field.qwen3_asr_language.hint', platform: [], patchOwner: 'qwen3_asr_language' },
+  { key: 'init_chat_prompt', group: 'llm', type: 'textarea', hot: true, patch: 'instructions', catalogKey: 'llm.init_chat_prompt', src: '§4.2', default: '', min: null, max: null, step: null, opts: null, labelKey: 'tpl.field.init_chat_prompt.label', hintKey: 'tpl.field.init_chat_prompt.label', platform: [], patchOwner: 'init_chat_prompt' },
+  { key: 'instructions', group: 'llm', type: 'textarea', hot: false, patch: 'instructions', catalogKey: 'llm.instructions', src: '§4.2', default: '', min: null, max: null, step: null, opts: null, labelKey: 'tpl.field.instructions.label', hintKey: 'tpl.field.instructions.label', platform: [], patchOwner: 'instructions' },
+  { key: 'qwen3_tts_speaker', group: 'tts', type: 'select', hot: false, patch: 'audio.output.voice', catalogKey: 'tts.qwen3_tts_speaker', src: '§5.2', default: '', min: null, max: null, step: null, opts: 'voices', labelKey: 'tpl.field.qwen3_tts_speaker.label', hintKey: 'tpl.field.qwen3_tts_speaker.hint', platform: [], patchOwner: 'qwen3_tts_speaker' },
+  { key: 'voice', group: 'tts', type: 'select', hot: false, patch: 'audio.output.voice', catalogKey: 'tts.voice', src: '§5.2', default: '', min: null, max: null, step: null, opts: 'voices', labelKey: 'tpl.field.voice.label', hintKey: 'tpl.field.voice.label', platform: [], patchOwner: 'voice' },
+])
 const hotFields = computed(() => fields.value.filter((field) => field.hot))
 const nonHotFields = computed(() => fields.value.filter((field) => !field.hot))
 
@@ -56,20 +61,16 @@ function messageOf(caught: unknown): string {
 }
 
 function fieldName(key: string): string {
-  const field = settingsStore.fields.find((item) => item.key === key)
+  const field = fields.value.find((item) => item.key === key)
   return field ? String(t(field.labelKey)) : key
 }
 
 /** 表单初值：已存值优先，缺的回落字段默认值。 */
 function syncDraft(): void {
-  draft.value = initialValues(fields.value, settingsStore.values)
+  draft.value = initialValues(fields.value, {})
 }
 
-watch(
-  () => settingsStore.values,
-  () => syncDraft(),
-  { immediate: true, deep: true }
-)
+watchEffect(syncDraft)
 
 async function loadMachines(): Promise<void> {
   await machinesStore.fetch()
@@ -111,13 +112,13 @@ watch(
 )
 
 onMounted(async () => {
-  await Promise.all([loadMachines(), settingsStore.load(), loadVoices()])
+  await Promise.all([loadMachines(), loadVoices()])
 })
 
 /** 智能推荐 → 只写表单，不下发（避免误操作）。 */
 function applySmart(key: string, value: string): void {
-  const field = settingsStore.fields.find((item) => item.key === key)
-  const next: FrontSettingValue = field?.type === 'number' ? Number(value) : value
+  const field = fields.value.find((item) => item.key === key)
+  const next: string | number | boolean = field?.type === 'number' ? Number(value) : value
   draft.value = { ...draft.value, [key]: next }
 }
 
@@ -134,37 +135,7 @@ function countLeaves(node: unknown): number {
  * 下发失败不回滚已落库的值 —— 两件事分开提示。
  */
 async function applyHot(): Promise<void> {
-  // 提示词超长先在本地拦：服务端 400 的具体文案会被 api/client 丢成通用码。
-  if (overTextareaLimit(fields.value, draft.value)) {
-    toast.push(t('set.err.prompt'), 'bad')
-    return
-  }
-  const saved = await settingsStore.save(draft.value)
-  if (!saved) {
-    toast.push(settingsStore.error?.message || messageOf(settingsStore.error), 'bad')
-    return
-  }
-  // 后端在落库同一次调用里真实下发并以 ack 回填 applied；前端不再二次推送。
-  const applied = settingsStore.applied
-  if (settingsStore.hotUpdateError) {
-    toast.push(t('set.toast.pushFailed', { message: settingsStore.hotUpdateError }), 'bad')
-  } else if (applied.length) {
-    toast.push(t('tpl.toast.hot', { n: applied.length }))
-  } else {
-    toast.push(t('set.toast.saved'))
-  }
-  if (settingsStore.notApplied.length) {
-    toast.push(
-      t('set.toast.notApplied', { names: settingsStore.notApplied.map(fieldName).join('、') }),
-      'warn'
-    )
-  }
-  if (settingsStore.overridden.length) {
-    toast.push(
-      t('set.toast.overridden', { names: settingsStore.overridden.map(fieldName).join('、') }),
-      'warn'
-    )
-  }
+  toast.push(t('set.retired'), 'warn')
 }
 
 /** 直推分区：只组装 hot 字段，不写库；与落库分区互不污染。 */
@@ -192,10 +163,7 @@ async function pushHot(): Promise<void> {
 
 async function confirmReset(confirmed: boolean): Promise<void> {
   resetOpen.value = false
-  if (!confirmed) return
-  const ok = await settingsStore.reset()
-  if (ok) toast.push(t('set.toast.reset'))
-  else toast.push(settingsStore.error?.message || messageOf(settingsStore.error), 'bad')
+  if (confirmed) toast.push(t('set.retired'), 'warn')
 }
 
 async function saveAsTemplate(): Promise<void> {

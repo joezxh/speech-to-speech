@@ -25,7 +25,6 @@ import SessionLogPanel from '@/components/voice/SessionLogPanel.vue'
 import StageTranscript from '@/components/voice/StageTranscript.vue'
 import type { LiveCard } from '@/components/voice/SessionCards.vue'
 import { saveSessionRecordKeepalive, uploadSessionClip } from '@/api/sessionRecords'
-import { settingsApi } from '@/api/settings'
 import { useShellStore } from '@/stores/shell'
 import { callContextOf, decidePostSave, toSavePayload, usableEntriesOf, useSessionRecordsStore } from '@/stores/sessionRecords'
 import { useVoiceStore } from '@/stores/voice'
@@ -262,17 +261,9 @@ async function connect(): Promise<void> {
     store.setState('idle')
     return
   }
-  // 新会话初值来自落库的 /settings/front；接口失败才回落空值（本地偏好不再参与）。
-  let front: Awaited<ReturnType<typeof settingsApi.getFront>> | null = null
-  try {
-    front = await settingsApi.getFront()
-  } catch {
-    front = null
-  }
-  const frontValue = (key: string): string =>
-    String(front?.values[key] ?? front?.defaults[key] ?? '')
-  const initialVoice = frontValue('qwen3_tts_speaker') || frontValue('voice')
-  const initialInstructions = frontValue('instructions')
+  // /settings/front 已下线；新会话初值回落为空，由 console 基础配置与本地偏好提供。
+  const initialVoice = ''
+  const initialInstructions = ''
 
   client = new S2sClient({
     transport: store.config.rtc && store.settings.transport === 'webrtc' ? 'webrtc' : 'websocket',

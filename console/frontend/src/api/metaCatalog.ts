@@ -1,10 +1,9 @@
 import { api } from './client'
 import type {
-  ConsoleEntry,
+  ParametersEntry,
   MetaCatalogListQuery,
   MetaCatalogListResponse,
   MetaCatalogSource,
-  ParametersEntry,
 } from '@/types/metaCatalog'
 
 function toQuery(query: MetaCatalogListQuery): string {
@@ -18,16 +17,16 @@ function toQuery(query: MetaCatalogListQuery): string {
 }
 
 export const metaCatalogApi = {
-  list: <T = ParametersEntry | ConsoleEntry>(query: MetaCatalogListQuery) =>
+  list: <T = ParametersEntry>(query: MetaCatalogListQuery) =>
     api.get<MetaCatalogListResponse<T>>(`/meta-catalog/entries${toQuery(query)}`),
 
-  get: <T = ParametersEntry | ConsoleEntry>(source: MetaCatalogSource, id: number) =>
+  get: <T = ParametersEntry>(source: MetaCatalogSource, id: number) =>
     api.get<T>(`/meta-catalog/entries/${id}?source=${source}`),
 
-  create: <T = ParametersEntry | ConsoleEntry>(source: MetaCatalogSource, body: Record<string, unknown>) =>
+  create: <T = ParametersEntry>(source: MetaCatalogSource, body: Record<string, unknown>) =>
     api.post<T>(`/meta-catalog/entries?source=${source}`, body),
 
-  update: <T = ParametersEntry | ConsoleEntry>(
+  update: <T = ParametersEntry>(
     source: MetaCatalogSource,
     id: number,
     body: Record<string, unknown>,
@@ -36,7 +35,7 @@ export const metaCatalogApi = {
   remove: (source: MetaCatalogSource, id: number) =>
     api.delete<{ id: number; is_deleted: boolean }>(`/meta-catalog/entries/${id}?source=${source}`),
 
-  restore: <T = ParametersEntry | ConsoleEntry>(source: MetaCatalogSource, id: number) =>
+  restore: <T = ParametersEntry>(source: MetaCatalogSource, id: number) =>
     api.post<T>(`/meta-catalog/entries/${id}/restore?source=${source}`, {}),
 
   exportYaml: (source?: MetaCatalogSource) =>

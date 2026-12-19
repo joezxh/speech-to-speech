@@ -1,5 +1,6 @@
 export default {
   page: { desc: 'Voice model, role prompt and call parameters of this account.' },
+  retired: 'Front settings are retired. Maintain base parameters in the configuration module.',
   reset: { label: 'Reset', body: 'Every parameter goes back to its default value.' },
   err: { prompt: 'The role prompt must stay under 2 000 characters.' },
   save: 'Save the settings',

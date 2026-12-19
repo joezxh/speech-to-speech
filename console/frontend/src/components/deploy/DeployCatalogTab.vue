@@ -5,17 +5,9 @@
         class="pill"
         :class="{ on: src === 'parameters' }"
         data-test="src-parameters"
-        @click="switchSource('parameters')"
+        
       >
         {{ t('deploy.catalog.sourceParameters') }}
-      </button>
-      <button
-        class="pill"
-        :class="{ on: src === 'console' }"
-        data-test="src-console"
-        @click="switchSource('console')"
-      >
-        {{ t('deploy.catalog.sourceConsole') }}
       </button>
       <span class="grow" />
       <span class="tip">{{ total }} 条</span>
@@ -73,7 +65,6 @@
           <th>{{ t('deploy.catalog.col.stage') }}</th>
           <th v-if="src === 'parameters'">{{ t('deploy.catalog.col.backend') }}</th>
           <th>{{ t('deploy.catalog.col.name') }}</th>
-          <th v-if="src === 'console'">{{ t('deploy.catalog.col.env') }}</th>
           <th>{{ t('deploy.catalog.col.type') }}</th>
           <th>{{ t('deploy.catalog.col.effect') }}</th>
           <th>{{ t('deploy.catalog.col.exposure') }}</th>
@@ -90,7 +81,6 @@
             <span class="key">{{ row.key }}</span>
             <span v-if="row.is_deleted" class="tag">{{ t('deploy.catalog.deletedTag') }}</span>
           </td>
-          <td v-if="src === 'console'">{{ row.env_name }}</td>
           <td>{{ row.param_type }}</td>
           <td>{{ row.effect }}</td>
           <td>{{ row.exposure }}</td>
@@ -148,7 +138,6 @@ const EXPOSURES = ['basic', 'advanced', 'expert', 'ops']
 const PAGE_SIZE = 10
 const STAGES = {
   parameters: ['client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad'],
-  console: ['allocator', 'console', 'demo', 'app', 'bootstrap'],
 }
 // backend 候选集：仅引擎层 stage 有，且按 stage 精确分组。
 // 数据来源 docs/scene/parameter-catalog.yaml（228 条 parameters 段）。
@@ -191,7 +180,6 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE))
 const colSpan = computed(() => {
   let count = 6 // stage / name / type / effect / exposure + 操作或补位
   if (src.value === 'parameters') count += 2
-  if (src.value === 'console') count += 1
   if (!canWrite.value) count -= 1
   return count
 })
@@ -223,14 +211,6 @@ async function load() {
   }
 }
 
-function switchSource(next: MetaCatalogSource) {
-  if (src.value === next) return
-  src.value = next
-  stage.value = ''
-  backend.value = ''
-  page.value = 1
-}
-
 // stage 切换时，如果当前 backend 不属于新 stage 候选，自动清空
 watch(stage, (nextStage, prevStage) => {
   if (nextStage === prevStage) return
@@ -249,7 +229,7 @@ watch(q, () => {
   }, 300)
 })
 
-watch([src, stage, backend, exposure, includeDeleted, page], load, { immediate: true })
+watch([stage, backend, exposure, includeDeleted, page], load, { immediate: true })
 
 function openCreate() {
   drawerMode.value = 'create'
@@ -309,7 +289,7 @@ async function onExport() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `parameter-catalog-${src.value}.yaml`
+    link.download = 'parameter-catalog.yaml'
     link.click()
     URL.revokeObjectURL(url)
   } catch (err) {

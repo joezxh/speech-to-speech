@@ -30,13 +30,6 @@ describe('CatalogEntryDrawer', () => {
     expect(wrapper.find('[data-test="field-name"]').exists()).toBe(true)
   })
 
-  it('console 段渲染 env_name 与 minimum/maximum，不渲染 backend', () => {
-    const wrapper = mountDrawer({ source: 'console' })
-    expect(wrapper.find('[data-test="field-env_name"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="field-minimum"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="field-maximum"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="field-backend"]').exists()).toBe(false)
-  })
 
   it('只读字段不渲染输入框', () => {
     const wrapper = mountDrawer({})
@@ -59,14 +52,6 @@ describe('CatalogEntryDrawer', () => {
     expect(wrapper.find('[data-test="error"]').exists()).toBe(true)
   })
 
-  it('console 段 env_name 缺失时不提交', async () => {
-    const wrapper = mountDrawer({
-      source: 'console',
-      initial: { stage: 'console', name: 'lb_mode', param_type: 'string', effect: 'hot', exposure: 'basic' },
-    })
-    await wrapper.find('[data-test="submit"]').trigger('click')
-    expect(wrapper.emitted('submit')).toBeUndefined()
-  })
 
   it('提交时 choices 与 source_priority 转成数组', async () => {
     const wrapper = mountDrawer({

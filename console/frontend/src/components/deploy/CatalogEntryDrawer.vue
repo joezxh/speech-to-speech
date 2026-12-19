@@ -36,10 +36,6 @@
           data-test="field-backend"
         />
       </label>
-      <label v-else>
-        <span>{{ t('deploy.catalog.field.env') }}</span>
-        <input v-model.trim="form.env_name" class="inp" data-test="field-env_name" />
-      </label>
       <label>
         <span>{{ t('deploy.catalog.field.type') }}</span>
         <LabelledSelect
@@ -64,16 +60,6 @@
         <span>{{ t('deploy.catalog.field.choices') }}</span>
         <input v-model="choicesText" class="inp" data-test="field-choices" placeholder="a, b, c" />
       </label>
-      <template v-if="source === 'console'">
-        <label>
-          <span>{{ t('deploy.catalog.field.minimum') }}</span>
-          <input v-model.number="form.minimum" class="inp" data-test="field-minimum" />
-        </label>
-        <label>
-          <span>{{ t('deploy.catalog.field.maximum') }}</span>
-          <input v-model.number="form.maximum" class="inp" data-test="field-maximum" />
-        </label>
-      </template>
       <label class="row">
         <input v-model="form.is_required" type="checkbox" data-test="field-is_required" />
         <span>{{ t('deploy.catalog.field.required') }}</span>
@@ -184,8 +170,8 @@ import {
 
 const STAGES: Record<string, readonly string[]> = {
   parameters: ['client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad'],
-  console: ['allocator', 'console', 'demo', 'app', 'bootstrap'],
 }
+
 
 const PARAM_TYPES = ['string', 'integer', 'float', 'boolean', 'array', 'object', 'fixed', 'list']
 const EFFECTS = ['startup', 'hot', 'both']
@@ -211,12 +197,12 @@ const choicesText = ref('')
 const priorityText = ref('')
 const error = ref('')
 
-// stage 候选集：按 source 分，parameters 段 9 个，console 段 5 个
+// stage 候选集：parameters 段 9 个
 const stageOptions = computed(() => [...(STAGES[props.source] ?? [])])
 // backend 候选集：仅引擎层 stage 有
 const backendOptions = computed(() => [...(BACKENDS_BY_STAGE[form.stage] ?? [])])
 const showBackend = computed(
-  () => props.source === 'parameters' && ENGINE_STAGES.includes(form.stage),
+  () => ENGINE_STAGES.includes(form.stage),
 )
 const scopeOptions = computed(() => {
   const stage = form.stage
@@ -237,15 +223,9 @@ function reset() {
   form.is_required ??= false
   form.choices_json ??= []
   form.source_priority ??= []
-  if (props.source === 'console') {
-    form.env_name ??= ''
-    form.minimum ??= null
-    form.maximum ??= null
-  } else {
-    form.backend ??= null
-    form.scope ??= form.stage || ''
-    form.anchor ??= ''
-  }
+  form.backend ??= null
+  form.scope ??= form.stage || ''
+  form.anchor ??= ''
   choicesText.value = (form.choices_json as unknown[]).join(', ')
   priorityText.value = (form.source_priority as string[]).join(', ')
   error.value = ''
@@ -258,7 +238,6 @@ watch(
   () => form.stage,
   (nextStage, prevStage) => {
     if (nextStage === prevStage) return
-    if (props.source !== 'parameters') return
     const allowedBackends = BACKENDS_BY_STAGE[nextStage]
     if (allowedBackends && form.backend && !allowedBackends.includes(form.backend)) {
       form.backend = null
@@ -285,10 +264,6 @@ function submit() {
     error.value = `${t('deploy.catalog.field.stage')} / ${t('deploy.catalog.field.name')} 必填`
     return
   }
-  if (props.source === 'console' && !form.env_name) {
-    error.value = `${t('deploy.catalog.field.env')} 必填`
-    return
-  }
   if (form.minimum != null && form.maximum != null && Number(form.minimum) > Number(form.maximum)) {
     error.value = 'minimum 不得大于 maximum'
     return
@@ -301,12 +276,7 @@ function submit() {
   }
   payload.choices_json = splitText(choicesText.value)
   payload.source_priority = splitText(priorityText.value)
-  if (props.source === 'console') {
-    payload.minimum = form.minimum === '' ? null : form.minimum
-    payload.maximum = form.maximum === '' ? null : form.maximum
-  } else {
-    payload.backend = form.backend === '' ? null : form.backend
-  }
+  payload.backend = form.backend === '' ? null : form.backend
   emit('submit', payload)
 }
 </script>

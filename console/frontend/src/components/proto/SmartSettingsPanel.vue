@@ -4,15 +4,12 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { FrontField } from '@/api/settings'
-import { useFrontSettingsStore } from '@/stores/settings'
 import { useSmartSettingsStore } from '@/stores/smartSettings'
 
 const props = defineProps<{ machineId: string; mode: 'live' | 'deploy' }>()
 const emit = defineEmits<{ apply: [key: string, value: string] }>()
 const { t } = useI18n()
 const store = useSmartSettingsStore()
-const frontStore = useFrontSettingsStore()
 
 const fault = ref('')
 
@@ -20,7 +17,6 @@ watch(
   () => props.machineId,
   (value, previous) => {
     if (value && value !== previous) {
-      store.reset()
       void store.fetch(value)
     }
   },
@@ -35,9 +31,6 @@ function apply(key: string, value: string): void {
   emit('apply', key, value)
 }
 
-/** 前台字段目录（后端目录真源）。live 模式用它归一推荐项；deploy 模式保持原键。 */
-const frontFields = computed<FrontField[]>(() => frontStore.fields ?? [])
-
 interface RecRow {
   key: string
   label: string
@@ -47,30 +40,17 @@ interface RecRow {
   applicable: boolean
 }
 
-/** 推荐条目的 key 先按别名、再按后缀归一到前台字段；归一不到的一律只读。 */
-function normalizeRec(key: string): FrontField | undefined {
-  const suffix = key.split('.').pop() ?? key
-  return frontFields.value.find(
-    (field) =>
-      field.key === key ||
-      field.catalogKey === key ||
-      field.key === suffix ||
-      field.catalogKey === suffix ||
-      field.catalogKey.endsWith(`.${suffix}`)
-  )
-}
 
 const recRows = computed<RecRow[]>(() => {
   const recs = store.data.analysis?.recommendations ?? []
   return recs.map((rec) => {
-    const field = props.mode === 'live' ? normalizeRec(rec.key) : undefined
     return {
-      key: field?.key ?? rec.key,
-      label: field?.key ?? rec.key,
+      key: rec.key,
+      label: rec.key,
       from: rec.from,
       to: rec.to,
       reason: rec.reason,
-      applicable: props.mode !== 'live' || field !== undefined
+      applicable: true
     }
   })
 })

@@ -23,9 +23,7 @@ const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': {
 const PARAMS_ROWS = [
   { id: 1, stage: 'llm', backend: 'qwen3', name: 'model_name', key: 'llm.model_name', param_type: 'string', effect: 'hot', exposure: 'basic', change_cost: 'low', is_deleted: false },
 ]
-const CONSOLE_ROWS = [
-  { id: 2, stage: 'console', name: 'lb_mode', key: 'console.lb_mode', env_name: 'LB_MODE', param_type: 'string', effect: 'hot', exposure: 'basic', is_deleted: false },
-]
+
 
 function mountTab(role = 'admin') {
   const pinia = createPinia()
@@ -40,7 +38,7 @@ describe('DeployCatalogTab', () => {
   beforeEach(() => {
     vi.mocked(metaCatalogApi.list).mockImplementation(async (query: any) => ({
       source: query.source,
-      items: query.source === 'parameters' ? PARAMS_ROWS : CONSOLE_ROWS,
+      items: PARAMS_ROWS,
       total: 1,
       page: 1,
       pageSize: 50,
@@ -62,16 +60,6 @@ describe('DeployCatalogTab', () => {
     expect(headers).not.toContain('环境变量')
   })
 
-  it('切到 console 段后表头含 env 不含 backend', async () => {
-    const wrapper = mountTab()
-    await flushPromises()
-    await wrapper.find('[data-test="src-console"]').trigger('click')
-    await flushPromises()
-    const headers = wrapper.findAll('th').map((th) => th.text())
-    expect(headers).toContain('环境变量')
-    expect(headers).not.toContain('后端')
-    expect(wrapper.text()).toContain('console.lb_mode')
-  })
 
   it('admin 渲染新增与行内写按钮', async () => {
     const wrapper = mountTab('admin')

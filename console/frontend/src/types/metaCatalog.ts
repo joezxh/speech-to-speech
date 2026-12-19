@@ -1,4 +1,4 @@
-export type MetaCatalogSource = 'parameters' | 'console'
+export type MetaCatalogSource = 'parameters'
 
 export interface MetaCatalogEntryBase {
   id: number
@@ -31,11 +31,7 @@ export interface ParametersEntry extends MetaCatalogEntryBase {
   product_baseline: unknown | null
 }
 
-export interface ConsoleEntry extends MetaCatalogEntryBase {
-  env_name: string
-  minimum: number | null
-  maximum: number | null
-}
+
 
 export interface MetaCatalogListResponse<T> {
   source: MetaCatalogSource
