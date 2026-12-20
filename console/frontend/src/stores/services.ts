@@ -5,11 +5,24 @@ import * as api from '@/api/services'
 import type { ServiceCheck, ServiceDeploymentRow, ServiceInput, ServiceRow } from '@/api/services'
 import { issueMachineCommand, listMachineCommands } from '@/api/machines'
 import type { MachineCommandView } from '@/views/machines.viewmodel'
-import { checkKey, probeKeyFor, type ServiceFormState } from '@/views/services.viewmodel'
+import {
+  checkKey,
+  parsePortText,
+  parseRegInfoText,
+  probeKeyFor,
+  sanitizeRegInfo,
+  type ServiceFormState
+} from '@/views/services.viewmodel'
 
 const POLL_INTERVAL_MS = 1000
 const POLL_MAX = 15
 const TERMINAL = new Set(['succeeded', 'failed', 'expired'])
+
+/** 健康检查目标：ServiceRow 或表单保存后构造的最小行均可。 */
+export type ServiceVerifyTarget = Pick<
+  ServiceRow,
+  'serviceId' | 'machineId' | 'kind' | 'port'
+> & { endpoint?: string }
 
 export const useServicesStore = defineStore('services', () => {
   const rows = ref<ServiceRow[]>([])
@@ -53,6 +66,43 @@ export const useServicesStore = defineStore('services', () => {
     return new Promise((resolve) => setTimeout(resolve, ms))
   }
 
+  /**
+   * 下发 health_check（旧 Agent 仍兼容 verify_service 回执/overview）。
+   * payload 至少含 service_id=probeKeyFor(kind, port)；有 endpoint 时同时给 endpoint/url。
+   * 成功条件：命令终态 succeeded 且 result.ok !== false。
+   */
+  async function verifyOne(target: ServiceVerifyTarget): Promise<boolean> {
+    const { serviceId, machineId, kind, port, endpoint } = target
+    const key = checkKey(serviceId, machineId)
+    try {
+      const payload: Record<string, unknown> = { service_id: probeKeyFor(kind, port) }
+      const normalizedEndpoint = (endpoint ?? '').trim()
+      if (normalizedEndpoint) {
+        payload.endpoint = normalizedEndpoint
+        payload.url = normalizedEndpoint
+      }
+      const issued = await issueMachineCommand(machineId, 'health_check', '', payload)
+      const finished = await waitForCommand(machineId, issued.commandId)
+      const resultOk = (finished?.result as { ok?: unknown } | null)?.ok
+      const ok = finished?.status === 'succeeded' && resultOk !== false
+      checks.value[key] = {
+        ok,
+        at: finished?.finishedAt || finished?.createdAt || new Date().toISOString(),
+        status: finished?.status || 'expired',
+        error: finished?.error || (ok ? '' : 'verification timeout'),
+        commandKind: finished?.kind || 'health_check',
+        commandId: finished?.commandId || issued.commandId
+      }
+      return ok
+    } catch (caught) {
+      checks.value[key] = {
+        ok: false, at: new Date().toISOString(), status: 'failed', error: messageOf(caught),
+        commandKind: 'health_check'
+      }
+      return false
+    }
+  }
+
   async function waitForCommand(
     machineId: string,
     commandId: string
@@ -66,40 +116,13 @@ export const useServicesStore = defineStore('services', () => {
     return null
   }
 
-  async function verifyOne(
-    serviceId: string,
-    machineId: string,
-    kind: string,
-    port: number | null
-  ): Promise<boolean> {
-    try {
-      const issued = await issueMachineCommand(machineId, 'verify_service', '', {
-        service_id: probeKeyFor(kind, port)
-      })
-      const finished = await waitForCommand(machineId, issued.commandId)
-      const ok = finished?.status === 'succeeded'
-      checks.value[checkKey(serviceId, machineId)] = {
-        ok,
-        at: finished?.finishedAt || finished?.createdAt || new Date().toISOString(),
-        status: finished?.status || 'expired',
-        error: finished?.error || (ok ? '' : 'verification timeout')
-      }
-      return ok
-    } catch (caught) {
-      checks.value[checkKey(serviceId, machineId)] = {
-        ok: false, at: new Date().toISOString(), status: 'failed', error: messageOf(caught)
-      }
-      return false
-    }
-  }
-
   async function verifyAll(): Promise<{ ok: number; total: number }> {
     let ok = 0
     let total = 0
     try {
       for (const row of rows.value) {
         total += 1
-        if (await verifyOne(row.serviceId, row.machineId, row.kind, row.port)) ok += 1
+        if (await verifyOne(row)) ok += 1
       }
     } finally {
       await load()
@@ -121,19 +144,36 @@ export const useServicesStore = defineStore('services', () => {
     return { count: deployments.value.length, ok, total: machineIds.length }
   }
 
-  async function save(
-    form: ServiceFormState & { regInfo?: Record<string, unknown> },
-    mode: 'create' | 'edit'
-  ): Promise<boolean> {
+  /**
+   * 直接保存台账（与验证解耦）：
+   * - endpoint 始终使用表单显式值，绝不用 http://machineId:port 拼接；
+   * - 空端口提交 null（不做 Number('')=0）；
+   * - regInfo 来自表单 JSON 文本解析，并剥离 probeKey/vramGb；
+   * - modelCardId 原样提交（空串 → null），由后端映射到部署关联。
+   */
+  async function save(form: ServiceFormState, mode: 'create' | 'edit'): Promise<boolean> {
     try {
-      const probeKey = probeKeyFor(form.kind, Number(form.portText))
-      const endpoint = form.machineId ? `http://${form.machineId}:${form.portText}` : ''
+      const port = parsePortText(form.portText)
+      if (port === undefined) {
+        error.value = 'services.validation.badPort'
+        return false
+      }
+      const regInfoParsed = parseRegInfoText(form.regInfoText)
+      if (!regInfoParsed.ok) {
+        error.value = regInfoParsed.error
+        return false
+      }
+      const modelCardId = form.model.trim() ? form.model.trim() : null
       const body: ServiceInput = {
-        serviceId: form.serviceId, machineId: form.machineId, kind: form.kind,
-        engine: form.engine, port: Number(form.portText), endpoint,
+        serviceId: form.serviceId.trim(),
+        machineId: form.machineId,
+        kind: form.kind,
+        engine: form.engine,
+        port,
+        endpoint: form.endpoint.trim(),
         state: form.enabled ? 'registered' : 'draining',
-        regInfo: form.regInfo ?? { vramGb: form.vram, probeKey },
-        modelCardId: form.model || null
+        regInfo: sanitizeRegInfo(regInfoParsed.value),
+        modelCardId
       }
       if (mode === 'create') await api.createService(body)
       else await api.updateService(form.serviceId, body)
@@ -148,6 +188,8 @@ export const useServicesStore = defineStore('services', () => {
   async function remove(serviceId: string): Promise<boolean> {
     try {
       await api.deleteService(serviceId)
+      // 删除的是当前选中行时先清空，避免 current 指向已消失数据；load 会重算首选。
+      if (selected.value === serviceId) selected.value = ''
       await load()
       return true
     } catch (caught) {

@@ -211,6 +211,42 @@ class Chat:
         self._shutdown = threading.Event()
         self._gen_counter = 0
 
+        # External observers (e.g. the streaming KV probe manager) are notified
+        # after history-mutating operations complete. The list is empty by
+        # default, so the hot path only pays for one tuple snapshot.
+        self._history_listeners: list[Callable[[str, dict[str, Any] | None], None]] = []
+        self._history_listeners_lock = threading.Lock()
+
+    def add_history_listener(
+        self, fn: Callable[[str, dict[str, Any] | None], None]
+    ) -> Callable[[str, dict[str, Any] | None], None]:
+        """Register a ``fn(reason, detail)`` callback after history mutations.
+
+        Returns the same callable so callers can use it as an unregister token.
+        """
+        with self._history_listeners_lock:
+            if fn not in self._history_listeners:
+                self._history_listeners.append(fn)
+        return fn
+
+    def remove_history_listener(self, fn: Callable[[str, dict[str, Any] | None], None]) -> None:
+        """Remove a previously registered history listener; unknown fn is a no-op."""
+        with self._history_listeners_lock:
+            try:
+                self._history_listeners.remove(fn)
+            except ValueError:
+                pass
+
+    def _notify_history_changed(self, reason: str, detail: dict[str, Any] | None = None) -> None:
+        """Snapshot listeners and invoke each in isolation; never raise into callers."""
+        with self._history_listeners_lock:
+            listeners = tuple(self._history_listeners)
+        for fn in listeners:
+            try:
+                fn(reason, detail)
+            except Exception:  # noqa: BLE001 - observer failures must not break chat
+                logger.debug("History listener %r failed for reason=%s", fn, reason, exc_info=True)
+
     # ── Internal mutators (caller holds _lock) ─────────────────
 
     def _responses_tool_context_ids(self, call_ids: set[str]) -> set[str]:
@@ -1080,6 +1116,11 @@ class Chat:
                 item_ids, call_ids = tracked
                 self._rollback_generation_locked(item_ids, call_ids)
             self._run_deferred_compaction_if_ready()
+        # Eager output removal changes the serialized prefix; observers (LCP
+        # session state) must drop cached prefix tokens. Never affects return.
+        self._notify_history_changed(
+            "rollback_provisional_generation", {"response_key": response_key}
+        )
 
     def _rollback_generation_locked(self, item_ids: set[str], call_ids: set[str]) -> None:
         """Remove one generation's items and calls; caller holds ``_lock``."""
@@ -1112,6 +1153,7 @@ class Chat:
         that snapshot. New audio and later revisions remain available.
         """
 
+        changed = False
         with self._lock:
             consumed = {item.id: item.content for item in consumed_items} if consumed_items is not None else None
             remaining = max(0, max_audio_turns)
@@ -1134,6 +1176,13 @@ class Chat:
                         compacted.append(UserContent(type="input_text", text=AUDIO_INPUT_HISTORY_PLACEHOLDER))
                         replacement_added = True
                 item.content = compacted
+                changed = True
+        if changed:
+            # Audio parts were replaced by text placeholders, so any cached
+            # token prefix for this history is stale.
+            self._notify_history_changed(
+                "compact_audio_history", {"max_audio_turns": max_audio_turns}
+            )
 
     def order_response_items(self, item_ids: Sequence[str]) -> None:
         """Apply Responses output-index order to this generation's history items.
@@ -1722,6 +1771,7 @@ class Chat:
         Pending FCs (no FCO yet) stay in ``_pending_tool_calls``. Serializer
         snapshots pair completed calls and outputs without reordering this buffer.
         """
+        applied = False
         with self._lock:
             if self._shutdown.is_set() or self._gen_counter != gen:
                 return
@@ -1763,6 +1813,11 @@ class Chat:
                 len(self.buffer),
                 self._user_turn_count,
             )
+            applied = True
+        if applied:
+            # The serialized prefix was replaced by summaries; cached LCP
+            # prefix tokens are invalid. Notification stays outside _lock.
+            self._notify_history_changed("apply_compaction", {"gen": gen})
 
 
 # ---------------------------------------------------------------------------

@@ -205,39 +205,47 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
 
     # 服务注册与部署种子：组件（后端）+ 端点（HTTP/WS）全量覆盖。
     # FK 安全：machine / model_card / service 不存在时告警跳过坏行，绝不自动造父行。
+    # 0060 契约：mdl_service 不再持有 model_card_id；JSON 里的 modelCardId
+    # （组件级或 deployments 段）统一 upsert 到 (machine_id, service_id) 的
+    # mdl_deployment。
     if services_payload:
         machine_id = str(services_payload.get("machineId") or "")
         known_machine = bool(machine_id) and db.query(BasMachine).filter_by(machine_id=machine_id).first() is not None
         known_cards = {row.model_id for row in db.query(MdlCard).all()}
+        raw_services = list(services_payload.get("components") or []) + list(
+            services_payload.get("endpoints") or []
+        )
         if not db.query(MdlService).count():
             if not known_machine:
                 alerts.append(f"service:unknown_machine:{machine_id}")
             else:
                 seen_ids: set[str] = set()
-                raw_services = list(services_payload.get("components") or []) + list(
-                    services_payload.get("endpoints") or []
-                )
                 for raw in raw_services:
                     service_id = str(raw.get("serviceId") or "")
                     if not service_id or service_id in seen_ids:
                         alerts.append(f"service:duplicate_or_missing_id:{service_id}")
                         continue
                     seen_ids.add(service_id)
+                    # 组件级 modelCardId 仅做卡片校验与告警，关系在下方写 deployment。
                     card_id = raw.get("modelCardId") or None
                     if card_id and card_id not in known_cards:
                         alerts.append(f"service:unknown_card:{card_id}")
-                        card_id = None
                     db.add(
                         MdlService(
                             service_id=service_id,
+                            service_key=service_id,
+                            source="seed",
                             machine_id=machine_id,
                             kind=str(raw.get("kind") or "pipeline"),
                             engine=str(raw.get("engine") or ""),
                             port=raw.get("port"),
                             endpoint=str(raw.get("endpoint") or ""),
                             state=str(raw.get("state") or "registered"),
-                            reg_info=dict(raw.get("regInfo") or {}),
-                            model_card_id=card_id,
+                            reg_info={
+                                k: v
+                                for k, v in dict(raw.get("regInfo") or {}).items()
+                                if k not in ("probeKey", "vramGb")
+                            },
                         )
                     )
                     counts["services"] += 1
@@ -248,6 +256,53 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
             # Flush newly added services so the FK check below sees them.
             db.flush()
             existing_services = {row.service_id for row in db.query(MdlService).all()}
+
+            def _upsert_seed_deployment(
+                service_id: str,
+                card_id: str | None,
+                startup_params: dict | None = None,
+            ) -> MdlDeployment | None:
+                """按 (machine_id, service_id) 幂等合并种子部署。"""
+
+                dep = db.scalar(
+                    select(MdlDeployment).where(
+                        MdlDeployment.machine_id == machine_id,
+                        MdlDeployment.service_id == service_id,
+                    )
+                )
+                if dep is None:
+                    dep = MdlDeployment(
+                        machine_id=machine_id,
+                        service_id=service_id,
+                        model_card_id=card_id,
+                        model_name=card_id or "",
+                        startup_params=dict(startup_params or {}),
+                    )
+                    db.add(dep)
+                else:
+                    if card_id:
+                        dep.model_card_id = card_id
+                        dep.model_name = card_id
+                    if startup_params:
+                        merged = dict(dep.startup_params or {})
+                        merged.update(startup_params)
+                        dep.startup_params = merged
+                return dep
+
+            # 1) 组件/端点自带的 modelCardId → deployment（不带启动参数）。
+            for raw in raw_services:
+                service_id = str(raw.get("serviceId") or "")
+                card_id = str(raw.get("modelCardId") or "")
+                if not service_id or service_id not in existing_services:
+                    continue
+                if not card_id:
+                    continue
+                if card_id not in known_cards:
+                    # 告警已在服务循环中产生；未知卡片不写 FK。
+                    continue
+                _upsert_seed_deployment(service_id, card_id)
+
+            # 2) 显式 deployments 段：带启动参数，按同键合并到已有行。
             for raw in services_payload.get("deployments") or []:
                 service_id = str(raw.get("serviceId") or "")
                 card_id = str(raw.get("modelCardId") or "")
@@ -257,13 +312,10 @@ def apply_seeds(db: Session, seed_dir: Path) -> dict[str, Any]:
                 if card_id not in known_cards:
                     alerts.append(f"deployment:unknown_card:{card_id}")
                     continue
-                db.add(
-                    MdlDeployment(
-                        machine_id=machine_id,
-                        model_card_id=card_id,
-                        service_id=service_id,
-                        startup_params=dict(raw.get("startupParams") or {}),
-                    )
+                _upsert_seed_deployment(
+                    service_id,
+                    card_id,
+                    dict(raw.get("startupParams") or {}),
                 )
                 counts["deployments"] += 1
         else:

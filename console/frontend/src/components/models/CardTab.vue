@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { metadataDictionaryApi } from '@/api/metadataDictionary'
 import type {
   DialectCapabilities,
   EmotionCapabilities,
@@ -17,6 +18,7 @@ import { previewModel } from '@/api/models'
 import { toMetadataLocale, useMetadataDictionary } from '@/composables/useMetadataDictionary'
 import { useToast } from '@/composables/useToast'
 import { useModelsStore } from '@/stores/models'
+import type { MetadataCategory, MetadataOption } from '@/types/metadataDictionary'
 import { useModalDialog } from './useModalDialog'
 import { usePagedRows } from './usePagedRows'
 import ModelTablePager from './ModelTablePager.vue'
@@ -38,15 +40,23 @@ const formDialog = useModalDialog(showForm)
 const formError = ref('')
 const previewLoading = ref(false)
 const previewingId = ref<string | null>(null)
+/** 能力配置步骤内新增元数据的小弹层状态。 */
+const metaDialogOpen = ref(false)
+const metaDialog = useModalDialog(metaDialogOpen)
+const metaCategory = ref<MetadataCategory>('emotion')
+const metaCode = ref('')
+const metaLabel = ref('')
+const metaBusy = ref(false)
+const metaError = ref('')
 
 const defaultForm = () => ({
   modelId: '', name: '', kind: '', version: '', providerId: '', backendName: '',
   repoId: '', minVramGb: null as number | null, deployment: 'local', notes: '',
-  voiceOn: true, voiceModes: 'builtin,cloned,custom', voiceDefault: '', voiceIds: '',
-  emotionOn: true, emotionModes: 'preset', emotionList: 'neutral,happy,sad', emotionDefault: 'neutral',
-  langOn: true, langs: 'zh-CN,en-US', langDefault: 'zh-CN',
-  dialectOn: true, dialects: 'zh-CN:mandarin:普通话:zh-CN', dialectDefault: 'zh-CN:mandarin',
-  speedOn: true, speedList: '0.5,0.75,1,1.25,1.5,2', speedDefault: '1'
+  voiceOn: true, voiceIds: [] as string[], voiceModes: ['builtin', 'cloned', 'custom'] as string[], voiceDefault: '',
+  emotionOn: true, emotionModes: ['preset'] as string[], emotionList: [] as string[], emotionDefault: '',
+  langOn: true, langs: [] as string[], langDefault: '',
+  dialectOn: true, dialectCodes: [] as string[], dialectDefault: '',
+  speedOn: true, speedList: [] as string[], speedDefault: '',
 })
 const form = ref(defaultForm())
 
@@ -59,35 +69,102 @@ watch(showCapabilities, (show) => {
   if (!show && formTab.value === 2) formTab.value = 3
 })
 
-const voiceOptions = computed(() => csv(form.value.voiceIds))
-const emotionOptions = computed(() => csv(form.value.emotionList))
-const languageOptions = computed(() => csv(form.value.langs))
-const dialectOptions = computed(() => dialectListOf().map((d) => d.code))
-const speedOptions = computed(() => csv(form.value.speedList))
+/** 能力候选来自音色库能力元数据字典：当前模型 + 通用（后端按 model_id 合并）。 */
+const dictionaryLocale = computed(() => toMetadataLocale(locale.value))
+const dictionaryModelId = computed(() => (isEdit.value ? editingId.value || '' : form.value.modelId.trim()))
+const dict = useMetadataDictionary(dictionaryLocale.value, '')
+watch(dictionaryLocale, () => { void dict.ensureLoaded() })
+watch(dictionaryModelId, (next, prev) => {
+  if (showForm.value && next !== prev) void loadDictionaryOptions()
+})
 
-/** 字典候选（datalist）：仅作输入提示，不覆盖模型自身能力声明。 */
-const dictionary = useMetadataDictionary(toMetadataLocale(locale.value))
-void dictionary.ensureLoaded()
-const dictEmotionCodes = computed(() => dictionary.optionsOf('emotion').map((o) => o.code))
-const dictLanguageCodes = computed(() => dictionary.optionsOf('language').map((o) => o.code))
-const dictDialectEntries = computed(() => {
-  const langOf = new Map(dictionary.optionsOf('language').map((o) => [o.code, o.code.split('-')[0]]))
-  return dictionary.optionsOf('dialect').map((o) => {
-    const language = o.code.includes(':') ? o.code.split(':')[0] : (langOf.get(o.code) ?? o.code)
-    return { value: `${o.code}:${o.label}:${language}`, label: `${o.label} (${o.code})` }
+async function loadDictionaryOptions(): Promise<void> {
+  const modelId = dictionaryModelId.value
+  if (modelId) {
+    const scoped = useMetadataDictionary(dictionaryLocale.value, modelId)
+    const data = await scoped.reloadInto(dict.data)
+    if (data) return
+  }
+  await dict.reload()
+}
+
+function optionsOf(category: MetadataCategory): MetadataOption[] {
+  return dict.optionsOf(category)
+}
+
+const voiceOptions = computed(() => optionsOf('voice'))
+const emotionOptions = computed(() => optionsOf('emotion'))
+const languageOptions = computed(() => optionsOf('language'))
+const speedOptions = computed(() => optionsOf('speed'))
+const dialectEntries = computed(() => {
+  const languageCodes = new Set(languageOptions.value.map((o) => o.code))
+  return optionsOf('dialect').map((o) => {
+    const parts = o.code.split(':')
+    const language = parts.length > 1 ? parts[0] : (languageCodes.has(o.code) ? o.code : '')
+    return { code: o.code, label: o.label, language, languageLabel: language || o.label }
   })
 })
-const dictSpeedCodes = computed(() => dictionary.optionsOf('speed').map((o) => o.code))
+const dialectByCode = computed(() => new Map(dialectEntries.value.map((d) => [d.code, d])))
+
+/** 在能力配置步骤内新增能力元数据（所属模型 = 当前卡片，或通用）。 */
+function openMetaDialog(category: MetadataCategory) {
+  metaCategory.value = category
+  metaCode.value = ''
+  metaLabel.value = ''
+  metaError.value = ''
+  metaDialogOpen.value = true
+}
+
+async function addMetadata() {
+  const code = metaCode.value.trim()
+  const label = metaLabel.value.trim()
+  if (!code || !label) {
+    metaError.value = '编码与展示名称不能为空'
+    return
+  }
+  metaBusy.value = true
+  metaError.value = ''
+  try {
+    await metadataDictionaryApi.create({
+      category: metaCategory.value,
+      code,
+      locale: dictionaryLocale.value,
+      modelId: dictionaryModelId.value || '',
+      label,
+      sortOrder: 100,
+      enabled: true,
+    })
+    await loadDictionaryOptions()
+    const field = {
+      voice: 'voiceIds', emotion: 'emotionList', language: 'langs',
+      dialect: 'dialectCodes', speed: 'speedList',
+    }[metaCategory.value] as 'voiceIds' | 'emotionList' | 'langs' | 'dialectCodes' | 'speedList'
+    const list = form.value[field]
+    if (!list.includes(code)) list.push(code)
+    if (!form.value.voiceDefault && metaCategory.value === 'voice') form.value.voiceDefault = code
+    if (!form.value.emotionDefault && metaCategory.value === 'emotion') form.value.emotionDefault = code
+    if (!form.value.langDefault && metaCategory.value === 'language') form.value.langDefault = code
+    if (!form.value.dialectDefault && metaCategory.value === 'dialect') form.value.dialectDefault = code
+    if (!form.value.speedDefault && metaCategory.value === 'speed') form.value.speedDefault = code
+    ensureDefaults()
+    metaDialogOpen.value = false
+    toast('能力元数据已新增')
+  } catch (caught) {
+    metaError.value = caught instanceof Error ? caught.message : String(caught)
+  } finally {
+    metaBusy.value = false
+  }
+}
 
 function ensureDefaults() {
   const fix = (options: string[], current: string, set: (v: string) => void) => {
-    if (options.length && !options.includes(current)) set(options[0])
+    if (options.length && !options.includes(current)) set(options[0] || '')
   }
-  fix(voiceOptions.value, form.value.voiceDefault, (v) => { form.value.voiceDefault = v })
-  fix(emotionOptions.value, form.value.emotionDefault, (v) => { form.value.emotionDefault = v })
-  fix(languageOptions.value, form.value.langDefault, (v) => { form.value.langDefault = v })
-  fix(dialectOptions.value, form.value.dialectDefault, (v) => { form.value.dialectDefault = v })
-  fix(speedOptions.value, form.value.speedDefault, (v) => { form.value.speedDefault = v })
+  fix(form.value.voiceIds, form.value.voiceDefault, (v) => { form.value.voiceDefault = v })
+  fix(form.value.emotionList, form.value.emotionDefault, (v) => { form.value.emotionDefault = v })
+  fix(form.value.langs, form.value.langDefault, (v) => { form.value.langDefault = v })
+  fix(form.value.dialectCodes, form.value.dialectDefault, (v) => { form.value.dialectDefault = v })
+  fix(form.value.speedList, form.value.speedDefault, (v) => { form.value.speedDefault = v })
 }
 
 function emptyVoice(): VoiceCapabilities {
@@ -241,6 +318,7 @@ function openCreate() {
   formTab.value = 1
   form.value = defaultForm()
   showForm.value = true
+  void loadDictionaryOptions()
 }
 
 function openEdit(row: ModelCard) {
@@ -262,35 +340,36 @@ function openEdit(row: ModelCard) {
     deployment: row.deployment || 'local',
     notes: row.notes || '',
     voiceOn: !!cap?.voice.supported,
-    voiceModes: (cap?.voice.modes || []).join(',') || 'builtin,cloned',
+    voiceModes: cap?.voice.modes?.length ? [...cap.voice.modes] : base.voiceModes,
     voiceDefault: cap?.voice.defaultVoiceId || '',
-    voiceIds: (cap?.voice.voiceIds || []).join(','),
+    voiceIds: [...(cap?.voice.voiceIds || [])],
     emotionOn: !!cap?.emotion.supported,
-    emotionModes: (cap?.emotion.modes || []).join(',') || 'preset',
-    emotionList: (cap?.emotion.emotions || []).join(',') || 'neutral,happy,sad',
+    emotionModes: cap?.emotion.modes?.length ? [...cap.emotion.modes] : base.emotionModes,
+    emotionList: [...(cap?.emotion.emotions || [])],
     emotionDefault: cap?.emotion.defaultEmotion || '',
     langOn: !!cap?.language.supported,
-    langs: (cap?.language.languages || []).join(',') || 'zh-CN,en-US',
+    langs: [...(cap?.language.languages || [])],
     langDefault: cap?.language.defaultLanguage || '',
     dialectOn: !!cap?.dialect.supported,
-    dialects: (cap?.dialect.dialects || []).map((d) => `${d.code}:${d.label}:${d.language}`).join(';') || 'zh-CN:mandarin:普通话:zh-CN',
+    dialectCodes: (cap?.dialect.dialects || []).map((d) => d.code),
     dialectDefault: cap?.dialect.defaultDialect || '',
     speedOn: !!cap?.speed.supported,
     speedList: speedListFromCap(cap?.speed),
-    speedDefault: String(cap?.speed.default ?? 1),
+    speedDefault: cap?.speed.default != null ? String(cap.speed.default) : '',
   }
-  ensureDefaults()
+  void loadDictionaryOptions().then(() => ensureDefaults())
   showForm.value = true
 }
 
-function speedListFromCap(speed: SpeedCapabilities | undefined): string {
-  if (!speed || speed.min == null || speed.max == null) return '0.5,0.75,1,1.25,1.5,2'
+function speedListFromCap(speed: SpeedCapabilities | undefined): string[] {
+  const fallback = ['0.5', '0.75', '1', '1.25', '1.5', '2']
+  if (!speed || speed.min == null || speed.max == null) return fallback
   const step = speed.step && speed.step > 0 ? speed.step : (speed.max - speed.min) || 0.05
-  const vals: number[] = []
+  const vals: string[] = []
   for (let v = speed.min; v <= speed.max + 1e-9 && vals.length < 20; v += step) {
-    vals.push(Number(v.toFixed(2)))
+    vals.push(String(Number(v.toFixed(2))))
   }
-  return vals.length ? vals.join(',') : String(speed.default ?? 1)
+  return vals.length ? vals : (speed.default != null ? [String(speed.default)] : fallback)
 }
 
 function nextStep() {
@@ -319,25 +398,18 @@ function prevStep() {
   else if (formTab.value === 2) formTab.value = 1
 }
 
-const csv = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean)
-
-function parseDialectEntry(raw: string): DialectCapabilities['dialects'][number] | null {
-  const parts = raw.split(':').map((s) => s.trim())
-  if (parts.length < 3) return null
-  const language = parts[parts.length - 1]
-  const code = parts.length >= 4 ? `${parts[0]}:${parts[1]}` : `${parts[0]}:${parts[1] || ''}`
-  const label = parts.slice(2, -1).join(':') || parts[1] || code
-  return { code, label, language }
-}
-
 function dialectListOf(): DialectCapabilities['dialects'] {
-  return form.value.dialects.split(';').map((x) => x.trim()).filter(Boolean)
-    .map(parseDialectEntry).filter((x): x is DialectCapabilities['dialects'][number] => !!x)
+  return form.value.dialectCodes.map((code) => {
+    const entry = dialectByCode.value.get(code)
+    return entry
+      ? { code: entry.code, label: entry.label, language: entry.language }
+      : { code, label: code, language: code.split(':')[0] || '' }
+  })
 }
 
 function validateCapabilities(): boolean {
   if (!showCapabilities.value) return true
-  const langs = csv(form.value.langs)
+  const langs = form.value.langs
   if (form.value.langOn) {
     if (!langs.length) { formError.value = '请至少配置一种语言'; return false }
     if (!langs.includes(form.value.langDefault.trim())) { formError.value = '默认语言必须在支持的语言列表中'; return false }
@@ -353,21 +425,22 @@ function validateCapabilities(): boolean {
     }
   }
   if (form.value.emotionOn) {
-    const emotions = csv(form.value.emotionList)
-    if (!emotions.length) { formError.value = '请至少配置一种情感'; return false }
-    if (!emotions.includes(form.value.emotionDefault.trim())) { formError.value = '默认情感必须在情感列表中'; return false }
+    if (!form.value.emotionList.length) { formError.value = '请至少配置一种情感'; return false }
+    if (!form.value.emotionList.includes(form.value.emotionDefault.trim())) {
+      formError.value = '默认情感必须在情感列表中'; return false
+    }
   }
   if (isTts.value && form.value.voiceOn) {
-    const voices = csv(form.value.voiceIds)
-    if (!csv(form.value.voiceModes).length) { formError.value = '请至少配置一种音色模式'; return false }
-    if (voices.length && form.value.voiceDefault.trim() && !voices.includes(form.value.voiceDefault.trim())) {
+    if (!form.value.voiceModes.length) { formError.value = '请至少配置一种音色模式'; return false }
+    if (form.value.voiceIds.length && form.value.voiceDefault.trim() &&
+        !form.value.voiceIds.includes(form.value.voiceDefault.trim())) {
       formError.value = '默认音色必须在音色列表中'; return false
     }
   }
   if (isTts.value && form.value.speedOn) {
-    const values = speedOptions.value.map(Number)
+    const values = form.value.speedList.map(Number)
     if (!values.length || values.some((v) => Number.isNaN(v) || v < 0.25 || v > 4)) {
-      formError.value = '请填写 0.25–4.0 范围内的语速列表（逗号分隔）'
+      formError.value = '请从元数据中选择语速'
       return false
     }
     if (!values.includes(Number(form.value.speedDefault))) {
@@ -389,10 +462,10 @@ function buildCapabilities() {
       speedCapabilities: emptySpeed(),
     }
   }
-  const langs = csv(form.value.langs)
+  const langs = form.value.langs
   const dialects = dialectListOf()
-  const emotions = csv(form.value.emotionList)
-  const modes = csv(form.value.emotionModes)
+  const emotions = form.value.emotionList
+  const modes = form.value.emotionModes
   const payload: Record<string, unknown> = {
     metadataSchemaVersion: 1,
     emotionCapabilities: {
@@ -416,14 +489,14 @@ function buildCapabilities() {
     },
   }
   if (isTts.value) {
-    const voiceModes = csv(form.value.voiceModes)
+    const voiceModes = form.value.voiceModes
     payload.voiceCapabilities = {
       supported: form.value.voiceOn, modes: voiceModes,
       defaultMode: voiceModes[0] || null,
       defaultVoiceId: form.value.voiceDefault.trim() || null,
-      voiceIds: csv(form.value.voiceIds), allowUserVoice: true, previewRequired: false,
+      voiceIds: form.value.voiceIds, allowUserVoice: true, previewRequired: false,
     }
-    const speeds = speedOptions.value.map(Number).filter((v) => !Number.isNaN(v)).sort((a, b) => a - b)
+    const speeds = form.value.speedList.map(Number).filter((v) => !Number.isNaN(v)).sort((a, b) => a - b)
     const min = speeds[0] ?? 0.5
     const max = speeds[speeds.length - 1] ?? 2
     const diffs = speeds.slice(1).map((v, i) => v - speeds[i]).filter((d) => d > 0)
@@ -702,62 +775,66 @@ async function toggle(row: ModelCard) {
         <div v-show="formTab === 2 && showCapabilities">
           <p class="mt-faint" style="margin-top: 0">
             {{ isStt ? 'STT 模型固定包含情感、方言、语言 3 项能力。' : 'TTS 模型包含音色、情感、方言、语速、语言 5 项能力。' }}
+            选项来自音色库能力元数据（当前模型 + 通用），可在每一项右侧新增元数据。
           </p>
           <div class="cap-rows">
             <div v-if="isTts" class="cap-row">
               <label class="cap-check"><input v-model="form.voiceOn" type="checkbox" @change="ensureDefaults" /> 音色</label>
-              <input v-model="form.voiceIds" class="cap-list" placeholder="音色列表，逗号分隔，如 v1,v2" @change="ensureDefaults" />
-              <select v-if="form.voiceOn && voiceOptions.length" v-model="form.voiceDefault" class="cap-default">
-                <option v-for="o in voiceOptions" :key="o" :value="o">{{ o }}</option>
+              <select v-model="form.voiceIds" class="cap-list" multiple :disabled="!form.voiceOn" @change="ensureDefaults">
+                <option v-for="o in voiceOptions" :key="o.code" :value="o.code">{{ o.label }} ({{ o.code }})</option>
+              </select>
+              <select v-if="form.voiceOn && form.voiceIds.length" v-model="form.voiceDefault" class="cap-default">
+                <option v-for="code in form.voiceIds" :key="code" :value="code">{{ voiceOptions.find((o) => o.code === code)?.label || code }}</option>
               </select>
               <input v-else v-model="form.voiceDefault" class="cap-default" :disabled="!form.voiceOn" placeholder="默认音色" />
+              <button class="mt-btn sm" type="button" @click="openMetaDialog('voice')">＋ 音色元数据</button>
             </div>
             <div class="cap-row">
               <label class="cap-check"><input v-model="form.emotionOn" type="checkbox" @change="ensureDefaults" /> 情感</label>
-              <input v-model="form.emotionList" class="cap-list" list="dict-emotion-options" placeholder="情感列表，逗号分隔，如 neutral,happy" @change="ensureDefaults" />
-              <select v-if="form.emotionOn && emotionOptions.length" v-model="form.emotionDefault" class="cap-default">
-                <option v-for="o in emotionOptions" :key="o" :value="o">{{ o }}</option>
+              <select v-model="form.emotionList" class="cap-list" multiple :disabled="!form.emotionOn" @change="ensureDefaults">
+                <option v-for="o in emotionOptions" :key="o.code" :value="o.code">{{ o.label }} ({{ o.code }})</option>
+              </select>
+              <select v-if="form.emotionOn && form.emotionList.length" v-model="form.emotionDefault" class="cap-default">
+                <option v-for="code in form.emotionList" :key="code" :value="code">{{ emotionOptions.find((o) => o.code === code)?.label || code }}</option>
               </select>
               <input v-else v-model="form.emotionDefault" class="cap-default" :disabled="!form.emotionOn" placeholder="默认情感" />
+              <button class="mt-btn sm" type="button" @click="openMetaDialog('emotion')">＋ 情感元数据</button>
             </div>
             <div class="cap-row">
               <label class="cap-check"><input v-model="form.langOn" type="checkbox" @change="ensureDefaults" /> 语言</label>
-              <input v-model="form.langs" class="cap-list" list="dict-language-options" placeholder="语言列表，逗号分隔，如 zh-CN,en-US" @change="ensureDefaults" />
-              <select v-if="form.langOn && languageOptions.length" v-model="form.langDefault" class="cap-default">
-                <option v-for="o in languageOptions" :key="o" :value="o">{{ o }}</option>
+              <select v-model="form.langs" class="cap-list" multiple :disabled="!form.langOn" @change="ensureDefaults">
+                <option v-for="o in languageOptions" :key="o.code" :value="o.code">{{ o.label }} ({{ o.code }})</option>
+              </select>
+              <select v-if="form.langOn && form.langs.length" v-model="form.langDefault" class="cap-default">
+                <option v-for="code in form.langs" :key="code" :value="code">{{ languageOptions.find((o) => o.code === code)?.label || code }}</option>
               </select>
               <input v-else v-model="form.langDefault" class="cap-default" :disabled="!form.langOn" placeholder="默认语言" />
+              <button class="mt-btn sm" type="button" @click="openMetaDialog('language')">＋ 语言元数据</button>
             </div>
             <div class="cap-row">
               <label class="cap-check"><input v-model="form.dialectOn" type="checkbox" @change="ensureDefaults" /> 方言</label>
-              <input v-model="form.dialects" class="cap-list" list="dict-dialect-options" placeholder="code:label:language;... 如 zh-CN:mandarin:普通话:zh-CN" @change="ensureDefaults" />
-              <select v-if="form.dialectOn && dialectOptions.length" v-model="form.dialectDefault" class="cap-default">
-                <option v-for="d in dialectListOf()" :key="d.code" :value="d.code">{{ d.label }} ({{ d.code }})</option>
+              <select v-model="form.dialectCodes" class="cap-list" multiple :disabled="!form.dialectOn" @change="ensureDefaults">
+                <option v-for="d in dialectEntries" :key="d.code" :value="d.code">{{ d.label }} ({{ d.code }})</option>
+              </select>
+              <select v-if="form.dialectOn && form.dialectCodes.length" v-model="form.dialectDefault" class="cap-default">
+                <option v-for="code in form.dialectCodes" :key="code" :value="code">{{ dialectByCode.get(code)?.label || code }}</option>
               </select>
               <input v-else v-model="form.dialectDefault" class="cap-default" :disabled="!form.dialectOn" placeholder="默认方言 code" />
+              <button class="mt-btn sm" type="button" @click="openMetaDialog('dialect')">＋ 方言元数据</button>
             </div>
             <div v-if="isTts" class="cap-row">
               <label class="cap-check"><input v-model="form.speedOn" type="checkbox" @change="ensureDefaults" /> 语速</label>
-              <input v-model="form.speedList" class="cap-list" list="dict-speed-options" placeholder="语速列表，逗号分隔，如 0.5,0.75,1,1.25,1.5,2" @change="ensureDefaults" />
-              <select v-if="form.speedOn && speedOptions.length" v-model="form.speedDefault" class="cap-default">
-                <option v-for="o in speedOptions" :key="o" :value="o">{{ o }}x</option>
+              <select v-model="form.speedList" class="cap-list" multiple :disabled="!form.speedOn" @change="ensureDefaults">
+                <option v-for="o in speedOptions" :key="o.code" :value="o.code">{{ o.label }} ({{ o.code }})</option>
+              </select>
+              <select v-if="form.speedOn && form.speedList.length" v-model="form.speedDefault" class="cap-default">
+                <option v-for="code in form.speedList" :key="code" :value="code">{{ speedOptions.find((o) => o.code === code)?.label || code }}</option>
               </select>
               <input v-else v-model="form.speedDefault" class="cap-default" :disabled="!form.speedOn" placeholder="默认语速" />
+              <button class="mt-btn sm" type="button" @click="openMetaDialog('speed')">＋ 语速元数据</button>
             </div>
           </div>
-          <!-- 字典候选：来自模型能力元数据字典，仅作输入提示，不自动写入 -->
-          <datalist id="dict-emotion-options">
-            <option v-for="o in dictEmotionCodes" :key="o" :value="o" />
-          </datalist>
-          <datalist id="dict-language-options">
-            <option v-for="o in dictLanguageCodes" :key="o" :value="o" />
-          </datalist>
-          <datalist id="dict-dialect-options">
-            <option v-for="o in dictDialectEntries" :key="o.value" :value="o.value" :label="o.label" />
-          </datalist>
-          <datalist id="dict-speed-options">
-            <option v-for="o in dictSpeedCodes" :key="o" :value="o" />
-          </datalist>
+          <p class="mt-faint">元数据作用范围：当前模型「{{ dictionaryModelId || '（新建卡片未填写 ID）' }}」与通用（所有模型）。</p>
         </div>
 
         <div v-show="formTab === 3">
@@ -781,6 +858,25 @@ async function toggle(row: ModelCard) {
         <button v-if="formTab > 1" class="mt-btn" @click="prevStep">上一步</button>
         <button v-if="formTab < 3" class="mt-btn primary" data-action="next-step" @click="nextStep">下一步</button>
         <button v-else class="mt-btn primary" data-action="save-card" @click="save">{{ t('common.save') }}</button>
+      </div>
+    </dialog>
+
+    <dialog ref="metaDialog" class="mt-dialog" @close="metaDialogOpen = false">
+      <div class="mt-head"><h3>新增能力元数据 · {{ dictionaryModelId || '通用（所有模型）' }}</h3>
+        <button class="mt-btn" @click="metaDialogOpen = false">✕</button></div>
+      <div class="mt-body">
+        <label class="mt-field"><span>分类</span>
+          <select v-model="metaCategory"><option v-for="c in ['voice', 'emotion', 'language', 'dialect', 'speed']" :key="c" :value="c">{{ c }}</option></select>
+        </label>
+        <label class="mt-field"><span>编码</span><input v-model="metaCode" maxlength="128" placeholder="如 happy / zh-CN / 1.5 / Aiden" /></label>
+        <label class="mt-field"><span>展示名称</span><input v-model="metaLabel" maxlength="128" /></label>
+        <label class="mt-field"><span>所属范围</span><input :value="dictionaryModelId || '通用（所有模型）'" disabled /></label>
+        <p class="mt-faint">新增后自动加入当前能力列表，并写入能力元数据字典供后续模型复用。</p>
+        <div v-if="metaError" class="mt-error">{{ metaError }}</div>
+      </div>
+      <div class="mt-actions">
+        <button class="mt-btn" @click="metaDialogOpen = false">{{ t('common.cancel') }}</button>
+        <button class="mt-btn primary" data-action="save-metadata" :disabled="metaBusy" @click="addMetadata">新增</button>
       </div>
     </dialog>
   </div>

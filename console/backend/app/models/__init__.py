@@ -25,6 +25,7 @@ from .ops_machine_command import OpsMachineCommand
 from .ops_proxy_metric import OpsProxyMetric
 from .ops_token_metric import OpsTokenMetric
 from .ops_turn_latency import OpsTurnLatency
+from .ops_kv_probe_event import OpsKVProbeEvent
 from .ops_allocator_lease import OpsAllocatorLease
 from .pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
 from .pipe_engine_snapshot import OpsEngineSnapshot
@@ -71,6 +72,7 @@ __all__ = [
     "OpsProxyMetric",
     "OpsTokenMetric",
     "OpsTurnLatency",
+    "OpsKVProbeEvent",
     "OpsWorkload",
     "SessClip",
     "SessMessage",

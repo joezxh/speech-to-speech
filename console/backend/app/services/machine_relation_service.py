@@ -226,18 +226,23 @@ def _service_rows(
     for svc in services:
         registered.add(svc.service_id)
         dep = next((d for d in deployments if d.service_id == svc.service_id), None)
-        card = _resolve_card(svc.model_card_id) if svc.model_card_id else None
+        # 模型关系统一从该机器+服务的 deployment 派生（mdl_service 不再持有 FK）。
+        card_ref = dep.model_card_id if dep else None
+        card = _resolve_card(card_ref) if card_ref else None
+        fallback_name = dep.model_name if dep else ""
         rows.append(
             {
                 "serviceId": svc.service_id,
+                "serviceKey": svc.service_key or svc.service_id,
+                "source": svc.source or "manual",
                 "kind": svc.kind,
                 "engine": svc.engine,
                 "port": svc.port,
                 "endpoint": svc.endpoint,
                 "state": svc.state,
                 "registered": True,
-                "modelCardId": svc.model_card_id or "",
-                "modelName": card.name if card else "",
+                "modelCardId": card_ref or "",
+                "modelName": card.name if card else (fallback_name or ""),
                 "agentState": dep.agent_state if dep else "",
                 "verifiedAt": _iso(dep.verified_at) if dep else None,
                 "startupParams": dict(dep.startup_params or {}) if dep else {},
@@ -251,6 +256,8 @@ def _service_rows(
         rows.append(
             {
                 "serviceId": dep.service_id,
+                "serviceKey": dep.service_id,
+                "source": "agent",
                 "kind": "",
                 "engine": "",
                 "port": None,
@@ -258,7 +265,7 @@ def _service_rows(
                 "state": "",
                 "registered": False,
                 "modelCardId": dep.model_card_id or "",
-                "modelName": card.name if card else "",
+                "modelName": card.name if card else (dep.model_name or ""),
                 "agentState": dep.agent_state,
                 "verifiedAt": _iso(dep.verified_at),
                 "startupParams": dict(dep.startup_params or {}),

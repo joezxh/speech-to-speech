@@ -19,5 +19,21 @@ export default {
   mainNav: 'Main navigation',
   username: 'Username',
   password: 'Password',
-  profile: 'Profile'
+  profile: 'Profile',
+  skipToContent: 'Skip to main content',
+  toggleNavigation: 'Toggle navigation',
+  toggleSidebar: 'Toggle sidebar',
+  tools: 'Tools',
+  conversationHistory: 'Conversation history',
+  settings: 'Settings',
+  openedTabs: 'Open tabs',
+  tabPanel: 'Tab content',
+  closeTab: 'Close tab',
+  closeOtherTabs: 'Close other tabs',
+  closeAllTabs: 'Close all tabs',
+  tabActions: 'Tab actions',
+  tabContextMenu: 'Tab actions menu',
+  closeThisTab: 'Close this tab',
+  closeOtherTabsMenu: 'Close other tabs',
+  closeAllTabsMenu: 'Close all tabs'
 }

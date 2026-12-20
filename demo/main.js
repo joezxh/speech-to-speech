@@ -22,6 +22,7 @@ import { ReasoningControl } from "./ui/reasoning.js";
 import { $, truncateError, errorMessage, DEBUG } from "./ui/dom.js";
 import { ChatView } from "./ui/chat.js?v=reasoning-language-20261110";
 import { Account } from "./ui/account.js";
+import { createKvProbePanel, handleKvProbeMessage } from "./kv-probe.js";
 
 const DEFAULT_VOICE = "Aiden";
 const DEFAULT_INSTRUCTIONS = "You are a friendly voice assistant.";
@@ -394,6 +395,12 @@ const chat = new ChatView({
     syncMicMuteState();
   },
 });
+
+// ── KV probe status panel (W8) ─────────────────────────────────────────────
+// Observability-only card fed by server kv_probe events relayed from
+// S2sRealtimeClient. The handler contains all malformed-data/DOM errors, so
+// the panel can never break the conversation or audio paths.
+createKvProbePanel({ container: document.getElementById("kv-probe-panel") });
 
 // ── Account / limiter ─────────────────────────────────────────────────────
 // Login chip + daily-limit modal (inert unless the deploy is in LB mode). The
@@ -1563,6 +1570,11 @@ async function doStart(audioContext = null) {
   c.addEventListener("response-finished", (e) => {
     const detail = /** @type {CustomEvent<{ responseId: string; status: string; audible?: boolean; transcript?: string; latency?: import("./turn-latency.js").TurnLatency | null }>} */ (e).detail;
     chat.onResponseFinished(detail);
+  });
+  c.addEventListener("kv-probe", (e) => {
+    // Raw {type:"kv_probe"|"kv-probe", event?} envelope; handleKvProbeMessage
+    // accepts nested and flat shells, tolerates missing fields and never throws.
+    handleKvProbeMessage(/** @type {CustomEvent<unknown>} */ (e).detail);
   });
   c.addEventListener("error", (e) => {
     const detail = /** @type {CustomEvent<{ error: unknown }>} */ (e).detail;

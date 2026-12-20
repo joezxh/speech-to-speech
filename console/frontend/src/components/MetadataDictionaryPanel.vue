@@ -19,7 +19,7 @@ import type {
 const { t, locale } = useI18n()
 const { open: confirmOpen, title: confirmTitle, content: confirmContent, ask: askConfirm, answer: answerConfirm } = useConfirm()
 
-const CATEGORIES: MetadataCategory[] = ['language', 'emotion', 'dialect', 'speed']
+const CATEGORIES: MetadataCategory[] = ['voice', 'language', 'emotion', 'dialect', 'speed']
 const LOCALES: MetadataLocale[] = ['zh-CN', 'en-US']
 /** 筛选下拉的哨兵值：只看 model_id = '' 的通用条目；'' 本身表示不过滤。 */
 const GLOBAL_MODEL = '__global__'

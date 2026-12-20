@@ -34,6 +34,10 @@ const store = reactive({
 vi.mock('@/stores/models', () => ({ useModelsStore: () => store }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: tMock, locale: { value: 'en' } }) }))
 vi.mock('@/composables/useToast', () => ({ useToast: () => ({ push: toastMock }) }))
+vi.mock('@/api/metadataDictionary', () => ({
+  metadataDictionaryApi: { list: vi.fn(async () => ({ locale: 'en-US', groups: {} })), create: vi.fn() },
+}))
+vi.mock('@/api/models', () => ({ previewModel: vi.fn() }))
 
 import ProviderTab from './ProviderTab.vue'
 import BackendTab from './BackendTab.vue'

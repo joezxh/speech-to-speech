@@ -160,8 +160,8 @@ def test_builtin_catalog_status_counts_and_license_gate():
     from speech_to_speech.models.builtin import builtin_model_cards
 
     cards = builtin_model_cards()
-    assert len(cards) == 21
-    assert len({c.id for c in cards}) == 21
+    assert len(cards) == 23
+    assert len({c.id for c in cards}) == 23
     assert sorted(c.id for c in cards if c.status == "available") == [
         "cosyvoice2",
         "fireredasr2-aed",
@@ -180,7 +180,7 @@ def test_builtin_catalog_status_counts_and_license_gate():
         "voxcpm2-2b",
     ]
     assert not [c.id for c in cards if c.status == "deprecated"]
-    assert sum(c.status == "planned" for c in cards) == 6
+    assert sum(c.status == "planned" for c in cards) == 8
 
     breeze = next(c for c in cards if c.id == "breeze-tts-2")
     assert breeze.status == "planned"
@@ -227,7 +227,7 @@ def test_builtin_cards_bind_without_error():
             },
         }
     )
-    assert len(reg.list()) == 21
+    assert len(reg.list()) == 23
 
 
 def test_backend_spec_has_default_models_field():
@@ -236,14 +236,14 @@ def test_backend_spec_has_default_models_field():
     for registry in (STT_BACKENDS, LLM_BACKENDS, TTS_BACKENDS):
         for spec in registry.values():
             assert spec.models == (), spec.name
-    assert len(STT_BACKENDS) + len(LLM_BACKENDS) + len(TTS_BACKENDS) == 39
+    assert len(STT_BACKENDS) + len(LLM_BACKENDS) + len(TTS_BACKENDS) == 47
 
 
 def test_importing_backend_registry_populates_global_catalog():
     from speech_to_speech import model_registry as mr
     from speech_to_speech.backend_registry import STT_BACKENDS  # noqa: F401
 
-    assert len(mr.list_models()) == 21
+    assert len(mr.list_models()) == 23
     assert mr.get_model("breeze-tts-2").status == "planned"
 
 
@@ -284,7 +284,7 @@ def test_bind_model_cards_registers_inline_cards(monkeypatch):
     mr.bind_model_cards(_inline_registries(tts_spec))
     assert "inline-tts" in {c.id for c in reg.list()}
     assert reg.get("inline-tts") is inline
-    assert len(reg.list()) == 22
+    assert len(reg.list()) == 24
 
 
 def test_bind_model_cards_rejects_inline_duplicate_of_builtin(monkeypatch):

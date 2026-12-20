@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // 服务注册页（原型 console-refactor-demo.html#/services renderServices()）：
-// 4 KPI + 类型筛选 + 10 列表格 + Agent 验证/采集 + 服务信息编辑弹窗。
+// 4 KPI + 类型筛选 + 10 列表格 + Agent 验证/采集 + 服务信息编辑弹窗 + 删除确认弹窗。
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ServiceFormModal from '@/components/proto/ServiceFormModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -13,14 +14,21 @@ import type { ServiceRow } from '@/api/services'
 import {
   KIND_GROUPS,
   agentStateOf,
+  answeredDeleteConfirm,
+  askingDeleteConfirm,
   checkKey,
+  closedDeleteConfirm,
   countByKind,
+  deleteAllowed,
+  deleteConfirmParams,
   filterByKind,
   pageRange,
   pageSlice,
   SERVICE_KIND_VALUES,
   serviceStatusTag,
-  servicesKpi
+  servicesKpi,
+  sourceTagClass,
+  type DeleteConfirmState
 } from './services.viewmodel'
 
 const { t } = useI18n()
@@ -29,13 +37,18 @@ const auth = useAuthStore()
 const machinesStore = useMachineStore()
 const store = useServicesStore()
 
+/** 表格列数固定为 10；空态 colspan 必须与此一致。 */
+const COLUMN_COUNT = 10
+
 const kinds = Object.keys(KIND_GROUPS)
 const knownKinds = new Set([...kinds.slice(1), ...SERVICE_KIND_VALUES])
+const knownSources = new Set(['manual', 'agent', 'seed'])
 const selectedKind = ref('all')
 const page = ref(1)
 const pageSize = ref(10)
 const editorOpen = ref(false)
 const editorMode = ref<'create' | 'edit'>('create')
+const deleteState = ref<DeleteConfirmState>(closedDeleteConfirm())
 
 const canWrite = computed(() => auth.hasPermission('console:service:write'))
 const filtered = computed(() => filterByKind(store.rows, selectedKind.value))
@@ -43,6 +56,15 @@ const paged = computed(() => pageSlice(filtered.value, page.value, pageSize.valu
 const range = computed(() => pageRange(page.value, pageSize.value, filtered.value.length))
 const kpi = computed(() => servicesKpi(store.rows, store.deployments, store.checks, machinesStore.machines))
 const editorService = computed(() => store.current)
+const deleteTarget = computed(
+  () => store.rows.find((row) => row.serviceId === deleteState.value.serviceId) ?? null
+)
+const deleteContent = computed(() => {
+  const target = deleteTarget.value
+  if (!target) return ''
+  const params = deleteConfirmParams(target)
+  return t('services.deleteConfirm.content', params)
+})
 
 watch(selectedKind, () => { page.value = 1 })
 watch(() => range.value.totalPages, (value) => {
@@ -69,6 +91,12 @@ function kindLabel(kind: string): string {
   return knownKinds.has(kind) ? t(`services.kind.${kind}`) : kind
 }
 
+function sourceLabel(source: string | null | undefined): string {
+  const value = (source || '').trim()
+  if (!value) return '—'
+  return knownSources.has(value) ? t(`services.source.${value}`) : value
+}
+
 function machineOf(service: ServiceRow) {
   return machinesStore.machines.find((m) => m.machineId === service.machineId)
 }
@@ -86,6 +114,10 @@ function agentTagClass(state: string): string {
 
 function deploymentOf(service: ServiceRow) {
   return store.deployments.find((d) => d.serviceId === service.serviceId)
+}
+
+function modelNameOf(service: ServiceRow): string {
+  return deploymentOf(service)?.modelName || service.modelName || ''
 }
 
 function regText(service: ServiceRow): string {
@@ -109,10 +141,11 @@ function openEdit(service: ServiceRow): void {
   editorOpen.value = true
 }
 
+/** 新签名：直接传整行（含 endpoint），store 内部构造 health_check payload。 */
 async function verifyOne(service: ServiceRow): Promise<void> {
-  const ok = await store.verifyOne(service.serviceId, service.machineId, service.kind, service.port)
+  const ok = await store.verifyOne(service)
   toast.push(
-    t(ok ? 'services.toast.ok' : 'services.toast.fail', { machine: service.machineId, id: service.serviceId }),
+    t(ok ? 'services.toast.ok' : 'services.toast.fail', { machine: service.machineId || '—', id: service.serviceId }),
     ok ? 'ok' : 'bad'
   )
 }
@@ -132,6 +165,22 @@ async function collect(): Promise<void> {
 
 function onSaved(): void {
   toast.push(t(editorMode.value === 'create' ? 'services.toast.created' : 'services.toast.saved'), 'ok')
+}
+
+/** 第一步：仅打开确认弹窗（纯状态），不删除。 */
+function askDelete(service: ServiceRow): void {
+  if (!deleteAllowed(canWrite.value, service)) return
+  deleteState.value = askingDeleteConfirm(service.serviceId)
+}
+
+/** 第二步：弹窗 answer；确认后调用 store.remove 并 toast，取消则只复位状态。 */
+async function onDeleteAnswer(confirmed: boolean): Promise<void> {
+  const serviceId = deleteState.value.serviceId
+  deleteState.value = answeredDeleteConfirm()
+  if (!confirmed || !serviceId) return
+  const ok = await store.remove(serviceId)
+  if (ok) toast.push(t('services.toast.deleted', { id: serviceId }), 'ok')
+  else toast.push(t('services.toast.deleteFailed'), 'bad')
 }
 </script>
 
@@ -193,13 +242,29 @@ function onSaved(): void {
           </thead>
           <tbody>
             <tr v-for="service in paged" :key="service.serviceId">
-              <td class="mono">{{ service.serviceId }}</td>
+              <td>
+                <div class="mono svc-id" data-field="service-id">{{ service.serviceId }}</div>
+                <div class="sub-line" data-field="endpoint">
+                  <span class="sub-k">{{ t('services.field.endpoint') }}:</span>
+                  <span class="mono">{{ service.endpoint || '—' }}</span>
+                </div>
+                <div class="sub-line" data-field="key-source">
+                  <span class="mono muted">{{ service.serviceKey || service.serviceId }}</span>
+                  <span class="tag" :class="sourceTagClass(service.source)" data-field="source">
+                    {{ sourceLabel(service.source) }}
+                  </span>
+                </div>
+                <div class="sub-line muted mono" data-field="updated-at">
+                  {{ t('services.field.updatedAt') }}: {{ service.updatedAt || '—' }}
+                </div>
+              </td>
               <td><span class="tag" :class="`wl-${service.kind}`">{{ kindLabel(service.kind) }}</span></td>
               <td><router-link class="mono" to="/console/machines">{{ service.machineId || '—' }}</router-link></td>
               <td><span class="tag" :class="agentTagClass(agentState(service))">{{ t(`services.agent.${agentState(service)}`) }}</span></td>
               <td class="mono">
-                <router-link v-if="deploymentOf(service)" to="/console/models">{{ deploymentOf(service)?.modelId }}</router-link>
+                <router-link v-if="deploymentOf(service)?.modelId" to="/console/models">{{ deploymentOf(service)?.modelId }}</router-link>
                 <template v-else>{{ service.modelCardId || '—' }}</template>
+                <div v-if="modelNameOf(service)" class="sub-line muted" data-field="model-name">{{ modelNameOf(service) }}</div>
               </td>
               <td class="mono">
                 {{ deploymentOf(service)
@@ -216,14 +281,25 @@ function onSaved(): void {
                 <span v-if="checkOf(service)" class="muted" style="font-size: 11px">{{ checkOf(service)?.at }}</span>
               </td>
               <td>
-                <button v-if="canWrite" type="button" class="btn sm" data-act="verify-one" @click="verifyOne(service)">
-                  {{ t('services.verify') }}
-                </button>
-                <button v-if="canWrite" type="button" class="btn sm" @click="openEdit(service)">{{ t('services.edit') }}</button>
+                <div class="row-actions">
+                  <button v-if="canWrite" type="button" class="btn sm" data-act="verify-one" @click="verifyOne(service)">
+                    {{ t('services.verify') }}
+                  </button>
+                  <button v-if="canWrite" type="button" class="btn sm" data-act="edit-service" @click="openEdit(service)">{{ t('services.edit') }}</button>
+                  <button
+                    v-if="canWrite"
+                    type="button"
+                    class="btn sm danger"
+                    data-act="delete-service"
+                    @click="askDelete(service)"
+                  >
+                    {{ t('services.delete') }}
+                  </button>
+                </div>
               </td>
             </tr>
             <tr v-if="!filtered.length">
-              <td colspan="10" style="color: var(--s2s-color-faint)">{{ t('services.empty') }}</td>
+              <td :colspan="COLUMN_COUNT" style="color: var(--s2s-color-faint)">{{ t('services.empty') }}</td>
             </tr>
           </tbody>
         </table>
@@ -255,5 +331,38 @@ function onSaved(): void {
       @close="editorOpen = false"
       @saved="onSaved"
     />
+
+    <ConfirmDialog
+      :open="deleteState.open"
+      :title="t('services.deleteConfirm.title', { id: deleteState.serviceId })"
+      :content="deleteContent"
+      :confirm-text="t('services.deleteConfirm.confirm')"
+      :cancel-text="t('services.deleteConfirm.cancel')"
+      danger
+      @answer="onDeleteAnswer"
+    />
   </section>
 </template>
+
+<style scoped>
+.svc-id {
+  font-weight: 600;
+}
+
+.sub-line {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.sub-k {
+  opacity: 0.65;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+</style>

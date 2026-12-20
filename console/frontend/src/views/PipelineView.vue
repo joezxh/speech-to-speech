@@ -40,12 +40,12 @@ const router = useRouter()
 const { t } = useI18n()
 
 function goBack(): void {
-  void router.push({ name: 'pipeline-manage' })
+  void router.push({ name: 'templates', query: { tab: 'pipeline' } })
 }
 
 const profile = computed(() => (route.query.profile as string) || 'prod')
 const instanceId = computed(() => (route.query.instance_id as string) || '')
-// 管线管理上下文（设计 2026-12-01 §5.5/§5.6）：pipeline_id（非模板行或模板行）、
+// 管线设置上下文：pipeline_id（非模板行或模板行）、
 // machine_id（下发入口 + 机器上下文卡）、sel（节点自动定位）。全部由 URL 恢复。
 const pipelineIdQ = computed(() => {
   const raw = route.query.pipeline_id as string | undefined
@@ -179,7 +179,7 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    // 管线管理上下文优先：pipeline_id 指向模板行 → 设置即改模板（须先"用作草稿"落到 profile）。
+    // 管线设置上下文优先：pipeline_id 指向模板行 → 设置即改模板（须先"用作草稿"落到 profile）。
     if (pipelineIdQ.value !== null) {
       const row = await pipelineManageApi.getPipelineRow(pipelineIdQ.value)
       if (row.isTemplate) {
@@ -505,7 +505,7 @@ async function discardCanvasDraft() {
         @update:value="doAddNode"
       />
       <a-button :loading="validating" @click="doValidate">{{ t('pipeline.actions.validate') }}</a-button>
-      <!-- 管线管理上下文：模板行模式=保存即改模板；非模板行显示来源模板徽标；
+      <!-- 管线设置上下文：模板行模式=保存即改模板；非模板行显示来源模板徽标；
            machine_id 启用"下发到机器"。 -->
       <a-tag v-if="editingTemplate" color="purple">{{ t('pipelineManage.ctx.tplRow') }}</a-tag>
       <a-tag v-else-if="sourceTemplateName" color="geekblue">

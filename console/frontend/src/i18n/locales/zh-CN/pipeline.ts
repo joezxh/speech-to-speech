@@ -1,5 +1,5 @@
 export default {
-  // 命名分层："管线管理"是模块入口；"管线设置"是编辑页标题。
+  // "管线设置"是编辑页标题。
   title: '管线设置',
   tabs: { topology: '拓扑', timeline: '时序' },
   timelinePlaceholder: '实时观测与泳道时序将在 M5 上线',

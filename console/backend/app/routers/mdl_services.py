@@ -35,7 +35,7 @@ def get_mdl_service(
     db: DbSession,
     _user=Depends(require_permission("console:service:query")),
 ):
-    return ok(mdl_service_registry_service._json(mdl_service_registry_service.get_mdl_service(db, service_id)))
+    return ok(mdl_service_registry_service.get_mdl_service_detail(db, service_id))
 
 
 @router.post("/services")

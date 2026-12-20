@@ -2928,3 +2928,267 @@ body.cam-on .footer {
   .topbar-actions { gap: 12px; }
   .language-picker { width: 148px; }
 }
+
+/* ─── KV probe status panel (W8) ───────────────────────────────────────────
+ * Compact observability card fed by kv_probe WS events. Fixed bottom-right so
+ * it never shifts the orb/stage layout; reuses the dark token set and the same
+ * 12px machine type as the turn timing badges. */
+.kv-probe-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  max-height: min(52vh, 480px);
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg-elev) 94%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.kv-probe-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.kv-probe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kv-probe-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.kv-probe-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.kv-probe-dot[data-state="active"] {
+  background: var(--success);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--success) 70%, transparent);
+}
+.kv-probe-dot[data-state="error"] {
+  background: var(--error);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--error) 70%, transparent);
+}
+.kv-probe-decision {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-2);
+  white-space: nowrap;
+}
+.kv-probe-decision[data-state="error"],
+.kv-probe-event.is-error {
+  color: var(--error);
+}
+.kv-probe-conf {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kv-probe-toggle {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.kv-probe-toggle:hover {
+  color: var(--text);
+  background: var(--bg-elev-2);
+  border-color: var(--border-strong);
+}
+.kv-probe-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.kv-probe-body {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  overflow-y: auto;
+}
+.kv-probe-panel.is-collapsed .kv-probe-head {
+  border-bottom-color: transparent;
+}
+.kv-probe-panel.is-collapsed .kv-probe-body,
+.kv-probe-panel [hidden] {
+  display: none;
+}
+
+/* W/B/S/I probability bars */
+.kv-probe-bars {
+  display: grid;
+  gap: 4px;
+}
+.kv-probe-bar {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.kv-probe-bar-label {
+  white-space: nowrap;
+}
+.kv-probe-bar-track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.kv-probe-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.18s ease;
+}
+.kv-probe-bar-w .kv-probe-bar-fill { background: var(--processing); }
+.kv-probe-bar-b .kv-probe-bar-fill { background: var(--success); }
+.kv-probe-bar-s .kv-probe-bar-fill { background: var(--accent); }
+.kv-probe-bar-i .kv-probe-bar-fill { background: var(--error); }
+.kv-probe-bar-value {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* LCP + probe timing metrics */
+.kv-probe-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.kv-probe-metric {
+  color: var(--text-dim);
+}
+.kv-probe-lcp {
+  color: var(--text);
+}
+.kv-probe-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+/* Recent event list (newest first, capped at 20 in JS) */
+.kv-probe-events {
+  display: grid;
+  gap: 2px;
+  max-height: 176px;
+  margin: 0 -4px;
+  padding: 6px 4px 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+}
+.kv-probe-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.kv-probe-event:hover {
+  background: var(--bg-elev-2);
+}
+.kv-probe-event-time {
+  color: var(--text-faint);
+}
+.kv-probe-event-type {
+  color: var(--accent-2);
+}
+.kv-probe-event-decision {
+  font-weight: 600;
+  color: var(--text);
+}
+.kv-probe-event-ms {
+  margin-left: auto;
+  color: var(--text-faint);
+}
+.kv-probe-event.is-error .kv-probe-event-time,
+.kv-probe-event.is-error .kv-probe-event-type,
+.kv-probe-event.is-error .kv-probe-event-decision,
+.kv-probe-event.is-error .kv-probe-event-ms {
+  color: var(--error);
+}
+.kv-probe-detail {
+  flex: 0 0 100%;
+  max-height: 160px;
+  margin: 4px 0 2px;
+  padding: 6px 8px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: text;
+}
+
+@media (max-width: 600px) {
+  .kv-probe-panel {
+    right: 8px;
+    bottom: 8px;
+    width: min(288px, calc(100vw - 16px));
+    max-height: 44vh;
+  }
+  .kv-probe-events { max-height: 140px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kv-probe-bar-fill,
+  .kv-probe-toggle { transition: none; }
+}

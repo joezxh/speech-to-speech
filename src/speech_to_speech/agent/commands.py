@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from loguru import logger
@@ -126,13 +128,77 @@ def _service_matches(workload: dict, service_id: str) -> bool:
     return service_id in keys
 
 
-def _health_check(settings, service_id: str) -> tuple[bool, dict, str]:
+def _payload_probe_url(payload: Any) -> tuple[str | None, str | None]:
+    """从命令 payload 提取合法的 http(s) 探测地址。
+
+    返回 ``(url, error)``：两者皆空表示未提供 endpoint/url；url 为空且
+    error 非空表示提供了但不合法。
+    """
+
+    if not isinstance(payload, dict):
+        return None, None
+    raw = str(payload.get("endpoint") or payload.get("url") or "").strip()
+    if not raw:
+        return None, None
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        return None, f"invalid endpoint url: {raw}"
+    return raw, None
+
+
+def _http_endpoint_check(url: str) -> tuple[bool, dict, str]:
+    """对 console 下发的 endpoint 做有界 HTTP 探测（不引入新依赖）。"""
+
+    try:
+        response = httpx.get(url, timeout=PROBE_TIMEOUT_S)
+    except httpx.HTTPError as exc:
+        return (
+            False,
+            {
+                "reachable": False,
+                "ok": False,
+                "status": "unreachable",
+                "reason": "endpoint_unreachable",
+                "url": url,
+                "error": str(exc)[:300],
+            },
+            f"endpoint unreachable: {exc}"[:300],
+        )
+    reachable = response.status_code < 400
+    return (
+        reachable,
+        {
+            "reachable": reachable,
+            "ok": reachable,
+            "status": "ok" if reachable else "http_error",
+            "status_code": response.status_code,
+            "url": url,
+            "source": "endpoint",
+        },
+        "" if reachable else f"http {response.status_code}",
+    )
+
+
+def _health_check(
+    settings, service_id: str, payload: dict | None = None
+) -> tuple[bool, dict, str]:
     if not service_id:
         return False, {"reachable": None, "reason": "service_id_missing"}, "service id missing"
     workload = next(
         (w for w in collect_workloads(settings) if _service_matches(w, service_id)), None
     )
     if workload is None:
+        # workload 未匹配时，若 console 下发了合法 endpoint/url，做一次有界
+        # HTTP 探测（服务注册表里的外部地址可能不在本机 workload 快照中）。
+        probe_url, url_error = _payload_probe_url(payload)
+        if url_error:
+            return (
+                False,
+                {"reachable": None, "ok": False, "reason": "invalid_endpoint"},
+                url_error,
+            )
+        if probe_url:
+            return _http_endpoint_check(probe_url)
         return False, {"reachable": None, "reason": "service_not_found"}, "service not found"
     path = str(workload.get("health_path") or "")
     address = str(workload.get("listen") or workload.get("public_addr") or "")
@@ -144,6 +210,8 @@ def _health_check(settings, service_id: str) -> tuple[bool, dict, str]:
         reachable,
         {
             "reachable": reachable,
+            "ok": reachable,
+            "status": "ok" if reachable else "http_error",
             "status_code": response.status_code,
             "url": f"http://{address.rstrip('/')}{path}",
         },
@@ -224,10 +292,11 @@ def _sessions_update(command: dict, settings, client, token: str) -> tuple[bool,
 
 
 def _verify_service(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
-    service_id = str((command.get("payload") or {}).get("service_id") or "")
+    payload = command.get("payload") or {}
+    service_id = str(payload.get("service_id") or "")
     if not service_id:
         return False, {"stage": "verification"}, "service_id is required"
-    ok, result, error = _health_check(settings, service_id)
+    ok, result, error = _health_check(settings, service_id, payload)
     return ok, {**result, "service_id": service_id}, error
 
 
@@ -341,7 +410,11 @@ def execute(
             result = {**result, "degraded": "reboot"}
         return ok, result, error
     if kind == "health_check":
-        return _health_check(settings, str(payload.get("service_id") or ""))
+        return _health_check(
+            settings,
+            str(payload.get("service_id") or ""),
+            payload if isinstance(payload, dict) else None,
+        )
     if kind == "pipeline_inspect":
         return _pipeline_inspect(command, settings, client, token)
     if kind == "pipeline_validate":

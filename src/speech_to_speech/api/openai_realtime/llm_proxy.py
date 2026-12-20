@@ -13,8 +13,9 @@ with the speech pipeline and are never interrupted by new speech.
 import json
 import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx2
 from fastapi import FastAPI, Request, Response
@@ -23,10 +24,19 @@ from starlette.background import BackgroundTask
 from starlette.responses import StreamingResponse
 
 from speech_to_speech.api.openai_realtime.openapi_meta import openai_error_response
+from speech_to_speech.pipeline.kv_probe_observability import emit_kv_probe
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_UPSTREAM_BASE_URL = "https://api.openai.com/v1"
+
+# Route-B streaming KV correlation headers (plan D3 / W5). The request header
+# is always attached (possibly empty); unknown headers are ignored by any
+# OpenAI-compatible upstream. LCP observation headers from the bridge/upstream
+# use the ``x-s2s-lcp-`` prefix.
+PREFIX_ID_REQUEST_HEADER = "x-s2s-prefix-id"
+LCP_RESPONSE_HEADER_PREFIX = "x-s2s-lcp-"
+SESSION_ID_REQUEST_HEADER = "x-s2s-session-id"
 _PATHS = {
     "chat-completions": "/v1/chat/completions",
     "responses-api": "/v1/responses",
@@ -40,6 +50,11 @@ class LLMProxyConfig(BaseModel):
     upstream_api_key: str | None = None
     model_name: str | None = None
     connect_timeout_s: float = 10.0
+    # Route-B KV experiments (plan D3/W5): suffix-only wire mode is strictly
+    # opt-in and additionally gated by an explicit upstream-host allowlist.
+    # Default deployment keeps the full messages/input body byte-identical.
+    kv_lcp_suffix_only: bool = False
+    kv_lcp_allowed_hosts: list[str] = []
 
 
 class LLMProxyUsage(BaseModel):
@@ -135,6 +150,116 @@ def _verbatim_response(upstream: httpx2.Response, content: bytes) -> Response:
 def _upstream_unreachable(error: httpx2.HTTPError) -> Response:
     logger.warning(f"LLM proxy: upstream request failed: {type(error).__name__}: {error}")
     return _error_response(502, f"Upstream request failed: {type(error).__name__}", "upstream_unreachable")
+
+
+# ── Streaming KV / LCP observation helpers (W5, additive & default-safe) ────
+
+
+def _extract_prefix_id(request: Request, body: dict[str, Any]) -> str:
+    """Resolve the ``x-s2s-prefix-id`` correlation value for an outbound call.
+
+    Precedence: inbound request header → ``metadata.x_s2s_prefix_id`` /
+    ``metadata.x-s2s-prefix-id`` in the JSON body (Chat Completions and
+    Responses both allow a free-form ``metadata`` object) → ``""``. The value
+    is always a string so the outbound header is safely attachable.
+    """
+    inbound = request.headers.get(PREFIX_ID_REQUEST_HEADER)
+    if inbound:
+        return str(inbound)
+    metadata = body.get("metadata")
+    if isinstance(metadata, dict):
+        value = metadata.get("x_s2s_prefix_id")
+        if value is None:
+            value = metadata.get(PREFIX_ID_REQUEST_HEADER)
+        if value:
+            return str(value)
+    return ""
+
+
+def _observe_lcp_response_headers(
+    upstream_headers: Any,
+    *,
+    prefix_id: str,
+    session_id: str | None,
+) -> dict[str, str] | None:
+    """Log + machine-emit any ``x-s2s-lcp-*`` upstream response headers.
+
+    Observation only: the client response is never modified. Returns the
+    collected header mapping (``{}`` when none) so callers/tests can assert.
+    """
+    try:
+        lcp_headers = {
+            str(key): str(value)
+            for key, value in upstream_headers.items()
+            if str(key).lower().startswith(LCP_RESPONSE_HEADER_PREFIX)
+        }
+    except Exception:  # noqa: BLE001 - header inspection must never break proxying
+        logger.debug("failed to inspect upstream LCP headers", exc_info=True)
+        return None
+    if not lcp_headers:
+        return lcp_headers
+    logger.debug(
+        "Upstream LCP headers for prefix_id=%r session=%r: %s",
+        prefix_id,
+        session_id,
+        lcp_headers,
+    )
+    try:
+        emit_kv_probe(
+            {
+                "type": "kv_probe",
+                "event_type": "lcp_headers",
+                "session_id": session_id,
+                "prefix_id": prefix_id or None,
+                "lcp_headers": lcp_headers,
+            }
+        )
+    except Exception:  # noqa: BLE001 - observability is best-effort
+        logger.debug("failed to emit LCP header observation", exc_info=True)
+    return lcp_headers
+
+
+def _apply_lcp_suffix_only(
+    body: dict[str, Any],
+    *,
+    enabled: bool = False,
+    allowed_hosts: Collection[str] = (),
+    upstream_url: str = "",
+) -> dict[str, Any]:
+    """Reserved Route-B experimental "suffix-only" body transform (plan D3/W5).
+
+    The wire mode may activate only when **both** gates pass:
+
+    1. ``kv_lcp_suffix_only`` is explicitly enabled in the KV probe / proxy
+       configuration (it defaults to ``False``), and
+    2. the parsed upstream host of ``upstream_url`` is present in the
+       explicit ``kv_lcp_allowed_hosts`` allowlist.
+
+    This build ships the gated seam without the token-level transform: when
+    disabled (the default), when the host is not allowlisted, or when the
+    transform is not yet implemented, *body is returned unchanged* and the
+    complete ``messages`` / ``input`` payload is forwarded, preserving OpenAI
+    protocol semantics. The future implementation must only strip a prefix
+    for a warm LCP session and must never alter message roles/order or send a
+    suffix to a cold session.
+    """
+    if not enabled:
+        return body
+    host = (urlparse(upstream_url).hostname or "").lower()
+    allowed = {str(h).strip().lower() for h in allowed_hosts if str(h).strip()}
+    if host not in allowed:
+        logger.debug(
+            "kv_lcp_suffix_only enabled but upstream host %r is not in kv_lcp_allowed_hosts; body unchanged",
+            host,
+        )
+        return body
+    # TODO(duplex-kv W5+): consult the per-session LcpSessionState and replace
+    # the already-cached prefix with its token suffix (text_sync semantics).
+    logger.debug(
+        "kv_lcp_suffix_only gate passed for host %r, but the suffix transform is not implemented in this build; body unchanged",
+        host,
+    )
+    return body
 
 
 def mount_llm_proxy(app: FastAPI, config: LLMProxyConfig | None) -> LLMProxyUsage:
@@ -362,7 +487,24 @@ def _mount_passthrough(
             if stream_options is None or isinstance(stream_options, dict):
                 body["stream_options"] = {**(stream_options or {}), "include_usage": True}
 
-        headers = {"Authorization": f"Bearer {config.upstream_api_key}"}
+        # Reserved Route-B suffix-only experiment. Default config leaves this
+        # branch skipped entirely, so the forwarded body stays identical.
+        if getattr(config, "kv_lcp_suffix_only", False):
+            body = _apply_lcp_suffix_only(
+                body,
+                enabled=True,
+                allowed_hosts=getattr(config, "kv_lcp_allowed_hosts", ()) or (),
+                upstream_url=upstream_url,
+            )
+
+        # Additive correlation header: inbound/metadata prefix id or "".
+        # Unknown headers are ignored by stock OpenAI-compatible upstreams.
+        prefix_id = _extract_prefix_id(request, body)
+        session_id = request.headers.get(SESSION_ID_REQUEST_HEADER)
+        headers = {
+            "Authorization": f"Bearer {config.upstream_api_key}",
+            PREFIX_ID_REQUEST_HEADER: prefix_id,
+        }
         # Generation can legitimately take minutes, so only the connect
         # phase gets a timeout; reads (streamed or not) have none.
         timeout = httpx2.Timeout(None, connect=config.connect_timeout_s)
@@ -378,6 +520,9 @@ def _mount_passthrough(
                     usage.record_token_payload(upstream.json())
                 except ValueError:
                     pass
+            _observe_lcp_response_headers(
+                upstream.headers, prefix_id=prefix_id, session_id=session_id
+            )
             return _verbatim_response(upstream, upstream.content)
 
         # Streaming: forward every upstream byte as it arrives. The client
@@ -393,6 +538,12 @@ def _mount_passthrough(
         except Exception:
             await client.aclose()
             raise
+
+        # Response headers are available as soon as send() returns; observe
+        # them before the error-status buffering branch as well.
+        _observe_lcp_response_headers(
+            upstream.headers, prefix_id=prefix_id, session_id=session_id
+        )
 
         async def _cleanup() -> None:
             await upstream.aclose()

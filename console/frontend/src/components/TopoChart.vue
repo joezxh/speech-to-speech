@@ -90,6 +90,7 @@ const occupancy = (inUse: number | null, size: number | null, rpm: number | null
       :aria-label="machine.host"
       @click="emit('machine', machine.host)"
       @keydown.enter="emit('machine', machine.host)"
+      @keydown.space.prevent="emit('machine', machine.host)"
     >
       <rect class="topo__mx-box" :x="MX_X" :y="machine.y" :width="MX_W" :height="MX_H" rx="8" />
       <text class="topo__t-md" :x="MX_X + 14" :y="machine.y + 24">

@@ -3250,13 +3250,13 @@ CREATE TABLE ai_console_calendar_event (
 
 CREATE INDEX ix_ai_console_calendar_event_owner ON ai_console_calendar_event (owner);
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-search', 'Web search', 'web_search', 'Attach realtime results to the answer.', 'https://api.example.com/search', 'GET', 'global', TRUE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T18:05:27.975423+00:00', '2026-12-19T18:05:27.975423+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-calendar', 'Calendar', 'calendar', 'Read the schedule and draft events.', 'https://api.example.com/calendar', 'GET', 'global', FALSE, TRUE, '', '[{"k": "range", "t": "string", "req": 0}]', '{}', 'system', 'system', '2026-12-19T18:05:27.975423+00:00', '2026-12-19T18:05:27.975423+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-weather', 'Weather', 'weather', 'Current conditions and forecast.', 'https://api.example.com/weather', 'GET', 'global', TRUE, TRUE, '', '[{"k": "city", "t": "string", "req": 1}]', '{}', 'system', 'system', '2026-12-19T18:05:27.975423+00:00', '2026-12-19T18:05:27.975423+00:00');
 
-INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T17:37:09.456179+00:00', '2026-12-19T17:37:09.456179+00:00');
+INSERT INTO ai_console_tool (id,name,type,description,endpoint,method,scope,enabled,builtin,owner,params,config,created_by,updated_by,created_at,updated_at) VALUES ('tool-kb', 'Knowledge base', 'kb', 'RAG over internal documents.', 'https://api.example.com/kb/search', 'POST', 'tenant', FALSE, TRUE, '', '[{"k": "query", "t": "string", "req": 1}, {"k": "top_k", "t": "number", "req": 0}]', '{}', 'system', 'system', '2026-12-19T18:05:27.975423+00:00', '2026-12-19T18:05:27.975423+00:00');
 
 UPDATE alembic_version SET version_num='0022_tools' WHERE alembic_version.version_num = '0021_session_clips';
 
@@ -3313,19 +3313,19 @@ CREATE TABLE pipeline_turn_event (
     CONSTRAINT pk_pipeline_turn_event PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
+CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
 
-CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
 
 CREATE INDEX ix_pipeline_turn_event_turn_id ON pipeline_turn_event (turn_id);
 
 CREATE INDEX ix_pipeline_turn_event_ingested_at ON pipeline_turn_event (ingested_at);
 
-CREATE INDEX ix_pipeline_turn_event_seq ON pipeline_turn_event (seq);
-
-CREATE INDEX ix_pipeline_turn_event_kind ON pipeline_turn_event (kind);
-
 CREATE INDEX ix_pipeline_turn_event_instance_id ON pipeline_turn_event (instance_id);
+
+CREATE INDEX ix_pipeline_turn_event_conn_id ON pipeline_turn_event (conn_id);
+
+CREATE INDEX ix_pipeline_turn_event_response_key ON pipeline_turn_event (response_key);
 
 UPDATE alembic_version SET version_num='0025_pipeline_turn_event' WHERE alembic_version.version_num = '0024_pipeline_draft';
 
@@ -11865,6 +11865,39 @@ CREATE INDEX ix_mdl_metadata_dictionary_model_id ON mdl_metadata_dictionary (mod
 DO $comments$ BEGIN COMMENT ON COLUMN "mdl_metadata_dictionary"."model_id" IS '所属模型 ID（mdl_card.model_id）；空串表示通用条目，适用于所有模型'; EXCEPTION WHEN undefined_table OR undefined_column THEN NULL; END $comments$;
 
 UPDATE alembic_version SET version_num='0058_metadata_dictionary_model' WHERE alembic_version.version_num = '0057_metadata_dictionary';
+
+-- Running upgrade 0058_metadata_dictionary_model -> 0059_ops_kv_probe_event
+
+CREATE TABLE ops_kv_probe_event (
+    id BIGSERIAL NOT NULL,
+    ts TIMESTAMP WITH TIME ZONE NOT NULL,
+    session_id VARCHAR(128) NOT NULL,
+    turn_id VARCHAR(128),
+    event_type VARCHAR(64) NOT NULL,
+    source VARCHAR(32) DEFAULT 'engine' NOT NULL,
+    version INTEGER DEFAULT '1' NOT NULL,
+    lcp_version INTEGER,
+    lcp_kept INTEGER,
+    lcp_tail INTEGER,
+    n_reused INTEGER,
+    n_decoded INTEGER,
+    probe_ms FLOAT,
+    decision VARCHAR(32),
+    confidence FLOAT,
+    payload JSON,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_ops_kv_probe_event PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_ops_kv_probe_event_ts ON ops_kv_probe_event (ts);
+
+CREATE INDEX ix_ops_kv_probe_event_session_id ON ops_kv_probe_event (session_id);
+
+CREATE INDEX ix_ops_kv_probe_event_event_type ON ops_kv_probe_event (event_type);
+
+CREATE INDEX ix_ops_kv_probe_event_session_ts ON ops_kv_probe_event (session_id, ts);
+
+UPDATE alembic_version SET version_num='0059_ops_kv_probe_event' WHERE alembic_version.version_num = '0058_metadata_dictionary_model';
 
 COMMIT;
 

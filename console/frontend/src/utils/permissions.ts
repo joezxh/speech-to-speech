@@ -34,8 +34,6 @@ export const PERMISSION_ROLES: Record<string, readonly string[]> = {
   'console:tool:create': ['admin', 'operator'],
   'console:tool:update': ['admin', 'operator'],
   'console:tool:delete': ['admin', 'operator'],
-  'console:settings:query': ['admin', 'operator'],
-  'console:settings:write': ['admin', 'operator'],
   // 参数元数据（与后端 app/core/permissions.py 同步）
   'console:catalog:query': ['admin', 'operator'],
   'console:catalog:write': ['admin'],

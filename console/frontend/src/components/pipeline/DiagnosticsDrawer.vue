@@ -51,6 +51,7 @@ function jump(d: Diagnostic) {
       tabindex="0"
       @click="jump(d)"
       @keydown.enter="jump(d)"
+      @keydown.space.prevent="jump(d)"
     >
       <a-tag :color="levelColor(d.level)">{{ d.level }}</a-tag>
       <code>{{ d.code }}</code>
@@ -68,26 +69,35 @@ function jump(d: Diagnostic) {
   flex-wrap: wrap;
 }
 .pipeline-diag__empty {
-  color: #999;
+  color: var(--s2s-color-muted);
   padding: 16px;
 }
 .pipeline-diag__row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 4px;
+  padding: 8px 6px;
   cursor: pointer;
-  border-bottom: 1px solid #fafafa;
+  border-bottom: 1px solid var(--s2s-color-border);
+  border-radius: 6px;
 }
 .pipeline-diag__row:hover {
-  background: #f5f5f5;
+  background: var(--s2s-color-surface-2);
+}
+.pipeline-diag__row:focus-visible {
+  outline: 2px solid var(--s2s-color-accent);
+  outline-offset: 2px;
 }
 .pipeline-diag__msg {
-  flex: 1;
-  color: #333;
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--s2s-color-text);
 }
 .pipeline-diag__path {
-  color: #888;
+  flex: 1 1 100%;
+  color: var(--s2s-color-muted);
   font-size: 11px;
+  overflow-wrap: anywhere;
 }
 </style>

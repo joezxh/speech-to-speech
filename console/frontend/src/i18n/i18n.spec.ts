@@ -70,10 +70,7 @@ describe('i18n parity', () => {
       'tpl.title', 'tpl.desc', 'tpl.source', 'tpl.effectRuntime',
       'tpl.live.title', 'tpl.live.col.field', 'tpl.field.thresh.label',
       'tpl.field.thresh.hint', 'tpl.save.label', 'tpl.saveAs.label',
-      'tpl.toast.hot',
-      'set.page.desc', 'set.reset.label', 'set.reset.body',
-      'set.toast.saved', 'set.toast.reset',
-      'settings.f.init_chat_prompt', 'settings.f.instructions', 'settings.f.voice'
+      'tpl.toast.hot'
     ]) {
       expect(zh).toHaveProperty(key)
       expect(en).toHaveProperty(key)
@@ -104,18 +101,15 @@ describe('i18n parity', () => {
     }
   })
 
-  it('管线管理：编辑页标题为"管线设置"，无"管线编辑器"残留', () => {
+  it('管线设置页：标题为"管线设置"，无"管线编辑器"残留', () => {
     const zhDump = JSON.stringify(zh)
     expect(zhDump).not.toContain('管线编辑器')
     expect(resolveKey(zh as never, 'pipeline.title')).toBe('管线设置')
     expect(resolveKey(en as never, 'pipeline.title')).toBe('Pipeline Settings')
   })
 
-  it('管线管理：双语核心键（nav 入口/Tab/模板操作/校验降级）', () => {
+  it('管线模板：双语核心键（模板操作/校验降级）', () => {
     for (const key of [
-      'pipelineManage.title',
-      'pipelineManage.tabs.pipelines',
-      'pipelineManage.tabs.templates',
       'pipelineManage.action.saveAsTemplate',
       'pipelineManage.action.applyDraft',
       'pipelineManage.del.inUse',
@@ -129,9 +123,8 @@ describe('i18n parity', () => {
       expect(zh).toHaveProperty(key)
       expect(en).toHaveProperty(key)
     }
-    expect(resolveKey(zh as never, 'nav.pipelines')).toBe('管线管理')
-    expect(resolveKey(en as never, 'nav.pipelines')).toBe('Pipeline Management')
-    expect(resolveKey(zh as never, 'nav.pipeline')).toBe('管线管理')
+    expect(resolveKey(zh as never, 'nav.pipelines')).toBeUndefined()
+    expect(resolveKey(en as never, 'nav.pipelines')).toBeUndefined()
     expect(resolveKey(zh as never, 'pipeline.title')).toBe('管线设置')
     expect(resolveKey(en as never, 'pipeline.title')).toBe('Pipeline Settings')
   })

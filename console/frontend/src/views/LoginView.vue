@@ -48,7 +48,14 @@ async function submit(): Promise<void> {
       <h1 class="login__title">{{ t('shell.brand') }}</h1>
 
       <label class="login__label" for="username">{{ t('shell.username') }}</label>
-      <a-input id="username" v-model:value="username" autocomplete="username" :disabled="pending" />
+      <a-input
+        id="username"
+        v-model:value="username"
+        autocomplete="username"
+        :disabled="pending"
+        :aria-invalid="failure ? 'true' : undefined"
+        :aria-describedby="failure ? 'login-error' : undefined"
+      />
 
       <label class="login__label" for="password">{{ t('shell.password') }}</label>
       <a-input-password
@@ -56,9 +63,11 @@ async function submit(): Promise<void> {
         v-model:value="password"
         autocomplete="current-password"
         :disabled="pending"
+        :aria-invalid="failure ? 'true' : undefined"
+        :aria-describedby="failure ? 'login-error' : undefined"
       />
 
-      <ErrorBanner :error="failure" />
+      <ErrorBanner id="login-error" :error="failure" />
 
       <a-button type="primary" html-type="submit" block :loading="pending">{{ t('shell.signIn') }}</a-button>
     </form>
@@ -79,7 +88,7 @@ async function submit(): Promise<void> {
     flex-direction: column;
     gap: 10px;
     padding: 28px;
-    width: 320px;
+    width: min(320px, calc(100vw - 32px));
   }
 
   &__title {

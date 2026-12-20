@@ -7,15 +7,28 @@ import {
   SERVICE_KINDS,
   SERVICE_KIND_VALUES,
   agentStateOf,
+  answeredDeleteConfirm,
+  askingDeleteConfirm,
   checkKey,
+  closedDeleteConfirm,
   countByKind,
+  deleteAllowed,
+  deleteConfirmParams,
   enginesForKind,
   filterByKind,
+  findWorkload,
   pageRange,
   pageSlice,
+  parseEndpoint,
+  parsePortText,
+  parseRegInfoText,
   probeKeyFor,
+  sanitizeRegInfo,
   servicesKpi,
-  validateServiceForm
+  sourceTagClass,
+  validateServiceForm,
+  workloadSummary,
+  type ServiceFormState
 } from './services.viewmodel'
 
 describe('services viewmodel', () => {
@@ -32,16 +45,34 @@ describe('services viewmodel', () => {
     expect(agentStateOf(undefined, 'online')).toBe('online')
   })
 
-  it('validateServiceForm reports port, model, duplicate in that order', () => {
+  it('validateServiceForm allows empty model/port and reports port/endpoint/regInfo/duplicate', () => {
     const rows = [{ serviceId: 'other', machineId: 'node-a01', kind: 'pipeline', port: 8765 } as ServiceRow]
-    const base = {
+    const base: ServiceFormState = {
       serviceId: 'x', machineId: 'node-a01', kind: 'llm', engine: 'vllm',
-      model: 'qwen', portText: '8040', vram: 0, enabled: true
+      model: '', portText: '8040', endpoint: '', regInfoText: '{}', enabled: true
     }
+    // 模型不再必填：空模型 + 合法端口通过。
+    expect(validateServiceForm({ ...base, model: '' }, rows, '')).toBe('')
+    // 端口可空：空串合法（提交 null）。
+    expect(validateServiceForm({ ...base, portText: '' }, rows, '')).toBe('')
+    // 单位数端口合法。
+    expect(validateServiceForm({ ...base, portText: '1' }, rows, '')).toBe('')
+    // 非法端口（非数字 / 0 / 超范围）。
     expect(validateServiceForm({ ...base, portText: '12a' }, rows, '')).toBe('services.validation.badPort')
-    expect(validateServiceForm({ ...base, model: '' }, rows, '')).toBe('services.validation.badModel')
+    expect(validateServiceForm({ ...base, portText: '0' }, rows, '')).toBe('services.validation.badPort')
+    expect(validateServiceForm({ ...base, portText: '65536' }, rows, '')).toBe('services.validation.badPort')
+    // endpoint 校验。
+    expect(validateServiceForm({ ...base, endpoint: 'not-a-url' }, rows, '')).toBe('services.validation.badEndpoint')
+    expect(validateServiceForm({ ...base, endpoint: 'ftp://h' }, rows, '')).toBe('services.validation.badEndpoint')
+    expect(validateServiceForm({ ...base, endpoint: 'http://node-a01:9000/health' }, rows, '')).toBe('')
+    expect(validateServiceForm({ ...base, endpoint: 'wss://host:8443/ws' }, rows, '')).toBe('')
+    // regInfo JSON 校验。
+    expect(validateServiceForm({ ...base, regInfoText: '{bad' }, rows, '')).toBe('services.validation.badRegInfo')
+    expect(validateServiceForm({ ...base, regInfoText: '[1,2]' }, rows, '')).toBe('services.validation.badRegInfo')
+    // 同机端口重复（空端口不参与重复判断）。
     expect(validateServiceForm({ ...base, portText: '8765' }, rows, '')).toBe('services.validation.dupPort')
-    expect(validateServiceForm(base, rows, '')).toBe('')
+    // 编辑自身端口不判重。
+    expect(validateServiceForm({ ...base, portText: '8765' }, rows, 'other')).toBe('')
   })
 
   it('checkKey matches prototype colon form', () => {
@@ -123,5 +154,106 @@ describe('service kind registry', () => {
       expect(filterByKind([{ serviceId: 'x', kind, machineId: 'n' } as ServiceRow], kind)).toHaveLength(1)
     }
     expect(KIND_GROUPS.speech).toEqual(expect.arrayContaining(['stt', 'tts', 'vad', 'ser', 'voiceprint']))
+  })
+})
+
+describe('service form parsers', () => {
+  it('parsePortText returns null for empty, number for valid and undefined for invalid', () => {
+    expect(parsePortText('')).toBeNull()
+    expect(parsePortText('   ')).toBeNull()
+    expect(parsePortText('1')).toBe(1)
+    expect(parsePortText(' 65535 ')).toBe(65535)
+    expect(parsePortText('0')).toBeUndefined()
+    expect(parsePortText('65536')).toBeUndefined()
+    expect(parsePortText('80a')).toBeUndefined()
+    expect(parsePortText('80.5')).toBeUndefined()
+  })
+
+  it('parseEndpoint accepts empty and http/https/ws/wss only', () => {
+    expect(parseEndpoint('')).toEqual({ ok: true, value: '' })
+    expect(parseEndpoint('  ')).toEqual({ ok: true, value: '' })
+    expect(parseEndpoint('http://h:1/a?x=1').ok).toBe(true)
+    expect(parseEndpoint('https://h').ok).toBe(true)
+    expect(parseEndpoint('ws://h:9').ok).toBe(true)
+    expect(parseEndpoint('wss://h/ws').ok).toBe(true)
+    expect(parseEndpoint('h:8080').ok).toBe(false)
+    expect(parseEndpoint('ftp://h').ok).toBe(false)
+  })
+
+  it('parseRegInfoText accepts empty/object and rejects malformed or non-object JSON', () => {
+    expect(parseRegInfoText('')).toEqual({ ok: true, value: {} })
+    expect(parseRegInfoText('{"a":1}')).toEqual({ ok: true, value: { a: 1 } })
+    expect(parseRegInfoText('{bad').ok).toBe(false)
+    expect(parseRegInfoText('[1]').ok).toBe(false)
+    expect(parseRegInfoText('null').ok).toBe(false)
+    expect(parseRegInfoText('"x"').ok).toBe(false)
+  })
+
+  it('sanitizeRegInfo strips probeKey/vramGb and undefined while keeping other metadata', () => {
+    expect(sanitizeRegInfo({ group: 'g', probeKey: 'pipeline:1', vramGb: 24, keep: 0, skip: undefined })).toEqual({
+      group: 'g',
+      keep: 0
+    })
+  })
+})
+
+describe('workload matching and summary', () => {
+  const machine = {
+    machineId: 'node-a01',
+    workloads: [
+      { kind: 'llm', engine: 'vllm', port: 8040, publicAddr: '10.0.0.9:8040', healthPath: '/health', vramGb: 24 },
+      { kind: 'pipeline', engine: 'pipeline', port: 8765, listenAddr: '0.0.0.0:8765' },
+      { kind: 'stt', engine: 'funasr', listen: '127.0.0.1:10095', healthPath: '/ready' }
+    ]
+  } as unknown as MachineRow
+
+  it('findWorkload matches machine workloads by port first', () => {
+    const wl = findWorkload(machine, 8040, 'llm')
+    expect(wl?.kind).toBe('llm')
+    expect(workloadSummary(wl)?.address).toBe('10.0.0.9:8040')
+    expect(workloadSummary(wl)?.healthPath).toBe('/health')
+    expect(workloadSummary(wl)?.vramGb).toBe(24)
+  })
+
+  it('findWorkload falls back to kind and supports listenAddr/listen address fields', () => {
+    const byKind = findWorkload(machine, null, 'stt')
+    expect(byKind?.engine).toBe('funasr')
+    expect(workloadSummary(byKind)?.address).toBe('127.0.0.1:10095')
+    const pipe = findWorkload(machine, 9999, 'pipeline')
+    expect(workloadSummary(pipe)?.address).toBe('0.0.0.0:8765')
+  })
+
+  it('findWorkload returns null without a machine or match', () => {
+    expect(findWorkload(undefined, 8040)).toBeNull()
+    expect(findWorkload(machine, 1, 'nope')).toBeNull()
+    expect(workloadSummary(null)).toBeNull()
+  })
+})
+
+describe('source labels and delete confirmation state', () => {
+  it('sourceTagClass maps known sources and warns on unknown', () => {
+    expect(sourceTagClass('manual')).toBe('')
+    expect(sourceTagClass('agent')).toBe('accent')
+    expect(sourceTagClass('seed')).toBe('ok')
+    expect(sourceTagClass('weird')).toBe('warn')
+    expect(sourceTagClass(undefined)).toBe('warn')
+  })
+
+  it('deleteAllowed requires write permission and a service id', () => {
+    const row = { serviceId: 'svc-1' } as ServiceRow
+    expect(deleteAllowed(true, row)).toBe(true)
+    expect(deleteAllowed(false, row)).toBe(false)
+    expect(deleteAllowed(true, null)).toBe(false)
+  })
+
+  it('deleteConfirmParams exposes id and machine fallback', () => {
+    expect(deleteConfirmParams({ serviceId: 's', machineId: 'm' } as ServiceRow)).toEqual({ id: 's', machineId: 'm' })
+    expect(deleteConfirmParams({ serviceId: 's', machineId: '' } as ServiceRow)).toEqual({ id: 's', machineId: '—' })
+  })
+
+  it('delete confirm state transitions closed -> asking -> closed without window.confirm', () => {
+    expect(closedDeleteConfirm()).toEqual({ open: false, serviceId: '' })
+    expect(askingDeleteConfirm('svc-1')).toEqual({ open: true, serviceId: 'svc-1' })
+    expect(answeredDeleteConfirm()).toEqual({ open: false, serviceId: '' })
   })
 })

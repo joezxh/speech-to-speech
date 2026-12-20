@@ -1,6 +1,14 @@
 export default {
   title: 'Template Management',
-  desc: 'Two template classes: conversation hot settings (live sessions) and pipeline restart params (publish + restart). Shared by front-office settings and ops deployment.',
+  desc: 'Two template families in one place: parameter templates (conversation hot / restart field presets) and pipeline templates (full s2s pipeline blueprints with model and service bindings).',
+  tabs: {
+    param: 'Parameter templates',
+    pipeline: 'Pipeline templates'
+  },
+  tabHint: {
+    param: 'Parameter templates are field presets for a session / runtime: hot items apply to live sessions immediately; restart items take effect after publish and pipeline restart.',
+    pipeline: 'Pipeline templates are complete s2s pipeline blueprints (stage orchestration, global params, model and service bindings) that can be applied as a draft in one click. Deploy params, model and service bindings are maintained here.'
+  },
   kpi: { total: 'Total templates', runtime: 'Conversation hot', restart: 'Pipeline restart', platforms: 'Platforms covered', all: 'All' },
   filter: {
     effect: 'Effect',

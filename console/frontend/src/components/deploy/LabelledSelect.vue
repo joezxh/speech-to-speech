@@ -29,13 +29,23 @@ interface Props {
   size?: number
   /** 下拉面板展开时最多显示的行数（原生 select size 属性）；默认不展开只显示当前值。 */
   panelSize?: number
+  /**
+   * 标签顺序：默认 `值（含义）`；为 true 时渲染为 `含义（值）`。
+   * W7 KV 探测的事件类型筛选要求「中文（英文原值）」展示，故增加此开关，
+   * 对既有调用方完全向后兼容（默认 false）。
+   */
+  meaningFirst?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   meanings: () => ({}),
+  placeholder: '',
+  groupLabel: '',
   nullLabel: '—',
   showNull: true,
+  size: 0,
   panelSize: 0,
+  meaningFirst: false
 })
 
 const emit = defineEmits<{
@@ -53,7 +63,8 @@ function selectValue(el: HTMLSelectElement) {
 
 function renderLabel(opt: string | number): string {
   const meaning = props.meanings[String(opt)]
-  return meaning ? `${opt}（${meaning}）` : String(opt)
+  if (!meaning) return String(opt)
+  return props.meaningFirst ? `${meaning}（${opt}）` : `${opt}（${meaning}）`
 }
 
 function onInput(e: Event) {
@@ -69,7 +80,7 @@ function onInput(e: Event) {
     :class="{ expanded: panelSize > 1 }"
     :disabled="disabled"
     :size="panelSize > 1 ? panelSize : undefined"
-    :aria-label="placeholder ?? groupLabel"
+    :aria-label="placeholder || groupLabel || undefined"
     @change="onInput"
     @input="onInput"
   >
@@ -81,7 +92,9 @@ function onInput(e: Event) {
         :value="String(opt)"
         :selected="String(opt) === String(modelValue)"
         :title="meanings[String(opt)] ?? ''"
-      >{{ renderLabel(opt) }}</option>
+      >
+        {{ renderLabel(opt) }}
+      </option>
     </optgroup>
     <template v-else>
       <option v-if="showNull" value="__null__">{{ nullLabel }}</option>
@@ -91,7 +104,9 @@ function onInput(e: Event) {
         :value="String(opt)"
         :selected="String(opt) === String(modelValue)"
         :title="meanings[String(opt)] ?? ''"
-      >{{ renderLabel(opt) }}</option>
+      >
+        {{ renderLabel(opt) }}
+      </option>
     </template>
   </select>
 </template>

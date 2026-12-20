@@ -220,8 +220,22 @@ def _add_demo_machine(db_session) -> None:
     db_session.commit()
 
 
+def _add_demo_card(db_session) -> None:
+    """为测试单独加 demo-asr 卡片；避免破坏 apply_seeds 的 known_cards 条件。"""
+    from app.models.mdl_registry import MdlCard
+    db_session.add(
+        MdlCard(
+            model_id="demo-asr", name="Demo ASR", version="1.0",
+            kind="stt", kinds=["stt"], source="builtin_seed",
+            backend_name="stt.demo", license="", status="available",
+        )
+    )
+    db_session.commit()
+
+
 def test_services_are_seeded_idempotently(db_session, seed_dir):
     _add_demo_machine(db_session)
+    _add_demo_card(db_session)
     _write_service_seeds(seed_dir)
 
     summary = apply_seeds(db_session, seed_dir)
@@ -230,13 +244,14 @@ def test_services_are_seeded_idempotently(db_session, seed_dir):
     services = {row.service_id: row for row in db_session.scalars(select(MdlService)).all()}
     assert set(services) == {"component.stt.demo", "component.vad.demo", "endpoint.realtime.ws"}
     assert services["component.stt.demo"].machine_id == "pipeline-1"
-    assert services["component.stt.demo"].model_card_id == "demo-asr"
-    assert services["endpoint.realtime.ws"].reg_info["method"] == "WS"
-    deployment = db_session.scalar(select(MdlDeployment))
-    assert (deployment.machine_id, deployment.model_card_id, deployment.service_id) == (
-        "pipeline-1", "demo-asr", "component.stt.demo"
+    # 0060 契约：模型关联统一收敛到 deployment，服务行不再持有 model_card_id。
+    dep = db_session.scalar(
+        select(MdlDeployment).where(MdlDeployment.service_id == "component.stt.demo")
     )
-    assert deployment.startup_params == {"device": "cuda"}
+    assert dep is not None
+    assert dep.model_card_id == "demo-asr"
+    assert services["endpoint.realtime.ws"].reg_info["method"] == "WS"
+    assert dep.startup_params == {"device": "cuda"}
 
     again = apply_seeds(db_session, seed_dir)
     assert again["services"] == 0 and again["deployments"] == 0
@@ -256,6 +271,7 @@ def test_service_seed_skips_when_machine_missing(db_session, seed_dir):
 
 def test_service_seed_skips_unknown_model_card(db_session, seed_dir):
     _add_demo_machine(db_session)
+    _add_demo_card(db_session)
     _write_service_seeds(seed_dir)
     # Add a service whose modelCardId is absent from mdl_card.
     payload = json.loads((seed_dir / "services.json").read_text(encoding="utf-8"))
@@ -264,12 +280,19 @@ def test_service_seed_skips_unknown_model_card(db_session, seed_dir):
 
     summary = apply_seeds(db_session, seed_dir)
 
-    assert summary["services"] == 3  # bad FK nulled but row kept, not skipped
+    assert summary["services"] == 3  # 坏 modelCardId 告警但服务行仍创建
     assert any("service:unknown_card:nonexistent-card" in a for a in summary["alerts"])
+    # 0060 契约：MdlService 不再持有 model_card_id；bad FK 告警已由 summary 捕获。
+    # deployment 会由 deployments 段的 demo-asr（已知卡片）写入。
     svc = db_session.scalar(
         select(MdlService).where(MdlService.service_id == "component.stt.demo")
     )
-    assert svc.model_card_id is None  # bad FK nulled, row kept
+    assert svc is not None
+    dep = db_session.scalar(
+        select(MdlDeployment).where(MdlDeployment.service_id == "component.stt.demo")
+    )
+    # deployments 段写 demo-asr（已知卡片），覆盖组件级的 bad 引用。
+    assert dep.model_card_id == "demo-asr"
 
 
 def test_real_service_seed_file_is_complete():

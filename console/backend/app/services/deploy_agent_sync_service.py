@@ -469,17 +469,26 @@ def _build_associations(
         )
 
     # ---- 服务：注册表 + 部署三元组里游离的 ----
+    # 模型关系已下沉到 mdl_deployment：同机同服务取一条部署作为模型来源。
+    dep_by_service: dict[str, MdlDeployment] = {}
+    for d in deployments:
+        dep_by_service.setdefault(d.service_id, d)
     services_out: list[dict] = []
     seen_services: set[str] = set()
     for s in services:
         seen_services.add(s.service_id)
+        dep = dep_by_service.get(s.service_id)
+        model_ref = dep.model_card_id if dep else None
         services_out.append(
             {
                 "serviceId": s.service_id,
+                "serviceKey": s.service_key or s.service_id,
+                "source": s.source or "manual",
                 "inRegistry": True,
                 "kind": s.kind,
                 "engine": s.engine,
-                "modelId": s.model_card_id or "",
+                "modelId": model_ref or "",
+                "modelName": (dep.model_name if dep else "") or model_ref or "",
                 "state": s.state,
                 "port": s.port,
             }
@@ -493,8 +502,11 @@ def _build_associations(
         services_out.append(
             {
                 "serviceId": d.service_id,
+                "serviceKey": d.service_id,
+                "source": "agent",
                 "inRegistry": False,
                 "modelId": d.model_card_id,
+                "modelName": d.model_name or d.model_card_id or "",
                 "state": d.agent_state,
             }
         )

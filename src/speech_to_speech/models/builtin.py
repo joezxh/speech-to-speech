@@ -373,4 +373,44 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
                 "pipeline 配置走 responses-api 后端。"
             ),
         ),
+        ModelCard(
+            id="duplex-kv-default",
+            name="DuplexKit Streaming-KV Bridge (external brain)",
+            kind="llm",
+            version="experimental",
+            provider="DuplexKit",
+            weight_format="remote",
+            backend_name="duplex-kv",
+            status="planned",
+            deployment="local",
+            model_names="duplex-kv-default;gemma4-e4b",
+            notes=(
+                "实验性 W4 适配：LLM 阶段通过 HTTP+SSE 调用外部 DuplexKit streaming_kv_server"
+                "（默认 http://127.0.0.1:8080，/v1/duplex/reset|turn/push_probe|turn/speak_stream），"
+                "本仓库不加载模型权重，server 侧 profile（默认 gemma4-e4b）才是实际模型。"
+                "多轮 messages 被压平为单个 persona_prompt（bridge reset schema 限制）。"
+                "环境自检：python scripts/check_duplex_kv_env.py --bridge-url http://127.0.0.1:8080；"
+                "部署细节见 docs/streaming-kv-probe-deployment-CN.md（待补）。"
+            ),
+        ),
+        ModelCard(
+            id="gemma4-mmproj-default",
+            name="DuplexKit Streaming-KV Bridge + Gemma4 mmproj audio",
+            kind="llm",
+            version="experimental",
+            provider="DuplexKit",
+            weight_format="remote",
+            backend_name="gemma4-mmproj",
+            status="planned",
+            deployment="local",
+            model_names="gemma4-mmproj-default;gemma4-e4b-mmproj",
+            notes=(
+                "实验性 W4 规格 B：在 duplex-kv bridge 之上，将 request.audio 的 float32 PCM 按 "
+                "input_sample_rate=24000Hz / chunk_ms=240 分块，经 push_probe(pcm_f32_b64=...) 推送，"
+                "使用 DuplexKit server 的 Gemma4 多模态投影（mmproj）音频通路；handler 不做重采样，"
+                "需上游提供与 profile 对齐的 PCM。bridge 不支持音频能力（400/415/501 且 body 含 "
+                "audio/mmproj/pcm 标记）时，若 text_only_fallback=true 则一次性降级为纯文本 probe+speak。"
+                "独立可选 LLM 后端，不改动 STT/声纹/情感链路。环境自检与部署文档同 duplex-kv-default。"
+            ),
+        ),
     )

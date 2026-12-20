@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import json
 import logging
 import os
 import time
@@ -25,6 +26,7 @@ from openai.types.realtime import (
     SessionUpdateEvent,
 )
 from pydantic import BaseModel, ValidationError
+from starlette.websockets import WebSocketState
 
 from speech_to_speech.api.openai_realtime.llm_proxy import LLMProxyConfig, mount_llm_proxy
 from speech_to_speech.api.openai_realtime.openapi_meta import (
@@ -784,10 +786,50 @@ def create_app(
         # Everything after the claim runs inside try so the finally below always
         # releases the unit, even if session setup fails.
         session_id = ""
+        kv_queue: Queue | None = None
         try:
             session_id = unit.service.register()
             unit.session.session_id = session_id
             logger.info(f"Client connected to pipeline {unit.index} (session {session_id})")
+
+            # Per-connection KV probe fanout (W3/W5): subscribe to the process
+            # broker and forward only this connection's events as
+            # {"type":"kv_probe","event":{...}} frames. Subscription is cheap
+            # and empty when the probe manager is disabled.
+            try:
+                from speech_to_speech.pipeline.kv_probe_observability import get_probe_broker
+
+                kv_queue = get_probe_broker().subscribe()
+            except Exception:  # noqa: BLE001 - observability must not break the WS session
+                logger.debug("KV probe broker subscribe failed", exc_info=True)
+                kv_queue = None
+
+            async def _drain_kv_probe() -> None:
+                """Non-blocking broker -> WS pump, serialized with transport sends."""
+                if kv_queue is None:
+                    return
+                forwarded = 0
+                while forwarded < 32:
+                    try:
+                        probe_event = kv_queue.get_nowait()
+                    except Empty:
+                        break
+                    forwarded += 1
+                    if not isinstance(probe_event, dict):
+                        continue
+                    if probe_event.get("session_id") != session_id:
+                        continue
+                    if ws.application_state != WebSocketState.CONNECTED:
+                        return
+                    try:
+                        # Same lock the transport uses for its outbound events so
+                        # a kv_probe frame can never interleave a partial JSON frame.
+                        async with transport._send_lock:
+                            if ws.application_state == WebSocketState.CONNECTED:
+                                await ws.send_json({"type": "kv_probe", "event": probe_event})
+                    except Exception:  # noqa: BLE001 - dead socket/closed state: stop pumping
+                        logger.debug("KV probe WS forward failed", exc_info=True)
+                        return
 
             # Defensive: drain edge queues and reset events so stale data from a
             # previous session that survived SESSION_END propagation doesn't leak.
@@ -799,15 +841,24 @@ def create_app(
                 try:
                     raw = await asyncio.wait_for(ws.receive_json(), timeout=0.1)
                 except asyncio.TimeoutError:
+                    await _drain_kv_probe()
                     continue
 
                 await _dispatch_client_event(unit, session_id, raw, transport)
+                await _drain_kv_probe()
 
         except WebSocketDisconnect:
             logger.info(f"Client {session_id} disconnected from pipeline {unit.index}")
         except Exception as exc:
             log_exception(logger, f"Client {session_id} on pipeline {unit.index} error", exc)
         finally:
+            if kv_queue is not None:
+                try:
+                    from speech_to_speech.pipeline.kv_probe_observability import get_probe_broker
+
+                    get_probe_broker().unsubscribe(kv_queue)
+                except Exception:  # noqa: BLE001
+                    logger.debug("KV probe broker unsubscribe failed", exc_info=True)
             # Hold the session reference: the send loop's snapshot will still resolve
             # to this object until we clear unit.session, so any handler output that
             # arrives during the drain window is sent to the now-closed ws (silently
@@ -1256,6 +1307,165 @@ def create_app(
         )
         return StreamingResponse(
             stream,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
+
+    # ── Streaming KV probe 观测/配置路由（W3/W5，全部 fail-closed 鉴权）────
+
+    @app.get("/internal/kv-probe/state", include_in_schema=False)
+    async def internal_kv_probe_state(
+        request: Request,
+        session_id: Optional[str] = None,
+        limit: int = 100,
+    ) -> JSONResponse:
+        """Ring/snapshot view of the process KV probe manager.
+
+        When the manager is absent (feature default-off) this is still 200 with
+        ``enabled=false`` and the built-in default config, so the console can
+        render a stable empty state.
+        """
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import (
+            kv_probe_default_config,
+        )
+        from speech_to_speech.pipeline.kv_probe_manager import get_manager
+
+        try:
+            safe_limit = max(1, min(int(limit), 1000))
+        except (TypeError, ValueError):
+            safe_limit = 100
+        manager = get_manager()
+        if manager is None:
+            return JSONResponse(
+                {
+                    "enabled": False,
+                    "controls_turn_active": False,
+                    "config": kv_probe_default_config(),
+                    "stats": None,
+                    "events": [],
+                    "sessions": [],
+                }
+            )
+        return JSONResponse(manager.snapshot(session_id=session_id, limit=safe_limit))
+
+    @app.get("/internal/kv-probe/config", include_in_schema=False)
+    async def internal_kv_probe_config_get(request: Request) -> JSONResponse:
+        """Active 14-field KV probe config; pending PATCH values overlay when off."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import (
+            kv_probe_default_config,
+        )
+        from speech_to_speech.pipeline.kv_probe_manager import get_manager, get_pending_config
+
+        manager = get_manager()
+        if manager is not None:
+            config = manager.public_config()
+        else:
+            config = {**kv_probe_default_config(), **get_pending_config()}
+        return JSONResponse(config)
+
+    @app.patch("/internal/kv-probe/config", include_in_schema=False)
+    async def internal_kv_probe_config_patch(request: Request) -> JSONResponse:
+        """Hot-update KV probe settings (flat dict or ``{"kv_probe": {...}}``).
+
+        With a live manager the patch is validated/applied by the manager
+        (``{"applied": [...], "failed": [{"field", "reason"}]}``). With no
+        manager the hot fields are persisted to the in-process pending store,
+        while ``enable_streaming_kv_probe`` is reported as
+        ``restart_required`` because the sidecar cannot be bootstrapped into a
+        running engine through this route.
+        """
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+        try:
+            raw = await request.json()
+        except Exception:  # noqa: BLE001
+            return _internal_error(400, "invalid_request_error", "request body must be valid JSON")
+        if not isinstance(raw, dict):
+            return _internal_error(400, "invalid_request_error", "request body must be a JSON object")
+        nested = raw.get("kv_probe")
+        flat = dict(nested) if isinstance(nested, dict) else dict(raw)
+
+        from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import KV_PROBE_FIELD_NAMES
+        from speech_to_speech.pipeline.kv_probe_manager import (
+            KVProbeManager,
+            get_manager,
+            store_pending_config,
+        )
+
+        manager = get_manager()
+        if manager is not None:
+            return JSONResponse(manager.apply_config_update(flat))
+
+        applied: list[str] = []
+        failed: list[dict[str, str]] = []
+        pending: dict[str, Any] = {}
+        for field_name, value in flat.items():
+            if field_name not in KV_PROBE_FIELD_NAMES:
+                failed.append({"field": str(field_name), "reason": "unknown_field"})
+                continue
+            if field_name == "enable_streaming_kv_probe":
+                try:
+                    KVProbeManager._coerce(field_name, value)
+                except (TypeError, ValueError) as exc:
+                    failed.append({"field": field_name, "reason": f"invalid_value:{exc}"})
+                    continue
+                failed.append({"field": field_name, "reason": "restart_required"})
+                continue
+            try:
+                pending[field_name] = KVProbeManager._coerce(field_name, value)
+            except (TypeError, ValueError) as exc:
+                failed.append({"field": field_name, "reason": f"invalid_value:{exc}"})
+                continue
+            applied.append(field_name)
+        if pending:
+            store_pending_config(pending)
+        return JSONResponse({"applied": applied, "failed": failed})
+
+    @app.get("/internal/kv-probe/stream", include_in_schema=False)
+    async def internal_kv_probe_stream(
+        request: Request,
+        session_id: Optional[str] = None,
+    ) -> Response:
+        """SSE stream of broker KV probe events: ``data: <event json>\\n\\n``."""
+        auth_error = _require_internal_token(request)
+        if auth_error is not None:
+            return auth_error
+
+        from speech_to_speech.pipeline.kv_probe_observability import get_probe_broker
+
+        broker = get_probe_broker()
+        queue = broker.subscribe()
+
+        async def _event_stream() -> AsyncIterator[str]:
+            try:
+                yield ": connected\n\n"
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        event = queue.get_nowait()
+                    except Empty:
+                        await asyncio.sleep(0.25)
+                        continue
+                    if session_id is not None and event.get("session_id") != session_id:
+                        continue
+                    yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+            finally:
+                broker.unsubscribe(queue)
+
+        return StreamingResponse(
+            _event_stream(),
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",

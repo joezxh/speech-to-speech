@@ -1,5 +1,5 @@
 /**
- * 模板工作台 viewmodel（/console/pipelines 模板 Tab，2026-12-03）。
+ * 模板工作台 viewmodel（模板管理 · 管线模板 Tab）。
  * 纯函数，vitest 直测；组件只做装载与事件。
  * 交互语义对齐原型 console/design/console-refactor-demo.html 的 pt.* 区块。
  */

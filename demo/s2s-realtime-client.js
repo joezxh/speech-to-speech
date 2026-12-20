@@ -915,6 +915,15 @@ export class S2sRealtimeClient extends EventTarget {
         this._onHeardText(item.id, text);
         break;
       }
+      case "kv_probe":
+      case "kv-probe": {
+        // Observability-only streaming KV probe events (plan W8/D7). Relay the
+        // raw envelope to the UI layer; kv-probe.js parses the nested/flat
+        // shells and owns rendering. Unknown server types still fall through
+        // the switch untouched, and this branch never touches the conversation.
+        this.dispatchEvent(new CustomEvent("kv-probe", { detail: event }));
+        break;
+      }
       case "error": {
         const eventId = typeof event.error?.event_id === "string" ? event.error.event_id : "";
         if (event.error?.type === "conversation_item_not_found" && eventId.startsWith(HEARD_TEXT_EVENT_PREFIX)) {

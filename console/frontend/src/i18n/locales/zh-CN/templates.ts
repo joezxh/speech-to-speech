@@ -1,6 +1,14 @@
 export default {
   title: '模板管理',
-  desc: '两类模板：对话态热更（即时作用于活跃会话）与重启生效（需发布并重启 pipeline）。前台设置与运维部署共用。',
+  desc: '统一管理两类模板：参数模板（对话态热更 / 重启生效的字段预设）与管线模板（完整 s2s pipeline 蓝图、模型与服务绑定）。',
+  tabs: {
+    param: '参数模板',
+    pipeline: '管线模板'
+  },
+  tabHint: {
+    param: '参数模板是一组会话 / 运行时字段预设：热更项即时作用于活跃会话，重启项发布并重启 pipeline 后生效。',
+    pipeline: '管线模板是完整的 s2s pipeline 蓝图（环节编排、全局参数、模型与服务绑定），可一键用作草稿；部署参数与模型/服务绑定在此统一维护。'
+  },
   kpi: { total: '模板总数', runtime: '对话态热更', restart: '重启生效', platforms: '覆盖平台数', all: '全部' },
   filter: {
     effect: '生效方式',

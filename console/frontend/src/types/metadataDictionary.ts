@@ -1,5 +1,5 @@
-/** 模型能力元数据字典类别：语言 / 情感 / 方言 / 语速。 */
-export type MetadataCategory = 'language' | 'emotion' | 'dialect' | 'speed'
+/** 模型能力元数据字典类别：音色 / 语言 / 情感 / 方言 / 语速。 */
+export type MetadataCategory = 'voice' | 'language' | 'emotion' | 'dialect' | 'speed'
 
 export type MetadataLocale = 'zh-CN' | 'en-US'
 

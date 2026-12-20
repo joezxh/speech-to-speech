@@ -13,9 +13,9 @@ const cache = new Map<string, Promise<MetadataDictionaryData>>()
 const cacheKey = (locale: MetadataLocale, modelId: string): string => `${locale}|${modelId}`
 
 /** 一次加载、全应用共享；失败时清缓存以便下次重试。 */
-function loadDictionary(locale: MetadataLocale, modelId = ''): Promise<MetadataDictionaryData> {
+function loadDictionary(locale: MetadataLocale, modelId = '', force = false): Promise<MetadataDictionaryData> {
   const key = cacheKey(locale, modelId)
-  let pending = cache.get(key)
+  let pending = force ? undefined : cache.get(key)
   if (!pending) {
     pending = metadataDictionaryApi
       .list(locale, undefined, modelId)
@@ -28,9 +28,18 @@ function loadDictionary(locale: MetadataLocale, modelId = ''): Promise<MetadataD
   return pending
 }
 
-/** 供测试/异常态清缓存。 */
-export function resetMetadataDictionaryCache(): void {
-  cache.clear()
+/** 供测试/异常态清缓存；新增元数据后需调用以刷新下拉。 */
+export function resetMetadataDictionaryCache(locale?: MetadataLocale, modelId?: string): void {
+  if (locale === undefined) {
+    cache.clear()
+    return
+  }
+  for (const key of cache.keys()) {
+    const [cachedLocale, cachedModelId] = key.split('|')
+    if (cachedLocale === locale && (modelId === undefined || cachedModelId === (modelId ?? ''))) {
+      cache.delete(key)
+    }
+  }
 }
 
 /** 应用 i18n locale → 字典 locale。 */
@@ -100,11 +109,11 @@ export function useMetadataDictionary(locale: MetadataLocale = 'zh-CN', modelId 
   const data = ref<MetadataDictionaryData | null>(null)
   const loading = ref(false)
 
-  async function ensureLoaded(): Promise<MetadataDictionaryData | null> {
-    if (data.value) return data.value
+  async function ensureLoaded(force = false): Promise<MetadataDictionaryData | null> {
+    if (data.value && !force) return data.value
     loading.value = true
     try {
-      data.value = await loadDictionary(locale, modelId)
+      data.value = await loadDictionary(locale, modelId, force)
       return data.value
     } catch {
       return null
@@ -121,7 +130,19 @@ export function useMetadataDictionary(locale: MetadataLocale = 'zh-CN', modelId 
     return optionsOf(category).find((o) => o.code === code)?.label ?? ''
   }
 
-  return { data, loading, ensureLoaded, optionsOf, labelOf }
+  async function reload(): Promise<MetadataDictionaryData | null> {
+    resetMetadataDictionaryCache(locale, modelId)
+    return ensureLoaded(true)
+  }
+
+  async function reloadInto(target: { value: MetadataDictionaryData | null }): Promise<MetadataDictionaryData | null> {
+    resetMetadataDictionaryCache(locale, modelId)
+    const loaded = await loadDictionary(locale, modelId, true)
+    target.value = loaded
+    return loaded
+  }
+
+  return { data, loading, ensureLoaded, optionsOf, labelOf, reload, reloadInto }
 }
 
 /**

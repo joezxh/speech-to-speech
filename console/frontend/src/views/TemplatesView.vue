@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import TemplateViewModal from '@/components/proto/TemplateViewModal.vue'
+import PipelineTemplateTab from '@/components/templates/PipelineTemplateTab.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 import type { TemplatePayload, TemplateRow } from '@/api/templates'
@@ -13,13 +15,54 @@ import { useModelsStore } from '@/stores/models'
 import { useTemplatesStore } from '@/stores/templates'
 import { SCENE_KEYS } from '@/views/scenesProto'
 import { formatTime } from '@/utils/format'
+import {
+  resolveTemplateHubTab,
+  templateHubQuery,
+  type TemplateHubTab
+} from '@/views/templates.viewmodel'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const auth = useAuthStore()
 const store = useTemplatesStore()
 const modelsStore = useModelsStore()
 const fieldKeyOptions = ref<string[]>([])
+
+// ── 双 Tab 聚合：参数模板 / 管线模板 ──────
+const activeTab = ref<TemplateHubTab>(resolveTemplateHubTab(route.query.tab))
+const pipelineTabRef = ref<InstanceType<typeof PipelineTemplateTab> | null>(null)
+
+watch(
+  () => route.query.tab,
+  (raw) => {
+    activeTab.value = resolveTemplateHubTab(raw)
+  }
+)
+
+function onTabChange(key: string | number): void {
+  const tab: TemplateHubTab = key === 'pipeline' ? 'pipeline' : 'param'
+  activeTab.value = tab
+  // 与路由 query 双向同步：刷新、分享链接、旧入口跳转均可定位 Tab。
+  void router.replace({ query: { ...route.query, ...templateHubQuery(tab) } })
+}
+
+const canCreateParam = computed(() => auth.hasPermission('console:template:create'))
+const canWritePipeline = computed(() => auth.hasPermission('console:pipeline-template:write'))
+const showHeaderCreate = computed(() =>
+  activeTab.value === 'pipeline' ? canWritePipeline.value : canCreateParam.value
+)
+const headerCreateLabel = computed(() =>
+  activeTab.value === 'pipeline'
+    ? t('pipelineManage.action.newTemplate')
+    : t('templates.actions.create')
+)
+
+function onHeaderCreate(): void {
+  if (activeTab.value === 'pipeline') pipelineTabRef.value?.openCreate()
+  else openCreate()
+}
 
 const filter = reactive({ effect: '', platform: '', status: '', q: '' })
 const visibleRows = computed(() => store.applyFilter(filter))
@@ -144,10 +187,17 @@ onMounted(async () => {
         <h2>{{ t('templates.title') }}</h2>
         <p class="muted">{{ t('templates.desc') }}</p>
       </div>
-      <a-button v-if="auth.hasPermission('console:template:create')" type="primary" @click="openCreate">
-        {{ t('templates.actions.create') }}
+      <a-button v-if="showHeaderCreate" type="primary" @click="onHeaderCreate">
+        {{ headerCreateLabel }}
       </a-button>
     </header>
+
+    <a-tabs :active-key="activeTab" class="tv__tabs" @change="onTabChange">
+       <a-tab-pane key="pipeline" :tab="t('templates.tabs.pipeline')">
+        <PipelineTemplateTab ref="pipelineTabRef" />
+      </a-tab-pane>
+      <a-tab-pane key="param" :tab="t('templates.tabs.param')">
+        <p class="tv__hint">{{ t('templates.tabHint.param') }}</p>
 
     <div class="tv__kpis">
       <div class="tv__kpi"><span>{{ t('templates.kpi.total') }}</span><b>{{ store.rows.length }}</b></div>
@@ -232,6 +282,10 @@ onMounted(async () => {
       </a-table-column>
       <template #emptyText>{{ t('templates.empty') }}</template>
     </a-table>
+      </a-tab-pane>
+
+
+    </a-tabs>
 
     <TemplateViewModal :open="viewOpen" :template="viewRow" @close="viewOpen = false" />
 
@@ -303,6 +357,25 @@ onMounted(async () => {
     h2 {
       margin: 0 0 4px;
     }
+  }
+  &__tabs {
+    width: 100%;
+  }
+  /* Tab 面板沿用原页纵向 16px 节奏；管线模板 Tab 内部自带间距。 */
+  :deep(.ant-tabs-tabpane-active) {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  /* 提示条样式与 PipelineTemplateTab 一致 */
+  &__hint {
+    font-size: 12px;
+    color: var(--s2s-color-warning, #b7791f);
+    background: rgba(232, 179, 57, 0.08);
+    border: 1px solid rgba(232, 179, 57, 0.35);
+    border-radius: var(--s2s-radius-sm, 6px);
+    padding: 8px 12px;
+    margin: 0;
   }
   &__kpis {
     display: grid;

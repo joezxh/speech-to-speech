@@ -2,6 +2,10 @@
 // Task 11（原型对齐）：原型共享组件类（.card/.kpi/.tbl/.chip/…）全局可用。
 @import './prototype.less';
 
+html {
+  color-scheme: dark;
+}
+
 html,
 body,
 #app {
@@ -12,4 +16,48 @@ body,
   // demo `body`：字体栈与 14px 基准字号都取自 token（与 demo `:root --font` 同值）。
   font-family: var(--s2s-font);
   font-size: 14px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--s2s-color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .ant-modal {
+    max-width: calc(100vw - 20px);
+    margin: 8px auto;
+    top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .ant-modal-content {
+    max-height: calc(100dvh - 16px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ant-modal-body {
+    overflow-y: auto;
+  }
+
+  .ant-drawer-content-wrapper {
+    max-width: 100vw !important;
+  }
+
+  .ant-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

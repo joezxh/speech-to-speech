@@ -19,5 +19,21 @@ export default {
   mainNav: '主导航',
   username: '用户名',
   password: '密码',
-  profile: 'Profile'
+  profile: 'Profile',
+  skipToContent: '跳到主要内容',
+  toggleNavigation: '切换导航',
+  toggleSidebar: '切换侧栏',
+  tools: '工具',
+  conversationHistory: '对话历史',
+  settings: '设置',
+  openedTabs: '已打开的标签页',
+  tabPanel: '标签页内容',
+  closeTab: '关闭标签页',
+  closeOtherTabs: '关闭其它标签',
+  closeAllTabs: '关闭全部标签',
+  tabActions: '标签页操作',
+  tabContextMenu: '标签页操作菜单',
+  closeThisTab: '关闭此标签',
+  closeOtherTabsMenu: '关闭其它标签',
+  closeAllTabsMenu: '关闭全部标签'
 }

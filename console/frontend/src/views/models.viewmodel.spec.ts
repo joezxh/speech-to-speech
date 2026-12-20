@@ -70,6 +70,8 @@ function card(overrides: Partial<ModelCard> = {}): ModelCard {
 function service(overrides: Partial<ServiceRow> = {}): ServiceRow {
   return {
     serviceId: 'node-b01',
+    serviceKey: 'node-b01',
+    source: 'manual',
     machineId: 'gpu-01',
     kind: 'stt',
     engine: 'qwen3-asr',
@@ -78,6 +80,23 @@ function service(overrides: Partial<ServiceRow> = {}): ServiceRow {
     state: 'running',
     regInfo: { qwen3_asr_model_name: '0.6B-hf', modelCardId: 'qwen3-asr-1.7b-hf' },
     modelCardId: 'qwen3-asr-1.7b-hf',
+    modelName: null,
+    createdAt: null,
+    updatedAt: null,
+    ...overrides
+  }
+}
+
+function deployment(overrides: Record<string, unknown> = {}): any {
+  return {
+    machineId: 'gpu-01',
+    modelId: 'qwen3-asr-1.7b-hf',
+    modelName: 'Qwen3-ASR-0.6B',
+    serviceId: 'node-b01',
+    params: { qwen3_asr_model_name: '0.6B-hf' },
+    collectedAt: '2026-12-20 10:00',
+    agentState: 'online',
+    verifiedAt: null,
     ...overrides
   }
 }
@@ -184,6 +203,49 @@ describe('models viewmodel', () => {
     expect(rows[0].state).toBe('running')
     expect(rows[0].collectedAt).toBe('just now')
     expect(rows[0].params).toEqual([{ field: 'qwen3_asr_model_name', value: '"0.6B-hf"' }])
+  })
+
+  it('优先使用 ServiceDeploymentRow：ServiceRow.modelCardId 为 null 时仍可归属模型', () => {
+    const services = [service({ serviceId: 'svc-dep', modelCardId: null, state: 'registered' })]
+    const rows = buildDeployments(services, 'qwen3-asr-1.7b-hf', 'fallback-time', [
+      deployment({ serviceId: 'svc-dep', collectedAt: '2026-12-20 10:00' })
+    ])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      machineId: 'gpu-01',
+      serviceId: 'svc-dep',
+      state: 'registered',
+      collectedAt: '2026-12-20 10:00'
+    })
+    expect(rows[0].params).toEqual([{ field: 'qwen3_asr_model_name', value: '"0.6B-hf"' }])
+  })
+
+  it('deployment.params 为空时回退 ServiceRow.regInfo，并继续过滤主键字段', () => {
+    const services = [service({
+      serviceId: 'svc-dep',
+      regInfo: { modelCardId: 'x', serviceId: 'svc-dep', machineId: 'gpu-01', keep: 1 }
+    })]
+    const rows = buildDeployments(services, 'qwen3-asr-1.7b-hf', 'now', [
+      deployment({ serviceId: 'svc-dep', params: {}, collectedAt: null, agentState: '' })
+    ])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].collectedAt).toBe('now')
+    expect(rows[0].params).toEqual([{ field: 'keep', value: '1' }])
+  })
+
+  it('deployments 已加载但无该模型时返回空，不回退 ServiceRow 派生口径', () => {
+    const rows = buildDeployments([service()], 'qwen3-asr-1.7b-hf', '', [
+      deployment({ modelId: 'some-other-card' })
+    ])
+    expect(rows).toEqual([])
+  })
+
+  it('只有 ServiceRow（无 deployments 参数）时沿用后端派生 modelCardId 的旧语义', () => {
+    const rows = buildDeployments([
+      service(),
+      service({ serviceId: 'node-b02', modelCardId: null })
+    ], 'qwen3-asr-1.7b-hf')
+    expect(rows.map((row) => row.serviceId)).toEqual(['node-b01'])
   })
 
   it('最近同步取最大时间戳，同步摘要保留原型字段', () => {

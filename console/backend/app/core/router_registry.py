@@ -44,6 +44,7 @@ def register_api_routers(app: FastAPI) -> None:
         tool_definitions,
         ops_traffic,
         ops_turn_latency,
+        ops_kv_probe,
         bas_voices,
     )
     from app.routers.demo import ROUTERS as DEMO_ROUTERS  # noqa: PLC0415
@@ -98,6 +99,8 @@ def register_api_routers(app: FastAPI) -> None:
     # A.15/A.16: read-only side channels; no prefix overlap with anything above.
     app.include_router(logs.router)
     app.include_router(ops_turn_latency.router)
+    # W6 KV 探测调试面：历史事件/聚合 + 引擎 state/config 代理（同样只读登录鉴权）。
+    app.include_router(ops_kv_probe.router)
     # Token 观测（T1–T5）与 LB 策略/规则（L1–L6）：SPA catch-all 之前（C11）。
     app.include_router(ops_tokens.router)
     app.include_router(ops_lb.router)

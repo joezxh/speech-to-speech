@@ -262,18 +262,24 @@ async function removeRecord(): Promise<void> {
     min-height: 0;
   }
   &__msg {
-    border: 1px solid var(--border);
+    border: 1px solid var(--s2s-color-border);
     border-radius: 8px;
     padding: 8px 10px;
     font-size: 13px;
+
     &[data-role='user'] {
-      border-left: 3px solid var(--accent);
+      background: var(--s2s-color-accent-soft);
+      border-color: color-mix(in srgb, var(--s2s-color-accent) 42%, var(--s2s-color-border));
     }
+
     &[data-role='assistant'] {
-      border-left: 3px solid var(--ok-text);
+      background: color-mix(in srgb, var(--s2s-color-success) 10%, transparent);
+      border-color: color-mix(in srgb, var(--s2s-color-success) 38%, var(--s2s-color-border));
     }
+
     &[data-role='tool'] {
-      border-left: 3px solid var(--warn-text);
+      background: color-mix(in srgb, var(--s2s-color-warning) 12%, transparent);
+      border-color: color-mix(in srgb, var(--s2s-color-warning) 42%, var(--s2s-color-border));
     }
   }
   &__msghead {

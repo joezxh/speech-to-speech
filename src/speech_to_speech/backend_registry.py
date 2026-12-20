@@ -30,9 +30,15 @@ from speech_to_speech.arguments_classes.dashscope_tts_arguments import (
     DashScopeTTSHandlerArguments,
 )
 from speech_to_speech.arguments_classes.drama3_tts_arguments import Drama3TTSHandlerArguments
+from speech_to_speech.arguments_classes.duplex_kv_language_model_arguments import (
+    DuplexKVLanguageModelArguments,
+)
 from speech_to_speech.arguments_classes.facebookmms_tts_arguments import FacebookMMSTTSHandlerArguments
 from speech_to_speech.arguments_classes.faster_whisper_stt_arguments import (
     FasterWhisperSTTHandlerArguments,
+)
+from speech_to_speech.arguments_classes.gemma4_mmproj_language_model_arguments import (
+    Gemma4MmprojLanguageModelArguments,
 )
 from speech_to_speech.arguments_classes.irodori_tts_arguments import IrodoriTTSHandlerArguments
 from speech_to_speech.arguments_classes.kitten_tts_arguments import KittenTTSHandlerArguments
@@ -731,6 +737,28 @@ LLM_BACKENDS = build_backend_registry(
                 streams_audio_chunks=True,
                 bypasses_transcription_notifier=True,
             ),
+        ),
+        BackendSpec(
+            "duplex-kv",
+            "llm",
+            DuplexKVLanguageModelArguments,
+            _simple_handler_factory(
+                "speech_to_speech.LLM.duplex_kv_language_model_handler",
+                "DuplexKVLanguageModelHandler",
+                context_kwargs=True,
+            ),
+            capabilities=BackendCapabilities(supports_audio_input=False, supports_llm_proxy=False),
+        ),
+        BackendSpec(
+            "gemma4-mmproj",
+            "llm",
+            Gemma4MmprojLanguageModelArguments,
+            _simple_handler_factory(
+                "speech_to_speech.LLM.gemma4_mmproj_language_model_handler",
+                "Gemma4MmprojLanguageModelHandler",
+                context_kwargs=True,
+            ),
+            capabilities=BackendCapabilities(supports_audio_input=True, supports_llm_proxy=False),
         ),
     ],
 )

@@ -105,7 +105,10 @@ def update_mdl_model(
     }
     if any(k in changes for k in ("voiceCapabilities", "emotionCapabilities", "languageCapabilities",
                                   "dialectCapabilities", "speedCapabilities")):
-        model_capability.validate_capability_metadata(incoming_caps, card_kind=changes.get("kind") or current.kind)
+        model_capability.validate_capability_metadata(
+            incoming_caps, card_kind=changes.get("kind") or current.kind,
+            options_by_category=model_capability.options_from_dictionary(db, model_id),
+        )
     repo.update_card_metadata(db, model_id, changes)
     row = repo.set_managed(
         db,
@@ -144,7 +147,10 @@ def create_mdl_model(
             "language": data.get("languageCapabilities"), "dialect": data.get("dialectCapabilities"),
             "speed": data.get("speedCapabilities"),
         }
-        model_capability.validate_capability_metadata(incoming_caps, card_kind=data.get("kind"))
+        model_capability.validate_capability_metadata(
+            incoming_caps, card_kind=data.get("kind"),
+            options_by_category=model_capability.options_from_dictionary(db, str(data.get("modelId") or "")),
+        )
     try:
         row = repo.create_card(db, data)
     except ValueError as exc:

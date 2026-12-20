@@ -12,10 +12,10 @@ describe('buildNavGroups', () => {
     return groups.find((g) => g.key === 'front')?.rows ?? []
   }
 
-  it('front 组的菜单项不允许重复（会话历史 / 工具 / 设置 各只出现一次）', () => {
+  it('front 组的菜单项不允许重复（会话历史 / 工具 各只出现一次）', () => {
     const labelKeys = frontRows().map((r) => r.labelKey)
     expect(labelKeys).toHaveLength(new Set(labelKeys).size)
-    for (const key of ['nav.history', 'nav.tools', 'nav.settings']) {
+    for (const key of ['nav.history', 'nav.tools']) {
       expect(labelKeys.filter((k) => k === key)).toHaveLength(1)
     }
   })

@@ -51,8 +51,6 @@ describe('permission mirror', () => {
       'console:pipeline-template:write',
       'console:service:query',
       'console:service:write',
-      'console:settings:query',
-      'console:settings:write',
       'console:smart:analyze',
       'console:template:create',
       'console:template:delete',

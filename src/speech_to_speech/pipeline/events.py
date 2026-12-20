@@ -246,3 +246,23 @@ class ResponseFailedEvent(PipelineEvent):
     turn_revision: int | None = None
     cancel_generation: int | None = None
     response_key: str | None = Field(default=None, exclude=True, repr=False)
+
+
+# ── Streaming KV probe observer event (W3, read-only) ─────────────────
+
+
+class KVProbeEvent(PipelineEvent):
+    """Observer-only KV/LCP probe event (DuplexKit integration, Phase 1).
+
+    These events are never put on the STT/TTS queues and never alter turn
+    control; they are fanned out through the probe ring/broker and the
+    ``KV_PROBE `` machine log. The body is intentionally loose (``payload``)
+    because the probe schema evolves with the bridge brain.
+    """
+
+    type: Literal["kv_probe"] = "kv_probe"
+    session_id: str | None = None
+    event_type: str = "probe"
+    payload: dict = Field(default_factory=dict)
+    turn_id: str | None = None
+    turn_revision: int | None = None

@@ -23,8 +23,8 @@ def test_table_is_registered_with_expected_columns():
     assert {"category", "code", "locale", "model_id", "label", "sort_order", "enabled"} <= set(table.columns.keys())
 
 
-def test_categories_are_exactly_four():
-    assert set(CATEGORIES) == {"language", "emotion", "dialect", "speed"}
+def test_categories_are_exactly_five():
+    assert set(CATEGORIES) == {"voice", "language", "emotion", "dialect", "speed"}
 
 
 def test_seed_has_every_category_and_both_locales_per_code():

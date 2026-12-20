@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models.mdl_registry import MdlCard
-from app.models.mdl_service import MdlService
+from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.pipe_binding import CfgPipelineTemplateModel, CfgPipelineTemplateService
 from app.models.pipe_pipeline import CfgPipelineInstance
 from app.repositories import mdl_registry_repository
@@ -238,16 +238,24 @@ def _service_reco(kind: str, engine: str) -> tuple[dict[str, Any], str]:
     return dict(preset["values"]), preset["reason"]
 
 
-def _service_json(row: MdlService) -> dict[str, Any]:
+def _service_json(
+    row: MdlService,
+    card_id: str | None = None,
+    model_name: str | None = None,
+) -> dict[str, Any]:
     return {
         "serviceId": row.service_id,
+        "serviceKey": row.service_key or row.service_id,
+        "source": row.source or "manual",
         "machineId": row.machine_id,
         "kind": row.kind,
         "engine": row.engine,
         "port": row.port,
         "endpoint": row.endpoint,
         "state": row.state,
-        "modelCardId": row.model_card_id,
+        # 模型关系来自该服务最新的 mdl_deployment。
+        "modelCardId": card_id,
+        "modelName": model_name or card_id,
     }
 
 
@@ -436,6 +444,10 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
     services_by_id = {
         s.service_id: s for s in db.scalars(select(MdlService).order_by(MdlService.service_id))
     }
+    # 每个服务取最新 deployment 作为 modelCardId/modelName 来源。
+    deployment_by_service: dict[str, MdlDeployment] = {}
+    for dep in db.scalars(select(MdlDeployment).order_by(MdlDeployment.id.desc())):
+        deployment_by_service.setdefault(dep.service_id, dep)
 
     models_out = []
     vram_total = 0.0
@@ -497,6 +509,13 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
         )
 
     services_out = []
+
+    def _service_json_with_deployment(svc: MdlService) -> dict[str, Any]:
+        dep = deployment_by_service.get(svc.service_id)
+        card_id = dep.model_card_id if dep else None
+        model_name = (dep.model_name if dep else "") or card_id
+        return _service_json(svc, card_id, model_name)
+
     for target in _targets(doc):
         sr = service_rows.get(target)
         service_id = sr.service_id if sr else None
@@ -508,12 +527,15 @@ def get_bindings(db: Session, template_id: int) -> dict[str, Any]:
             {
                 "target": target,
                 "serviceId": service_id,
-                "service": _service_json(svc) if svc else None,
+                "service": _service_json_with_deployment(svc) if svc else None,
                 "params": params,
                 "recommended": reco,
                 "reason": reason,
                 "offCount": off,
-                "candidates": [_service_json(s) for s in _candidates(db, target, doc)],
+                "candidates": [
+                    _service_json_with_deployment(s)
+                    for s in _candidates(db, target, doc)
+                ],
             }
         )
 

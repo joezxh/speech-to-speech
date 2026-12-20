@@ -62,6 +62,7 @@ def _adapt(config: ResolvedConfig) -> dict[str, ParsedArguments]:
     from speech_to_speech.arguments_classes.local_audio_arguments import LocalAudioArguments
     from speech_to_speech.arguments_classes.module_arguments import ModuleArguments
     from speech_to_speech.arguments_classes.realtime_server_arguments import RealtimeServerArguments
+    from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import StreamingKVProbeArguments
     from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
     from speech_to_speech.backend_registry import LLM_BACKENDS, STT_BACKENDS, TTS_BACKENDS, BackendSelection
 
@@ -96,6 +97,8 @@ def _adapt(config: ResolvedConfig) -> dict[str, ParsedArguments]:
                 if not _explicit(config, "blocks", stage.block_id, "settings", key):
                     settings[key] = deepcopy(preset[key])
             selections[kind] = BackendSelection(spec, spec.normalize(spec.config_type(**settings)))
+        kv_probe_settings = deepcopy(getattr(pipeline, "kv_probe", None) or {})
+        kv_probe_kwargs = StreamingKVProbeArguments(**kv_probe_settings) if kv_probe_settings else None
         args = pipeline_module.ParsedArguments(
             module_kwargs=ModuleArguments(**options),
             realtime_server_kwargs=RealtimeServerArguments(**deepcopy(config.runtime.get("server", {}))),
@@ -104,6 +107,7 @@ def _adapt(config: ResolvedConfig) -> dict[str, ParsedArguments]:
             stt_backend=selections["stt"],
             llm_backend=selections["llm"],
             tts_backend=selections["tts"],
+            kv_probe_kwargs=kv_probe_kwargs,
         )
         try:
             pipeline_module.prepare_all_args(args)
@@ -374,6 +378,14 @@ def build_configured_server(
         args = next(iter(arguments.values()))
         event = result._events[0]
         pool = next(iter(result.pools.values()))
+        # Streaming KV probe sidecar (W3/W5): same default-off installer as the
+        # flag-mode build_pipeline path; the shared event is set on runtime stop.
+        try:
+            from speech_to_speech.pipeline.kv_probe_manager import install_kv_probe_manager
+
+            install_kv_probe_manager(getattr(args, "kv_probe_kwargs", None), stop_event=event)
+        except Exception:  # noqa: BLE001 - observability must not break server startup
+            logger.exception("Streaming KV probe manager installation failed; continuing without it")
         # 内置情感端点需要一个 SenseVoice handler：STT 不是 SenseVoice（qwen3-asr /
         # whisper / …）时池里没有，内嵌运行时在独立线程里加载一个（崩溃隔离：加载失败
         # 只让情感端点不可用，转写链路不受影响）。池里已有 SenseVoice 时它自己不上。
@@ -402,7 +414,9 @@ def build_configured_server(
             pool=pool,
             host="127.0.0.1" if local else args.realtime_server_kwargs.host,
             port=args.realtime_server_kwargs.port,
-            llm_proxy_config=build_llm_proxy_config(args.module_kwargs, args.llm_backend)
+            llm_proxy_config=build_llm_proxy_config(
+                args.module_kwargs, args.llm_backend, getattr(args, "kv_probe_kwargs", None)
+            )
             if args.module_kwargs.enable_llm_proxy
             else None,
             console_attachment=console_attachment,

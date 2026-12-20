@@ -1,5 +1,5 @@
 import type { BackendDetail, ModelCard, ModelMetaUpdatePayload, SyncResult } from '@/api/models'
-import type { ServiceRow } from '@/api/services'
+import type { ServiceDeploymentRow, ServiceRow } from '@/api/services'
 
 export interface ModelFilter {
   kind: string
@@ -213,11 +213,42 @@ export function schemaRows(backend: BackendDetail | null): SchemaRow[] {
   }))
 }
 
+/** 部署参数转 {field,value} 行；服务主键与冗余外键不进入展示参数。 */
+function deploymentParamRows(params: Record<string, unknown> | undefined): Array<{ field: string; value: string }> {
+  return Object.entries(params ?? {})
+    .filter(([key]) => !['modelCardId', 'serviceId', 'machineId'].includes(key))
+    .map(([field, value]) => ({ field, value: stringify(value) }))
+}
+
+/**
+ * 模型 → 部署列表。
+ * 优先使用 GET /services/deployments 的 ServiceDeploymentRow（权威部署关联，
+ * modelId 可空、带 modelName/collectedAt/startup params）；当调用方只有 ServiceRow[]
+ * （例如旧调用或部署接口缺省）时，回退使用后端从 deployment 派生的 service.modelCardId。
+ */
 export function buildDeployments(
   services: ServiceRow[],
   modelId: string,
-  collectedAt = ''
+  collectedAt = '',
+  deployments: ServiceDeploymentRow[] = []
 ): DeploymentRow[] {
+  if (deployments.length > 0) {
+    const serviceById = new Map(services.map((service) => [service.serviceId, service]))
+    return deployments
+      .filter((deployment) => deployment.modelId === modelId)
+      .map((deployment) => {
+        const service = serviceById.get(deployment.serviceId)
+        return {
+          machineId: deployment.machineId,
+          serviceId: deployment.serviceId,
+          state: service?.state ?? deployment.agentState ?? '',
+          collectedAt: deployment.collectedAt ?? collectedAt,
+          params: Object.keys(deployment.params ?? {}).length
+            ? deploymentParamRows(deployment.params)
+            : deploymentParamRows(service?.regInfo)
+        }
+      })
+  }
   return services
     .filter((service) => service.modelCardId === modelId)
     .map((service) => ({
@@ -225,9 +256,7 @@ export function buildDeployments(
       serviceId: service.serviceId,
       state: service.state,
       collectedAt,
-      params: Object.entries(service.regInfo ?? {})
-        .filter(([key]) => !['modelCardId', 'serviceId', 'machineId'].includes(key))
-        .map(([field, value]) => ({ field, value: stringify(value) }))
+      params: deploymentParamRows(service.regInfo)
     }))
 }
 

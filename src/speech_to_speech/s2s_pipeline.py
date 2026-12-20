@@ -1,4 +1,5 @@
 import argparse
+import inspect
 import json
 import logging
 import os
@@ -25,6 +26,9 @@ from speech_to_speech.arguments_classes.module_arguments import ModuleArguments
 from speech_to_speech.arguments_classes.realtime_server_arguments import (
     LocalRealtimeServerArguments,
     RealtimeServerArguments,
+)
+from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import (
+    StreamingKVProbeArguments,
 )
 from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
 from speech_to_speech.backend_registry import (
@@ -140,11 +144,15 @@ class ParsedArguments:
     stt_backend: BackendSelection
     llm_backend: BackendSelection
     tts_backend: BackendSelection
+    # W3 streaming-KV probe options (default-off dataclass; None when a caller
+    # constructed ParsedArguments directly, e.g. configured-runtime adapters).
+    kv_probe_kwargs: StreamingKVProbeArguments | None = None
 
 
 def build_llm_proxy_config(
     module_kwargs: ModuleArguments,
     llm_backend: BackendSelection,
+    kv_probe_kwargs: StreamingKVProbeArguments | None = None,
 ) -> Any:
     """Build proxy settings from the selected LLM's normalized configuration."""
     from speech_to_speech.api.openai_realtime.llm_proxy import LLMProxyConfig
@@ -156,6 +164,7 @@ def build_llm_proxy_config(
             f"Got {llm_backend.name!r}."
         )
     config = llm_backend.config
+    allowed_hosts_raw = getattr(kv_probe_kwargs, "kv_lcp_allowed_hosts", "") or ""
     return LLMProxyConfig(
         enabled=module_kwargs.enable_llm_proxy,
         llm_backend=module_kwargs.llm_backend,
@@ -163,7 +172,34 @@ def build_llm_proxy_config(
         upstream_api_key=config["api_key"],
         model_name=config["model_name"],
         connect_timeout_s=module_kwargs.llm_proxy_connect_timeout_s,
+        # Route-B suffix experiment stays default-off and host-gated (W5).
+        kv_lcp_suffix_only=bool(getattr(kv_probe_kwargs, "kv_lcp_suffix_only", False)),
+        kv_lcp_allowed_hosts=[host.strip() for host in allowed_hosts_raw.split(",") if host.strip()],
     )
+
+
+# Console catalog/UI metadata keys carried by repository argument dataclasses.
+# Stock ``HfArgumentParser`` copies ``field.metadata`` verbatim into argparse
+# kwargs (only ``aliases`` is popped), and modern argparse rejects unknown
+# Action kwargs with ``TypeError: ... got an unexpected keyword argument
+# 'hot_reloadable'``. Filter to kwargs the installed argparse actually accepts
+# at the parser boundary only: the dataclass metadata itself stays intact for
+# console catalog/UI introspection and YAML validation.
+_ARGPARSE_ACTION_PARAMS = frozenset(
+    name
+    for name, parameter in inspect.signature(argparse.Action.__init__).parameters.items()
+    if name != "self" and parameter.kind is not inspect.Parameter.VAR_KEYWORD
+) | {"action"}  # ``action`` is consumed by ``ArgumentParser.add_argument`` itself.
+
+
+class MetadataSafeHfArgumentParser(HfArgumentParser):
+    """HfArgumentParser that ignores non-argparse dataclass metadata keys."""
+
+    def add_argument(self, *args: Any, **kwargs: Any) -> argparse.Action:  # type: ignore[override]
+        for key in tuple(kwargs):
+            if key not in _ARGPARSE_ACTION_PARAMS:
+                kwargs.pop(key)
+        return super().add_argument(*args, **kwargs)
 
 
 def _parse_selected_cli_configs(
@@ -187,7 +223,7 @@ def _parse_selected_cli_configs(
             if spec.config_type not in selected_types and spec.config_type not in inactive_types:
                 inactive_types.append(spec.config_type)
 
-    compatibility_parser = HfArgumentParser(
+    compatibility_parser = MetadataSafeHfArgumentParser(
         tuple(inactive_types),  # type: ignore[arg-type]
         add_help=False,
         allow_abbrev=False,
@@ -264,6 +300,7 @@ def parse_arguments(
     server_arguments_class = RealtimeServerArguments if command == "serve" else LocalRealtimeServerArguments
     argument_classes: list[type[Any]] = [
         ModuleArguments,
+        StreamingKVProbeArguments,
         server_arguments_class,
     ]
     if command == "local":
@@ -274,7 +311,7 @@ def parse_arguments(
             *(spec.config_type for spec in selected_specs),
         ]
     )
-    parser = HfArgumentParser(tuple(argument_classes), prog=f"speech-to-speech {command}")  # type: ignore[arg-type]
+    parser = MetadataSafeHfArgumentParser(tuple(argument_classes), prog=f"speech-to-speech {command}")  # type: ignore[arg-type]
     mac_action = parser._option_string_actions.pop("--mac_optimal_settings")
     mac_action.option_strings = [option for option in mac_action.option_strings if option != "--mac_optimal_settings"]
     if _mac_preset_enabled:
@@ -317,6 +354,7 @@ def parse_arguments(
         tts_backend=BackendSelection(
             selected_specs[2], selected_specs[2].normalize(by_type[selected_specs[2].config_type])
         ),
+        kv_probe_kwargs=by_type.get(StreamingKVProbeArguments),
     )
     return args
 
@@ -923,13 +961,27 @@ def build_pipeline(
             if isinstance(handler, BaseSTTHandler):
                 livekit_runtime.attach_stt_handler(SttHandlerAdapter(handler, handler_sample_rate))
 
+    # Streaming KV probe sidecar (W3/W5): strictly default-off. When enabled it
+    # installs the process KVProbeManager, subscribes the generic pipeline-event
+    # listener and arms a stop_event watcher that removes the listener and stops
+    # the manager. Observability-only: any failure here must not break startup.
+    kv_probe_kwargs = getattr(args, "kv_probe_kwargs", None)
+    try:
+        from speech_to_speech.pipeline.kv_probe_manager import install_kv_probe_manager
+
+        install_kv_probe_manager(kv_probe_kwargs, stop_event=stop_event)
+    except Exception:  # noqa: BLE001
+        logger.exception("Streaming KV probe manager installation failed; continuing without it")
+
     server = RealtimeServer(
         stop_event=stop_event,
         pool=pool,
         host=host or args.realtime_server_kwargs.host,
         port=args.realtime_server_kwargs.port,
         llm_proxy_config=(
-            build_llm_proxy_config(module_kwargs, args.llm_backend) if module_kwargs.enable_llm_proxy else None
+            build_llm_proxy_config(module_kwargs, args.llm_backend, kv_probe_kwargs)
+            if module_kwargs.enable_llm_proxy
+            else None
         ),
         console_attachment=console_attachment,
         agent=agent,

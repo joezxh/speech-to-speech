@@ -38,12 +38,6 @@ export const routes: RouteRecordRaw[] = [
         meta: { face: 'voice', requiresAuth: true, navGroup: 'front', navKey: 'nav.tools', navIcon: 'wrench', navOrder: 30 }
       },
       {
-        path: 'settings',
-        name: 'settings',
-        component: () => import('@/views/SettingsView.vue'),
-        meta: { face: 'voice', requiresAuth: true, navGroup: 'front', navKey: 'nav.settings', navIcon: 'sliders', navOrder: 40 }
-      },
-      {
         // 无组件记录只是命名空间：`hasRoute` 与 `addRoute` 需要一个挂点。
         // `meta` 会被子路由继承。导航从各子路由的 `navGroup/navKey/navIcon/navOrder` 派生。
         path: 'console',
@@ -67,27 +61,30 @@ export const routes: RouteRecordRaw[] = [
             meta: { navGroup: 'ops', navKey: 'nav.models', navIcon: 'cpu', navOrder: 26 } },
           { path: 'services', name: 'services', component: () => import('@/views/ServicesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.services', navIcon: 'server', navOrder: 27 } },
-          // 管线管理落地页（设计 2026-12-01 §5.2）：侧栏入口，双 Tab（管线/模板）。
-          { path: 'pipelines', name: 'pipeline-manage', component: () => import('@/views/PipelineManageView.vue'),
-            meta: { navGroup: 'ops', navKey: 'nav.pipelines', navIcon: 'pipeline', navOrder: 22 } },
-          // 管线编辑页：不在侧栏（入口在管线管理/机器管理），旧直达链接保留。
+          // 管线管理已并入「模板管理 · 管线模板」与部署参数；旧路径重定向，避免书签/历史链接失效。
+          { path: 'pipelines', redirect: (to) => ({ name: 'templates', query: { ...to.query, tab: 'pipeline' } }) },
+          // 管线设置页：不在侧栏（入口在管线模板/机器管理），旧直达链接保留。
           { path: 'pipeline', name: 'pipeline', component: () => import('@/views/PipelineView.vue'),
             meta: { navGroup: 'ops', navIcon: 'pipeline', navOrder: 23, hidden: true } },
           // 旧隐藏参数页已退役，保留直达链接重定向到部署参数主页。
           { path: 'deploy/profile', redirect: (to) => ({ name: 'deploy', query: to.query }) },
-          // 会话热更已并入设置页；旧路径保留为重定向，查询参数（machine）不丢。
-          { path: 'session-update', redirect: (to) => ({ name: 'settings', query: to.query }) },
+          // 会话热更已并入部署参数页；旧路径保留为重定向，查询参数（machine）不丢。
+          { path: 'session-update', redirect: (to) => ({ name: 'deploy', query: to.query }) },
           { path: 'voices', name: 'voices', component: () => import('@/views/VoicesView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.voices', navIcon: 'wave', navOrder: 40 } },
           { path: 'audit', name: 'audit', component: () => import('@/views/AuditView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.audit', navIcon: 'history', navOrder: 60 } },
           { path: 'callbacks', name: 'callbacks', component: () => import('@/views/CallbacksView.vue'),
             meta: { navGroup: 'ops', navKey: 'nav.callbacks', navIcon: 'wrench', navOrder: 70 } },
+          // W7：KV 探测调试（D7），监控 + 表格 + 5s 轮询；与部署参数同级，紧跟其后。
+          // ConsoleLayout 经 routeViews 映射挂载。
+          { path: 'kv-probe', name: 'KvProbe', component: () => import('@/views/KvProbeView.vue'),
+            meta: { navGroup: 'ops', navKey: 'nav.kvProbe', navIcon: 'signal', navOrder: 21 } },
           // 旧路径 redirect（永久保留；name 只有新名）
           { path: 'params', redirect: { name: 'deploy' } },
           { path: 'instances', redirect: { name: 'machines' } },
           { path: 'instances/trends', redirect: { name: 'traffic' } },
-          { path: 'sessions', redirect: (to) => ({ name: 'settings', query: to.query }) }
+          { path: 'sessions', redirect: (to) => ({ name: 'deploy', query: to.query }) }
         ]
       }
     ]

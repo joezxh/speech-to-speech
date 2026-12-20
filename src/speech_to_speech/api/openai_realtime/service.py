@@ -475,6 +475,9 @@ class RealtimeService:
         self.tts_language_capabilities = SpeechLanguageCapabilities()
         self.stt_auto_reset_supported: bool = True
         self._conns: dict[str, ConnState] = {}
+        # Optional detach tokens for per-connection Chat history listeners
+        # feeding the process KV probe manager (W5); empty unless a manager exists.
+        self._kv_chat_detachers: dict[str, Callable[[], None]] = {}
         self.total_usage = GlobalUsageMetrics()
 
         self.history = HistoryHandler(self)
@@ -553,12 +556,28 @@ class RealtimeService:
         )
         state.runtime_config.bind_trace_session(state.session_id)
         self._conns[state.session_id] = state
+        # Wire Chat history mutations (rollback/compaction) into the process KV
+        # probe manager when one is active. No-op (returns None) when disabled.
+        try:
+            from speech_to_speech.pipeline.kv_probe_manager import bind_chat_to_manager
+
+            detach = bind_chat_to_manager(state.runtime_config.chat, state.session_id)
+            if callable(detach):
+                self._kv_chat_detachers[state.session_id] = detach
+        except Exception:  # noqa: BLE001 - observability wiring never breaks register
+            logger.debug("KV probe Chat binding failed for %s", state.session_id, exc_info=True)
         self.total_usage.connections += 1
         return state.session_id
 
     def unregister(self, conn_id: str) -> None:
         self.history.close_session(conn_id)
         st = self._conns.pop(conn_id, None)
+        detach = self._kv_chat_detachers.pop(conn_id, None)
+        if callable(detach):
+            try:
+                detach()
+            except Exception:  # noqa: BLE001
+                logger.debug("KV probe Chat detach failed for %s", conn_id, exc_info=True)
         if st is not None:
             # Suppress any in-flight compaction splice so a daemon worker can't
             # mutate a Chat tied to a closed session, and don't make further

@@ -1,12 +1,5 @@
-// Pipeline Management (design 2026-12-01 §5.2/§5.3). Key set must match zh-CN/pipelineManage.ts (enforced by i18n.spec).
+// Shared copy for pipeline templates / pipeline settings. Key set must match zh-CN/pipelineManage.ts (enforced by i18n.spec).
 export default {
-  title: 'Pipeline Management',
-  desc: 'Templates and per-profile pipelines in one registry. Templates are configuration sources; machine-linked pipelines are live projections. Pipeline rows record their source template for traceability.',
-  tabs: { pipelines: 'Pipelines', templates: 'Templates' },
-  tabHint: {
-    pipelines: 'One row per profile — machines resolve to these rows via the profile fallback chain (machine → cluster baseline → prod). Rows are never templates.',
-    templates: 'Named pipeline documents. Any pipeline row can be saved as a template; applying a template writes it into a profile draft.'
-  },
   col: {
     pipeline: 'Pipeline',
     profile: 'Profile',

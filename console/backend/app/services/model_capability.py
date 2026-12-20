@@ -83,7 +83,22 @@ def _err(code: str, message: str, field: str = "", suggestion: str = "", **extra
     return ApiError(code, message, 400, detail=[detail])
 
 
-def _validate_voice(v: dict[str, Any]) -> list[dict[str, Any]]:
+def _allowed(codes: set[str] | None, fallback: tuple[str, ...], value: Any) -> bool:
+    """校验候选：给了元数据候选集时以字典为准，否则退回内置常量（旧客户端/无字典）。"""
+    allowed = codes if codes is not None else set(fallback)
+    return isinstance(value, str) and value in allowed
+
+
+def _options(
+    options_by_category: dict[str, set[str]] | None, category: str
+) -> set[str] | None:
+    """取某类元数据 code 集合；未提供该类时返回 None（沿用内置常量兜底）。"""
+    if not options_by_category or category not in options_by_category:
+        return None
+    return set(options_by_category[category] or ())
+
+
+def _validate_voice(v: dict[str, Any], *, options: set[str] | None = None) -> list[dict[str, Any]]:
     errs: list[dict[str, Any]] = []
     if not isinstance(v, dict):
         return [{"field": "voiceCapabilities", "reason": "must be an object"}]
@@ -100,13 +115,17 @@ def _validate_voice(v: dict[str, Any]) -> list[dict[str, Any]]:
         ids = v.get("voiceIds") or []
         if not isinstance(ids, list) or len(ids) > 200:
             errs.append({"field": "voiceCapabilities.voiceIds", "reason": "must be an array of at most 200"})
+        else:
+            for vid in ids:
+                if options is not None and not _allowed(options, (), vid):
+                    errs.append({"field": "voiceCapabilities.voiceIds", "reason": f"voice {vid!r} is not in metadata dictionary"})
         dv = v.get("defaultVoiceId")
         if dv and ids and dv not in ids:
             errs.append({"field": "voiceCapabilities.defaultVoiceId", "reason": "must be in voiceIds"})
     return errs
 
 
-def _validate_emotion(v: dict[str, Any], *, relaxed: bool = False) -> list[dict[str, Any]]:
+def _validate_emotion(v: dict[str, Any], *, relaxed: bool = False, options: set[str] | None = None) -> list[dict[str, Any]]:
     errs: list[dict[str, Any]] = []
     if not isinstance(v, dict):
         return [{"field": "emotionCapabilities", "reason": "must be an object"}]
@@ -121,8 +140,10 @@ def _validate_emotion(v: dict[str, Any], *, relaxed: bool = False) -> list[dict[
         if dm is not None and dm not in modes and not relaxed:
             errs.append({"field": "emotionCapabilities.defaultMode", "reason": "must be one of modes"})
         emotions = v.get("emotions") or []
-        if not isinstance(emotions, list) or any(e not in EMOTIONS for e in emotions):
-            errs.append({"field": "emotionCapabilities.emotions", "reason": f"must be subset of {EMOTIONS}"})
+        if not isinstance(emotions, list):
+            errs.append({"field": "emotionCapabilities.emotions", "reason": "must be an array"})
+        elif any(not _allowed(options, EMOTIONS, e) for e in emotions):
+            errs.append({"field": "emotionCapabilities.emotions", "reason": "must be codes from metadata dictionary"})
         de = v.get("defaultEmotion")
         if de and emotions and de not in emotions:
             errs.append({"field": "emotionCapabilities.defaultEmotion", "reason": "must be in emotions"})
@@ -142,28 +163,30 @@ def _validate_emotion(v: dict[str, Any], *, relaxed: bool = False) -> list[dict[
     return errs
 
 
-def _validate_language(v: dict[str, Any]) -> list[dict[str, Any]]:
+def _validate_language(v: dict[str, Any], *, options: set[str] | None = None) -> list[dict[str, Any]]:
     errs: list[dict[str, Any]] = []
     if not isinstance(v, dict):
         return [{"field": "languageCapabilities", "reason": "must be an object"}]
     if not v.get("supported"):
         return errs
     langs = v.get("languages") or []
-    if not isinstance(langs, list) or not (1 <= len(langs) <= 64):
-        errs.append({"field": "languageCapabilities.languages", "reason": "must contain 1-64 languages"})
+    if not isinstance(langs, list) or not (1 <= len(langs) <= 200):
+        errs.append({"field": "languageCapabilities.languages", "reason": "must contain 1-200 languages"})
     else:
         if len(set(langs)) != len(langs):
             errs.append({"field": "languageCapabilities.languages", "reason": "must be unique"})
         for code in langs:
-            if not isinstance(code, str) or not LANG_RE.match(code):
-                errs.append({"field": "languageCapabilities.languages", "reason": f"invalid BCP-47 code: {code}"})
+            if not isinstance(code, str) or (
+                not LANG_RE.match(code) and not _allowed(options, (), code)
+            ):
+                errs.append({"field": "languageCapabilities.languages", "reason": f"invalid language code: {code}"})
     default = v.get("defaultLanguage")
     if default and default not in (langs or []):
         errs.append({"field": "languageCapabilities.defaultLanguage", "reason": "must be in languages"})
     return errs
 
 
-def _validate_dialect(v: dict[str, Any], langs: list[str]) -> list[dict[str, Any]]:
+def _validate_dialect(v: dict[str, Any], langs: list[str], *, options: set[str] | None = None) -> list[dict[str, Any]]:
     errs: list[dict[str, Any]] = []
     if not isinstance(v, dict):
         return [{"field": "dialectCapabilities", "reason": "must be an object"}]
@@ -180,7 +203,9 @@ def _validate_dialect(v: dict[str, Any], langs: list[str]) -> list[dict[str, Any
             continue
         code, label, lang = d.get("code"), d.get("label"), d.get("language")
         codes.append(code)
-        if not isinstance(code, str) or not DIALECT_RE.match(code):
+        if not isinstance(code, str) or (
+            not DIALECT_RE.match(code) and not _allowed(options, (), code)
+        ):
             errs.append({"field": "dialectCapabilities.dialects.code", "reason": f"invalid dialect code: {code}"})
         if not isinstance(label, str) or not (1 <= len(label) <= 32):
             errs.append({"field": "dialectCapabilities.dialects.label", "reason": "label must be 1-32 chars"})
@@ -211,8 +236,16 @@ def _validate_speed(v: dict[str, Any]) -> list[dict[str, Any]]:
     return errs
 
 
-def validate_capability_metadata(capabilities: dict[str, Any] | None, *, card_kind: str | None = None) -> None:
-    """校验模型能力 JSON 的完整性；失败抛 400 字段级 ApiError。"""
+def validate_capability_metadata(
+    capabilities: dict[str, Any] | None, *,
+    card_kind: str | None = None,
+    options_by_category: dict[str, set[str]] | None = None,
+) -> None:
+    """校验模型能力 JSON 的完整性；失败抛 400 字段级 ApiError。
+
+    options_by_category 由调用方从能力元数据字典（当前模型 + 通用）解析；
+    未传时沿用内置常量/格式校验，保证旧客户端与无字典环境可用。
+    """
     caps = capabilities or {}
     errs: list[dict[str, Any]] = []
     if not isinstance(caps, dict):
@@ -222,15 +255,16 @@ def validate_capability_metadata(capabilities: dict[str, Any] | None, *, card_ki
         val = caps.get(key)
         if val is None:
             continue
+        opts = _options(options_by_category, key)
         if key == "voice":
-            errs += _validate_voice(val)
+            errs += _validate_voice(val, options=opts)
         elif key == "emotion":
-            errs += _validate_emotion(val, relaxed=(kind == "stt"))
+            errs += _validate_emotion(val, relaxed=(kind == "stt"), options=opts)
         elif key == "language":
-            errs += _validate_language(val)
+            errs += _validate_language(val, options=opts)
         elif key == "dialect":
             langs = ((caps.get("language") or {}).get("languages") or []) if isinstance(caps.get("language"), dict) else []
-            errs += _validate_dialect(val, langs)
+            errs += _validate_dialect(val, langs, options=opts)
         elif key == "speed":
             errs += _validate_speed(val)
     if kind and kind != "tts":
@@ -445,3 +479,18 @@ def matches_filters(card: Any, *, language: str = "", dialect: str = "", emotion
     if supports_speed is not None and bool((caps.get("speed") or {}).get("supported")) != supports_speed:
         return False
     return True
+
+
+def options_from_dictionary(db: Session, model_id: str) -> dict[str, set[str]]:
+    """从能力元数据字典读取「当前模型 + 通用」的候选 code 集合。
+
+    复用 metadata_dictionary_service.list_groups 的合并口径（模型专属优先）。
+    字典为空的类别返回空集合，校验时按「不允许自定义值」拒绝。
+    """
+    from app.models.metadata_dictionary import CATEGORIES  # noqa: PLC0415
+    from app.services import metadata_dictionary_service  # noqa: PLC0415
+
+    groups = metadata_dictionary_service.list_groups(db, model_id=model_id).get("groups") or {}
+    return {key: {str(o["code"]) for o in options} for key, options in groups.items()} | {
+        key: set() for key in CATEGORIES if key not in groups
+    }

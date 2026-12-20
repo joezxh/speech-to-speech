@@ -1,12 +1,5 @@
-// 管线管理（设计 2026-12-01 §5.2/§5.3）。与 en-US/pipelineManage.ts 键集必须一致（i18n.spec 校验）。
+// 管线模板/管线设置共用文案。与 en-US/pipelineManage.ts 键集必须一致（i18n.spec 校验）。
 export default {
-  title: '管线管理',
-  desc: '模板与按 profile 的管线同表管理。模板是配置来源，机器直接关联的管线是线上投影；管线行记录来源模板，便于追溯到配置来源。',
-  tabs: { pipelines: '管线', templates: '模板' },
-  tabHint: {
-    pipelines: '每 profile 一行——机器经回落链（机器 → 集群基线 → prod）解析到这些行。机器直接关联的管线都不是模板。',
-    templates: '可命名的管线文档。任何管线行都可"另存为模板"；模板经"用作草稿"落到 profile 草稿。'
-  },
   col: {
     pipeline: '管线',
     profile: 'Profile',

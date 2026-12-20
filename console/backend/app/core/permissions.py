@@ -63,9 +63,6 @@ PERMISSION_ROLES: dict[str, frozenset[str]] = {
     "console:tool:create": frozenset({"admin", "operator"}),
     "console:tool:update": frozenset({"admin", "operator"}),
     "console:tool:delete": frozenset({"admin", "operator"}),
-    # 前台设置（spec 2026-11-28）：读与写都开放给操作员，与对话态热更同级。
-    "console:settings:query": frozenset({"admin", "operator"}),
-    "console:settings:write": frozenset({"admin", "operator"}),
     # 模型/服务注册（总计划 Phase A）：读给操作员，写仅管理员；同步需显式授权。
     "console:model:query": frozenset({"admin", "operator"}),
     "console:model:write": frozenset({"admin"}),

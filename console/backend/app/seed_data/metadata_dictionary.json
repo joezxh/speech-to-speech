@@ -1,8 +1,8 @@
 {
   "schema": "s2s-metadata-dictionary-v1",
   "generated_at": "2026-12-20",
-  "note": "ASR/TTS 模型能力元数据字典：语言、情感、方言、语速四类；每个 code 一行一 locale 一模型，中英文各一行。model_id 空串表示通用条目，迁移 seed 与手工导入 SQL 均由此生成。",
-  "categories": ["language", "emotion", "dialect", "speed"],
+  "note": "ASR/TTS 模型能力元数据字典：语言、情感、方言、语速、音色五类；每个 code 一行一 locale 一模型，中英文各一行。model_id 空串表示通用条目，迁移 seed 与手工导入 SQL 均由此生成。音色条目来源于音色库的内置音色（参数目录默认 speaker）。",
+  "categories": ["language", "emotion", "dialect", "speed", "voice"],
   "locales": ["zh-CN", "en-US"],
   "items": [
     {"category": "language", "code": "auto", "labels": {"zh-CN": "自动检测", "en-US": "Auto detect"}, "model_id": "", "sortOrder": 10, "enabled": true},
@@ -36,6 +36,10 @@
     {"category": "speed", "code": "1", "labels": {"zh-CN": "1 倍速（正常）", "en-US": "1x (Normal)"}, "model_id": "", "sortOrder": 30, "enabled": true},
     {"category": "speed", "code": "1.25", "labels": {"zh-CN": "1.25 倍速", "en-US": "1.25x"}, "model_id": "", "sortOrder": 40, "enabled": true},
     {"category": "speed", "code": "1.5", "labels": {"zh-CN": "1.5 倍速", "en-US": "1.5x"}, "model_id": "", "sortOrder": 50, "enabled": true},
-    {"category": "speed", "code": "2", "labels": {"zh-CN": "2 倍速", "en-US": "2x"}, "model_id": "", "sortOrder": 60, "enabled": true}
+    {"category": "speed", "code": "2", "labels": {"zh-CN": "2 倍速", "en-US": "2x"}, "model_id": "", "sortOrder": 60, "enabled": true},
+
+    {"category": "voice", "code": "Aiden", "labels": {"zh-CN": "Aiden", "en-US": "Aiden"}, "model_id": "", "sortOrder": 10, "enabled": true},
+    {"category": "voice", "code": "Cherry", "labels": {"zh-CN": "Cherry", "en-US": "Cherry"}, "model_id": "", "sortOrder": 20, "enabled": true},
+    {"category": "voice", "code": "Ethan", "labels": {"zh-CN": "Ethan", "en-US": "Ethan"}, "model_id": "", "sortOrder": 30, "enabled": true}
   ]
 }

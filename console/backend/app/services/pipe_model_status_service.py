@@ -8,9 +8,10 @@
 
 - 未配置模型（model_id 为空）→ offline；
 - 模型卡片不存在 → offline（模型不存在）；
-- 卡片关联的注册服务（mdl_service.model_card_id）中，endpoint 为 http(s)
-  者发起 GET：收到**任意 HTTP 响应**（含 4xx/5xx）即视为可连通 → online；
-- 同一批服务中 state == "online" → online；
+- 模型卡片关联的部署（mdl_deployment.model_card_id）所对应注册服务的
+  endpoint 为 http(s) 者发起 GET：收到**任意 HTTP 响应**（含 4xx/5xx）即
+  视为可连通 → online；
+- 同一批部署中 agent_state == "online" → online；
 - 均无证据 → offline。
 
 容错约束：各模型检测独立执行，单个失败不影响其他检测与应用启动；
@@ -28,7 +29,7 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.mdl_service import MdlService
+from app.models.mdl_service import MdlDeployment, MdlService
 from app.models.pipe_binding import CfgPipelineTemplateModel
 from app.repositories import mdl_registry_repository
 
@@ -49,10 +50,13 @@ def _probe_model(session: Session, model_id: str, cache: dict[str, bool]) -> boo
     try:
         card = mdl_registry_repository.get_card(session, model_id)
         if card is not None:
-            services = session.scalars(
-                select(MdlService).where(MdlService.model_card_id == model_id)
+            # 模型关系已下沉到 mdl_deployment：join 出该卡片对应的服务实例。
+            linked = session.execute(
+                select(MdlService, MdlDeployment)
+                .join(MdlDeployment, MdlDeployment.service_id == MdlService.service_id)
+                .where(MdlDeployment.model_card_id == model_id)
             ).all()
-            for svc in services:
+            for svc, dep in linked:
                 endpoint = (svc.endpoint or "").strip()
                 if endpoint.startswith(("http://", "https://")):
                     try:
@@ -63,7 +67,7 @@ def _probe_model(session: Session, model_id: str, cache: dict[str, bool]) -> boo
                         break
                     except httpx.HTTPError:
                         continue  # 传输层失败，继续下一证据
-                if svc.state == STATUS_ONLINE:
+                if dep.agent_state == STATUS_ONLINE:
                     result = True
                     break
     except Exception as exc:  # noqa: BLE001 - 探测失败等价于 offline

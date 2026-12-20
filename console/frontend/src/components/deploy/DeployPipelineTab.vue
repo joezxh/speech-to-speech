@@ -62,12 +62,13 @@
   </div>
 
   <!-- 引擎 Pipeline 阶段建议流程图 —— 三条独立箭头链 -->
-  <div class="card pipeline-flow-card" v-if="!allVisibleStages.length">
+  <div v-if="!allVisibleStages.length" class="card pipeline-flow-card">
     <h3>{{ t('deploy.pipelineFlow.title') }}</h3>
     <p class="hint">{{ t('deploy.pipelineFlow.noStages') }}</p>
   </div>
-  <div class="card pipeline-flow-card" v-else>
-    <h3>{{ t('deploy.pipelineFlow.title') }}
+  <div v-else class="card pipeline-flow-card">
+    <h3>
+      {{ t('deploy.pipelineFlow.title') }}
       <span class="hint">{{ t('deploy.pipelineFlow.hint') }}</span>
     </h3>
 
@@ -90,8 +91,10 @@
                 </div>
               </template>
               <button
+                type="button"
                 class="pipeline-node pipeline-node-global"
                 :class="[`pipeline-node-global-${stage}`, { active: selectedStage === stage }]"
+                :aria-pressed="selectedStage === stage"
                 @click="selectedStage = stage"
               >
                 <span class="pipeline-node-label">
@@ -145,8 +148,10 @@
                 </div>
               </template>
               <button
+                type="button"
                 class="pipeline-node"
                 :class="{ active: selectedStage === stage }"
+                :aria-pressed="selectedStage === stage"
                 @click="selectedStage = stage"
               >
                 <span class="pipeline-node-label">
@@ -156,7 +161,7 @@
                 <span class="pipeline-node-desc">{{ shortMeaning(stage) }}</span>
               </button>
             </a-tooltip>
-            <div class="pipeline-node-select" v-if="hasModelDropdown(stage)" @click.stop>
+            <div v-if="hasModelDropdown(stage)" class="pipeline-node-select" @click.stop>
               <a-select
                 :value="currentModelOf(stage) ?? undefined"
                 :options="optionsOf(stage)"
@@ -203,8 +208,10 @@
                 </div>
               </template>
               <button
+                type="button"
                 class="pipeline-node pipeline-node-peripheral"
                 :class="[`pipeline-node-peripheral-${stage}`, { active: selectedStage === stage }]"
+                :aria-pressed="selectedStage === stage"
                 @click="selectedStage = stage"
               >
                 <span class="pipeline-node-label">

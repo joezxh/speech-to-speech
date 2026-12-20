@@ -1,0 +1,40 @@
+# DuplexKit streaming-KV bridge + Gemma4 mmproj audio — minimal profile (W4 spec B).
+#
+# 在 ``duplex-kv`` 后端的全部连接字段之上，启用 request.audio 的 PCM 分块
+# 探测（24 kHz / 240 ms 一块，float32 LE -> base64），走 DuplexKit server 的
+# Gemma4 多模态投影音频通路。bridge 不支持音频能力时自动一次性降级为纯文本。
+# 本后端是独立可选项，不改动 STT / 声纹 / 情感链路（stt_enabled: false）。
+#
+# 仅演示 LLM 段；完整生产配置可从 ``config/local/prod.yaml`` 复制后替换 llm block。
+# 环境自检：
+#   python scripts/check_duplex_kv_env.py --bridge-url http://127.0.0.1:8080
+schema_version: 1
+blocks:
+  vad: {kind: vad, backend: silero}
+  stt: {kind: stt, backend: openai}
+  llm:
+    kind: llm
+    backend: gemma4-mmproj
+    settings:
+      model_name: gemma4-mmproj-default
+      bridge_url: http://127.0.0.1:8080
+      bridge_timeout_ms: 1500
+      request_timeout_s: 120.0
+      profile_name: gemma4-e4b-mmproj
+      n_ctx: 8192
+      n_seq_max: 4
+      session_seq_group: true
+      reset_system_prompt: true
+      enable_tools: false
+      stream: true
+      language: zh
+      audio_enabled: true
+      input_sample_rate: 24000
+      chunk_ms: 240
+      audio_open_prefix: "<|audio|>"
+      text_only_fallback: true
+      stt_enabled: false
+  tts: {kind: tts, backend: openai}
+pipelines:
+  primary:
+    stages: {vad: vad, stt: stt, llm: llm, tts: tts}

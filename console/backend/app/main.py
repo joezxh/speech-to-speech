@@ -28,6 +28,7 @@ from app.services import (
     pipe_model_status_service,
     seed_service,
     ops_turn_latency_indexer,
+    ops_kv_probe_indexer,
 )
 
 configure_logging(app_settings.log_level)
@@ -161,6 +162,9 @@ async def lifespan(app: FastAPI):
     # worker), reading the pipeline's own log file. It never blocks a request.
     indexer = asyncio.create_task(ops_turn_latency_indexer.run_forever())
 
+    # W6 KV probe indexer: same cursor/rotation lifecycle, same pipeline log.
+    kv_probe_indexer = asyncio.create_task(ops_kv_probe_indexer.run_forever())
+
     # Task 18：路由记账异步落库（submit 不阻塞选台；周期 flush 批量写）。
     route_flush = asyncio.create_task(_route_log_flush_loop())
 
@@ -194,6 +198,9 @@ async def lifespan(app: FastAPI):
         indexer.cancel()
         with suppress(asyncio.CancelledError):
             await indexer
+        kv_probe_indexer.cancel()
+        with suppress(asyncio.CancelledError):
+            await kv_probe_indexer
         route_flush.cancel()
         with suppress(asyncio.CancelledError):
             await route_flush

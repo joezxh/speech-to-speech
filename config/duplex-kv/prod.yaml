@@ -1,0 +1,35 @@
+# DuplexKit streaming-KV bridge — minimal pipeline profile (W4 spec A).
+#
+# 仅演示把 LLM 阶段切换为外部 DuplexKit ``streaming_kv_server`` 的
+# ``duplex-kv`` 后端；VAD/STT/TTS 沿用最小可用骨架（silero / openai）。
+# 完整生产部署（runtime、models、env 插值、其他 stage 凭据）可从
+# ``config/local/prod.yaml`` 复制后，仅替换下面的 ``llm`` block。
+#
+# 前置条件：独立运行 DuplexKit streaming_kv_server（默认
+# http://127.0.0.1:8080）。环境自检：
+#   python scripts/check_duplex_kv_env.py --bridge-url http://127.0.0.1:8080
+# 部署细节见 docs/streaming-kv-probe-deployment-CN.md。
+schema_version: 1
+blocks:
+  vad: {kind: vad, backend: silero}
+  stt: {kind: stt, backend: openai}
+  llm:
+    kind: llm
+    backend: duplex-kv
+    settings:
+      model_name: duplex-kv-default
+      bridge_url: http://127.0.0.1:8080
+      bridge_timeout_ms: 1500
+      request_timeout_s: 120.0
+      profile_name: gemma4-e4b
+      n_ctx: 8192
+      n_seq_max: 4
+      session_seq_group: true
+      reset_system_prompt: true
+      enable_tools: false
+      stream: true
+      language: zh
+  tts: {kind: tts, backend: openai}
+pipelines:
+  primary:
+    stages: {vad: vad, stt: stt, llm: llm, tts: tts}

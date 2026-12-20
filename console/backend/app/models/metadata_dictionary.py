@@ -1,6 +1,6 @@
-"""模型能力元数据字典表（语言/情感/方言/语速）。
+"""模型能力元数据字典表（语言/情感/方言/语速/音色）。
 
-一张表按 category 区分四类元数据，一行一个 locale（中英文各一行），
+一张表按 category 区分五类元数据，一行一个 locale（中英文各一行），
 再按 model_id 区分模型；空串表示通用条目（适用于所有模型）。
 (cat, code, locale, model_id) 唯一（排除软删）。数据由迁移 seed 预置，管理端可 CRUD。
 """
@@ -18,14 +18,15 @@ CATEGORY_LANGUAGE = "language"
 CATEGORY_EMOTION = "emotion"
 CATEGORY_DIALECT = "dialect"
 CATEGORY_SPEED = "speed"
-CATEGORIES = (CATEGORY_LANGUAGE, CATEGORY_EMOTION, CATEGORY_DIALECT, CATEGORY_SPEED)
+CATEGORY_VOICE = "voice"
+CATEGORIES = (CATEGORY_LANGUAGE, CATEGORY_EMOTION, CATEGORY_DIALECT, CATEGORY_SPEED, CATEGORY_VOICE)
 
 DEFAULT_LOCALE = "zh-CN"
 LOCALES = ("zh-CN", "en-US")
 
 
 class MetadataDictionary(Base):
-    """ASR/TTS 模型支持的语言、情感、方言、语速元数据（双语字典）。"""
+    """ASR/TTS 模型支持的语言、情感、方言、语速、音色元数据（双语字典）。"""
 
     __tablename__ = "mdl_metadata_dictionary"
     __table_args__ = (

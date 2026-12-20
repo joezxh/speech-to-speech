@@ -1,5 +1,5 @@
 /**
- * HTTP client for 管线管理（设计 2026-12-01 §5.2/§5.3）：
+ * HTTP client for 管线模板 / 管线设置：
  * 统一管线表行（管线/模板同表，is_template 区分）与模板 CRUD/动作。
  *
  * 后端端点：

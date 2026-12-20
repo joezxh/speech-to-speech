@@ -42,6 +42,18 @@ describe('shell routing', () => {
     expect(matched[matched.length - 1]?.redirect).toEqual({ name: 'overview' })
   })
 
+  it('管线管理已下线：菜单/路由消失，旧路径重定向到管线模板', () => {
+    const r = makeRouter()
+    expect(r.getRoutes().some((route) => route.name === 'pipeline-manage')).toBe(false)
+    expect(r.getRoutes().some((route) => (route.meta as { navKey?: string }).navKey === 'nav.pipelines')).toBe(false)
+    const redirect = r.resolve('/console/pipelines').matched.at(-1)?.redirect as
+      | ((to: { query: Record<string, string> }) => unknown)
+      | undefined
+    expect(redirect).toBeTypeOf('function')
+    expect(redirect!({ query: { tab: 'templates' } })).toEqual({ name: 'templates', query: { tab: 'pipeline' } })
+    expect(r.resolve('/console/deploy').matched.map((m) => m.name).filter(Boolean)).toEqual(['console', 'deploy'])
+  })
+
   it('redirects every legacy path to its new name', () => {
     const r = makeRouter()
     const redirectTo = (p: string) => {
@@ -54,7 +66,7 @@ describe('shell routing', () => {
     // 发布台账（release）已下线：/console/versions 不再映射到任何路由，回落 '/'。
     const sessionRedirect = redirectTo('/console/sessions') as (to: { query: Record<string, string> }) => unknown
     expect(sessionRedirect({ query: { machine: 'node-a01' } })).toEqual({
-      name: 'settings',
+      name: 'deploy',
       query: { machine: 'node-a01' }
     })
   })

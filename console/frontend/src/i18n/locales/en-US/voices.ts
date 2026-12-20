@@ -3,7 +3,7 @@ export default {
   tabs: { voices: 'Voices', dictionary: 'Capability metadata' },
   dict: {
     allCategories: 'All categories', allLocales: 'All locales',
-    category: { language: 'Language', emotion: 'Emotion', dialect: 'Dialect', speed: 'Speed' },
+    category: { voice: 'Voice', language: 'Language', emotion: 'Emotion', dialect: 'Dialect', speed: 'Speed' },
     categoryLabel: 'Category', model: 'Model', allModels: 'All models', globalModel: 'Global (all models)',
     modelHint: 'Choose "Global" to apply this entry to every model',
     localeNames: { 'zh-CN': 'Chinese', 'en-US': 'English' },
@@ -12,7 +12,7 @@ export default {
     saved: 'Saved', deleted: 'Deleted', empty: 'No matching data',
     total: '{total} entries', prev: 'Previous', next: 'Next',
     deleteTitle: 'Delete metadata', deleteConfirm: 'Delete "{label}"? This soft-deletes the entry.',
-    codeHint: 'e.g. zh-CN / happy / zh-CN:mandarin / 1.5',
+    codeHint: 'e.g. Aiden / zh-CN / happy / zh-CN:mandarin / 1.5',
   },
   status: { draft: 'Draft', precomputing: 'Precomputing', ready: 'Ready', failed: 'Failed' },
   source: { builtin: 'Built-in', clone: 'Clone', design: 'Designed' },

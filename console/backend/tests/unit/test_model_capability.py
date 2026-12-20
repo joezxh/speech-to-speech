@@ -43,6 +43,21 @@ def _card(**caps):
 
 def test_valid_capability_metadata():
     mc.validate_capability_metadata(mc.capabilities_of(_card()), card_kind="tts")
+    # 字典口径：候选集中在 options_by_category 中，自定义值应被拒绝。
+    options = {
+        "voice": {"v1"}, "emotion": {"neutral", "happy"},
+        "language": {"zh-CN", "en-US"},
+        "dialect": {"zh-CN:mandarin", "zh-CN:cantonese"}, "speed": {"1"},
+    }
+    mc.validate_capability_metadata(mc.capabilities_of(_card()), card_kind="tts", options_by_category=options)
+    with pytest.raises(ApiError) as exc:
+        mc.validate_capability_metadata(
+            mc.capabilities_of(_card(emotion_capabilities={
+                "supported": True, "modes": ["preset"], "emotions": ["neutral", "custom"],
+                "defaultEmotion": "neutral",
+            })), card_kind="tts", options_by_category=options,
+        )
+    assert exc.value.detail[0]["field"] == "emotionCapabilities.emotions"
 
 
 def test_invalid_language_and_dialect():

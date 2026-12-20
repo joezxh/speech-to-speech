@@ -98,6 +98,9 @@ class ResolvedPipeline:
     stages: dict[str, ResolvedStage] = field(repr=False)
     options: dict[str, Any] = field(repr=False)
     model_cards: Mapping[str, ModelCard] = field(default_factory=dict, repr=False)
+    # Streaming KV probe / LCP settings (StreamingKVProbeArguments field set),
+    # resolved from the same pipeline options mapping; empty when unconfigured.
+    kv_probe: dict[str, Any] = field(default_factory=dict, repr=False)
 
 
 @dataclass
@@ -344,6 +347,23 @@ def _settings(
     return result
 
 
+def _split_pipeline_kv_options(raw_options: Any) -> tuple[Any, dict[str, Any]]:
+    """Split raw pipeline ``options`` into core and streaming-KV mappings.
+
+    ``StreamingKVProbeArguments`` owns the 14 ``kv_*``/``enable_streaming_kv_probe``
+    keys, while :class:`ModuleArguments` owns the historical pipeline keys.
+    Returning the raw non-mapping untouched lets :func:`_settings` emit the
+    standard "Use a mapping with string keys" diagnostic.
+    """
+    if not isinstance(raw_options, dict):
+        return raw_options, {}
+    from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import KV_PROBE_FIELD_NAMES
+
+    kv_supplied = {key: value for key, value in raw_options.items() if key in KV_PROBE_FIELD_NAMES}
+    core_supplied = {key: value for key, value in raw_options.items() if key not in KV_PROBE_FIELD_NAMES}
+    return core_supplied, kv_supplied
+
+
 def _client_settings(
     document: ConfigDocument,
     supplied: Any,
@@ -521,13 +541,25 @@ def validate_config(document: ConfigDocument) -> None:
         count = _value(document, pipeline.get("num_pipelines", 1), int, (*path, "num_pipelines"), None)
         if not _is_env(count) and count < 1:
             _error(document, (*path, "num_pipelines"), "Use a positive integer instance count.")
+        core_options_raw, kv_options_raw = _split_pipeline_kv_options(pipeline.get("options", {}))
         options = _settings(
             document,
-            pipeline.get("options", {}),
+            core_options_raw,
             module,
             (*path, "options"),
             None,
             only=_MODULE_PIPELINE,
+        )
+        # Validate the streaming-KV option subset against its own dataclass;
+        # resolved values are produced in resolve_config (validation-only here).
+        from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import StreamingKVProbeArguments
+
+        _settings(
+            document,
+            kv_options_raw,
+            StreamingKVProbeArguments,
+            (*path, "options"),
+            None,
         )
         _check_composition(document, name, stage_blocks, options, registries)
     _validate_models_section(document)
@@ -611,14 +643,25 @@ def resolve_config(
             if "num_pipelines" in pipeline
             else "default"
         )
+        core_options_raw, kv_options_raw = _split_pipeline_kv_options(pipeline.get("options", {}))
         options = _settings(
             document,
-            pipeline.get("options", {}),
+            core_options_raw,
             module,
             ("pipelines", name, "options"),
             environment,
             sources,
             only=_MODULE_PIPELINE,
+        )
+        from speech_to_speech.arguments_classes.streaming_kv_probe_arguments import StreamingKVProbeArguments
+
+        kv_options = _settings(
+            document,
+            kv_options_raw,
+            StreamingKVProbeArguments,
+            ("pipelines", name, "options"),
+            environment,
+            sources,
         )
         stage_blocks = {kind: document.data["blocks"][block_id] for kind, block_id in pipeline["stages"].items()}
         _check_composition(document, name, stage_blocks, options, registries)
@@ -645,5 +688,11 @@ def resolve_config(
             else:
                 selection = BackendSelection(spec, spec.normalize(config_type(**deepcopy(settings))))
             stages[kind] = ResolvedStage(block_id, kind, block["backend"], settings, selection)
-        resolved[name] = ResolvedPipeline(count, stages, options, _apply_model_overrides(document, environment))
+        resolved[name] = ResolvedPipeline(
+            count,
+            stages,
+            options,
+            _apply_model_overrides(document, environment),
+            kv_probe=kv_options,
+        )
     return ResolvedConfig(runtime, resolved, client, sources, data=document.data)

@@ -45,9 +45,6 @@ def test_registry_contains_the_registered_codes():
         "console:tool:create",
         "console:tool:update",
         "console:tool:delete",
-        # 前台设置（spec 2026-11-28）
-        "console:settings:query",
-        "console:settings:write",
         # 模型与服务快照（2026-11-29 注册快照迁移引入）
         "console:model:query",
         "console:model:write",

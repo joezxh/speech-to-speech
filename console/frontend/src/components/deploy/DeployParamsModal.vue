@@ -1,13 +1,13 @@
 <template>
   <a-modal
+    class="dpm-modal"
     :open="open"
     :title="t('deploy.modal.title') + ' · ' + machineId"
-    :width="1200"
+    width="min(1200px, calc(100vw - 32px))"
     :mask-closable="false"
     destroy-on-close
     :footer="null"
     @update:open="(v: boolean) => emit('update:open', v)"
-    class="dpm-modal"
   >
     <!-- Header -->
     <div class="dpm-header">
@@ -41,6 +41,7 @@
           v-model:value="searchQuery"
           size="small"
           :placeholder="t('deploy.modal.search')"
+          :aria-label="t('deploy.modal.search')"
           allow-clear
           class="dpm-search"
         />
@@ -50,11 +51,13 @@
     <!-- Body: tree + params -->
     <div class="dpm-body">
       <!-- Left tree -->
-      <div class="dpm-tree">
+      <div class="dpm-tree" role="group" :aria-label="t('deploy.modal.title')">
         <!-- "All stages" entry -->
         <button
+          type="button"
           class="dpm-tree-item dpm-tree-all"
           :class="{ selected: selectedStage === ALL_STAGES_KEY }"
+          :aria-pressed="selectedStage === ALL_STAGES_KEY"
           @click="selectedStage = ALL_STAGES_KEY"
         >
           <span class="dpm-tree-label">{{ t('deploy.modal.filter.all') }}</span>
@@ -64,12 +67,14 @@
         <button
           v-for="stage in STAGE_ORDER"
           :key="stage"
+          type="button"
           class="dpm-tree-item"
           :class="{
             selected: selectedStage === stage,
             disabled: !stageHasParams(stage),
           }"
           :disabled="!stageHasParams(stage)"
+          :aria-pressed="selectedStage === stage"
           @click="stageHasParams(stage) && (selectedStage = stage)"
         >
           <span class="dpm-tree-label">{{ stage.toUpperCase() }}</span>
@@ -552,6 +557,12 @@ function handleResetModified(): void {
 
 <style scoped lang="less">
 .dpm-modal {
+  :deep(.ant-modal) {
+    top: 24px;
+    max-width: calc(100vw - 32px);
+    padding-bottom: 24px;
+  }
+
   :deep(.ant-modal-content) {
     background: #0f172a;
     border: 1px solid rgba(148, 163, 184, 0.15);
@@ -568,6 +579,8 @@ function handleResetModified(): void {
     }
   }
   :deep(.ant-modal-body) {
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
     padding: 14px 20px;
     background: transparent;
   }
@@ -691,8 +704,8 @@ function handleResetModified(): void {
 .dpm-body {
   display: flex;
   gap: 12px;
-  height: 480px;
-  min-height: 480px;
+  height: clamp(320px, calc(100vh - 280px), 560px);
+  min-height: 320px;
 }
 .dpm-tree {
   width: 160px;
@@ -735,6 +748,11 @@ function handleResetModified(): void {
     color: #475569;
     cursor: not-allowed;
     opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
   }
 }
 .dpm-tree-all {
@@ -919,13 +937,17 @@ function handleResetModified(): void {
 
 /* ========= Footer ========= */
 .dpm-footer {
+  position: sticky;
+  bottom: -14px;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   margin-top: 14px;
-  padding-top: 12px;
+  padding: 12px 0 4px;
   border-top: 1px solid rgba(148, 163, 184, 0.15);
+  background: #0f172a;
 }
 .dpm-footer-left {
   display: flex;
@@ -934,5 +956,109 @@ function handleResetModified(): void {
 .dpm-footer-right {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .dpm-header {
+    align-items: stretch;
+  }
+
+  .dpm-counts {
+    flex-wrap: wrap;
+  }
+
+  .dpm-filters {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dpm-search {
+    flex: 1;
+    width: auto;
+    min-width: 180px;
+  }
+
+  .dpm-body {
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+
+  .dpm-tree {
+    width: auto;
+    max-height: 168px;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .dpm-tree-item {
+    flex: 0 0 auto;
+  }
+
+  .dpm-tree-sep {
+    width: 1px;
+    height: 28px;
+    margin: 0 2px;
+  }
+
+  .dpm-params {
+    max-height: 52vh;
+  }
+
+  .dpm-row-what {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .dpm-row-edit {
+    flex-wrap: wrap;
+  }
+
+  .dpm-control,
+  .dpm-model-select {
+    max-width: none;
+    min-width: min(220px, 100%);
+    width: 100%;
+  }
+
+  .dpm-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dpm-footer-left,
+  .dpm-footer-right {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dpm-footer-right .ant-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 520px) {
+  :deep(.ant-modal) {
+    max-width: calc(100vw - 16px);
+  }
+
+  :deep(.ant-modal-body) {
+    padding: 12px;
+  }
+
+  .dpm-count-chip {
+    flex: 1 1 calc(50% - 8px);
+    justify-content: center;
+  }
+
+  .dpm-filter-radio {
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
 }
 </style>
