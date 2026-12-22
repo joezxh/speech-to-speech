@@ -30,13 +30,24 @@ class AgentClient:
         response.raise_for_status()
         return response.json()["data"]
 
-    def pull_config(self, token: str, machine_id: str, if_none_match: str = "") -> tuple[int, dict | None]:
+    def pull_config(
+        self,
+        token: str,
+        machine_id: str,
+        if_none_match: str = "",
+        *,
+        partial: bool = False,
+    ) -> tuple[int, dict | None]:
         headers = self._headers(token)
         if if_none_match:
             headers["If-None-Match"] = if_none_match
+        params: dict[str, str] = {"machine_id": machine_id}
+        if partial:
+            # P0-b：refused 键以 data.refused/warnings 返回而非整包 400。
+            params["partial"] = "true"
         response = httpx.get(
             f"{self.base_url}/api/v1/agent/config",
-            params={"machine_id": machine_id},
+            params=params,
             headers=headers,
             timeout=self.timeout,
         )

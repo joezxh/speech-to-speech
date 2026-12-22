@@ -25,6 +25,7 @@ import wave
 from dataclasses import dataclass
 
 import requests
+from speech_to_speech.unified_settings import get_settings
 
 DEFAULT_TIMEOUT_SEC = 30.0
 DEFAULT_MIN_SUB_SEC = 0.8
@@ -195,15 +196,14 @@ class DiarizationClient:
 
 def get_client():
     """按环境变量构建 Client；DIARIZATION_BASE_URL 未配置返回 None（功能关闭）。"""
-    base = os.environ.get("DIARIZATION_BASE_URL", "").strip()
+    base = get_settings().get_str("runtime.livekit_worker.diarization_base_url", "").strip()
     if not base:
         return None
     return DiarizationClient(
         base,
-        timeout_sec=float(os.environ.get("DIARIZATION_TIMEOUT_SEC", str(DEFAULT_TIMEOUT_SEC))),
-        min_sub_sec=float(os.environ.get("DIARIZATION_MIN_SUB_SEC", str(DEFAULT_MIN_SUB_SEC))),
-        max_subsegments=int(os.environ.get("DIARIZATION_MAX_SUBSEGMENTS",
-                                           str(DEFAULT_MAX_SUBSEGMENTS))),
+        timeout_sec=float(get_settings().get_str("runtime.livekit_worker.diarization_timeout_sec", str(DEFAULT_TIMEOUT_SEC))),
+        min_sub_sec=float(get_settings().get_str("runtime.livekit_worker.diarization_min_sub_sec", str(DEFAULT_MIN_SUB_SEC))),
+        max_subsegments=int(get_settings().get_str("runtime.livekit_worker.diarization_max_subsegments", str(DEFAULT_MAX_SUBSEGMENTS))),
     )
 
 

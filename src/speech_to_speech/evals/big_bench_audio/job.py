@@ -9,17 +9,18 @@ import sys
 from pathlib import Path
 
 from speech_to_speech.evals.big_bench_audio.hub import ensure_private_dataset, slugify
+from speech_to_speech.unified_settings import get_settings
 
 
 def main() -> int:
-    output = Path(os.environ.get("S2S_REPORT_DIR", "/output"))
+    output = Path(get_settings().get_str("evals.big_bench_audio.report_dir", "/output"))
     output.mkdir(parents=True, exist_ok=True)
-    label = os.environ.get("S2S_LABEL", os.environ.get("JOB_ID", "local"))
+    label = get_settings().get_str("evals.big_bench_audio.label", get_settings().get_str("evals.big_bench_audio.job_id", "local"))
     name = slugify(label)
     server_log = output / f"{name}-server.log"
     # OpenAI-compatible clients read this environment variable; never put keys
     # into command-line arguments, printed commands, or report metadata.
-    os.environ.setdefault("OPENAI_API_KEY", os.environ.get("HF_TOKEN", ""))
+    os.environ.setdefault("OPENAI_API_KEY", get_settings().get_str("integrations.providers.hf_token", ""))
     default_server = [
         "--stt",
         "parakeet-tdt",
@@ -30,9 +31,9 @@ def main() -> int:
         "--llm_backend",
         "chat-completions",
         "--model_name",
-        os.environ.get("S2S_LLM_MODEL", "Qwen/Qwen3.5-9B:together"),
+        get_settings().get_str("evals.big_bench_audio.llm_model", "Qwen/Qwen3.5-9B:together"),
         "--responses_api_base_url",
-        os.environ.get("S2S_LLM_BASE_URL", "https://router.huggingface.co/v1"),
+        get_settings().get_str("evals.big_bench_audio.llm_base_url", "https://router.huggingface.co/v1"),
     ]
     args = [
         "run",
@@ -40,17 +41,22 @@ def main() -> int:
         "--spawn-log",
         str(server_log),
         "--subset",
-        os.environ.get("S2S_SUBSET", "vibe"),
+        get_settings().get_str("evals.big_bench_audio.subset", "vibe"),
         "--label",
         label,
         "--out",
         str(output / f"{name}.json"),
     ]
-    for env, flag in (("S2S_LIMIT", "--limit"), ("S2S_COMPARE", "--compare"), ("S2S_PUSH_TO_HUB", "--push-to-hub")):
-        if os.environ.get(env):
-            args.extend([flag, os.environ[env]])
-    args.extend(shlex.split(os.environ.get("S2S_EVAL_ARGS", "")))
-    server_args = shlex.split(os.environ["S2S_SERVE_ARGS"]) if os.environ.get("S2S_SERVE_ARGS") else default_server
+    for yaml_path, flag in (
+        ("evals.big_bench_audio.subset", "--limit"),
+        ("evals.big_bench_audio.label", "--compare"),
+        ("evals.big_bench_audio.push_to_hub", "--push-to-hub"),
+    ):
+        val = get_settings().get_str(yaml_path)
+        if val:
+            args.extend([flag, val])
+    args.extend(shlex.split(get_settings().get_str("evals.big_bench_audio.eval_args", "")))
+    server_args = shlex.split(get_settings().get_str("evals.big_bench_audio.serve_args")) if get_settings().get_str("evals.big_bench_audio.serve_args") else default_server
     completed = subprocess.run(
         [sys.executable, "-m", "speech_to_speech.evals.big_bench_audio", *args, "--", *server_args]
     )
@@ -58,13 +64,14 @@ def main() -> int:
     # it in the private result repo as well as the report when configured.
     if server_log.exists():
         log = server_log.read_text(errors="replace")
-        for key in ("HF_TOKEN", "OPENAI_API_KEY", "S2S_API_KEY"):
-            if os.environ.get(key):
-                log = log.replace(os.environ[key], "<redacted>")
+        for yaml_key in ("integrations.providers.hf_token", "integrations.providers.openai_api_key", "evals.big_bench_audio.api_key"):
+            val = get_settings().get_str(yaml_key)
+            if val:
+                log = log.replace(val, "<redacted>")
         server_log.write_text(log)
         if completed.returncode:
             print("\nServer log (last 100 lines):\n" + "\n".join(log.splitlines()[-100:]), flush=True)
-        repo = os.environ.get("S2S_PUSH_TO_HUB")
+        repo = get_settings().get_str("evals.big_bench_audio.push_to_hub")
         if repo:
             from huggingface_hub import HfApi
 

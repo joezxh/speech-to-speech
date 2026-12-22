@@ -40,12 +40,7 @@ from speech_to_speech.backend_registry import (
     HandlerContext,
     create_backend_handler,
 )
-from speech_to_speech.console_integration import (
-    ConsoleAttachment,
-    ConsoleOptions,
-    StartupError,
-    attachment_for_server,
-)
+from speech_to_speech.console_integration import StartupError
 from speech_to_speech.pipeline.cancel_scope import CancelScope
 from speech_to_speech.pipeline.console import console, model_startup_output
 from speech_to_speech.pipeline.ports import PortRegistry
@@ -71,13 +66,14 @@ from speech_to_speech.utils.thread_manager import ThreadManager
 from speech_to_speech.utils.utils import resolve_device
 from speech_to_speech.VAD.vad_handler import VADHandler
 from speech_to_speech.worker_integration import SwitchOptions, WorkerIntegrationError
+from speech_to_speech.unified_settings import get_settings
 
 # Prefer locally-bundled NLTK data so it never has to fetch punkt/tagger over a
 # proxied/air-gapped egress that trips the SSRF guard (CWE-918). On Windows the
 # data lives in the repo's cache/nltk_data; in the container it is mounted at
 # /root/nltk_data. NLTK_DATA, if set, takes precedence. Missing dirs are skipped.
 for _nltk_dir in (
-    os.environ.get("NLTK_DATA"),
+    get_settings().get_str("runtime.process_env.nltk_data"),
     str(Path(__file__).resolve().parents[2] / "cache" / "nltk_data"),
     "/root/nltk_data",
 ):
@@ -459,7 +455,7 @@ def apply_diarization_switch(module_kwargs: Any, enabled: bool) -> None:
 
 def validate_local_asr_mode(*, stt_backend_name: str | None) -> None:
     """local ASR 模式要求 serve 已选 STT 定义（spec §9）。"""
-    if os.environ.get("LIVEKIT_WORKER_ASR_MODE", "gateway").strip().lower() != "local":
+    if get_settings().get_str("runtime.livekit_worker.asr_mode", "gateway").strip().lower() != "local":
         return
     if not stt_backend_name or stt_backend_name == "none":
         raise WorkerIntegrationError(
@@ -895,7 +891,6 @@ def build_pipeline(
     stop_event: Event,
     *,
     host: str | None = None,
-    console_attachment: ConsoleAttachment | None = None,
     agent_options: AgentOptions | None = None,
     livekit_options: SwitchOptions | None = None,
 ) -> ThreadManager:
@@ -983,7 +978,6 @@ def build_pipeline(
             if module_kwargs.enable_llm_proxy
             else None
         ),
-        console_attachment=console_attachment,
         agent=agent,
     )
 
@@ -1001,7 +995,6 @@ def build_local_pipeline(
     args: ParsedArguments,
     stop_event: Event,
     *,
-    console_attachment: ConsoleAttachment | None = None,
     livekit_options: SwitchOptions | None = None,
 ) -> ThreadManager:
     """Compose the canonical server and audio client over a forced loopback URL."""
@@ -1040,7 +1033,7 @@ def build_local_pipeline(
         tool_response_create=tool_response_create,
     )
     server_manager = build_pipeline(
-        args, stop_event, host="127.0.0.1", console_attachment=console_attachment,
+        args, stop_event, host="127.0.0.1",
         livekit_options=livekit_options,
     )
     if args.tts_backend.name == "phonon":
@@ -1062,7 +1055,6 @@ def run_pipeline_command(
     command: Literal["serve", "local"],
     argv: Sequence[str],
     *,
-    console_options: ConsoleOptions | None = None,
     agent_options: AgentOptions | None = None,
     diarization_options: SwitchOptions = SwitchOptions(),
     livekit_options: SwitchOptions = SwitchOptions(),
@@ -1078,7 +1070,7 @@ def run_pipeline_command(
     )
     with conversation_output(conversation_only):
         _run_parsed_pipeline_command(
-            command, args, console_options=console_options, agent_options=agent_options,
+            command, args, agent_options=agent_options,
             diarization_options=diarization_options, livekit_options=livekit_options,
         )
 
@@ -1087,7 +1079,6 @@ def _run_parsed_pipeline_command(
     command: Literal["serve", "local"],
     args: ParsedArguments,
     *,
-    console_options: ConsoleOptions | None = None,
     agent_options: AgentOptions | None = None,
     diarization_options: SwitchOptions | None = None,
     livekit_options: SwitchOptions | None = None,
@@ -1095,13 +1086,6 @@ def _run_parsed_pipeline_command(
     """Run a parsed command with its terminal display policy already applied."""
 
     setup_logger(args.module_kwargs.log_level)
-    # Load the console before any model so a missing backend fails fast, and log its
-    # integration line now that logging is configured rather than swallowed.
-    console_attachment = attachment_for_server(
-        console_options,
-        "127.0.0.1" if command == "local" else args.realtime_server_kwargs.host,
-        args.realtime_server_kwargs.port,
-    )
     # Worker switch wiring, before any model loads: --with-diarization maps onto the
     # existing streaming diarization argument, and local worker ASR requires an STT
     # backend definition. Switch-off runs leave both untouched ("off means no footprint").
@@ -1135,14 +1119,13 @@ def _run_parsed_pipeline_command(
     with model_startup_output(command == "local" and console.quiet):
         pipeline_manager = (
             build_local_pipeline(
-                args, stop_event, console_attachment=console_attachment,
+                args, stop_event,
                 livekit_options=livekit_options,
             )
             if command == "local"
             else build_pipeline(
                 args,
                 stop_event,
-                console_attachment=console_attachment,
                 agent_options=agent_options,
                 livekit_options=livekit_options,
             )

@@ -12,6 +12,7 @@ import os
 from speech_to_speech.LLM.base_openai_compatible_language_model import (
     BaseOpenAICompatibleHandler,
 )
+from speech_to_speech.unified_settings import get_settings
 
 DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
@@ -26,5 +27,5 @@ class DashScopeLLMHandler(BaseOpenAICompatibleHandler):
         if not setup_kwargs.get("base_url"):
             setup_kwargs["base_url"] = DASHSCOPE_BASE_URL
         if not setup_kwargs.get("api_key"):
-            setup_kwargs["api_key"] = os.getenv("DASHSCOPE_API_KEY")
+            setup_kwargs["api_key"] = get_settings().get_str("integrations.providers.dashscope_api_key")
         super().__init__(stop_event, queue_in, queue_out, setup_args, setup_kwargs)

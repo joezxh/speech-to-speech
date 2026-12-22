@@ -85,6 +85,7 @@ from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.pipeline.transcript_logging import log_exception, transcript_for_log
 from speech_to_speech.utils.request_tracing import HttpRequestContext, HttpRequestTrace
 from speech_to_speech.utils.utils import audio_to_wav_base64, is_out_of_band, response_wants_audio
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -364,7 +365,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         }
         if (
             api_key is None
-            and not os.environ.get("OPENAI_API_KEY")
+            and not get_settings().get_str("integrations.providers.openai_api_key")
             and base_url is not None
             and self._is_local_base_url(base_url)
         ):

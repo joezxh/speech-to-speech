@@ -31,8 +31,10 @@ class FakeClient:
         self.calls.append(("heartbeat", token, body))
         return {"ok": True}
 
-    def pull_config(self, token: str, machine_id: str, if_none_match: str = "") -> tuple[int, dict | None]:
-        self.calls.append(("pull_config", token, machine_id, if_none_match))
+    def pull_config(
+        self, token: str, machine_id: str, if_none_match: str = "", *, partial: bool = False
+    ) -> tuple[int, dict | None]:
+        self.calls.append(("pull_config", token, machine_id, if_none_match, partial))
         return 304, None
 
     def report(self, token: str, body: dict) -> dict:
@@ -349,6 +351,43 @@ def test_a_failing_tick_is_recorded_and_never_escapes_the_loop(agent, monkeypatc
     assert "console unreachable" in agent.status()["last_error"]
 
 
+def test_a_config_sync_failure_does_not_starve_command_polling(agent, monkeypatch):
+    """P0-a：/agent/config 400（refused 键）时 tick 不抛，命令通道仍被轮询。"""
+
+    agent.save_token("tok-123")
+    before_sync_at = agent._last_config_sync_at
+
+    def boom(_token: str):
+        raise RuntimeError("400 some machine draft keys have no place in this profile's YAML")
+
+    monkeypatch.setattr(agent, "_sync_config", boom)
+
+    result = agent.tick()  # 不得向上抛
+
+    # 配置失败被降级为 error 占位，且不更新成功时间戳
+    assert result["config"] == {
+        "error": "400 some machine draft keys have no place in this profile's YAML"
+    }
+    assert agent._last_config_sync_at == before_sync_at
+
+    # 命令轮询 / 日志 / 时延三个后续动作的返回键都在
+    assert "commands" in result
+    assert "logs" in result
+    assert "latency_rows" in result
+    # 且确实通过 client 拉了命令（_poll_commands 内部异常会被吞成 []，
+    # 这里 FakeClient 正常，故应留下 pull_commands 调用记录）
+    assert any(call[0] == "pull_commands" for call in agent.client.calls)
+
+    # 命令通道本身失败时 _poll_commands 既有容错返回 []，tick 结构仍完整
+    def pull_boom(_token: str, limit: int = 10):
+        raise RuntimeError("commands 500")
+
+    monkeypatch.setattr(agent.client, "pull_commands", pull_boom)
+    second = agent.tick()
+    assert second["commands"] == []
+    assert "latency_rows" in second
+
+
 def test_the_status_snapshot_reports_the_registration_state(agent):
     status = agent.status()
 
@@ -387,7 +426,9 @@ def test_the_embedded_agent_never_restarts_its_own_process_on_config_sync(agent,
     )
 
     class _ConfigClient(FakeClient):
-        def pull_config(self, token: str, machine_id: str, if_none_match: str = ""):
+        def pull_config(
+            self, token: str, machine_id: str, if_none_match: str = "", *, partial: bool = False
+        ):
             return 200, {
                 "yaml_text": "tts:\n  speech_rate: 1.15\n",
                 "etag": "v1",
@@ -423,7 +464,9 @@ def test_env_text_is_written_next_to_the_target_yaml(agent, monkeypatch, tmp_pat
     """console 下发物带 env_text 时，agent 原子写目标 `.env`（密钥参数的唯一落点）。"""
 
     class _ConfigClient(FakeClient):
-        def pull_config(self, token: str, machine_id: str, if_none_match: str = ""):
+        def pull_config(
+            self, token: str, machine_id: str, if_none_match: str = "", *, partial: bool = False
+        ):
             return 200, {
                 "yaml_text": "tts:\n  speech_rate: 1.15\n",
                 "env_text": "LLM_API_KEY=sk-1\n",

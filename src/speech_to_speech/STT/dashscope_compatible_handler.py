@@ -13,6 +13,7 @@ import os
 from typing import Mapping
 
 from speech_to_speech.STT.openai_compatible_handler import OpenAICompatibleSTTHandler
+from speech_to_speech.unified_settings import get_settings
 
 DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
@@ -26,7 +27,7 @@ class DashScopeSTTHandler(OpenAICompatibleSTTHandler):
         if not setup_kwargs.get("base_url"):
             setup_kwargs["base_url"] = DASHSCOPE_BASE_URL
         if not setup_kwargs.get("api_key"):
-            setup_kwargs["api_key"] = os.getenv("DASHSCOPE_API_KEY")
+            setup_kwargs["api_key"] = get_settings().get_str("integrations.providers.dashscope_api_key")
 
         # DashScope 字段 → OpenAICompatibleSTTHandler 标准字段的映射
         # normalize_config(dashscope_stt_*) 已经去掉了前缀，剩下的字段名如下：

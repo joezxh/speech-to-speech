@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import requests
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -79,10 +80,10 @@ def _env_fallback_target() -> CallbackTargetConfig:
     """旧 env 兜底：与源工程 worker.py push() 行为完全一致。"""
     return CallbackTargetConfig(
         id=None, name="env-java-fallback", target_type="java",
-        base_url=os.environ.get("JAVA_CALLBACK_BASE", "").rstrip("/"),
+        base_url=get_settings().get_str("integrations.callback.java_base", "").rstrip("/"),
         auth_type="header_token", auth_header_name="X-Internal-Token",
-        auth_token=os.environ.get("MEETING_INTERNAL_TOKEN", ""),
-        extra_headers={"tenant-id": os.environ.get("MEETING_TENANT_ID", "1")},
+        auth_token=get_settings().get_str("integrations.callback.meeting_internal_token", ""),
+        extra_headers={"tenant-id": get_settings().get_str("integrations.callback.meeting_tenant_id", "1")},
         timeout_ms=3000, retry_max_attempts=3, retry_backoff_ms=500,
         events=("transcript",), filters=None, enabled=True,
     )
@@ -90,8 +91,8 @@ def _env_fallback_target() -> CallbackTargetConfig:
 
 def _env_fallback_targets() -> list[CallbackTargetConfig]:
     """env 兜底目标：JAVA_CALLBACK_BASE + MEETING_INTERNAL_TOKEN 齐备才启用。"""
-    base = os.environ.get("JAVA_CALLBACK_BASE", "").strip()
-    token = os.environ.get("MEETING_INTERNAL_TOKEN", "").strip()
+    base = get_settings().get_str("integrations.callback.java_base", "").strip()
+    token = get_settings().get_str("integrations.callback.meeting_internal_token", "").strip()
     if base and token:
         return [_env_fallback_target()]
     return []
@@ -166,7 +167,7 @@ def build_request(event, config: CallbackTargetConfig) -> tuple[str, object, dic
             segment["audioLevel"] = event.audio_level
         segment.update(event.extra)
         headers["X-Internal-Token"] = config.auth_token
-        headers.setdefault("tenant-id", os.environ.get("MEETING_TENANT_ID", "1"))
+        headers.setdefault("tenant-id", get_settings().get_str("integrations.callback.meeting_tenant_id", "1"))
         url = f"{config.base_url.rstrip('/')}{JAVA_TRANSCRIPT_PATH}"
         return url, [segment], headers
     # python：base_url 即完整 webhook；body 为统一事件 JSON
@@ -424,9 +425,9 @@ def get_dispatcher() -> CallbackDispatcher:
                 session_factory = None
             http_fetcher = None
             if session_factory is None:
-                base = (os.environ.get("CONSOLE_CALLBACK_CONFIG_URL", "").strip()
-                        or os.environ.get("S2S_AGENT_CONSOLE_URL", "").strip())
-                token = os.environ.get("S2S_ADMIN_TOKEN", "").strip()
+                base = (get_settings().get_str("integrations.callback.console_config_url", "").strip()
+                        or get_settings().get_str("runtime.agent.console_url", "").strip())
+                token = get_settings().get_str("integrations.internal.admin_token", "").strip()
                 if base and token:
                     http_fetcher = _http_dispatch_config_fetcher(base, token)
                     logger.info("callback targets source: console HTTP (%s)", base)

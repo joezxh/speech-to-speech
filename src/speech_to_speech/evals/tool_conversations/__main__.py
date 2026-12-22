@@ -25,6 +25,7 @@ from pathlib import Path
 from speech_to_speech.evals.tool_conversations.report import build_report, render_comparison, render_report
 from speech_to_speech.evals.tool_conversations.runner import RunnerConfig, run_set
 from speech_to_speech.evals.tool_conversations.scenarios import SCENARIO_SETS
+from speech_to_speech.unified_settings import get_settings
 
 DEFAULT_URL = "ws://127.0.0.1:8765/v1/realtime"
 
@@ -32,7 +33,11 @@ DEFAULT_URL = "ws://127.0.0.1:8765/v1/realtime"
 def _run(args: argparse.Namespace) -> int:
     headers = {}
     if args.token_env:
-        token = os.environ.get(args.token_env, "").strip()
+        # 旧 env 名直接映射到 yaml 路径
+        yaml_path = {
+            "S2S_INTERNAL_TOKEN": "integrations.internal.token",
+        }.get(args.token_env, "")
+        token = get_settings().get_str(yaml_path, "").strip()
         if not token:
             print(f"{args.token_env} is not set", file=sys.stderr)
             return 2
@@ -98,7 +103,10 @@ def _server_config(args: argparse.Namespace) -> int:
     if args.reasoning_effort:
         config["responses_api_reasoning_effort"] = args.reasoning_effort
     if args.api_key_env:
-        key = os.environ.get(args.api_key_env, "").strip()
+        yaml_path = {
+            "OPENAI_API_KEY": "integrations.providers.openai_api_key",
+        }.get(args.api_key_env, "")
+        key = get_settings().get_str(yaml_path, "").strip()
         if not key:
             print(f"{args.api_key_env} is not set", file=sys.stderr)
             return 2

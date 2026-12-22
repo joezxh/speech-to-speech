@@ -26,6 +26,33 @@ _INTEGER = re.compile(r"[+-]?[0-9]+\Z")
 _FLOAT = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z")
 _STAGES = ("vad", "stt", "llm", "tts")
 _MODULE_PROCESS = {"log_level", "log_transcripts", "torch_num_threads"}
+# 2026-12-22 配置统一：runtime.livekit_worker 的合法键（= prod.yaml 显式键）。
+# 新增 worker 参数时需同步本集合。
+_LIVEKIT_WORKER_FIELDS = {
+    "enabled",
+    "url",
+    "api_key",
+    "api_secret",
+    "asr_mode",
+    "health_port",
+    "agent_name",
+    "load_threshold",
+    "voice_gateway_base_url",
+    "voice_asr_model",
+    "asr_base_url",
+    "asr_max_attempts",
+    "asr_max_segment_sec",
+    "vad_min_silence_sec",
+    "vad_min_speech_sec",
+    "vad_prefix_padding_sec",
+    "max_speech_sec",
+    "diarization_base_url",
+    "diarization_timeout_sec",
+    "diarization_min_sub_sec",
+    "diarization_max_subsegments",
+    "ser_gateway_base_url",
+    "ser_health_path",
+}
 _MODULE_SELECTORS = {"stt", "llm_backend", "tts"}
 _MODULE_PIPELINE = {
     "stt_supported_languages",
@@ -478,14 +505,34 @@ def validate_config(document: ConfigDocument) -> None:
         document,
         document.data,
         (),
-        {"schema_version", "runtime", "blocks", "pipelines", "models", "nodes"},
+        # 2026-12-22 配置统一：integrations/evals/deployment 由 unified_settings
+        # 拥有并做类型/choices 校验，这里只做"必须是 mapping"的结构校验。
+        {"schema_version", "runtime", "blocks", "pipelines", "models", "nodes", "integrations", "evals", "deployment"},
     )
     schema_version = data.get("schema_version")
     if type(schema_version) is not int or schema_version not in (1, 2):
         _error(document, ("schema_version",), "Use integer schema_version: 1 or 2.")
     runtime = _mapping(
-        document, data.get("runtime", {}), ("runtime",), _MODULE_PROCESS | {"server", "client", "livekit_worker"}
+        document,
+        data.get("runtime", {}),
+        ("runtime",),
+        _MODULE_PROCESS
+        | {
+            "server",
+            "client",
+            "livekit_worker",
+            "process_env",
+            "agent",
+            "instance",
+        },
     )
+    # 统一配置新增 runtime 子段：仅约束为 mapping，字段级校验在 unified_settings。
+    for _runtime_section in ("process_env", "agent", "instance"):
+        if _runtime_section in runtime:
+            _mapping(document, runtime[_runtime_section], ("runtime", _runtime_section))
+    for _top_section in ("integrations", "evals", "deployment"):
+        if _top_section in data:
+            _mapping(document, data[_top_section], (_top_section,))
     _settings(
         document,
         {key: value for key, value in runtime.items() if key in _MODULE_PROCESS},
@@ -496,7 +543,13 @@ def validate_config(document: ConfigDocument) -> None:
     )
     _settings(document, runtime.get("server", {}), server, ("runtime", "server"), None)
     if "livekit_worker" in runtime:
-        worker = _mapping(document, runtime["livekit_worker"], ("runtime", "livekit_worker"), {"enabled"})
+        # 2026-12-22 配置统一：本段承载 livekit_worker/worker.py 的全部调参
+        # （url/api_key/asr_mode/vad_*/asr_*/diarization_* 等）。保留未知键拒绝，
+        # 合法集合 = prod.yaml 显式键；字段类型与取值由 worker 读取侧校验，
+        # 这里只约束键集合并校验 enabled。
+        worker = _mapping(
+            document, runtime["livekit_worker"], ("runtime", "livekit_worker"), _LIVEKIT_WORKER_FIELDS
+        )
         _value(document, worker.get("enabled", False), bool, ("runtime", "livekit_worker", "enabled"), None)
     if "client" in runtime:
         _client_settings(document, runtime["client"], None)

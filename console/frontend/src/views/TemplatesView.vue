@@ -42,7 +42,7 @@ watch(
 )
 
 function onTabChange(key: string | number): void {
-  const tab: TemplateHubTab = key === 'pipeline' ? 'pipeline' : 'param'
+  const tab: TemplateHubTab = key === 'param' ? 'param' : 'pipeline'
   activeTab.value = tab
   // 与路由 query 双向同步：刷新、分享链接、旧入口跳转均可定位 Tab。
   void router.replace({ query: { ...route.query, ...templateHubQuery(tab) } })

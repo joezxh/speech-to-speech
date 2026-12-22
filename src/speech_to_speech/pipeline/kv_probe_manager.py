@@ -49,6 +49,7 @@ from speech_to_speech.pipeline.kv_probe_observability import (
     get_probe_ring,
     summarize,
 )
+from speech_to_speech.unified_settings import get_settings
 
 __all__ = [
     "KVProbeManager",
@@ -925,7 +926,7 @@ def install_kv_probe_manager(
     cfg = coerce_manager_config(config)
     if not cfg.get("enable_streaming_kv_probe"):
         return None
-    env_bridge_url = os.environ.get("DUPLEX_KV_BRIDGE_URL", "").strip()
+    env_bridge_url = get_settings().get_str("integrations.observability.duplex_kv_bridge_url", "").strip()
     if env_bridge_url:
         cfg["kv_probe_bridge_url"] = env_bridge_url
     manager = KVProbeManager(cfg)

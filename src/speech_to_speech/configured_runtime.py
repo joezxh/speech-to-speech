@@ -14,12 +14,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from speech_to_speech.agent_integration import AgentOptions
 from speech_to_speech.config import ConfigurationError, ResolvedConfig
-from speech_to_speech.console_integration import (
-    ConsoleAttachment,
-    ConsoleOptions,
-    StartupError,
-    attachment_for_runtime,
-)
+from speech_to_speech.console_integration import StartupError
 
 if TYPE_CHECKING:
     from speech_to_speech.api.openai_realtime.audio_client import RealtimeAudioClientConfig
@@ -347,7 +342,6 @@ def build_configured_server(
     stop_event: Event,
     *,
     local: bool = False,
-    console_attachment: ConsoleAttachment | None = None,
     agent_options: AgentOptions | None = None,
 ) -> ConfiguredRuntime:
     """Publish one definition through a server, with an optional loopback client."""
@@ -419,7 +413,6 @@ def build_configured_server(
             )
             if args.module_kwargs.enable_llm_proxy
             else None,
-            console_attachment=console_attachment,
             agent=agent,
             runtime_graph_provider=lambda: build_graph(config.data, pool),
         )
@@ -459,7 +452,6 @@ def run_configured_command(
     command: Literal["serve", "local", "talk"],
     config: ResolvedConfig,
     *,
-    console_options: ConsoleOptions | None = None,
     agent_options: AgentOptions | None = None,
 ) -> None:
     """Own CLI signal handlers and always stop constructed resources."""
@@ -473,7 +465,6 @@ def run_configured_command(
         _run_configured_command(
             command,
             config,
-            console_options=console_options,
             agent_options=agent_options,
         )
 
@@ -482,7 +473,6 @@ def _run_configured_command(
     command: Literal["serve", "local", "talk"],
     config: ResolvedConfig,
     *,
-    console_options: ConsoleOptions | None = None,
     agent_options: AgentOptions | None = None,
 ) -> None:
     from speech_to_speech.pipeline.transcript_logging import set_log_transcripts, warn_if_log_transcripts_enabled
@@ -506,13 +496,11 @@ def _run_configured_command(
             from speech_to_speech.s2s_pipeline import setup_logger
 
             setup_logger(config.runtime.get("log_level", "info"))
-            console_attachment = attachment_for_runtime(console_options, config.runtime)
             with model_startup_output(command == "local" and console.quiet):
                 result = build_configured_server(
                     config,
                     stop_event,
                     local=command == "local",
-                    console_attachment=console_attachment,
                     agent_options=agent_options,
                 )
             set_log_transcripts(

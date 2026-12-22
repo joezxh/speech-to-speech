@@ -17,6 +17,7 @@ from typing import Literal, Optional
 from speech_to_speech.LLM.base_openai_compatible_language_model import (
     BaseOpenAICompatibleHandler,
 )
+from speech_to_speech.unified_settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +40,7 @@ class AudioLLMHandler(BaseOpenAICompatibleHandler):
         setup_kwargs = dict(setup_kwargs or {})
         # api_key 兜底（handler 不补默认 base_url — 必须显式配置）
         if not setup_kwargs.get("api_key"):
-            setup_kwargs["api_key"] = os.getenv("AUDIO_LLM_API_KEY")
+            setup_kwargs["api_key"] = get_settings().get_str("integrations.providers.audio_llm_api_key")
         super().__init__(stop_event, queue_in, queue_out, setup_args, setup_kwargs)
 
     def setup(

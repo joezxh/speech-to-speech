@@ -36,6 +36,11 @@ _LINE_TS = re.compile(
 )
 
 
+def _resolve_target(log_dir: str | Path) -> Path:
+    configured = str(getattr(console_settings, "pipeline_log", "") or "").strip()
+    return Path(configured) if configured else Path(log_dir) / TARGET
+
+
 def _parse_ts(value: str) -> datetime | None:
     text = value.strip()
     if not text:
@@ -143,12 +148,13 @@ def ingest_once(
     log_dir: str | Path,
     data_dir: str | Path,
     limit: int = MAX_LINES_PER_TICK,
+    target: str | Path | None = None,
 ) -> dict[str, Any]:
     """One tick. Returns the counters the panel's `index` block is built from."""
     # 单通道让位：agent 生效后本机日志由 agent 上报，索引器跳过（落行才置 machine_id 空）。
     if agent_channel_active(session):
         return {"ingested": 0, "skipped": 0, "reset": False, "offset": 0, "missing": False, "yielded": True}
-    target = Path(log_dir) / TARGET
+    target = Path(target) if target is not None else Path(log_dir) / TARGET
     if not target.is_file():
         return {"ingested": 0, "skipped": 0, "reset": False, "offset": 0, "missing": True}
 
@@ -205,6 +211,7 @@ def _tick() -> None:
             session,
             log_dir=console_settings.log_dir,
             data_dir=console_settings.data_dir,
+            target=_resolve_target(console_settings.log_dir),
         )
     finally:
         session.close()

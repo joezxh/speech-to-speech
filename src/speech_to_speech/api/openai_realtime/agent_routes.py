@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from speech_to_speech.api.openai_realtime.openapi_meta import admin_error_response
 from speech_to_speech.api.openai_realtime.usage import aggregate_pool_usage
+from speech_to_speech.unified_settings import get_settings
 
 AGENT_TAG = "运维代理"
 
@@ -90,7 +91,7 @@ def _bearer(request: Request) -> str:
 def _require_admin(request: Request) -> JSONResponse | None:
     """Fail closed: an unset token must never mean "no authentication"."""
 
-    expected = os.environ.get("S2S_ADMIN_TOKEN", "").strip()
+    expected = get_settings().get_str("integrations.internal.admin_token", "").strip()
     if not expected:
         return _error(
             503, "admin_disabled", "S2S_ADMIN_TOKEN is not configured on this service"

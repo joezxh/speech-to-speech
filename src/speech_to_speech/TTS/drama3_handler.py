@@ -16,6 +16,7 @@ import soxr
 from speech_to_speech.pipeline.cancel_scope import CancelScope
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.TTS.openai_compatible_handler import PIPELINE_SAMPLE_RATE, OpenAICompatibleTTSHandler
+from speech_to_speech.unified_settings import get_settings
 
 
 class Drama3TTSHandler(OpenAICompatibleTTSHandler):
@@ -48,7 +49,7 @@ class Drama3TTSHandler(OpenAICompatibleTTSHandler):
             should_listen,
             base_url=base_url,
             # An unauthenticated local server must not receive OPENAI_API_KEY.
-            api_key=api_key if api_key is not None else os.getenv("DRAMA3_API_KEY", ""),
+            api_key=api_key if api_key is not None else get_settings().get_str("integrations.providers.drama3_api_key", ""),
             model=model,
             voice="default",
             sample_rate=44100,

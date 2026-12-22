@@ -28,7 +28,9 @@ import yaml
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parents[1]
 SRC = REPO / "src"
-CATALOG_PATH = REPO / "docs" / "scene" / "parameter-catalog.yaml"
+# 2026-12-22：平台 schema 种子迁移到 console 自有的 seed_data 目录。
+# docs/scene 下的同名 parameter-catalog 文档改由独立文档数据集渲染，本脚本不再读写该文件。
+CATALOG_PATH = BACKEND / "app" / "seed_data" / "parameter-catalog.yaml"
 SNAPSHOT_PATH = BACKEND / "app" / "seed_data" / "parameter_catalog.json"
 SQL_SCRIPT = BACKEND / "scripts" / "generate_catalog_seed_sql.py"
 

@@ -26,6 +26,7 @@ from speech_to_speech.pipeline.turn_latency import TTSResponseTimer
 from speech_to_speech.TTS.base_tts_handler import BaseTTSHandler
 from speech_to_speech.TTS.pcm_blocks import PCMBlockBuffer
 from speech_to_speech.utils.request_tracing import HttpRequestContext, HttpRequestTrace
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -401,7 +402,7 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
         self.should_listen = should_listen
         self.base_url = base_url.rstrip("/")
         self.endpoint_url = f"{self.base_url}/audio/speech"
-        self.api_key = api_key if api_key is not None else os.getenv("OPENAI_API_KEY")
+        self.api_key = api_key if api_key is not None else get_settings().get_str("integrations.providers.openai_api_key")
         self.model = model
         self.voice = voice
         self.voice_override = voice_override.strip() if voice_override and voice_override.strip() else None

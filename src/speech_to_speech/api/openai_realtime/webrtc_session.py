@@ -35,6 +35,7 @@ from aiortc.rtp import AnyRtcpPacket, RtcpRrPacket, RtcpSrPacket
 from speech_to_speech.api.openai_realtime.service import PIPELINE_SAMPLE_RATE
 from speech_to_speech.api.openai_realtime.transports import SessionTransport
 from speech_to_speech.pipeline.transcript_logging import log_exception, transcript_for_log
+from speech_to_speech.unified_settings import get_settings
 
 if TYPE_CHECKING:
     from speech_to_speech.api.openai_realtime.service import RealtimeService, ServerEvent
@@ -64,7 +65,7 @@ def rtc_configuration_from_env() -> Optional[RTCConfiguration]:
        {"urls": "turn:turn.example.com", "username": "u", "credential": "c"}]``.
     Returns None (aiortc defaults) when unset or invalid.
     """
-    raw = os.environ.get(ICE_SERVERS_ENV)
+    raw = get_settings().get_str("runtime.server.ice_servers")
     if not raw:
         return None
     try:

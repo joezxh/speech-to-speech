@@ -72,12 +72,17 @@ def pull_config(
     request: Request,
     db: DbSession,
     machine_id: str = Query(default=""),
+    partial: bool = Query(default=False),
     authorization: str = Header(default=""),
 ):
-    """A2：拉取目标配置（渲染后的 YAML + 版本号）；If-None-Match 命中 → 304。"""
+    """A2：拉取目标配置（渲染后的 YAML + 版本号）；If-None-Match 命中 → 304。
+
+    ``partial=true``（P0-b）：refused 键以 ``data.refused/data.warnings`` 返回，
+    其余配置正常渲染下发，不再因个别无落点键整体 400。
+    """
     mapped = _machine_id(db, authorization, machine_id)
     data, status, etag = agent_config_service.pull(
-        db, mapped, request.headers.get("if-none-match", "")
+        db, mapped, request.headers.get("if-none-match", ""), partial=partial
     )
     if status == 304:
         return Response(status_code=304, headers={"ETag": etag})

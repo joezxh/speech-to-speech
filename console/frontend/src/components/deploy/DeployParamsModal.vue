@@ -175,6 +175,35 @@
       </div>
     </div>
 
+    <!-- P0-b 渲染预检：当前 profile 下无落点的草稿键（Agent 拉取会被 400/partial 跳过） -->
+    <div v-if="refusedKeys.length" class="dpm-refused" role="alert">
+      <div class="dpm-refused-head">
+        <span class="dpm-refused-title">
+          {{ t('deploy.modal.refusedTitle', { count: refusedKeys.length }) }}
+        </span>
+        <a-button
+          size="small"
+          type="primary"
+          danger
+          :loading="removingRefused"
+          :disabled="removingRefused"
+          @click="onRemoveRefused"
+        >
+          {{ t('deploy.modal.refusedRemoveAll') }}
+        </a-button>
+      </div>
+      <ul class="dpm-refused-list">
+        <li v-for="item in refusedKeys" :key="item.key" class="dpm-refused-item">
+          <code class="dpm-refused-key">{{ item.key }}</code>
+          <span v-if="item.backend" class="dpm-refused-backend">{{ item.backend }}</span>
+          <span class="dpm-refused-reason">{{ item.reason }}</span>
+        </li>
+      </ul>
+    </div>
+    <div v-else-if="renderChecking" class="dpm-refused dpm-refused-checking" aria-live="polite">
+      {{ t('deploy.modal.refusedChecking') }}
+    </div>
+
     <!-- Feedback：草稿保存 / 模型重载 / VAD 重启结果 -->
     <div v-if="draftError || modelError" class="dpm-feedback error" role="alert">
       {{ [draftError, modelError].filter(Boolean).join(' · ') }}
@@ -238,6 +267,7 @@ import { computed, ref, watch } from 'vue'
 import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { categoryOf, paramVisibleForModel, type ParamRow } from '@/views/deploy.viewmodel'
+import type { DraftRefusedKey } from '@/api/machineConfig'
 
 // ========== 常量 ==========
 const STAGE_ORDER = ['env', 'runtime', 'deploy', 'vad', 'stt', 'llm', 'tts', 'server', 'client'] as const
@@ -305,6 +335,15 @@ const props = defineProps({
   modelNotice: { type: String, default: undefined },
   opsNotice: { type: String, default: undefined },
   draftNotice: { type: String, default: undefined },
+  /** P0-b：渲染预检发现的无落点草稿键（key + reason + backend）。 */
+  refusedKeys: {
+    type: Array as PropType<DraftRefusedKey[]>,
+    default: () => [] as DraftRefusedKey[],
+  },
+  /** 预检请求进行中（展示轻提示，避免空白闪烁）。 */
+  renderChecking: { type: Boolean, default: false },
+  /** 一键移除 refused 键请求进行中。 */
+  removingRefused: { type: Boolean, default: false },
 })
 
 // ========== Emits ==========
@@ -316,7 +355,13 @@ const emit = defineEmits<{
   (e: 'modelChange', stage: string, modelId: string): void
   /** 弹窗内切换左侧 stage，父组件据此补齐模型参数解析 */
   (e: 'stageChange', stage: string): void
+  /** P0-b：请求父组件批量删除 refused 草稿键并重新预检 */
+  (e: 'removeRefused'): void
 }>()
+
+function onRemoveRefused(): void {
+  emit('removeRefused')
+}
 
 // ========== i18n ==========
 const { t } = useI18n()
@@ -933,6 +978,67 @@ function handleResetModified(): void {
     border: 1px solid rgba(248, 113, 113, 0.4);
     color: #fca5a5;
   }
+}
+
+/* ========= P0-b refused keys ========= */
+.dpm-refused {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fcd34d;
+}
+.dpm-refused-checking {
+  opacity: 0.75;
+}
+.dpm-refused-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.dpm-refused-title {
+  font-weight: 600;
+}
+.dpm-refused-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 168px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dpm-refused-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dpm-refused-key {
+  color: #fde68a;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  padding: 0 5px;
+  font-size: 11.5px;
+}
+.dpm-refused-backend {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  padding: 0 6px;
+  border-radius: 8px;
+  color: #1f2937;
+  background: #fbbf24;
+}
+.dpm-refused-reason {
+  color: rgba(252, 211, 77, 0.82);
+  overflow-wrap: anywhere;
 }
 
 /* ========= Footer ========= */

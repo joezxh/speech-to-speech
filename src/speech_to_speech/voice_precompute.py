@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from speech_to_speech.unified_settings import get_settings
 
 
 @dataclass
@@ -119,9 +120,9 @@ class Qwen3VoiceEncoder(VoiceEncoder):
         import os  # noqa: PLC0415
 
         model_path = (
-            os.environ.get("S2S_TTS_MODEL_DIR")
-            or os.environ.get("QWEN3_TTS_MODEL_PATH")
-            or os.environ.get("QWEN3_TTS_REPO")
+            get_settings().get_str("blocks.tts.settings.qwen3_tts_model_name")
+            or get_settings().get_str("integrations.paths.qwen3_tts_model_path")
+            or get_settings().get_str("integrations.paths.qwen3_tts_repo")
             or "Qwen/Qwen3-TTS-Base"
         )
         model = Qwen3TTSModel.from_pretrained(

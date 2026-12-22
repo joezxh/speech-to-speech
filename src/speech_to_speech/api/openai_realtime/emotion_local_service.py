@@ -34,17 +34,18 @@ from speech_to_speech.STT.sense_voice_emotion import (
     probs_from_logits,
     threshold_gate,
 )
+from speech_to_speech.unified_settings import get_settings
 
 RECOGNIZE_PATH = "/recognize"
 EMOTION_PATH = "/v1/audio/emotion"
 HEALTH_PATH = "/v1/audio/emotion/health"
 
 _LABELS = ["calm", "happy", "anxious", "agitated", "anger", "threat"]
-_MIN_CONF = float(os.environ.get("SER_MIN_CONFIDENCE", "0.55"))
-_MIN_MARGIN = float(os.environ.get("SER_MIN_MARGIN", "0.15"))
-_SILENCE_RMS = float(os.environ.get("SER_SILENCE_RMS_FLOOR", "0.0001"))
-_MAX_INFLIGHT = int(os.environ.get("SER_MAX_INFLIGHT", "2"))
-_WAIT_TIMEOUT_S = float(os.environ.get("SER_WAIT_TIMEOUT_S", "0.5"))
+_MIN_CONF = float(get_settings().get_str("integrations.ser.min_confidence", "0.55"))
+_MIN_MARGIN = float(get_settings().get_str("integrations.ser.min_margin", "0.15"))
+_SILENCE_RMS = float(get_settings().get_str("integrations.ser.silence_rms_floor", "0.0001"))
+_MAX_INFLIGHT = int(get_settings().get_str("integrations.ser.max_inflight", "2"))
+_WAIT_TIMEOUT_S = float(get_settings().get_str("integrations.ser.wait_timeout_s", "0.5"))
 
 RECOGNIZE_DESCRIPTION = """
 **语音情感识别（SER，内嵌 SenseVoice）**。识别一段语音的情绪，返回平台情感标签、置信度与判别余量。
@@ -121,7 +122,7 @@ def _decode(data: bytes) -> np.ndarray:
 
 def mount_emotion_local(app: FastAPI, pool: Iterable[Any]) -> None:
     """Register local SenseVoice SER routes when SER_PROVIDER=local."""
-    provider = os.environ.get("SER_PROVIDER", "proxy").strip().lower()
+    provider = get_settings().get_str("integrations.ser.provider", "proxy").strip().lower()
     if provider != "local":
         return
     if _route_exists(app, RECOGNIZE_PATH):

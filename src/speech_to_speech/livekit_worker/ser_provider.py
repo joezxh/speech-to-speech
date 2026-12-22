@@ -23,6 +23,7 @@ from typing import Any, Mapping
 import requests
 
 from speech_to_speech.livekit_worker.asr_provider import _to_wav  # （复用同一份 WAV 封装）
+from speech_to_speech.unified_settings import get_settings
 
 # 与 SP-2 EMOTION_JSON_SCHEMA 同源五值；平台侧不绑定任何模型名
 SER_EMOTIONS = ("calm", "anxious", "agitated", "anger", "threat")
@@ -145,17 +146,17 @@ class HttpSerProvider(SerProvider):
 
     def __init__(self, base_url: str | None = None, api_key: str | None = None,
                  timeout_seconds: float | None = None, health_path: str | None = None) -> None:
-        base = base_url or os.environ.get("SER_GATEWAY_BASE_URL") \
-            or os.environ.get("SER_BASE_URL")
+        base = base_url or get_settings().get_str("runtime.livekit_worker.ser_gateway_base_url") \
+            or get_settings().get_str("integrations.ser.base_url")
         if not base:
             raise ValueError("MEETING_SER_PROVIDER_UNCONFIGURED: SER_GATEWAY_BASE_URL 未配置")
         self.base = base.rstrip("/")
-        self.api_key = api_key if api_key is not None else os.environ.get("SER_API_KEY", "")
+        self.api_key = api_key if api_key is not None else get_settings().get_str("integrations.ser.api_key", "")
         self.timeout = timeout_seconds if timeout_seconds is not None else (
-            float(os.environ.get("SER_TIMEOUT_MS", "1500")) / 1000)
+            float(get_settings().get_str("integrations.ser.timeout_ms", "1500")) / 1000)
         # 探活路径随服务形态而变：自建 emotion2vec 容器是 /health，
         # 137 语音情感识别服务是 /v1/audio/emotion/health（2026-11-24 实测）。
-        raw_path = health_path if health_path is not None else os.environ.get("SER_HEALTH_PATH", "/health")
+        raw_path = health_path if health_path is not None else get_settings().get_str("runtime.livekit_worker.ser_health_path", "/health")
         self.health_path = raw_path if raw_path.startswith("/") else "/" + raw_path
 
     def predict(self, pcm16_bytes: bytes, sample_rate: int) -> SerResult:
@@ -205,7 +206,7 @@ def get_ser_provider() -> SerProvider:
     2026-11-24：新增 ``sensevoice`` 指代 137 语音情感识别服务（内嵌 SenseVoiceSmall），
     与自建 ``emotion2vec`` 容器共用同一 HTTP 契约，差异只在探活路径与标签集归一。
     """
-    name = os.environ.get("SER_PROVIDER", "none").lower()
+    name = get_settings().get_str("integrations.ser.provider", "none").lower()
     if name in ("emotion2vec", "sensevoice"):
         return HttpSerProvider()
     raise ValueError(f"MEETING_SER_PROVIDER_UNCONFIGURED: 未实现的 SER_PROVIDER={name!r}")
@@ -221,7 +222,7 @@ def fetch_switch_snapshot(base_url: str, room_sid: str, token: str,
         resp = requests.get(
             f"{base_url.rstrip('/')}/admin-api/ai/meeting/internal/analyze/switch",
             params={"roomSid": room_sid},
-            headers={"X-Internal-Token": token, "tenant-id": os.environ.get("MEETING_TENANT_ID", "1")},
+            headers={"X-Internal-Token": token, "tenant-id": get_settings().get_str("integrations.callback.meeting_tenant_id", "1")},
             timeout=timeout,
         )
         status = getattr(resp, "status_code", None)

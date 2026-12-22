@@ -126,24 +126,29 @@ def peek_version(db: Session, machine_id: str) -> int:
     return int(current or 0)
 
 
-def render_target(
+def _enrich_refused(refused: list[dict[str, str]], known: dict) -> list[dict[str, str]]:
+    """给 refused 项补上 catalog 的 backend 归属，供前端按 stage/backend 分组展示。"""
+    enriched: list[dict[str, str]] = []
+    for item in refused:
+        entry = known.get(item.get("key", ""))
+        backend = getattr(entry, "backend", None) if entry is not None else None
+        enriched.append({**item, "backend": backend or ""})
+    return enriched
+
+
+def _render_document(
     db: Session,
     machine_id: str,
     *,
     patch: set[str] | None = None,
     source_text: str | None = None,
     source_env_text: str | None = None,
-) -> tuple[int, str, str, str]:
-    """渲染机器目标配置并落版本快照；返回 (config_version, etag, yaml_text, env_text)。
+) -> tuple[str, str, str, list[dict[str, str]], list[str]]:
+    """渲染核心（不落库、不 commit）：返回 (profile, yaml_text, env_text, refused, applied_keys)。
 
     patch（D6 行级下发）：只叠加指定键；None=全部草稿。
     source_text / source_env_text（回滚）：用 ack 快照全文作基底覆盖草稿，不再从
     配置档基底渲染。
-
-    yaml 与 env 一起渲染：env 绑定参数（`layout.is_env_bound`）落 `.env`，其余落
-    YAML——判定与 `renderer.split_patches` 同源，避免把密钥写进 YAML 成字面量。
-    `.env` 的基底来自 DB（`cfg_profile_doc.env`），所以每次下发都是完整文件，
-    agent 侧整体原子替换即可。
     """
     machine = _machine_row(db, machine_id)
     profile = _resolve_profile(db, machine)
@@ -160,18 +165,48 @@ def render_target(
         if patch is None or row.param_key in patch
     }
 
+    applied: list[str] = []
     if source_text is not None:
         # ack 快照回滚：snapshot 就是曾经下发成功的全文，直接复用。
         text, env_text, refused = source_text, (source_env_text or ""), []
     else:
         _validate_profile_capabilities(db, profile, patches)
         yaml_patches, env_patches = renderer_service.split_patches(patches, known)
-        text, _applied, refused = renderer_service.render_yaml(base, profile, yaml_patches, known)
+        text, applied_yaml, refused = renderer_service.render_yaml(base, profile, yaml_patches, known)
         base_env_text = publish_flow_service.env_text_from_pairs(
             publish_flow_service.require_profile_env(profile)
         )
-        env_text, _applied_env = renderer_service.render_env(base_env_text, env_patches)
-    if refused:
+        env_text, applied_env = renderer_service.render_env(base_env_text, env_patches)
+        applied = [*applied_yaml, *applied_env]
+    refused = _enrich_refused(refused, known)
+    return profile, text, env_text, refused, applied
+
+
+def render_target_detailed(
+    db: Session,
+    machine_id: str,
+    *,
+    patch: set[str] | None = None,
+    source_text: str | None = None,
+    source_env_text: str | None = None,
+    strict: bool = True,
+) -> tuple[int, str, str, str, list[dict[str, str]]]:
+    """渲染机器目标配置并落版本快照。
+
+    返回 ``(config_version, etag, yaml_text, env_text, refused)``。
+
+    ``strict=True``（默认，既有语义）：refused 非空即抛 400，不落快照——调用方必须
+    把非空 refused 视为渲染失败。``strict=False``（Agent ``partial=true`` 拉取）：
+    refused 键被跳过、其余键正常渲染并落快照，refused 随返回值交给调用方告警。
+    """
+    _profile, text, env_text, refused, _applied = _render_document(
+        db,
+        machine_id,
+        patch=patch,
+        source_text=source_text,
+        source_env_text=source_env_text,
+    )
+    if refused and strict:
         raise ApiError(
             "invalid_parameter",
             "some machine draft keys have no place in this profile's YAML",
@@ -191,7 +226,54 @@ def render_target(
     )
     _prune_old_versions(db, machine_id)
     db.commit()
-    return version, _etag(text, env_text), text, env_text
+    return version, _etag(text, env_text), text, env_text, refused
+
+
+def render_target(
+    db: Session,
+    machine_id: str,
+    *,
+    patch: set[str] | None = None,
+    source_text: str | None = None,
+    source_env_text: str | None = None,
+) -> tuple[int, str, str, str]:
+    """严格渲染并落版本快照；返回 (config_version, etag, yaml_text, env_text)。
+
+    兼容既有 4 元组调用方（deploy / 旧测试）；refused 非空时抛 400。
+    需要 partial 模式或 refused 清单的新调用方用 :func:`render_target_detailed`。
+    """
+    version, etag, text, env_text, _refused = render_target_detailed(
+        db,
+        machine_id,
+        patch=patch,
+        source_text=source_text,
+        source_env_text=source_env_text,
+    )
+    return version, etag, text, env_text
+
+
+def preview_render(db: Session, machine_id: str) -> dict:
+    """草稿渲染预检（P0-b）：只渲染、不落版本快照、不 commit。
+
+    返回 ``{valid, profile, refused, applied_keys, draft_key_count}``。refused 项
+    与 ``render_yaml`` 同源（key/reason），并补 backend 归属，供前端在保存/重载前
+    展示「哪些键在当前 profile 下没有落点」并一键移除。
+    """
+    _profile, _text, _env_text, refused, applied = _render_document(
+        db, machine_id, patch=None, source_text=None, source_env_text=None
+    )
+    draft_key_count = len(
+        db.scalars(
+            select(CfgMachineDraft).where(CfgMachineDraft.machine_id == machine_id)
+        ).all()
+    )
+    return {
+        "valid": not refused,
+        "profile": _profile,
+        "refused": refused,
+        "applied_keys": sorted(applied),
+        "draft_key_count": draft_key_count,
+    }
 
 
 def _validate_profile_capabilities(db: Session, profile: str, patches: dict) -> None:
@@ -240,18 +322,34 @@ def latest_snapshot(db: Session, machine_id: str) -> CfgAgentConfigVersion | Non
     )
 
 
-def pull(db: Session, machine_id: str, if_none_match: str) -> tuple[dict | None, int, str]:
+def pull(
+    db: Session,
+    machine_id: str,
+    if_none_match: str,
+    *,
+    partial: bool = False,
+) -> tuple[dict | None, int, str]:
     """返回 (data, status, etag)。命中当前 etag → (None, 304, 当前 etag)，不渲染不递增。
 
     版本号只在内容变化时递增：agent 每轮都带 If-None-Match，未变更的轮询
     不会把快照环形滚掉。etag 覆盖 yaml + env 联合内容——只改 `.env` 也会换 etag。
+
+    ``partial=True``（P0-b，Agent 机器通道使用）：refused 键不再让整次拉取 400，
+    而是跳过这些键、正常渲染其余配置，并在 data 里附带 ``refused``（结构化清单，
+    与 400 detail 同形且补 backend）和 ``warnings``（人类可读字符串）。
     """
     snapshot = latest_snapshot(db, machine_id)
     if snapshot is not None and if_none_match:
         current = _etag(snapshot.yaml_text, snapshot.env_text or "")
         if if_none_match.strip() == current:
             return None, 304, current
-    version, etag, text, env_text = render_target(db, machine_id)
+    if partial:
+        version, etag, text, env_text, refused = render_target_detailed(
+            db, machine_id, strict=False
+        )
+    else:
+        version, etag, text, env_text = render_target(db, machine_id)
+        refused = []
     fresh = latest_snapshot(db, machine_id)
     rendered_at = iso_utc(fresh.rendered_at) if fresh is not None else ""
     data = {
@@ -262,6 +360,11 @@ def pull(db: Session, machine_id: str, if_none_match: str) -> tuple[dict | None,
         "env_text": env_text,
         "rendered_at": rendered_at,
     }
+    if partial:
+        data["refused"] = refused
+        data["warnings"] = [
+            f"{item.get('key')}: {item.get('reason')}" for item in refused
+        ]
     return data, 200, etag
 
 

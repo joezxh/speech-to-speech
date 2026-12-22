@@ -5,8 +5,10 @@ env has to be in place before `app.config` is imported. Only the database is
 redirected to a per-run temp file.
 
 2026-12-17 起参数目录与配置档基底都只从数据库读（fail-closed），所以这里在导入
-任何 app 模块之前先把播种材料（仓库里的 `docs/scene/parameter-catalog.yaml`）灌进
+任何 app 模块之前先把播种材料（console 自有的
+`app/seed_data/parameter-catalog.yaml`，由 sync_parameter_catalog.py 生成）灌进
 测试库——否则 `app.main` 的导入链读已登记配置项时会直接抛「未播种」。
+docs/scene 目录下的同名 parameter-catalog YAML 自 2026-12-22 起仅为参数文档，不参与测试播种。
 """
 from __future__ import annotations
 

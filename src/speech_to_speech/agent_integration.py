@@ -17,6 +17,7 @@ import os
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+from speech_to_speech.unified_settings import get_settings
 
 if TYPE_CHECKING:
     from speech_to_speech.agent.collectors import Usage
@@ -54,8 +55,8 @@ class AgentOptions:
 def read_switch(name: str, default: bool = False) -> bool:
     """Read one boolean switch, rejecting values that are neither true nor false."""
 
-    raw = os.environ.get(name)
-    if raw is None:
+    raw = get_settings().get_str("runtime.agent.enabled")
+    if raw == "":
         return default
     value = raw.strip().lower()
     if value in _TRUE_VALUES:
@@ -106,8 +107,11 @@ def validate_agent_options(options: AgentOptions | None) -> None:
 
     missing = [
         name
-        for name in ("S2S_AGENT_CONSOLE_URL", "S2S_AGENT_MACHINE_ID")
-        if not os.environ.get(name, "").strip()
+        for name, path in (
+            ("S2S_AGENT_CONSOLE_URL", "runtime.agent.console_url"),
+            ("S2S_AGENT_MACHINE_ID", "runtime.agent.machine_id"),
+        )
+        if not get_settings().get_str(path, "").strip()
     ]
     if missing:
         raise AgentIntegrationError(

@@ -44,6 +44,7 @@ from speech_to_speech.livekit_worker.ser_provider import (
 from speech_to_speech.livekit_worker.ser_provider import (
     fetch_switch_snapshot as fetch_switch_snapshot_raw,
 )
+from speech_to_speech.unified_settings import get_settings
 
 # identify_provider 尚未移植进本仓：模块级探测，缺失时声纹标注 fail-closed 停用。
 try:
@@ -56,15 +57,15 @@ except ImportError:  # pragma: no cover - 移植 identify_provider 前恒走此�
 # livekit-agents 0.12.x 健康检查 HTTP 服务在 prod 模式默认绑 8081；本机 8081 已被
 # UAA 等 Spring Boot 服务占用，Windows 上会因端口冲突抛 PermissionError[Errno 13] 而非
 # Address already in use，导致 worker 启动即失败。默认改绑空闲的 18081，可按需覆盖。
-HEALTH_PORT = int(os.environ.get("LIVEKIT_WORKER_HEALTH_PORT", "18081"))
+HEALTH_PORT = int(get_settings().get_str("runtime.livekit_worker.health_port", "18081"))
 # agent 名：默认「会议秘书」（会议转录 agent）。
 # 服务端 CreateDispatch 必须携带同名 agent_name 才能精确派发到本 worker；
 # 若把服务端 livekit.agent-name 留空（不限定），则任何空闲 worker 都会接单。
-AGENT_NAME = os.environ.get("LIVEKIT_AGENT_NAME", "会议秘书").strip() or "会议秘书"
+AGENT_NAME = get_settings().get_str("runtime.livekit_worker.agent_name", "会议秘书").strip() or "会议秘书"
 # 容量阈值：livekit-agents prod 模式默认按 CPU 负载 0.75 判满（超过即标记 unavailable，
 # server 不再派发 job）。开发机跑着 IDEA/Java/Docker/浏览器，负载常态就在 0.75 上下，
 # 会反复 full capacity → 派发落空；显式放宽到 0.95，可用环境变量覆盖。
-LOAD_THRESHOLD = float(os.environ.get("LIVEKIT_LOAD_THRESHOLD", "0.95"))
+LOAD_THRESHOLD = float(get_settings().get_str("runtime.livekit_worker.load_threshold", "0.95"))
 SAMPLE_RATE = 16000
 SWITCH_POLL_SECONDS = 30
 
@@ -72,26 +73,33 @@ SWITCH_POLL_SECONDS = 30
 # VAD 切段：默认 min_silence=0.55s 在会议里停顿即切句，产出大量 1~3 字碎段
 # （"嗯。""基金。"），ASR 拿不到上下文导致错误率高；放宽静默与最短语音门，
 # 让段落贴近自然句长。均可用环境变量覆盖。
-VAD_MIN_SILENCE_SEC = float(os.environ.get("VAD_MIN_SILENCE_SEC", "0.8"))
-VAD_MIN_SPEECH_SEC = float(os.environ.get("VAD_MIN_SPEECH_SEC", "0.2"))
-VAD_PREFIX_PADDING_SEC = float(os.environ.get("VAD_PREFIX_PADDING_SEC", "0.5"))
+VAD_MIN_SILENCE_SEC = float(get_settings().get_str("runtime.livekit_worker.vad_min_silence_sec", "0.8"))
+VAD_MIN_SPEECH_SEC = float(get_settings().get_str("runtime.livekit_worker.vad_min_speech_sec", "0.2"))
+VAD_PREFIX_PADDING_SEC = float(get_settings().get_str("runtime.livekit_worker.vad_prefix_padding_sec", "0.5"))
 # 超长段分块：网关 ASR 请求超时 30s，连续长发言整段送转写会超时 → 整段内容丢失；
 # 超过阈值按块切分逐块转写再拼接（块间不做拼接修复，保持逐块原文）。
-ASR_MAX_SEGMENT_SEC = float(os.environ.get("ASR_MAX_SEGMENT_SEC", "25"))
+ASR_MAX_SEGMENT_SEC = float(get_settings().get_str("runtime.livekit_worker.asr_max_segment_sec", "25"))
 # 单段 ASR 请求失败重试次数（网络抖动兜底；重试失败才丢弃该块）
-ASR_MAX_ATTEMPTS = int(os.environ.get("ASR_MAX_ATTEMPTS", "2"))
+ASR_MAX_ATTEMPTS = int(get_settings().get_str("runtime.livekit_worker.asr_max_attempts", "2"))
 # V3.71：说话中强制切段阈值——持续不断的长时间声音（连续发言/噪声/电视声）会让 VAD
 # 永远不触发 END_OF_SPEECH，段无限缓冲导致「转写一直没有结果」。超过该秒数即把已
 # 积累的缓冲强制送转写（VAD 仍继续，不打断监听），后续声音进入下一段。
-MAX_SPEECH_SEC = float(os.environ.get("MAX_SPEECH_SEC", "20"))
+MAX_SPEECH_SEC = float(get_settings().get_str("runtime.livekit_worker.max_speech_sec", "20"))
 
 
 # ---- Java 回调凭据（惰性读取：导入期不再强制要求环境变量，serve 内嵌线程按需取用）----
+_ENV_TO_YAML = {
+    "JAVA_CALLBACK_BASE": "integrations.callback.java_base",
+    "MEETING_INTERNAL_TOKEN": "integrations.callback.meeting_internal_token",
+    "MEETING_TENANT_ID": "integrations.callback.meeting_tenant_id",
+}
+
 def _env(name: str, default: str | None = None, required: bool = False) -> str | None:
-    value = os.environ.get(name, default)
-    if value is None and required:
+    yaml_path = _ENV_TO_YAML.get(name, "")
+    value = get_settings().get_str(yaml_path, default or "")
+    if not value and required:
         raise ValueError(f"--with-livekitworker 需要 {name}")
-    return value
+    return value or None
 
 
 def java_base() -> str:
@@ -137,7 +145,7 @@ def asr_provider():
     global _provider
     if _provider is None:
         _provider = create_asr_provider(
-            os.environ.get("LIVEKIT_WORKER_ASR_MODE", "gateway").strip().lower(),
+            get_settings().get_str("runtime.livekit_worker.asr_mode", "gateway").strip().lower(),
             stt_handler=_stt_handler_instance(),
         )
     return _provider

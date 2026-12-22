@@ -20,6 +20,7 @@ from speech_to_speech.pipeline.log_context import pipeline_log_ctx
 from speech_to_speech.pipeline.messages import PartialTranscription, Transcription, TranscriptionFailure, VADAudio
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.STT.base_stt_handler import BaseSTTHandler
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -981,7 +982,7 @@ class StatefulStreamingSTTHandler(BaseSTTHandler):
         )
         normalized_endpoint = urlsplit(endpoint_url)._replace(query="", fragment="").geturl()
         if api_key is None and normalized_endpoint == f"{OPENAI_REALTIME_BASE_URL}/realtime":
-            api_key = os.getenv("OPENAI_API_KEY")
+            api_key = get_settings().get_str("integrations.providers.openai_api_key")
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._session = _StreamingSession(
             protocol=protocol,

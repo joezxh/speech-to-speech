@@ -21,6 +21,7 @@ from speech_to_speech.TTS.openai_compatible_handler import (
     OpenAICompatibleTTSHandler,
     SpeechRequestError,
 )
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,7 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
         pronunciation_dict: Optional[dict[str, str] | str] = None,
         tts_instruction: Optional[str] = None,
     ) -> None:
-        api_key = api_key or os.getenv("MINIMAX_API_KEY")
+        api_key = api_key or get_settings().get_str("integrations.providers.minimax_api_key")
         if not api_key:
             raise ValueError("MiniMax API key is required. Set MINIMAX_API_KEY or --minimax_tts_api_key.")
         if not 0.5 <= speed <= 2.0:

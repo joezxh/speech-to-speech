@@ -20,13 +20,7 @@ from speech_to_speech.api.openai_realtime.audio_client import (
     load_realtime_tool_module,
     run_realtime_audio_client,
 )
-from speech_to_speech.console_integration import (
-    AUTOSTART_ENV,
-    ConsoleIntegrationError,
-    ConsoleOptions,
-    StartupError,
-    parse_console_arguments,
-)
+from speech_to_speech.console_integration import StartupError
 from speech_to_speech.pipeline.transcript_logging import (
     set_log_transcripts,
     warn_if_log_transcripts_enabled,
@@ -48,21 +42,6 @@ _LEGACY_MODE_COMMANDS: dict[str, Command] = {
     "realtime": "serve",
     "local": "local",
 }
-
-CONSOLE_HELP = """
-Console integration (same process, same port):
-  --with-console        Merge the console backend into this process and publish
-                        the console frontend on the same port. Off by default.
-  --no-with-console     Override CONSOLE_AUTOSTART for this run.
-
-Environment:
-  CONSOLE_AUTOSTART     true/false, same as --with-console. Default: false.
-  CONSOLE_HOME          Directory containing app/main.py. Default: <repo>/console/backend
-  CONSOLE_STATIC_DIR    Built frontend directory. Default: <repo>/console/frontend/dist
-
-With the switch on, "/" and "/console/*" serve the console frontend, "/api/*" serves
-the console API, and "/v1/*" keeps serving the Realtime API from the same listener.
-"""
 
 AGENT_HELP = """
 Agent integration (same process, same port):
@@ -321,7 +300,6 @@ def _is_file_mode(command_args: Sequence[str]) -> bool:
 def _run_file_command(
     command: Command,
     command_args: list[str],
-    console_options: ConsoleOptions,
     agent_options: AgentOptions,
     diarization_options: SwitchOptions,
     livekit_options: SwitchOptions,
@@ -383,14 +361,11 @@ def _run_file_command(
         run_configured_command(  # type: ignore[arg-type]
             command,
             config,
-            console_options=console_options,
             agent_options=agent_options,
         )
     except WorkerIntegrationError as exc:
         # The runtime validates worker settings before models load; the message names
         # the missing environment entries, so it can reach the user verbatim.
-        parser.exit(2, f"Configuration error: {exc}\n")
-    except ConsoleIntegrationError as exc:
         parser.exit(2, f"Configuration error: {exc}\n")
     except ConfigurationError:
         parser.exit(2, "Configuration error: check the configured runtime and client settings.\n")
@@ -479,7 +454,6 @@ def _run_models_command(command_args: list[str]) -> None:
 def _dispatch(
     command: Command,
     command_args: list[str],
-    console_options: ConsoleOptions,
     agent_options: AgentOptions,
     diarization_options: SwitchOptions,
     livekit_options: SwitchOptions,
@@ -488,7 +462,7 @@ def _dispatch(
         _run_models_command(command_args)
         return
     if _is_file_mode(command_args):
-        _run_file_command(command, command_args, console_options, agent_options, diarization_options, livekit_options)
+        _run_file_command(command, command_args, agent_options, diarization_options, livekit_options)
         return
     if any(argument == "--name" or argument.startswith("--name=") for argument in command_args):
         _command_parser().error("--name requires a configuration file.")
@@ -504,7 +478,6 @@ def _dispatch(
     run_pipeline_command(
         command,
         command_args,
-        console_options=console_options,
         agent_options=agent_options,
         diarization_options=diarization_options,
         livekit_options=livekit_options,
@@ -516,11 +489,6 @@ def main() -> None:
     if argv and argv[0] == "models":
         _run_models_command(argv[1:])
         return
-    try:
-        console_options, argv = parse_console_arguments(argv)
-    except ConsoleIntegrationError as exc:
-        print(f"Configuration error: {exc}", file=sys.stderr)
-        raise SystemExit(2) from None
     try:
         # Stripped before parse_command: the -f file mode rejects unknown options.
         agent_options, argv = parse_agent_arguments(argv)
@@ -539,25 +507,11 @@ def main() -> None:
         command, command_args = parse_command(argv)
     except SystemExit as exc:
         if exc.code == 0 and wants_help:
-            print(CONSOLE_HELP)
             print(AGENT_HELP)
             print(WORKER_HELP)
         raise
 
     if command == "talk":
-        if console_options.explicit:
-            _command_parser().error(
-                "talk does not accept --with-console; it only connects to a listener that already runs."
-            )
-        if console_options.autostart:
-            # An environment switch must not break a command that has nothing to host.
-            print(f"Warning: {AUTOSTART_ENV}=true is ignored for 'talk'.", file=sys.stderr)
-            console_options = ConsoleOptions(
-                autostart=False,
-                explicit=console_options.explicit,
-                home=console_options.home,
-                static_dir=console_options.static_dir,
-            )
         for options, flag in ((diarization_options, DIARIZATION_WITH_FLAG), (livekit_options, LIVEKIT_WITH_FLAG)):
             if options.explicit:
                 # Report the spelling the caller actually used (--no-with-* must not
@@ -569,12 +523,6 @@ def main() -> None:
             if options.autostart:
                 # An environment switch must not break a command that has nothing to host.
                 print(f"Warning: env autostart is ignored for 'talk' ({flag}).", file=sys.stderr)
-    elif console_options.autostart:
-        try:
-            console_options.validate()
-        except ConsoleIntegrationError as exc:
-            print(f"Configuration error: {exc}", file=sys.stderr)
-            raise SystemExit(2) from None
 
     if command != "serve":
         if agent_options.explicit:
@@ -606,16 +554,12 @@ def main() -> None:
             raise SystemExit(2) from None
 
     try:
-        _dispatch(command, command_args, console_options, agent_options, diarization_options, livekit_options)
+        _dispatch(command, command_args, agent_options, diarization_options, livekit_options)
     except SystemExit as exc:
         if exc.code == 0 and wants_help and command in {"serve", "local"}:
-            print(CONSOLE_HELP)
             print(AGENT_HELP)
             print(WORKER_HELP)
         raise
-    except ConsoleIntegrationError as exc:
-        print(f"Configuration error: {exc}", file=sys.stderr)
-        raise SystemExit(2) from None
     except AgentIntegrationError as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         raise SystemExit(2) from None

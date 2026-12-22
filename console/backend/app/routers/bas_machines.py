@@ -24,12 +24,13 @@ from app.schemas.bas_machine import (
     BasMachineCreate,
     BasMachineDeployIn,
     BasMachineDraftPut,
+    BasMachineDraftRemoveKeys,
     BasMachineTestIn,
     BasMachineUpdate,
     BasRegisterTestIn,
     BasWorkloadsPut,
 )
-from app.services import machine_command_service, cfg_machine_config_service, bas_machine_service, bas_machine_test_service, command_waiter
+from app.services import agent_config_service, machine_command_service, cfg_machine_config_service, bas_machine_service, bas_machine_test_service, command_waiter
 from app.services import deploy_agent_sync_service
 
 
@@ -247,6 +248,19 @@ def get_draft(
     return ok(cfg_machine_config_service.get_draft(db, machine_id))
 
 
+@router.get("/{machine_id}/draft/render-check")
+def render_check_draft(
+    machine_id: str,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:query")),
+):
+    """P0-b：草稿渲染预检（不落库、不递增版本）；返回 valid + refused 键清单。"""
+    try:
+        return ok(agent_config_service.preview_render(db, machine_id))
+    except KeyError:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404) from None
+
+
 @router.put("/{machine_id}/draft")
 def put_draft(
     machine_id: str,
@@ -274,6 +288,28 @@ def clear_draft(
     """D5：清除草稿。"""
     cfg_machine_config_service.clear_draft(db, machine_id, actor=user.username)
     return ok({"cleared": True})
+
+
+@router.post("/{machine_id}/draft/remove-keys")
+def remove_draft_keys(
+    machine_id: str,
+    payload: BasMachineDraftRemoveKeys,
+    db: DbSession,
+    user: CurrentUser = Depends(require_permission("console:machine:update")),
+):
+    """P0-b：批量删除草稿键（一键移除预检 refused 的不兼容键）；base_version 乐观锁。"""
+    try:
+        return ok(
+            cfg_machine_config_service.delete_draft_keys(
+                db,
+                machine_id,
+                payload.keys,
+                base_version=payload.base_version,
+                actor=user.username,
+            )
+        )
+    except KeyError:
+        raise ApiError("not_found", f"machine {machine_id} does not exist", 404) from None
 
 
 @router.post("/{machine_id}/deploy")

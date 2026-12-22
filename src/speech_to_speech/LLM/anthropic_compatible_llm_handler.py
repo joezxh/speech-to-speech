@@ -12,6 +12,7 @@ import os
 from speech_to_speech.LLM.base_openai_compatible_language_model import (
     BaseOpenAICompatibleHandler,
 )
+from speech_to_speech.unified_settings import get_settings
 
 ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1"
 
@@ -30,5 +31,5 @@ class AnthropicLLMHandler(BaseOpenAICompatibleHandler):
         if not setup_kwargs.get("base_url"):
             setup_kwargs["base_url"] = ANTHROPIC_BASE_URL
         if not setup_kwargs.get("api_key"):
-            setup_kwargs["api_key"] = os.getenv("ANTHROPIC_API_KEY")
+            setup_kwargs["api_key"] = get_settings().get_str("integrations.providers.anthropic_api_key")
         super().__init__(stop_event, queue_in, queue_out, setup_args, setup_kwargs)

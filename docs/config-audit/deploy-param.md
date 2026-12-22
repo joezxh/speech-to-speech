@@ -5,7 +5,7 @@
 - 前端【部署参数】不是一个页面，而是 **DeployView 内的四 Tab + 1200px 参数编辑弹窗 + 独立 Catalog 页**，参数最终都收敛到 `machineConfigApi` 一个 API 模块。
 - 实际配置值不是存在一张"部署参数表"里，而是 **`cfg_profile_doc`（基线） + `cfg_machine_draft`（机器覆盖） → 渲染成 `cfg_agent_config_version`（版本快照） → agent 拉取并回报到 `cfg_machine_value`**；另有 `cfg_config`（console 自身）与 `cfg_front_setting`（全局前台热设置）两张旁路表。
 - 超参数元数据（名称/类型/choices/effect 等）运行时以 **DB 表 `meta_catalog_entry`(725 条) / `meta_catalog_console_entry`(57 条)** 为准，磁盘的 `parameter-catalog.yaml` 只是种子，缺失时 fail-closed。
-- 六张表全部处于活跃链路，但存在 **双草稿机制、语义重叠、旧表遗留、只写列** 四类问题（见第六节），本轮只描述，不给清理方案。
+- 六张表全部处于活跃链路，但存在 **双草稿机制、语义重叠、旧表遗留、只写列** 四类问题（见第七节），本轮只描述，不给清理方案。
 
 ---
 
@@ -120,7 +120,115 @@
 
 ---
 
-## 五、元数据 Catalog、种子、文档与测试
+## 五、数据模型：参数如何保存、表间关系与生效逻辑
+
+> 本节从"部署参数在数据库里如何保存、表与表如何关联、改动如何闭环生效"的角度，把第二~四节的前端功能与逐表定义串成一条完整链路。结论先行：**参数不是存进一张"部署参数表"，而是"目录定义 + 多状态值表 + 命令队列"的分层模型**；所有参数值统一按字符串存储。
+>
+> 前端 `machineConfigApi` 的 `baseURL='/api/v1'`（`frontend/src/api/client.ts:23,96-112`），下表 URL 均相对该前缀。
+
+### 5.1 分层模型总览
+
+```
+mdl_parameter_catalog（参数定义/元数据，key = stage + "." + name）
+        │
+        ├─→ cfg_profile_baseline（期望基底）──→ expected
+        ├─→ cfg_machine_value（agent 上报）──→ actual   ──┐
+        └─→ cfg_machine_draft（用户草稿）──→ draft          ├─ 三态比对 → drift
+                                                            │
+                    cfg_agent_config_version（下发快照）────┘
+                                    │
+                                    ▼
+                    ops_machine_command（命令队列）→ agent 反向拉取执行
+```
+
+- 密钥类字段读取时统一打码为 `***`，但 drift 仍按真值计算，只是不外泄（`cfg_machine_config_service.py:112-114,135-136`）。
+
+### 5.2 参数"定义"表：`mdl_parameter_catalog`
+
+- 这是所有部署参数的唯一运行时真源（`MetaCatalogEntry`，`app/models/meta_catalog.py:24-85`）。
+- **没有名为 `key` 的物理列**：`key` 是 Python property，值为 `f"{stage}.{name}"`（`:87-89`）。前端拿到的 `key`（如 `tts.qwen3_tts_model_name`）就是它。
+- 关键列：`stage`、`backend`、`param_type`、`default_value`、`choices_json`、`effect`（hot/ops）、`exposure`、`scope`（global/model）、`impact`、`change_cost`、`risk`、`source_ref`、`what`、`anchor`。
+- `config_view` 组装每行时，`key/stage/backend/default/what/type/choices/effect/exposure/risk/anchor/scope/impact/changeCost/sourceRef` 全部来自这张表（`cfg_machine_config_service.py:127-152`）；磁盘 YAML 只是种子。
+
+### 5.3 参数"值"的四张表
+
+| 表 | 模型/定义 | 角色 | 写入方 |
+|---|---|---|---|
+| `cfg_profile_baseline` | `app/models/cfg_profile_doc.py:22-37` | 期望值基底（profile 文档 + env JSON），即本报告的 `cfg_profile_doc` | 基线维护；`expected_map` 据此算期望值 |
+| `cfg_machine_value` | `app/models/cfg_machine_config.py:11-33` | 实际值（漂移源），唯一键 `(machine_id, param_key)` | agent 经 `POST /api/v1/agent/config/report` 上报 |
+| `cfg_machine_draft` | `app/models/cfg_machine_config.py:36-56` | 用户草稿/覆盖层，唯一键 `(machine_id, param_key)` | 前端 `persistDraft()` → `putDraft` |
+| `cfg_agent_config_version` | `app/models/cfg_machine_config.py:59-83` | 下发快照，主键 `(machine_id, config_version)`，存 `yaml_text`/`env_text` | `render_target` 渲染，按机环形保留 5 版 |
+
+`put_draft` 的三条核心规则（`cfg_machine_config_service.py:210-240`）：
+
+1. **校验**：键必须在 catalog 中否则 400；按 `type`（int/float/bool）与 `choices` 校验值。
+2. **乐观锁**：`base_version`（= 该机草稿行数，`_draft_version` `:202-207`）不匹配返回 409。
+3. **打码回传保护**：前端把 `***` 原样回传时视为"未修改"跳过，避免把真密钥覆盖成字面量（`:228-229`）。
+
+### 5.4 三态比对与漂移（drift）
+
+`config_view`（`cfg_machine_config_service.py:106-154`）对每条目录行产出 `expected/actual/draft` 三态：
+
+- `expected`：优先取 profile live 渲染值（`source=profile`），定位不到回落目录 `default`（`source=期望默认`），见 `expected_map`（`:64-88`）。
+- `actual`：agent 上报值，未回报为 `None`。
+- `drift` 判定（`:137`）：`actual is not None and str(actual) != str(expected)` —— **仅当 agent 已回报且字符串化后实际值 ≠ 期望值才算漂移**；未回报按"未知"处理，不算漂移。
+- `drift()`（`:167-172`）把 `drift=true` 的行数求和为 `drift_count`。
+
+### 5.5 三类参数隔离与生效逻辑
+
+`DeployView.vue:59-68` 把草稿拆成三个互不干扰的 patch，合并后统一落库（`patch` computed）：
+
+| 分类 | 判定（`deploy.viewmodel.ts:140-144`） | 生效方式 | 落库后动作 |
+|---|---|---|---|
+| `model` | `scope==='model'`（llm/stt/tts/vad 模型参数）**优先** | 模型重载 | `modelReload(modules)`，VAD 变更则 `rebootAgent` |
+| `hot` | `effect==='hot'\|'both'` | 会话内秒级生效 | `sessionsUpdate` |
+| `ops` | 其余 | 重启进程生效 | `rebootAgent` |
+
+- **模型归属优先于 hot**：即使目录标了 hot，只要 `scope=model` 就走模型重载链路。
+- 三类生效动作都是 **先 `putDraft` 落库、再下发命令**（`DeployView.vue:669-671,690-691,716-720`）；下发失败草稿不回滚。
+- 前端 `reloadParams()`（`:430-460`）从后端 draft 按 `categoryOf` 反拆回三个 patch；`stageModelIdFromPatch` 由草稿派生键反推下拉选中模型。
+
+### 5.6 模型参数的派生键与重载计划
+
+模型下拉切换（`onStageModelChange`，`DeployView.vue:293-361`）**不写 `runtime.*`**（catalog 外键会被 `putDraft` 以 400 拒绝），而是写真实 catalog 键：
+
+- `{stage}.backend` + 该 stage 的 `*model_name` 行（如 `llm.model_name`、`stt.qwen3_asr_model_name`、`tts.qwen3_tts_model_name`）。
+- llm 另外联动 `llm.BASE_URL` / `llm.API_KEY`。
+- 值优先级：`defaultLoadParams[短名]` → `repoId` → `modelNames` 分号列表首项（`modelConfigPatchFor`，`deploy.viewmodel.ts:432-467`）。
+
+`reloadPlanForPatch`（`deploy.viewmodel.ts:613-635`）按目录行的 `stage` 映射重载模块：`stt→asr`、`llm→llm`、`tts→tts`、`vad→需重启`（无热重载）；白名单只有 `asr/llm/tts`（`STAGE_RELOAD_MODULE` `:363-368`）。
+
+### 5.7 关联表与关系
+
+| 表 | 作用 | 关联键 |
+|---|---|---|
+| `bas_machine` | 机器主表（业务唯一键 `machine_id`） | 父实体，下列表都外键到它 |
+| `mdl_card`/`mdl_provider`/`mdl_backend` | 模型注册表（下拉选项来源） | `card.backend_name→backend`、`card.provider_id→provider` |
+| `mdl_service`/`mdl_deployment` | 服务注册 + "机器+服务+模型"事实源 | 唯一键 `(machine_id, service_id)` |
+| `ops_workload` | 机器上报的模型负载 | `machine_id` |
+| `ops_engine_snapshot` | 每机最近一次引擎目录/运行图快照 | 唯一键 `machine_id` |
+| `ops_agent_sync_run` | agent 同步结果快照（`associations` 是 JSON 非关系表） | `machine_id` |
+| `ops_machine_command` | 命令队列，`reboot`/`model_reload`/`sessions_update` 仅是 `kind` 值，无独立表 | `machine_id` |
+| `ops_audit` | 审计（`machine.draft.set`/`machine.command.issue`） | — |
+
+关键：**草稿与目录是软关联、无外键**——`cfg_machine_draft.param_key` 对应 `mdl_parameter_catalog` 的逻辑 key（`stage.name`），读写都按该键（`cfg_machine_config_service.py:157-163,222-232`）；`cfg_machine_value.param_key` 同理。
+
+### 5.8 命令队列反向拉取模式
+
+console 不直连机器：`issue_command`（`bas_machines.py:302-329`）把命令写进 `ops_machine_command`，agent 用 machine token 经 `GET /api/v1/agent/commands` 拉取、再 `POST .../report` 回执。前端 `waitForCommandResult` 轮询 `GET /commands` 直到 `succeeded/failed/expired`。`model_reload` 的 TTL 600s、modules 白名单校验在 `machine_command_service.py:22-68`。
+
+### 5.9 表名历史演进（本节旧表名对照）
+
+部署页相关表经历两轮改名，读旧代码/旧文档时需对照（迁移目录 `console/backend/alembic/versions/`）：
+
+- `0030_normalize_schema.py`：`param_*` → `bas_*/cfg_*/mdl_*/ops_*/pipe_*`。当前代码里**不存在** `param_config`/`param_instance`（→ `cfg_config`/`bas_instance`）。
+- `0056_schema_module_refactor.py`：`meta_catalog_entry`→`mdl_parameter_catalog`、`deploy_agent_sync_run`→`ops_agent_sync_run`、`pipe_engine_snapshot`→`ops_engine_snapshot`、`cfg_profile_doc`→`cfg_profile_baseline`。
+- 本报告 5.3 表格中同时标注了新旧名，例如 `cfg_profile_baseline`（即第四节的 `cfg_profile_doc`）。
+- 另 `cfg_config`（旧 `param_config`）是 **console 自身配置**，与 `mdl_parameter_catalog` 不是同一链路（`0056:82-113` 用 `meta_catalog_console_entry` 回填其元数据）。
+
+---
+
+## 六、元数据 Catalog、种子、文档与测试
 
 - **DB 目录**：`meta_catalog_entry`（`app/models/meta_catalog.py:26-92`，唯一索引 `(stage, backend, name)`）、`meta_catalog_console_entry`（94-142 行，唯一索引 `(stage, name)`），服务层 `meta_catalog_service.py` 提供 CRUD/软删/恢复/分页/导出 YAML。
 - **种子**：`docs/scene/parameter-catalog.yaml` 含 `parameters:`（4 行起，725 条）与 `console_parameters:`（14659 行起，57 条）；同目录 `parameter-catalog-seed.sql`。运行时 DB 为准，种子仅在初始化/缺失时使用，缺失即 fail-closed。
@@ -129,7 +237,7 @@
 
 ---
 
-## 六、每个键的归类（活跃 / 重复 / 遗留 / 只写）
+## 七、每个键的归类（活跃 / 重复 / 遗留 / 只写）
 
 **活跃且被消费**
 - 57 个 console 配置键（`cfg_config`）：allocator、lb_*、session/voice 保留策略、oauth/空间/ICE、`startup_greeting` 等，均由 `app/config/_schema.py` 目录条目定义并被运行时代码读取。
@@ -150,7 +258,7 @@
 
 ---
 
-## 七、API 端点清单
+## 八、API 端点清单
 
 - 机器配置：`GET /api/v1/machines/{id}/config`、`/drift`、`/draft`；`PUT/DELETE /draft`；`POST /deploy`；`POST /commands`；`POST /agent-sync`；`GET /agent-sync/latest`；`GET /commands`；`POST /pull`（pipeline 拉取）。
 - agent：`POST /api/v1/agent/config/report`（及 pull/ack 对应端点）。
@@ -162,7 +270,7 @@
 
 ---
 
-## 八、值得关注的事实（不含清理建议）
+## 九、值得关注的事实（不含清理建议）
 
 1. 参数"元数据"与"值"分离：元数据在 `meta_*_catalog*`，值在 `cfg_profile_doc`/`cfg_machine_draft`/`cfg_machine_value`/`cfg_agent_config_version`，`cfg_config`/`cfg_front_setting` 是两条独立旁路。
 2. `config_view` 对所有密钥键统一打码 `***`，前端原样回传时后端刻意不覆盖真值（`cfg_machine_config_service.py:210-241`）。

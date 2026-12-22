@@ -70,9 +70,7 @@ from speech_to_speech.pipeline.messages import AUDIO_RESPONSE_DONE, PIPELINE_END
 from speech_to_speech.pipeline.spec import introspection
 from speech_to_speech.pipeline.speculative_turns import TurnOutputHeld
 from speech_to_speech.pipeline.transcript_logging import log_exception
-
-if TYPE_CHECKING:
-    from speech_to_speech.console_integration import ConsoleAttachment
+from speech_to_speech.unified_settings import get_settings
 
 # aiortc (the 'webrtc' extra) is optional. Import it here, at module load,
 # rather than lazily in the calls endpoint: the av/cryptography C extensions
@@ -644,9 +642,6 @@ def create_app(
     stop_event: ThreadingEvent,
     llm_proxy_config: LLMProxyConfig | None = None,
     *,
-    # Quoted: ConsoleAttachment is imported under TYPE_CHECKING only, so an
-    # unquoted annotation would be evaluated at import time and raise NameError.
-    console_attachment: "ConsoleAttachment | None" = None,
     agent: Any | None = None,
     runtime_graph_provider: Callable[[], dict[str, Any] | None] | None = None,
 ) -> FastAPI:
@@ -696,17 +691,6 @@ def create_app(
                     pass
 
     lifespan = pipeline_lifespan
-    if console_attachment is not None:
-        # Starlette does not propagate a mounted app's lifespan, so the console's
-        # background work (admin bootstrap, publish recovery, indexer, sweeper)
-        # is entered explicitly here.
-        @asynccontextmanager
-        async def integrated_lifespan(app: FastAPI) -> AsyncIterator[None]:
-            async with console_attachment.lifespan(console_attachment.app):
-                async with pipeline_lifespan(app):
-                    yield
-
-        lifespan = integrated_lifespan
 
     app = FastAPI(
         lifespan=lifespan,
@@ -1090,7 +1074,7 @@ def create_app(
         all traffic, so a stripped-down deploy cannot expose unauthenticated
         introspection on loopback (same policy as /internal/sessions/update).
         """
-        expected = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+        expected = get_settings().get_str("integrations.internal.token", "").strip()
         if not expected:
             return _internal_error(503, "internal_token_missing", "S2S_INTERNAL_TOKEN is not configured")
         if not hmac.compare_digest(_bearer(request).encode(), expected.encode()):
@@ -1296,7 +1280,7 @@ def create_app(
             last_seq = int(last_event_id) if last_event_id else 0
         except ValueError:
             last_seq = 0
-        instance_id = os.environ.get("S2S_INSTANCE_ID") or None
+        instance_id = get_settings().get_str("runtime.instance.id") or None
         stream = metrics_event_stream(
             _metric_bus,
             runtime_graph_provider,
@@ -1591,7 +1575,7 @@ def create_app(
         this instant; a new connection reads its prompt from the YAML, so a change
         meant to survive a restart is a publish (chain A), not this.
         """
-        expected = os.environ.get("S2S_ADMIN_TOKEN", "").strip()
+        expected = get_settings().get_str("integrations.internal.admin_token", "").strip()
         if not expected:
             # Fail closed: an unset token must never mean "no authentication".
             return _admin_error(503, "admin_disabled", "S2S_ADMIN_TOKEN is not configured on this service")
@@ -1875,7 +1859,7 @@ def create_app(
         call id is guessable, so an unauthenticated hangup lets anyone drop
         someone else's call.
         """
-        expected = os.environ.get("S2S_ADMIN_TOKEN", "").strip()
+        expected = get_settings().get_str("integrations.internal.admin_token", "").strip()
         if not expected:
             return _admin_error(503, "admin_disabled", "S2S_ADMIN_TOKEN is not configured on this service")
         if not hmac.compare_digest(_admin_bearer(request).encode(), expected.encode()):
@@ -2256,10 +2240,5 @@ def create_app(
             except Exception as e:
                 logger.error(f"Pipeline {unit.index} send loop error: {e}")
                 await asyncio.sleep(0.1)
-
-    if console_attachment is not None:
-        # Must stay last: Mount("/") matches everything, so every /v1/* route,
-        # /docs, /redoc and /openapi.json has to be registered before it.
-        app.mount("/", console_attachment.app)
 
     return app

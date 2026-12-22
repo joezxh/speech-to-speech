@@ -31,9 +31,6 @@ class RealtimeServer:
         host: str = "0.0.0.0",
         port: int = 8765,
         llm_proxy_config: LLMProxyConfig | None = None,
-        # Quoted: ConsoleAttachment is imported under TYPE_CHECKING only, so an
-        # unquoted annotation would be evaluated at import time and raise NameError.
-        console_attachment: "ConsoleAttachment | None" = None,
         agent: Any | None = None,
         runtime_graph_provider: Callable[[], dict[str, Any] | None] | None = None,
     ) -> None:
@@ -44,7 +41,6 @@ class RealtimeServer:
         self.host = host
         self.port = port
         self.llm_proxy_config = llm_proxy_config
-        self.console_attachment = console_attachment
         # The embedded agent (serve --with-agent). None keeps the agent
         # endpoints registered but disabled (503 agent_disabled).
         self.agent = agent
@@ -60,7 +56,6 @@ class RealtimeServer:
             pool=self.pool,
             stop_event=self.stop_event,
             llm_proxy_config=self.llm_proxy_config,
-            console_attachment=self.console_attachment,
             agent=self.agent,
             runtime_graph_provider=self.runtime_graph_provider,
         )

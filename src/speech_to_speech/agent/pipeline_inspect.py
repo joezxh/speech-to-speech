@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from speech_to_speech.agent import collectors
+from speech_to_speech.unified_settings import get_settings
 
 SECRET_KEY = re.compile(r"key|token|secret|password|credential", re.I)
 LOG_SECRET = re.compile(
@@ -39,7 +40,8 @@ def package_version() -> str:
 
 def _resolve(value: Any) -> Any:
     if isinstance(value, dict) and set(value) == {"env"}:
-        return os.environ.get(str(value["env"]), "")
+        # 旧格式 {env: "NAME"} 已无映射表；返回空字符串（配置不再从 env 读取）
+        return ""
     if isinstance(value, (dict, list)):
         return {k: _resolve(v) for k, v in value.items()} if isinstance(value, dict) else [_resolve(v) for v in value]
     return value
@@ -111,10 +113,8 @@ def collect_pipeline_deployment(settings: Any, *, probe_vram: bool = True, vram_
 
 
 def _supervisor_pid() -> int | None:
-    settings_socket = os.environ.get(
-        "S2S_AGENT_SUPERVISOR_SOCKET", "/run/s2s-console/supervisor.sock"
-    )
-    program = os.environ.get("S2S_AGENT_SUPERVISOR_PROGRAM", "pipeline")
+    settings_socket = get_settings().get_str("runtime.agent.supervisor_socket", "/run/s2s-console/supervisor.sock")
+    program = get_settings().get_str("runtime.agent.supervisor_program", "pipeline")
     if not os.path.exists(settings_socket):
         return None
 

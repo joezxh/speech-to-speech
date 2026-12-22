@@ -28,6 +28,7 @@ from loguru import logger
 from speech_to_speech.agent.client import AgentClient
 from speech_to_speech.agent.collectors import pipeline_port
 from speech_to_speech.agent.settings import AgentSettings
+from speech_to_speech.unified_settings import get_settings
 
 CALL_TIMEOUT = 60.0
 
@@ -182,9 +183,9 @@ def apply_session_patch(
 
     这里仍是唯一写入点：agent 不重新实现会话字段校验和语言检查。
     """
-    host = os.environ.get("S2S_AGENT_PIPELINE_HOST", "127.0.0.1").strip() or "127.0.0.1"
-    port = int(os.environ.get("S2S_AGENT_PIPELINE_PORT", "0").strip() or 0) or pipeline_port(settings)
-    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    host = get_settings().get_str("runtime.agent.pipeline_host", "127.0.0.1").strip() or "127.0.0.1"
+    port = int(get_settings().get_str("runtime.agent.pipeline_port", "0").strip() or 0) or pipeline_port(settings)
+    token = get_settings().get_str("integrations.internal.token", "").strip()
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -213,9 +214,9 @@ def hot_update(settings: AgentSettings, values: dict) -> None:
     端点是 fail-closed 的：必须带 `S2S_INTERNAL_TOKEN` 的 Bearer 头，否则一律
     401/503。端口也不再硬编码——服务可能跑在非 8765 上。
     """
-    host = os.environ.get("S2S_AGENT_PIPELINE_HOST", "127.0.0.1").strip() or "127.0.0.1"
-    port = int(os.environ.get("S2S_AGENT_PIPELINE_PORT", "0").strip() or 0) or pipeline_port(settings)
-    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    host = get_settings().get_str("runtime.agent.pipeline_host", "127.0.0.1").strip() or "127.0.0.1"
+    port = int(get_settings().get_str("runtime.agent.pipeline_port", "0").strip() or 0) or pipeline_port(settings)
+    token = get_settings().get_str("integrations.internal.token", "").strip()
 
     session, unmapped = hot_session_payload(values)
     if unmapped:
@@ -285,9 +286,26 @@ def sync_config(
     marker = Path(settings.target_yaml + ".etag")
     if marker.is_file():
         if_none_match = marker.read_text(encoding="utf-8").strip()
-    status, data = client.pull_config(token, machine_id, if_none_match)
+    status, data = client.pull_config(token, machine_id, if_none_match, partial=True)
     if status == 304:
         return None
+
+    # P0-b：partial 拉取下，控制台把当前 profile 无落点的草稿键放在 refused 里
+    # （这些键没有写进下发的 YAML/env）。如实告警，避免「保存了但机器没生效」
+    # 被静默吞掉；其余键的渲染、写文件、ack 流程照常。
+    refused = (data or {}).get("refused") or []
+    if refused:
+        preview = refused[:30]
+        details = "; ".join(
+            f"{item.get('key', '?')} ({item.get('reason', 'refused')})" for item in preview
+        )
+        extra = f"; …and {len(refused) - len(preview)} more" if len(refused) > len(preview) else ""
+        logger.warning(
+            "console refused {} draft key(s) for profile render; they were skipped: {}{}",
+            len(refused),
+            details,
+            extra,
+        )
 
     apply_text_atomically(settings.target_yaml, data["yaml_text"])
     env_changed = apply_env_text(settings, data.get("env_text"))

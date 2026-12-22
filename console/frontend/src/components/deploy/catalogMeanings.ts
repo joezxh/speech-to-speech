@@ -1,15 +1,16 @@
 /**
  * 控制台参数目录 —— 枚举值含义字典
  *
- * 数据来源：`docs/scene/parameter-catalog.md` 各节枚举含义表。
+ * 数据来源：参数目录数据集（console 库 mdl_parameter_catalog 与 docs/scene 下参数文档）
+ * 各枚举含义表。
  * 每个枚举值 → 一个中文含义短语，直接用作 LabelledSelect 的 option label 后缀：
  *   <option> qwen3（通义千问 3 系列 TTS 模型） </option>
  *
- * 重要：这些含义不是随意写的，是从 parameter-catalog.yaml 的 what / 注释 /
+ * 重要：这些含义不是随意写的，是从参数目录条目的描述 / 注释 /
  * 典型样例归纳得出的"一句话说明书"，让运营人员在下拉框里就能看懂每个选项。
  *
  * 维护约定：
- * - 新增枚举值 → 同时更新本文件 + parameter-catalog.md 对应章节含义表
+ * - 新增枚举值 → 同时更新本文件 + docs/scene 下 parameter-catalog 文档对应章节含义表
  * - 含义短语控制在 25 字以内，避免在原生 <select> 里超出可见宽度
  * - 含义里不要出现 Markdown 语法（不会渲染）
  */

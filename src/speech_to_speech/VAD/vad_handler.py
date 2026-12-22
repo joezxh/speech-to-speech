@@ -23,6 +23,7 @@ from speech_to_speech.pipeline.speaker_metadata import PendingSpeakerAttribution
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.utils.utils import int2float
 from speech_to_speech.VAD.vad_iterator import VADIterator
+from speech_to_speech.unified_settings import get_settings
 
 if TYPE_CHECKING:
     from speech_to_speech.VAD.firered_vad_iterator import FireRedVadIterator
@@ -189,7 +190,7 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
             # 无需联网。
             # Windows 本机没有 /opt 挂载，因此支持通过环境变量 SILERO_VAD_REPO_PATH 显式
             # 覆盖；未设置且 /opt/silero-vad 不存在时，回退到仓库根自带的 silero-vad 目录。
-            silero_repo = os.environ.get("SILERO_VAD_REPO_PATH") or "/opt/silero-vad"
+            silero_repo = get_settings().get_str("integrations.paths.silero_vad_repo_path") or "/opt/silero-vad"
             if not os.path.isdir(silero_repo):
                 _repo_local = Path(__file__).resolve().parents[3] / "silero-vad"
                 if _repo_local.is_dir():

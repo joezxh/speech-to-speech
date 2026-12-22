@@ -1,21 +1,25 @@
-# Rendered from the parameter platform; the file on disk is the live config.
-# Migrated 1:1 from the 40+ CLI flags that used to sit in docker-compose.yml.
+# ============================================================================
+# prod.yaml —— 本机 prod 流水线的唯一配置真源（2026-12-22 配置统一后）
 #
-# File mode accepts only -f/--name (cli.py:_run_file_command), so anything not
-# written here cannot be passed at run time.
+# 启动方式（零业务参数，不再注入 config/local/prod.env，不再传 --with-agent）：
+#   .\.venv\Scripts\python.exe -m scripts.pipeline_log_tee serve
+#   或：.\.venv\Scripts\python.exe -m speech_to_speech.cli serve
 #
-# NOTE: edited for local Windows runs — model/cache paths point at the repo's
-# `cache/` directory instead of the container's `/root/.cache`. The Silero VAD
-# repo path is resolved in code (vad_handler.py) and falls back to the in-repo
-# `silero-vad/` directory on Windows. Container deploys (docker-compose.*.yml)
-# use CLI flags, NOT this file, so this change does not affect them.
+# `serve` 在无额外参数时固定加载本文件并选择唯一的 `prod` 流水线定义；
+# src/speech_to_speech/unified_settings.py 负责：
+#   1) 把 runtime.process_env 投影为第三方库 import 期读取的进程变量；
+#   2) 向各子系统提供类型化读取（get_str/get_bool/get_int/get_float），
+#      业务代码直接读 yaml 点分路径，不再读 os.environ。
 #
-# 独立服务（ASR / TTS / 声纹 / 情感）不在本文件声明：顶层键是严格白名单，
-# 新增 services: 段会被 config.py:validate_config 判为 Unknown field。
-# 它们的开关与端点配置全部来自 config/prod.env 的同名环境变量，由
-# create_app() 在启动时挂载；本文件只保留权重路径的 {env: NAME} 联动。
-# 参照部署：docker-compose.voiceprint.yml（声纹，方案 C）与
-# D:/work/mediation_platform/mediation-deploy/ser（emotion2vec_plus_large，情感）。
+# 其它部署 profile（docker-compose.*.yml、config/split-* 等）仍保留各自的
+# CLI flag / env_file 机制，不在本次“本机 prod 单一 yaml”清理范围内。
+#
+# 密钥按用户明确授权明文内联到本被 git 跟踪文件；请勿再向外扩散或提交远端。
+#
+# 模型/缓存路径指向仓库内 cache/ 目录（Windows 本机直跑）；容器部署使用
+# /root/.cache 等容器路径与各自 compose/env，不读本文件。
+# ============================================================================
+
 schema_version: 1
 
 blocks:
@@ -27,7 +31,8 @@ blocks:
     # 对两个后端同样生效；若 firered 实测切段手感与 silero 不一致，优先调 thresh。
     backend: firered
     settings:
-      vad_firered_model_dir: {env: S2S_VAD_FIRERED_MODEL_DIR}
+      # 原 {env: S2S_VAD_FIRERED_MODEL_DIR}，已内联（见 runtime.model_paths 同源登记）。
+      vad_firered_model_dir: D:/work/qwen-audio-agent/speech-to-speech-src/cache/FireRedVAD/Stream-VAD
       # 尾部静音从 300 回到 500ms：300ms 在中文自然停顿处会把一句话切成多段，
       # 短段随后被 min_speech_ms 丢弃，正是「语音丢失」的直接来源。
       # 500ms 与 docker-compose.local.yml 的实测调优值一致。
@@ -63,7 +68,8 @@ blocks:
     # SER_PROVIDER=local 的情感端点复用本 handler，不额外加载模型。
     backend: sense-voice
     settings:
-      sense_voice_stt_model_name: {env: S2S_SENSEVOICE_MODEL_DIR}
+      # 原 {env: S2S_SENSEVOICE_MODEL_DIR}，已内联。
+      sense_voice_stt_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/sensevoice-small
       sense_voice_stt_device: cuda
       sense_voice_stt_language: zh
 
@@ -71,15 +77,19 @@ blocks:
     kind: llm
     backend: chat-completions
     settings:
-      # LLM 走内网 GPUStack 的 Qwen3-8B（与 config/prod.env 的 BASE_URL/API_KEY 一致）。
-      # 之前这里的 qwen3.8-27b（笔误）+ 百炼 maas 域名与 env 注释矛盾，实测每次
-      # 响应约 6k output tokens，首包被长思考/长回复拖慢。GPUStack 关思考链后
-      # 一次短回复实测 1.26s / 43 tokens。
-      model_name: nvidia/nemotron-3.5-bolt-e4b
-      responses_api_base_url: {env: BASE_URL}
-      # chat-completions 后端同样读这组 responses_api_* 字段；环境变量缺失是
-      # resolve 期硬错误，没有默认值兜底。
-      responses_api_api_key: {env: API_KEY}
+      # LLM 走内网 llama-swap 网关的 qwen4-35b-a3b-ud-q8_k_xl。
+      # 2026-12-22 由 192.168.40.30 GPUStack 的 Qwen3-8B 切换：新端点
+      # http://192.168.110.222:8080/v1（OpenAI 兼容；/v1/models 显示 status=loaded、
+      # 262144 上下文、text+image）。旧端点回滚值见
+      # .run/backup-qwen4-switch-20261222-113415/。
+      model_name: qwen4-35b-a3b-ud-q8_k_xl
+      # 原 {env: BASE_URL}，已内联（末尾带 /v1）。旧 GPUStack 回滚基址：
+      # http://192.168.40.30/v1-openai；NVIDIA 回退：https://integrate.api.nvidia.com/v1
+      responses_api_base_url: http://192.168.110.222:8080/v1
+      # 原 {env: API_KEY}，已内联；必须与上方 BASE_URL 匹配。
+      # 旧 GPUStack key（回滚）与 NVIDIA key 原件见 prod.env 备份
+      # .run/backup-yaml-unification-20261222-144704/prod.env。
+      responses_api_api_key: eeb304754911e931fc85019ba8d4fae3fbb1a7f94cab659c
       responses_api_stream: true
       # 空串 = 不发 reasoning_effort；chat-completions 会回退到
       # chat_template_kwargs.enable_thinking=false，关闭 Qwen3 思考链。
@@ -101,7 +111,8 @@ blocks:
     # 与 config/split-0.6b/prod.yaml 的 TTS 段一致；streaming_chunk_size 4 首音更快。
     backend: qwen3
     settings:
-      qwen3_tts_model_name: {env: S2S_TTS_MODEL_DIR}
+      # 原 {env: S2S_TTS_MODEL_DIR}，已内联。
+      qwen3_tts_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/qwen3-tts-model
       qwen3_tts_backend: torch
       qwen3_tts_device: cuda
       qwen3_tts_language: auto
@@ -109,8 +120,7 @@ blocks:
       qwen3_tts_streaming_chunk_size: 4
 
 pipelines:
-  # `--name prod` in the compose command selects this definition and nothing
-  # else: `serve` requires exactly one selected definition.
+  # 零参 `serve` 固定选择本定义；serve/local 要求恰好选中一个定义。
   prod:
     stages: {vad: vad, stt: stt, llm: llm, tts: tts}
     num_pipelines: 1
@@ -123,12 +133,12 @@ pipelines:
       # 最多引入 0.5s 累积缓冲，是流式播放「卡顿」的可探测来源；英语音素模型
       # 对中文也未验证。纯语音对话不需要口型事件，关掉收益最直接。
       enable_visemes: false
-      stv_model_name: {env: S2S_STV_MODEL_DIR}
+      # 原 {env: S2S_STV_MODEL_DIR}，已内联。
+      stv_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/wav2vec2-ljspeech-gruut
       stv_device: cpu
       # 说话人分离：单人语音对话无用，但会随 serve 启动嵌入式
       # DiarizationWorker 并常驻 nemotron3 模型，挤占 CPU/显存并放大推理抖动。
-      # 会议转录场景需要时再打开（file 模式不接受 --with-diarization 开关，
-      # 只能经本 YAML 起停）。
+      # 会议转录场景需要时再打开（等价旧 --with-diarization / DIARIZATION_AUTOSTART）。
       diarization: false
       diarization_model_name: cache/nemotron3-diarization
       # 12GB 卡显存吃紧（服务独占 ~10.4GB 并已溢出到共享显存）：默认 fp32
@@ -143,10 +153,172 @@ runtime:
     host: 0.0.0.0
     port: 8765
 
-  # 嵌入式 LiveKit worker：随本服务启动/停止（共享 pipeline stop event），无需
-  # 单独容器。密钥不进 YAML：启动前 fail-fast 校验的 LIVEKIT_URL / API_KEY /
-  # API_SECRET 及 LIVEKIT_WORKER_ASR_MODE=local 均在 config/prod.env 声明；
-  # local 模式要求 STT backend，本文件 stt 块已满足。
+  # 第三方库只在 import 期从 os.environ 读取的进程变量；unified_settings 启动时
+  # 受控投影写入（yaml -> env），替代旧 prod.env 的同名行。
+  process_env:
+    # 容器/本机到 HuggingFace 出口不稳定，且权重都已在 ./cache；离线模式阻止启动期
+    # HEAD 重试不存在的可选文件而卡死流水线。
+    hf_hub_offline: "1"
+    transformers_offline: "1"
+    tokenizers_parallelism: "false"
+    # 12GB 卡 ASR+TTS 共存易碎片化：空闲显存跌破 15% 时主动 cudaFree 归还缓存块。
+    # expandable_segments 仅 Linux，Windows 不写，避免一次性 UserWarning。
+    pytorch_cuda_alloc_conf: "garbage_collection_threshold:0.85"
+
+  # 数据面实例标识（多实例/探针用；本机留空走默认）。
+  instance:
+    id: ""
+
+  # 嵌入式 Agent：随本进程启动，向 console(8000) 心跳并轮询命令队列。
+  # 等价旧 --with-agent / S2S_AGENT_AUTOSTART=true；零参 serve 直接由本段启用。
+  agent:
+    enabled: true
+    console_url: http://127.0.0.1:8000
+    # 必须与 console 库 param_machine 注册的 machine_id 一致，否则心跳 401/403。
+    # 注意：旧 prod.env 的 localhost-dev-1 是陈旧错误值（对应已下线机器），
+    # 本机库唯一有效机器为 pipeline-1（令牌 .run/s2s-agent-token-pipeline1）。
+    machine_id: pipeline-1
+    register_code: ""
+    # 机器令牌落盘路径：内容须对应 param_machine.token_hash 的那一份
+    # （SHA256 前缀 4d3e0f3f）。.run/s2s-agent-token 属于已下线 local-dev，勿用。
+    token_file: D:/work/qwen-audio-agent/speech-to-speech-src/.run/s2s-agent-token-pipeline1
+    # 配置同步回写落点（sync_config 原子覆盖）。先指向 .run 草稿，避免平台渲染版
+    # 覆盖本文件的手工项；若要平台接管需先把这些项配进参数平台。
+    target_yaml: D:/work/qwen-audio-agent/speech-to-speech-src/.run/agent-synced-prod.yaml
+    declaration: D:/work/qwen-audio-agent/speech-to-speech-src/.run/agent.yaml
+    deployment_manifest: D:/work/qwen-audio-agent/speech-to-speech-src/config/deployment-manifest.json
+    # 与 scripts/pipeline_log_tee.py 的 Tee 目标为同一文件，agent 才能采集逐轮延迟。
+    pipeline_log: D:/work/qwen-audio-agent/speech-to-speech-src/state/pipeline-stdout.log
+    # 以下未在旧 prod.env 显式设置，沿用代码默认；如需调整取消注释即可（映射已登记）。
+    # heartbeat_s: 15
+    # pipeline_host: 127.0.0.1
+    # pipeline_port: 0
+    # supervisor_socket: /run/s2s-console/supervisor.sock
+    # supervisor_program: pipeline
+    # log_max_lines: 2000
+
+  # 嵌入式 LiveKit room transcript worker：随本服务启停，共享 pipeline stop event。
+  # 等价旧 --with-livekitworker / LIVEKIT_WORKER_AUTOSTART。local ASR 模式复用本
+  # YAML 的 stt 块（sense-voice），无需额外 ASR 端口。
   livekit_worker:
     enabled: true
+    url: ws://192.168.110.169:7880
+    api_key: devkey
+    api_secret: secret
+    # gateway = 转发外部 ASR（需 voice_gateway_base_url）；local = 复用内置 STT。
+    asr_mode: local
+    # 其余调参（health_port/agent_name/load_threshold/vad_*/asr_*/diarization_*
+    # 等）未在旧 prod.env 设置，沿用 livekit_worker/worker.py 代码默认；参数全集见
+    # docs/scene/parameter-catalog.md，需要时在此显式覆盖。
 
+# 独立服务集成：声纹 / 情感(SER) / 回调 / 内部鉴权 / 可观测性 / 路径 / 外部供应商。
+# 顶层 integrations 由 config.py 作为 mapping 放行，字段类型与取值由
+# unified_settings + 各子系统读取侧负责。
+integrations:
+  # 声纹服务（POST /v1/audio/embeddings 等）。方案 C：TTS 保持 CustomVoice 预设，
+  # 声纹只用从 Base 权重切出的 CPU speaker encoder。
+  voiceprint:
+    enabled: true
+    api_key: vp_55576106e08c219ae00bba46ce1a92a7cd066624a97ce4cf8179fc4a57c12d77
+    model: qwen3-tts-base-speaker
+    max_audio_ms: 30000
+    max_bytes: 10485760
+    min_speech_ms: 800
+    # 关闭严格拒收：探测音频是 440Hz 纯音，只拒全静音。
+    strict_reject: false
+    queue_capacity: 16
+    max_concurrency: 4
+    infer_timeout_ms: 3000
+    encoder_dir: cache/qwen3-speaker-encoder
+    # device 留空走代码默认（CPU encoder）。
+    device: ""
+
+  # 语音情感 / SER。8765 进程内 SER_PROVIDER=local 复用 SenseVoice；proxy 模式才
+  # 转发到独立 emotion2vec 服务（ser-gpu 8023）。
+  ser:
+    provider: local
+    # 情感代理总开关：本机 8023 独立服务未起且 api_key 为空，false 消除 fail-closed
+    # 警告；进程内 local 情感功能不受此项影响。接独立 SER 时改 true 并填 key。
+    enabled: false
+    base_url: http://127.0.0.1:8023/ser
+    # 按 mediation-deploy/ser/.env 的 API_KEY 手工填写；留空则不注册代理路由。
+    api_key: ""
+    timeout_ms: 5000
+    # 置信度/margin 门与静音判据（仅 local 生效）。
+    min_confidence: 0.55
+    min_margin: 0.15
+    silence_rms_floor: 0.0001
+    max_inflight: 2
+    wait_timeout_s: 0.5
+
+  # 引擎内部 / 管理鉴权：/internal/catalog|graph|model-cards、/v1/agent/*、
+  # /v1/realtime/capabilities 等 fail-closed 端点。服务与内嵌 agent 同进程，
+  # internal token 填任意非空值即可；改动需重启 pipeline。
+  internal:
+    token: I_GYbDUTIUtQRLt2cAoUP0EWo76IvD8p
+    # 旧 prod.env 未设置 S2S_ADMIN_TOKEN，沿用代码默认（空）；如需 /v1/agent
+    # 管理动作的独立 bearer，在此填写。
+    admin_token: ""
+
+  # 会议/Java 回调与租户鉴权：旧 prod.env 未设置，沿用 callback/dispatcher.py
+  # 代码默认；接入会议系统时在此显式配置（映射 JAVA_CALLBACK_BASE 等）。
+  callback:
+    java_base: ""
+    meeting_internal_token: ""
+    meeting_tenant_id: ""
+    console_config_url: ""
+
+  # 指标与探针可观测性：旧 prod.env 未设置，沿用 utils/model_monitor.py 与
+  # pipeline/kv_probe_manager.py 代码默认；需要落盘/桥接时在此配置。
+  observability:
+    metrics_log: ""
+    metrics_log_max_bytes: 20971520
+    metrics_log_backups: 5
+    duplex_kv_bridge_url: ""
+
+  # 其它本地权重/数据路径（旧 env 未设置时走各 handler 的仓库内兜底）。
+  paths:
+    silero_vad_repo_path: ""
+    qwen3_tts_model_path: ""
+    qwen3_tts_repo: ""
+
+  # 备选模型供应商密钥：当前 prod 启用的是 chat-completions 内网网关（密钥在
+  # blocks.llm.settings），下列 OpenAI/Anthropic/DashScope/MiniMax/Drama3/Audio-LLM
+  # 与 HF token 仅在切换到对应 handler 时使用；留空即不启用。集中登记以便检索。
+  providers:
+    openai_api_key: ""
+    anthropic_api_key: ""
+    dashscope_api_key: ""
+    minimax_api_key: ""
+    drama3_api_key: ""
+    audio_llm_api_key: ""
+    hf_token: ""
+
+# 离线评测（big_bench_audio 独立作业）参数；`serve` 不消费，仅集中登记旧
+# S2S_REPORT_DIR / S2S_LLM_* / S2S_SERVE_ARGS 等变量。默认值见
+# evals/big_bench_audio/job.py 与 parameter-catalog。
+evals:
+  big_bench_audio:
+    report_dir: ""
+    job_id: ""
+    label: ""
+    source_revision: ""
+    llm_model: ""
+    llm_base_url: ""
+    subset: ""
+    eval_args: ""
+    serve_args: ""
+    push_to_hub: ""
+    api_key: ""
+
+# 独立 console-backend 进程消费的键（引擎本身不读取）。本次不改 console 运行时
+# 加载方式，仅在统一参数文档中登记归属（consumed_by: console-backend）；这些值
+# 与旧 config/local/prod.env 保持一致，供部署/播种参考。
+deployment:
+  external_console:
+    console_lb_mode: proxy
+    allocator_mode: local
+    instances_seed_path: /app/config/instances.yaml
+    # 留空 = 浏览器走同源 /v1/realtime，由 console 反代选台；填值会把浏览器钉到
+    # 直连地址并关闭 demo 面的 LB 分支。
+    speech_to_speech_url: ""

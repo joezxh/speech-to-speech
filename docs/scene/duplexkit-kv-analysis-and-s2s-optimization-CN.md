@@ -769,3 +769,82 @@ flowchart TD
 | token 级 LCP 差分层（4.9） | ASR partial 稳定后 `n_decoded=0`，零重复 prefill；`Chat` 历史中段改写时整体 version++ 防陈旧上下文 | 连续长对话不再随历史变长而线性变慢；压缩后回答不会引用旧上下文 | 依赖模型 tokenizer 一致；代理路径默认“完整消息 + prefix_id”，只发 suffix 需自建端点 |
 
 **对 B.1 总量预期的修正**：三项实现落地后，B.1 中“TTFA 0.5–0.8s”以 `gemma4-mmproj` + 原生 LCP 路径为目标上界；若只启用 Route B 代理层，则按“命中样本 TTFT <200ms、TTFA 0.8–1.2s”验收，不强行外推原生后端数据。三条能力均默认关闭、按配置灰度；开关关闭后指标回到基线 ±5%。
+
+---
+
+## 附录 C：KV 方式新增参数完整清单（整理于 2026-12-21 11:10 UTC+8）
+
+> 本清单对应仓库当前实现状态：三组参数数据类已在源码中落地，均为 **default-off / 显式启用才生效**。参数来源优先级：CLI/HfArgumentParser 或 YAML → 内部 PATCH 热更新（仅 KV probe 组）→ 环境变量覆盖（仅 `DUPLEX_KV_BRIDGE_URL`，且只覆盖 URL，不翻转 enable 开关）。源码锚点：`src/speech_to_speech/arguments_classes/streaming_kv_probe_arguments.py`、`duplex_kv_language_model_arguments.py`、`gemma4_mmproj_language_model_arguments.py`、`src/speech_to_speech/pipeline/kv_probe_manager.py:915-942`、`src/speech_to_speech/config.py:360-363`。
+
+### C.1 全局 KV Probe 开关与行为参数（`StreamingKVProbeArguments`）
+
+CLI 使用长名形式 `--<字段名>`（如 `--enable_streaming_kv_probe`）；YAML 中使用同名字段。所有字段均 `hot_reloadable=True`、`scope=global`、`apply_target=handler`，可通过内部 PATCH 接口热更新（`websocket_router.py:1376`）。
+
+| CLI 参数 / YAML 字段 | 默认值 | 作用 | 备注 |
+|---|---|---|---|
+| `--enable_streaming_kv_probe` | `False` | 总开关；默认关闭，开启后才创建 KVProbeManager 并注入旁路 hook | 不开启时所有 KV 参数不生效，行为与旧版完全一致 |
+| `--kv_probe_bridge_url` | `http://127.0.0.1:8080` | DuplexKit `streaming_kv_server` 的 `/v1/duplex/*` 基址 | 环境变量 `DUPLEX_KV_BRIDGE_URL` 可覆盖（仅此项，`kv_probe_manager.py:928-930`） |
+| `--kv_probe_bridge_timeout_ms` | `1500` | 短控制调用（reset/push/cancel/profile）的 HTTP 超时 | 毫秒 |
+| `--kv_probe_throttle_ms` | `240` | 同一会话两次 partial probe 的最小间隔；更近的 hypothesis 被丢弃，仅保留最新 pending | 与 s2s VAD 帧率/DuplexKit 240ms 节拍对齐 |
+| `--kv_probe_min_interval_ms` | `120` | 出站 probe 的硬下限间隔 | 防止突发高频调用 |
+| `--kv_probe_enable_audio` | `False` | 是否把原始 PCM 帧聚合后转发给 bridge | 默认关闭，仅走文本 probe |
+| `--kv_probe_overlap_enabled` | `False` | 启用 overlap probe 端点 `/v1/duplex/overlap/*` | Phase 2 能力 |
+| `--kv_probe_controls_turn` | `False` | 预留：允许 bridge 决策驱动话轮控制 | Phase 1 只读 manager 忽略此开关；snapshot 中 `controls_turn_active=false` |
+| `--kv_probe_prefetch_hint` | `False` | 预留：从 probe 决策产出首分句预取提示 | 尚未接入 |
+| `--kv_lcp_enabled` | `True` | 对修订后的 hypothesis 计算 LCP token 前缀复用统计 | 对应 4.9 差分层 C1/C2 |
+| `--kv_lcp_suffix_only` | `False` | 实验开关：仅向 LLM proxy 发送变化的 suffix | 仅当为 true **且** host 命中 `kv_lcp_allowed_hosts` 才生效；当前构建中变换尚未实现，body 保持不变（`llm_proxy.py:252-259`） |
+| `--kv_lcp_allowed_hosts` | `""` | suffix-only 改写允许的 host 白名单，逗号分隔；空=不允许任何 host | 安全护栏 |
+| `--kv_backchannel_threshold` | `0.92` | 附和候选决策的概率阈值 | 对应 `turn_generate_backchannel` 的 p(W) 门限 |
+| `--kv_probe_ring_size` | `1000` | 进程级有界 probe 事件环形缓冲容量 | 用于 `/internal/kv-probe/state` |
+
+### C.2 `duplex-kv` LLM 后端参数（`DuplexKVLanguageModelArguments`）
+
+仅在 `--llm_backend duplex-kv` 时生效；metadata 仅含 `help`（HfArgumentParser 兼容要求，`duplex_kv_language_model_arguments.py:9-17`）。
+
+| CLI 参数 / YAML 字段 | 默认值 | 作用 | 备注 |
+|---|---|---|---|
+| `--model_name` | `duplex-kv-default` | 外部 DuplexKit bridge brain 的占位模型 id | 实际加载的模型由 bridge 端决定 |
+| `--bridge_url` | `http://127.0.0.1:8080` | `streaming_kv_server` 基址（该后端自己的连接配置，与 C.1 probe URL 独立） | 两者可指向同一服务 |
+| `--bridge_timeout_ms` | `1500` | 短控制调用超时（reset/push/cancel/profile） | 毫秒 |
+| `--request_timeout_s` | `120.0` | speak_stream SSE 响应读超时 | 秒 |
+| `--profile_name` | `gemma4-e4b` | bridge 侧 profile 名（仅提示性；以服务端实际加载为准） | 对应 `kv_profiles.py:339-358` |
+| `--n_ctx` | `8192` | 向外声明的上下文大小 | **服务端值优先**，客户端仅声明 |
+| `--n_seq_max` | `4` | 向外声明的最大 KV 序列数 | 同上；DuplexKit 默认 2，此处为声明值 |
+| `--session_seq_group` | `True` | 每个逻辑会话使用独立 KV 序列组（前向兼容提示） | 防串话 |
+| `--reset_system_prompt` | `True` | 新会话前调用 `/v1/duplex/reset` 下发 persona prompt | 对应 `reset_session` |
+| `--enable_tools` | `False` | 是否把会话工具定义转发到 bridge reset payload | 对应 `tools_schema` |
+| `--stream` | `True` | 以 SSE 消费 speak_stream（唯一响应模式） | — |
+| `--language` | `zh` | 输出 chunk 附带的语言代码（fallback） | — |
+
+### C.3 `gemma4-mmproj` LLM 后端参数（`Gemma4MmprojLanguageModelArguments`）
+
+继承 C.2 全部字段并覆盖/新增如下；仅在 `--llm_backend gemma4-mmproj` 时生效（`gemma4_mmproj_language_model_arguments.py:19-55`）。
+
+| CLI 参数 / YAML 字段 | 默认值 | 作用 | 备注 |
+|---|---|---|---|
+| `--model_name` | `gemma4-mmproj-default` | 覆盖父默认值，标识 Gemma4+mmproj profile | — |
+| `--audio_enabled` | `True` | 通过 `pcm_f32_b64` probe 把请求音频块推给 bridge | 对应 `audio_push_and_sync` |
+| `--input_sample_rate` | `24000` | mmproj 音频路径期望 PCM 采样率 | 与 default_media_marker/sample_rate 一致 |
+| `--chunk_ms` | `240` | 每次 `turn/push_probe` 推送的 PCM 块时长 | 对齐 DuplexKit 240ms 节拍 |
+| `--audio_open_prefix` | `<\|audio\|>` | 音频 open token 的文本占位符 | 仅占位；权威模板在 bridge profile 中 |
+| `--text_only_fallback` | `True` | bridge 报 mmproj/audio 能力错误时，以 text-only 重试该轮 | 对应 4.8 B8 降级 |
+| `--stt_enabled` | `False` | 该后端是否自行做 STT；默认 false，pipeline STT 独立，LLM 仅接收可选 PCM probe | 可 `--stt none` 纯音频或保留 STT 做字幕 |
+
+### C.4 环境变量
+
+| 环境变量 | 作用对象 | 处理方式 | 边界 |
+|---|---|---|---|
+| `DUPLEX_KV_BRIDGE_URL` | 仅 `kv_probe_bridge_url`（C.1） | `kv_probe_manager.maybe_start` 启动时读取并覆盖（`kv_probe_manager.py:928-930`） | **只覆盖 URL，不翻转 `enable_streaming_kv_probe`**；必须先显式开启开关才生效 |
+
+其他 native 层环境变量（DuplexKit 侧）在方案 4.7 A8 中规划为构建/定位用途：`DUPLEX_KV_SHIM_PATH`（shim DLL/SO 路径）、`DUPLEX_LLAMA_DIR`、`DUPLEX_MODEL_4B`、`DUPLEX_MMPROJ_4B`（`README-CN.md:66-76`）。这些是 **DuplexKit 自身的启动变量**，当前 s2s bridge 后端不读取；若后续把 native shim 直接嵌入 s2s 进程（4.7 A3），需在 s2s 侧新增同名读取逻辑，**目前尚未实现**。
+
+### C.5 内部热更新与观测接口（非启动参数，但用于运行时管理）
+
+| 接口 | 用途 | 锚点 |
+|---|---|---|
+| `GET /internal/kv-probe/state` | 查询 ring/snapshot；未启用时返回 200 + `enabled=false` + 默认配置 | `websocket_router.py:1320-1356` |
+| `GET /internal/kv-probe/config` | 读取当前 KV probe 配置 | `websocket_router.py:1358` |
+| `PATCH /internal/kv-probe/config` | 热更新白名单字段；仅接受 `KV_PROBE_FIELD_NAMES` 中的键（`websocket_router.py:1414`） | `websocket_router.py:1376` |
+| `GET /internal/kv-probe/stream` | probe 事件流 | `websocket_router.py:1435` |
+
+> 小结：当前 KV 方式下新增参数共 **13 个全局 probe 参数 + 12 个 `duplex-kv` 后端参数（其中 7 个被 `gemma4-mmproj` 继承）+ 7 个 `gemma4-mmproj` 新增/覆盖参数**，另加 1 个环境变量 `DUPLEX_KV_BRIDGE_URL`。所有开关默认关闭或需显式选择后端，未启用时对现有流水线零影响。

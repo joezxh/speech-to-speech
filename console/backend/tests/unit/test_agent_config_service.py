@@ -14,12 +14,13 @@ from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
 from app.config import console as console_settings
+from app.core.errors import ApiError
 from app.db.base import Base
 from app.models.bas_machine import BasMachine
 from app.models.bas_cluster import BasCluster
 from app.models.cfg_machine_config import CfgMachineDraft
 from app.repositories.bas_machine_repository import BasMachineRepository
-from app.services import agent_config_service
+from app.services import agent_config_service, cfg_machine_config_service
 from app.services.bas_machine_service import BasMachineCreate
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -126,3 +127,91 @@ def test_secret_keys_are_filtered_out():
 def test_render_target_for_unknown_machine_raises_key_error(config_dir, db_session):
     with pytest.raises(KeyError):
         agent_config_service.render_target(db_session, "ghost")
+
+
+def test_preview_render_reports_refused_without_persisting(config_dir, db_session):
+    """P0-b：预检返回 refused（含 backend）与 applied_keys，且不落版本快照。"""
+    _machine(db_session)
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="vad.min_silence_ms", value="900"))
+    # 最小 profile 只有 vad 块；llm 键没有 llm block 落点 → refused。
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="llm.model_name", value="qwen-x"))
+    db_session.commit()
+
+    before = agent_config_service.peek_version(db_session, "node-a01")
+    preview = agent_config_service.preview_render(db_session, "node-a01")
+
+    assert preview["valid"] is False
+    refused = {item["key"]: item for item in preview["refused"]}
+    assert "llm.model_name" in refused
+    assert refused["llm.model_name"]["reason"]
+    assert "backend" in refused["llm.model_name"]
+    assert "vad.min_silence_ms" in preview["applied_keys"]
+    assert preview["draft_key_count"] == 2
+    # 预检不得落快照/递增版本
+    assert agent_config_service.peek_version(db_session, "node-a01") == before
+
+    # 严格渲染仍抛 400（既有语义不变）
+    with pytest.raises(ApiError) as exc:
+        agent_config_service.render_target(db_session, "node-a01")
+    assert exc.value.status == 400
+    assert any(item["key"] == "llm.model_name" for item in exc.value.detail)
+
+
+def test_partial_render_skips_refused_and_persists_rest(config_dir, db_session):
+    """P0-b：partial 渲染跳过 refused、正常落快照，pull 附带 refused/warnings。"""
+    _machine(db_session)
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="vad.min_silence_ms", value="900"))
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="llm.model_name", value="qwen-x"))
+    db_session.commit()
+
+    data, status, etag = agent_config_service.pull(db_session, "node-a01", "", partial=True)
+    assert status == 200
+    assert data is not None and etag
+    assert "min_silence_ms: 900" in data["yaml_text"]
+    assert "qwen-x" not in data["yaml_text"]
+    assert [item["key"] for item in data["refused"]] == ["llm.model_name"]
+    assert data["warnings"] == [
+        f"llm.model_name: {data['refused'][0]['reason']}"
+    ]
+    # partial 同样落版本快照，维持 etag/ack 闭环
+    assert agent_config_service.peek_version(db_session, "node-a01") == 1
+
+    # 相同 etag 再拉 → 304
+    again, again_status, _ = agent_config_service.pull(
+        db_session, "node-a01", etag, partial=True
+    )
+    assert again_status == 304 and again is None
+
+
+def test_delete_draft_keys_removes_rows_with_optimistic_lock(config_dir, db_session):
+    """P0-b：一键移除 refused 键的服务层：乐观锁 + 审计 + 预检转绿。"""
+    _machine(db_session)
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="vad.min_silence_ms", value="900"))
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="llm.model_name", value="qwen-x"))
+    db_session.commit()
+
+    draft = cfg_machine_config_service.get_draft(db_session, "node-a01")
+    assert draft["version"] == 2
+
+    with pytest.raises(ApiError) as stale:
+        cfg_machine_config_service.delete_draft_keys(
+            db_session, "node-a01", ["llm.model_name"], base_version=99, actor="alice"
+        )
+    assert stale.value.status == 409
+
+    with pytest.raises(ApiError) as empty:
+        cfg_machine_config_service.delete_draft_keys(
+            db_session, "node-a01", [], base_version=2, actor="alice"
+        )
+    assert empty.value.status == 400
+
+    result = cfg_machine_config_service.delete_draft_keys(
+        db_session, "node-a01", ["llm.model_name"], base_version=2, actor="alice"
+    )
+    assert result["removed"] == ["llm.model_name"]
+    assert result["version"] == 1
+    assert set(result["values"]) == {"vad.min_silence_ms"}
+
+    preview = agent_config_service.preview_render(db_session, "node-a01")
+    assert preview["valid"] is True
+    assert preview["refused"] == []

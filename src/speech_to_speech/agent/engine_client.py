@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 from speech_to_speech.agent.collectors import pipeline_port
+from speech_to_speech.unified_settings import get_settings
 
 
 class EngineClient:
@@ -23,12 +24,12 @@ class EngineClient:
     @classmethod
     def from_settings(cls, settings: Any, *, timeout: float = 10.0) -> "EngineClient":
         """端口取 agent 声明（env 可覆盖），与 workload 采集共用同一真源。"""
-        host = os.environ.get("S2S_AGENT_PIPELINE_HOST", "127.0.0.1").strip() or "127.0.0.1"
-        declared_port = int(os.environ.get("S2S_AGENT_PIPELINE_PORT", "0").strip() or 0)
+        host = get_settings().get_str("runtime.agent.pipeline_host", "127.0.0.1").strip() or "127.0.0.1"
+        declared_port = int(get_settings().get_str("runtime.agent.pipeline_port", "0").strip() or 0)
         return cls(port=declared_port or pipeline_port(settings), host=host, timeout=timeout)
 
     def _headers(self) -> dict[str, str]:
-        token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+        token = get_settings().get_str("integrations.internal.token", "").strip()
         if not token:
             raise RuntimeError("S2S_INTERNAL_TOKEN is not configured")
         return {"Authorization": f"Bearer {token}"}

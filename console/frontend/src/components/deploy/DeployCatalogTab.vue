@@ -140,7 +140,7 @@ const STAGES = {
   parameters: ['client', 'deploy', 'env', 'llm', 'runtime', 'server', 'stt', 'tts', 'vad'],
 }
 // backend 候选集：仅引擎层 stage 有，且按 stage 精确分组。
-// 数据来源 docs/scene/parameter-catalog.yaml（228 条 parameters 段）。
+// 数据来源为 console 数据库的 mdl_parameter_catalog 表（由 app/seed_data 种子初始化）。
 const ENGINE_STAGES = ['vad', 'stt', 'llm', 'tts']
 const BACKENDS_BY_STAGE: Record<string, string[]> = {
   vad: ['firered'],

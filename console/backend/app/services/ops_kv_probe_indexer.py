@@ -41,6 +41,11 @@ _LINE_TS = re.compile(
 )
 
 
+def _resolve_target(log_dir: str | Path) -> Path:
+    configured = str(getattr(console_settings, "pipeline_log", "") or "").strip()
+    return Path(configured) if configured else Path(log_dir) / TARGET
+
+
 def _parse_ts(value: str) -> datetime | None:
     text = value.strip()
     if not text:
@@ -210,9 +215,10 @@ def ingest_once(
     log_dir: str | Path,
     data_dir: str | Path,
     limit: int = MAX_LINES_PER_TICK,
+    target: str | Path | None = None,
 ) -> dict[str, Any]:
     """One tick. Returns counters shaped like the turn-latency indexer's."""
-    target = Path(log_dir) / TARGET
+    target = Path(target) if target is not None else Path(log_dir) / TARGET
     if not target.is_file():
         return {"ingested": 0, "skipped": 0, "reset": False, "offset": 0, "missing": True}
 
@@ -272,6 +278,7 @@ def _tick() -> None:
             session,
             log_dir=console_settings.log_dir,
             data_dir=console_settings.data_dir,
+            target=_resolve_target(console_settings.log_dir),
         )
     finally:
         session.close()

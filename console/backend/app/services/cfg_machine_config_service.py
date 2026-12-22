@@ -261,6 +261,50 @@ def clear_draft(db: Session, machine_id: str, *, actor: str) -> None:
     db.commit()
 
 
+def delete_draft_keys(
+    db: Session,
+    machine_id: str,
+    keys: list[str],
+    *,
+    base_version: int,
+    actor: str,
+) -> dict:
+    """批量删除草稿键（P0-b「一键移除不兼容键」）。
+
+    与 :func:`put_draft` 共用 ``version = 草稿行数`` 的乐观锁：base_version 过期 →
+    409。只删 ``cfg_machine_draft`` 行，不碰 ``cfg_machine_value``（actual 回报）
+    与任何表结构；删除不存在的键视为 no-op，仍按请求键回显 removed 子集。
+    """
+    _machine_profile(db, machine_id)  # 机器存在性
+    wanted = {str(key) for key in keys if str(key)}
+    if not wanted:
+        raise ApiError("invalid_request", "keys must not be empty", 400)
+    current = _draft_version(db, machine_id)
+    if base_version != current:
+        raise ApiError("conflict", f"draft version changed: expected {base_version}, got {current}", 409)
+
+    removed: list[str] = []
+    for row in db.scalars(
+        select(CfgMachineDraft).where(CfgMachineDraft.machine_id == machine_id)
+    ).all():
+        if row.param_key in wanted:
+            db.delete(row)
+            removed.append(row.param_key)
+    db.add(
+        OpsAudit(
+            actor=actor,
+            action="machine.draft.delete_keys",
+            profile=machine_id,
+            fields=sorted(removed),
+            at=utcnow(),
+        )
+    )
+    db.commit()
+    result = get_draft(db, machine_id)
+    result["removed"] = sorted(removed)
+    return result
+
+
 # ---- D6：下发与回滚（ack 快照） -------------------------------------------
 
 

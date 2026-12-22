@@ -299,13 +299,14 @@ def test_machine_diagnose_degrades_per_section_when_engine_unreachable(settings,
 
 
 def test_machine_diagnose_without_internal_token_still_returns_structured_receipt(settings, monkeypatch):
-    monkeypatch.delenv("S2S_INTERNAL_TOKEN", raising=False)
-    settings.pipeline_port = 8765
-    _stub_collectors(monkeypatch)
+    from speech_to_speech.unified_settings import override_settings
+    with override_settings({"integrations.internal.token": ""}):
+        settings.pipeline_port = 8765
+        _stub_collectors(monkeypatch)
 
-    ok, result, error = commands.execute(
-        {"kind": "machine_diagnose", "payload": {}}, settings, DiagnoseClient(), "token"
-    )
+        ok, result, error = commands.execute(
+            {"kind": "machine_diagnose", "payload": {}}, settings, DiagnoseClient(), "token"
+        )
 
     assert ok is False
     assert result["connectivity"]["ok"] is False

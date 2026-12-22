@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
+from speech_to_speech.unified_settings import get_settings
 
 DIARIZATION_AUTOSTART_ENV = "DIARIZATION_AUTOSTART"
 LIVEKIT_WORKER_AUTOSTART_ENV = "LIVEKIT_WORKER_AUTOSTART"
@@ -34,8 +35,12 @@ class WorkerIntegrationError(RuntimeError):
 
 def _read_switch(name: str) -> bool:
     """Read one boolean env switch, rejecting values that are neither true nor false."""
-    raw = os.environ.get(name)
-    if raw is None:
+    yaml_path = {
+        "DIARIZATION_AUTOSTART": "pipelines.prod.options.diarization",
+        "LIVEKIT_WORKER_AUTOSTART": "runtime.livekit_worker.enabled",
+    }.get(name, "")
+    raw = get_settings().get_str(yaml_path)
+    if raw == "":
         return False
     value = raw.strip().lower()
     if value in _TRUE_VALUES:
@@ -111,18 +116,22 @@ def validate_worker_options(options: SwitchOptions) -> None:
         return
     missing = [
         name
-        for name in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET")
-        if not os.environ.get(name, "").strip()
+        for name, yaml_path in (
+            ("LIVEKIT_URL", "runtime.livekit_worker.url"),
+            ("LIVEKIT_API_KEY", "runtime.livekit_worker.api_key"),
+            ("LIVEKIT_API_SECRET", "runtime.livekit_worker.api_secret"),
+        )
+        if not get_settings().get_str(yaml_path, "").strip()
     ]
     if missing:
         raise WorkerIntegrationError(
             "--with-livekitworker needs " + " and ".join(missing)
             + f"; set them (or drop {LIVEKIT_WITH_FLAG}) before starting the server."
         )
-    mode = os.environ.get(ASR_MODE_ENV, "gateway").strip().lower()
+    mode = get_settings().get_str("runtime.livekit_worker.asr_mode", "gateway").strip().lower()
     if mode not in ASR_MODES:
         raise WorkerIntegrationError(f"{ASR_MODE_ENV} must be one of {'|'.join(ASR_MODES)}; got {mode!r}.")
-    if mode == "gateway" and not os.environ.get("VOICE_GATEWAY_BASE_URL", "").strip():
+    if mode == "gateway" and not get_settings().get_str("runtime.livekit_worker.voice_gateway_base_url", "").strip():
         raise WorkerIntegrationError(
             f"--with-livekitworker gateway ASR needs VOICE_GATEWAY_BASE_URL, "
             f"or set {ASR_MODE_ENV}=local to reuse the pipeline STT backend."

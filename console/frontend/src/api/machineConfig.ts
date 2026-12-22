@@ -139,6 +139,28 @@ export interface OpsMachineCommandIssue {
   payload?: Record<string, unknown>
 }
 
+/** P0-b：渲染预检/partial 拉取中被拒绝的草稿键（与后端 refused 元素同形）。 */
+export interface DraftRefusedKey {
+  key: string
+  reason: string
+  backend?: string
+}
+
+export interface DraftRenderCheck {
+  valid: boolean
+  profile: string
+  refused: DraftRefusedKey[]
+  applied_keys: string[]
+  draft_key_count: number
+}
+
+export interface DraftState {
+  version: number
+  values: Record<string, string>
+  /** remove-keys 端点回显实际删除的键。 */
+  removed?: string[]
+}
+
 export interface OpsMachineCommandResult {
   command_id: string
   machine_id: string
@@ -177,10 +199,19 @@ export interface AgentSyncProgress {
 export const machineConfigApi = {
   view: (machineId: string) => api.get<{ rows: MachineParamRow[] }>(`/machines/${machineId}/config`),
   drift: (machineId: string) => api.get<{ drift_count: number; rows: MachineParamRow[] }>(`/machines/${machineId}/drift`),
-  draft: (machineId: string) => api.get<{ version: number; values: Record<string, string> }>(`/machines/${machineId}/draft`),
+  draft: (machineId: string) => api.get<DraftState>(`/machines/${machineId}/draft`),
   putDraft: (machineId: string, patch: Record<string, string>, baseVersion: number) =>
-    api.put(`/machines/${machineId}/draft`, { patch, base_version: baseVersion }),
+    api.put<DraftState>(`/machines/${machineId}/draft`, { patch, base_version: baseVersion }),
   clearDraft: (machineId: string) => api.delete(`/machines/${machineId}/draft`),
+  /** P0-b：草稿渲染预检（不落库、不递增版本），返回 refused 键清单。 */
+  renderCheckDraft: (machineId: string) =>
+    api.get<DraftRenderCheck>(`/machines/${machineId}/draft/render-check`),
+  /** P0-b：批量删除草稿中的不兼容键；baseVersion 为草稿乐观锁版本。 */
+  removeDraftKeys: (machineId: string, keys: string[], baseVersion: number) =>
+    api.post<DraftState>(`/machines/${machineId}/draft/remove-keys`, {
+      keys,
+      base_version: baseVersion,
+    }),
   deploy: (machineId: string, mode: 'push' | 'rollback', confirmWord = '', rows?: string[]) =>
     api.post(`/machines/${machineId}/deploy`, { mode, rows, confirm_word: confirmWord }),
   pullPipeline: (machineId: string, instanceId: string) =>

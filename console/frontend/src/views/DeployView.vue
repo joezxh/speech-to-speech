@@ -12,7 +12,7 @@ import SmartSettingsPanel from '@/components/proto/SmartSettingsPanel.vue'
 import DeployCatalogTab from '@/components/deploy/DeployCatalogTab.vue'
 
 
-import { machineConfigApi, type AgentSyncRun, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
+import { machineConfigApi, type AgentSyncRun, type DraftRefusedKey, type MachineParamRow, type PullPipelineResult } from '@/api/machineConfig'
 import type { ModelConfigResult } from '@/api/models'
 import { listServiceDeployments, listServices, type ServiceRow as RegistryServiceRow } from '@/api/services'
 
@@ -475,6 +475,7 @@ async function load(): Promise<void> {
   modelConfigError.value = {}
   draftNotice.value = ''
   draftError.value = ''
+  draftRefused.value = []
   void loadWorkloadsFor(selectedMachine.value)
   void loadServiceRegistry()
   void loadSyncLatest()
@@ -628,6 +629,52 @@ const modelError = ref('')
 const draftSaving = ref(false)
 const draftNotice = ref('')
 const draftError = ref('')
+/** P0-b：渲染预检 refused 键（模态框内展示 + 一键移除）。 */
+const draftRefused = ref<DraftRefusedKey[]>([])
+const renderChecking = ref(false)
+const removingRefused = ref(false)
+
+/** 拉取草稿渲染预检；预检接口自身失败不应阻断保存/生效主流程。 */
+async function refreshRenderCheck(): Promise<void> {
+  if (!selectedMachine.value) {
+    draftRefused.value = []
+    return
+  }
+  renderChecking.value = true
+  try {
+    const result = await machineConfigApi.renderCheckDraft(selectedMachine.value)
+    draftRefused.value = result.refused ?? []
+  } catch {
+    draftRefused.value = []
+  } finally {
+    renderChecking.value = false
+  }
+}
+
+/** 一键移除预检拒绝的全部草稿键：以服务端返回的新版本为准，再刷新与预检。 */
+async function removeRefusedKeys(): Promise<void> {
+  if (!selectedMachine.value || !draftRefused.value.length || removingRefused.value) return
+  const keys = draftRefused.value.map((item) => item.key)
+  removingRefused.value = true
+  draftError.value = ''
+  draftNotice.value = ''
+  try {
+    const updated = await machineConfigApi.removeDraftKeys(
+      selectedMachine.value,
+      keys,
+      draftVersion.value
+    )
+    // 服务端回包是唯一真相源（乐观锁版本以它为准）
+    draftVersion.value = updated.version
+    draftNotice.value = t('deploy.modal.refusedRemoved', { count: keys.length })
+    await reloadParams()
+    await refreshRenderCheck()
+  } catch (e: any) {
+    draftError.value = e?.message ?? t('deploy.modal.refusedRemoveFailed')
+  } finally {
+    removingRefused.value = false
+  }
+}
 
 /** 三类 patch 共用同一条落库路径：变更先写入 cfg_machine_draft，再考虑生效方式。 */
 async function persistDraft(): Promise<void> {
@@ -636,7 +683,11 @@ async function persistDraft(): Promise<void> {
   if (!Object.keys(values).length) {
     throw new Error(t('deploy.params.emptyPatch'))
   }
-  await machineConfigApi.putDraft(selectedMachine.value, values, draftVersion.value)
+  const saved = await machineConfigApi.putDraft(selectedMachine.value, values, draftVersion.value)
+  // 以后端返回版本为准，避免连续保存时乐观锁版本漂移
+  if (typeof saved?.version === 'number') draftVersion.value = saved.version
+  // 保存后立即预检：refused 键在模态框内可见，不阻断后续命令通道（P0-a/b 解耦）
+  await refreshRenderCheck()
 }
 
 /** 仅保存草稿：不调用任何 agent 命令，刷新草稿版本后可继续选择生效方式。 */
@@ -778,6 +829,8 @@ function openParamsModal(stage?: string): void {
 }
 watch([paramsModalOpen, paramsModalStage], ([open, stage]) => {
   if (open && stage) ensureStageModelConfig(stage)
+  // 打开弹窗即预检当前草稿：历史遗留的 refused 键（如 29 个无落点键）直接可见
+  if (open) void refreshRenderCheck()
 })
 // Modal emit resetParam(key: string)，现有 resetParam(row: ParamRow) 签名不匹配，加 wrapper
 function resetParamKey(key: string): void {
@@ -1049,8 +1102,12 @@ onMounted(() => {
       :model-notice="modelNotice"
       :ops-notice="opsNotice"
       :draft-notice="draftNotice"
+      :refused-keys="draftRefused"
+      :render-checking="renderChecking"
+      :removing-refused="removingRefused"
       @setValue="onParamInput"
       @resetParam="resetParamKey"
+      @remove-refused="removeRefusedKeys"
       @stage-change="ensureStageModelConfig"
       @model-change="(stage, modelId) => onStageModelChange(stage, modelId)"
     />

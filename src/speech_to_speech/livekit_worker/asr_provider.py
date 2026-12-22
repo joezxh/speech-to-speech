@@ -20,6 +20,7 @@ import numpy as np
 import requests
 
 from speech_to_speech.pipeline.messages import VADAudio
+from speech_to_speech.unified_settings import get_settings
 
 
 class AsrProvider:
@@ -44,11 +45,11 @@ class GatewayAsrProvider(AsrProvider):
     """OpenAI 兼容 ASR；base 取 ASR_BASE_URL（可选覆盖），默认 VOICE_GATEWAY_BASE_URL。"""
 
     def __init__(self) -> None:
-        base = os.environ.get("ASR_BASE_URL") or os.environ.get("VOICE_GATEWAY_BASE_URL", "")
+        base = get_settings().get_str("runtime.livekit_worker.asr_base_url") or get_settings().get_str("runtime.livekit_worker.voice_gateway_base_url", "")
         if not base.strip():
             raise ValueError("VOICE_GATEWAY_BASE_URL（或 ASR_BASE_URL 覆盖）未配置（gateway 模式必需）")
         self.base = base.rstrip("/")
-        self.model = os.environ.get("VOICE_ASR_MODEL", "qwen3-asr")
+        self.model = get_settings().get_str("runtime.livekit_worker.voice_asr_model", "qwen3-asr")
 
     def transcribe(self, pcm16_bytes: bytes, sample_rate: int, language: str = "auto") -> str:
         wav = _to_wav(pcm16_bytes, sample_rate)

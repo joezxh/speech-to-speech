@@ -7,8 +7,12 @@
   （复用 app 层的 `meta_catalog_seed`，与运维/CI 脚本同一套口径）
 - `seed_profile_doc` → `cfg_profile_doc`
 
-默认播种材料是仓库里的 `docs/scene/parameter-catalog.yaml`；需要小目录的用例改用
-`tests/fixtures/parameter-catalog.min.yaml`。
+默认播种材料是 console 自有的 `app/seed_data/parameter-catalog.yaml`（由
+`scripts/sync_parameter_catalog.py` 从代码反射生成的平台 schema 种子）；需要小目录的
+用例改用 `tests/fixtures/parameter-catalog.min.yaml`。
+
+注意：docs/scene 目录下的同名 parameter-catalog YAML 自 2026-12-22 起仅是参数说明文档，
+任何程序（含本测试播种器）都不得读取它。
 """
 
 from __future__ import annotations
@@ -18,8 +22,7 @@ from pathlib import Path
 import yaml
 
 _BACKEND = Path(__file__).resolve().parents[1]
-_REPO = _BACKEND.parent.parent
-DEFAULT_CATALOG = _REPO / "docs" / "scene" / "parameter-catalog.yaml"
+DEFAULT_CATALOG = _BACKEND / "app" / "seed_data" / "parameter-catalog.yaml"
 
 
 def _session():
@@ -79,8 +82,8 @@ def seed_profile_doc(
     env_path: Path | str | None = None,
     session=None,
 ) -> None:
-    """把盘上的配置档基底（YAML + 可选 .env）灌进 `cfg_profile_doc`。"""
-    from app.models.cfg_profile_doc import CfgProfileDoc
+    """把盘上的配置档基底（YAML + 可选 .env）灌进 `cfg_profile_baseline`。"""
+    from app.models.cfg_profile_doc import CfgProfileBaseline
     from app.services.renderer_service import parse_env
 
     yaml_path = Path(yaml_path)
@@ -94,9 +97,9 @@ def seed_profile_doc(
     own = session is None
     session = session or _session()
     try:
-        row = session.get(CfgProfileDoc, profile)
+        row = session.get(CfgProfileBaseline, profile)
         if row is None:
-            row = CfgProfileDoc(profile=profile)
+            row = CfgProfileBaseline(profile=profile)
             session.add(row)
         row.document = document
         row.env = env
@@ -108,12 +111,12 @@ def seed_profile_doc(
 
 
 def clear_profile_docs(session=None) -> None:
-    from app.models.cfg_profile_doc import CfgProfileDoc
+    from app.models.cfg_profile_doc import CfgProfileBaseline
 
     own = session is None
     session = session or _session()
     try:
-        session.query(CfgProfileDoc).delete()
+        session.query(CfgProfileBaseline).delete()
         session.commit()
     finally:
         if own:

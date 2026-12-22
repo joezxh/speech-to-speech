@@ -17,6 +17,7 @@ from speech_to_speech.api.openai_realtime.openapi_meta import voiceprint_error_r
 
 from speech_to_speech.voiceprint import service as voiceprint_service
 from speech_to_speech.voiceprint.errors import VoiceprintErrorCode, error_body, http_status
+from speech_to_speech.unified_settings import get_settings
 
 EMBEDDINGS_PATH = "/v1/audio/embeddings"
 CAPABILITY_PATH = "/v1/audio/embeddings/capability"
@@ -62,8 +63,14 @@ curl -H "Authorization: Bearer $VOICEPRINT_API_KEY" \\
 """
 
 
+_FLAG_YAML = {
+    "VOICEPRINT_ENABLED": "integrations.voiceprint.enabled",
+    "VOICEPRINT_STRICT_REJECT": "integrations.voiceprint.strict_reject",
+}
+
 def _flag(name: str, default: str = "") -> bool:
-    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
+    yaml_path = _FLAG_YAML.get(name, "")
+    return get_settings().get_str(yaml_path, default).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _route_exists(app: FastAPI, path: str) -> bool:
@@ -78,18 +85,18 @@ def mount_voiceprint(app: FastAPI, pool: Iterable[Any]) -> None:
         return
 
     service = voiceprint_service.VoiceprintService(
-        api_key=os.environ.get("VOICEPRINT_API_KEY"),
-        model_name=os.environ.get("VOICEPRINT_MODEL") or None,
-        max_audio_ms=int(os.environ.get("VOICEPRINT_MAX_AUDIO_MS", "30000")),
-        max_bytes=int(os.environ.get("VOICEPRINT_MAX_BYTES", "10485760")),
-        min_speech_ms=int(os.environ.get("VOICEPRINT_MIN_SPEECH_MS", "800")),
+        api_key=get_settings().get_str("integrations.voiceprint.api_key"),
+        model_name=get_settings().get_str("integrations.voiceprint.model") or None,
+        max_audio_ms=int(get_settings().get_str("integrations.voiceprint.max_audio_ms", "30000")),
+        max_bytes=int(get_settings().get_str("integrations.voiceprint.max_bytes", "10485760")),
+        min_speech_ms=int(get_settings().get_str("integrations.voiceprint.min_speech_ms", "800")),
         strict_reject=_flag("VOICEPRINT_STRICT_REJECT", "false"),
-        queue_capacity=int(os.environ.get("VOICEPRINT_QUEUE_CAPACITY", "16")),
-        max_concurrency=int(os.environ.get("VOICEPRINT_MAX_CONCURRENCY", "4")),
-        infer_timeout_ms=int(os.environ.get("VOICEPRINT_INFER_TIMEOUT_MS", "3000")),
-        device=os.environ.get("VOICEPRINT_DEVICE") or None,
+        queue_capacity=int(get_settings().get_str("integrations.voiceprint.queue_capacity", "16")),
+        max_concurrency=int(get_settings().get_str("integrations.voiceprint.max_concurrency", "4")),
+        infer_timeout_ms=int(get_settings().get_str("integrations.voiceprint.infer_timeout_ms", "3000")),
+        device=get_settings().get_str("integrations.voiceprint.device") or None,
     )
-    service.attach_pool(pool, os.environ.get("VOICEPRINT_ENCODER_DIR") or None)
+    service.attach_pool(pool, get_settings().get_str("integrations.voiceprint.encoder_dir") or None)
 
     @app.post(
         EMBEDDINGS_PATH,

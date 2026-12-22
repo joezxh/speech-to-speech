@@ -13,13 +13,17 @@ import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from loguru import logger
+from speech_to_speech.unified_settings import get_settings
 
 EMOTION_PATH = "/v1/audio/emotion"
 HEALTH_PATH = "/v1/audio/emotion/health"
 
 
+_FLAG_YAML = {"SER_ENABLED": "integrations.ser.enabled"}
+
 def _flag(name: str, default: str = "") -> bool:
-    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
+    yaml_path = _FLAG_YAML.get(name, "")
+    return get_settings().get_str(yaml_path, default).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _route_exists(app: FastAPI, path: str) -> bool:
@@ -45,15 +49,15 @@ def mount_emotion(app: FastAPI) -> None:
     """Register the emotion proxy only when enabled and fail-closed configured."""
     if not _flag("SER_ENABLED"):
         return
-    base = os.environ.get("SER_BASE_URL", "").strip().rstrip("/")
-    api_key = os.environ.get("SER_API_KEY", "").strip()
+    base = get_settings().get_str("integrations.ser.base_url", "").strip().rstrip("/")
+    api_key = get_settings().get_str("integrations.ser.api_key", "").strip()
     if not base or not api_key:
         logger.warning("SER proxy disabled: SER_BASE_URL / SER_API_KEY not configured")
         return
     if _route_exists(app, EMOTION_PATH):
         return
     try:
-        timeout = max(0.1, float(os.environ.get("SER_TIMEOUT_MS", "10000")) / 1000.0)
+        timeout = max(0.1, float(get_settings().get_str("integrations.ser.timeout_ms", "10000")) / 1000.0)
     except ValueError:
         timeout = 10.0
 

@@ -279,7 +279,10 @@ class EmbeddedAgent:
     def tick(self) -> dict:
         """执行一轮完整动作：心跳 → 配置同步 → 命令轮询 → 日志 → 时延。
 
-        失败一律向上抛给调用方决定怎么处理（常驻循环退避，控制接口回 5xx）。
+        心跳失败仍向上抛给调用方决定怎么处理（常驻循环退避，控制接口回 5xx）。
+        配置同步失败（例如 console 因 refused 键对 ``/agent/config`` 返回 400）
+        在本轮内降级为告警与 ``{"error": ...}``，不得饿死后续的命令轮询、
+        日志上报与时延采集（P0-a：配置通道与命令通道故障隔离）。
         """
 
         token = self.ensure_token()
@@ -294,9 +297,13 @@ class EmbeddedAgent:
             self._last_heartbeat_ok = True
             self._last_heartbeat_body = body
 
-        config = self._sync_config(token)
-        with self._state_lock:
-            self._last_config_sync_at = time.monotonic()
+        try:
+            config = self._sync_config(token)
+            with self._state_lock:
+                self._last_config_sync_at = time.monotonic()
+        except Exception as exc:  # noqa: BLE001 - 与 _poll_commands 同策略：降级不饿死后续通道
+            logger.warning("agent config sync failed (commands still poll): {}", exc)
+            config = {"error": str(exc)}
 
         receipts = self._poll_commands(token)
         logs = self._maybe_upload_logs(token)

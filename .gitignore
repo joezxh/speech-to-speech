@@ -288,3 +288,9 @@ data/
 /.screenshots/
 /deploy/
 /vendor/
+/.trae/
+/.trae-html-share-packages/
+/.qoder/
+/.github/
+/.trae-html-share-packages/
+/archive/

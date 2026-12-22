@@ -31,6 +31,7 @@ from speech_to_speech.pipeline.messages import (
 from speech_to_speech.pipeline.speculative_turns import SpeculativeTurnTracker
 from speech_to_speech.STT.base_stt_handler import BaseSTTHandler
 from speech_to_speech.utils.request_tracing import HttpRequestContext, HttpRequestTrace
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -345,7 +346,7 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
             self.endpoint_url = f"{self.base_url}/chat/completions"
         self.api_key = api_key
         if self.api_key is None and self.base_url == OPENAI_BASE_URL:
-            self.api_key = os.getenv("OPENAI_API_KEY")
+            self.api_key = get_settings().get_str("integrations.providers.openai_api_key")
         self.model = model
         self.language = language
         self.response_format = response_format

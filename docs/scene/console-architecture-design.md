@@ -543,12 +543,12 @@ flowchart LR
     A --> F1["/ 对话 VoiceView<br/>/history HistoryView<br/>/tools ToolsView<br/>/settings SettingsView"]
     A --> O1["/console/overview OverviewView<br/>/console/traffic TrafficView"]
     A --> O2["/console/machines InstancesView<br/>/console/deploy DeployView<br/>/console/templates TemplatesView<br/>/console/models ModelsView<br/>/console/services ServicesView"]
-    A --> O3["/console/pipelines PipelineManageView<br/>/console/pipeline PipelineView（隐藏）<br/>/console/deploy/profile ParamsView（隐藏）"]
+    A --> O3["/console/pipeline PipelineView（隐藏）<br/>/console/deploy/profile → deploy 重定向"]
     A --> O4["/console/voices VoicesView<br/>/console/audit AuditView<br/>/console/callbacks CallbacksView"]
 ```
 
 - 路由守卫：`requiresAuth` 页面未登录跳转 `/console/login?next=...`；已登录访问登录页跳 `/console`。
-- 旧路径保留重定向：`/console/params → deploy`、`/console/instances → machines`、`/console/sessions → settings`。
+- 旧路径保留重定向：`/console/params → deploy`、`/console/instances → machines`、`/console/sessions → deploy`、`/console/pipelines → templates?tab=pipeline`（管线管理已下线）。
 - 页面按 `meta.navGroup/navKey/navIcon/navOrder` 生成侧栏导航；`hidden` 页面不显示但可直达。
 
 ### 6.2 前端数据流

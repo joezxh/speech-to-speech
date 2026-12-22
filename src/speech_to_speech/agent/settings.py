@@ -1,10 +1,11 @@
-"""agent 进程设置：全部走 env（§5.2；本机声明文件 agent.yaml 由 collectors 读取）。"""
+"""agent 进程设置：全部走 unified_settings（§5.2；本机声明文件 agent.yaml 由 collectors 读取）。"""
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
+
+from speech_to_speech.unified_settings import get_settings
 
 HEARTBEAT_DEFAULT_S = 15
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -40,33 +41,34 @@ class AgentSettings:
 
     @classmethod
     def from_env(cls) -> "AgentSettings":
-        target_yaml = os.environ.get("S2S_AGENT_TARGET_YAML") or _local_config("prod.yaml")
-        target_env = os.environ.get("S2S_AGENT_TARGET_ENV") or (
+        s = get_settings()
+        target_yaml = s.get_str("runtime.agent.target_yaml") or _local_config("prod.yaml")
+        target_env = s.get_str("runtime.agent.target_env") or (
             str(Path(target_yaml).with_suffix(".env")) if target_yaml else ""
         )
         return cls(
-            console_url=os.environ.get("S2S_AGENT_CONSOLE_URL", "").rstrip("/"),
-            register_code=os.environ.get("S2S_AGENT_REGISTER_CODE", ""),
-            token_file=os.environ.get("S2S_AGENT_TOKEN_FILE", "/run/s2s-agent/token"),
-            machine_id=os.environ.get("S2S_AGENT_MACHINE_ID", ""),
-            heartbeat_s=int(os.environ.get("S2S_AGENT_HEARTBEAT_S", str(HEARTBEAT_DEFAULT_S))),
-            pipeline_log=os.environ.get("S2S_AGENT_PIPELINE_LOG", cls.pipeline_log),
+            console_url=s.get_str("runtime.agent.console_url", "").rstrip("/"),
+            register_code=s.get_str("runtime.agent.register_code", ""),
+            token_file=s.get_str("runtime.agent.token_file", "/run/s2s-agent/token"),
+            machine_id=s.get_str("runtime.agent.machine_id", ""),
+            heartbeat_s=int(s.get_str("runtime.agent.heartbeat_s", str(HEARTBEAT_DEFAULT_S))),
+            pipeline_log=s.get_str("runtime.agent.pipeline_log", cls.pipeline_log),
             target_yaml=target_yaml,
             target_env=target_env,
-            supervisor_socket=os.environ.get(
-                "S2S_AGENT_SUPERVISOR_SOCKET", cls.supervisor_socket
+            supervisor_socket=s.get_str(
+                "runtime.agent.supervisor_socket", cls.supervisor_socket
             ),
-            supervisor_program=os.environ.get("S2S_AGENT_SUPERVISOR_PROGRAM", "pipeline"),
-            declaration_file=os.environ.get("S2S_AGENT_DECLARATION") or (
+            supervisor_program=s.get_str("runtime.agent.supervisor_program", "pipeline"),
+            declaration_file=s.get_str("runtime.agent.declaration_file") or (
                 str(_REPO_ROOT / ".run" / "agent.yaml")
                 if (_REPO_ROOT / ".run" / "agent.yaml").is_file()
                 else cls.declaration_file
             ),
-            deployment_manifest=os.environ.get("S2S_AGENT_DEPLOYMENT_MANIFEST")
+            deployment_manifest=s.get_str("runtime.agent.deployment_manifest")
             or _local_config("deployment-manifest.json", cls.deployment_manifest),
             container_log_max_lines=int(
-                os.environ.get(
-                    "S2S_AGENT_LOG_MAX_LINES", str(cls.container_log_max_lines)
+                s.get_str(
+                    "runtime.agent.log_max_lines", str(cls.container_log_max_lines)
                 )
             ),
         )

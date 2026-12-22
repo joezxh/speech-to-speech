@@ -15,7 +15,9 @@ import yaml
 from app.services import catalog_service
 
 REPO = Path(__file__).resolve().parents[4]
-CATALOG = REPO / "docs" / "scene" / "parameter-catalog.yaml"
+# 平台 schema 种子的权威宿主在 console 自有目录；docs/scene 下的同名 parameter-catalog
+# YAML 仅为人工/Agent 可读的参数文档，测试不得引用。
+CATALOG = Path(__file__).resolve().parents[2] / "app" / "seed_data" / "parameter-catalog.yaml"
 SCENARIOS = REPO / "docs" / "scenarios.yaml"
 SCRIPTS = REPO / "console" / "backend" / "scripts"
 

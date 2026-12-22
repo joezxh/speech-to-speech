@@ -15,6 +15,7 @@ import os
 import threading
 from concurrent.futures import Future
 from threading import Event
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ class LiveKitWorkerRuntime:
 
     def _resolve_stt_handler(self) -> object | None:
         """local ASR 模式取 pipeline STT handler；gateway 模式恒为 None。"""
-        if os.environ.get("LIVEKIT_WORKER_ASR_MODE", "gateway").strip().lower() != "local":
+        if get_settings().get_str("runtime.livekit_worker.asr_mode", "gateway").strip().lower() != "local":
             return None
         return self._shared_stt_handler
 
@@ -135,12 +136,12 @@ class LiveKitWorkerRuntime:
                 # livekit-agents 0.12.x 的 WorkerOptions.ws_url 默认值是
                 # "ws://localhost:7880"（非空），而 SDK 只在 ws_url 为 falsy 时才
                 # 回落到 LIVEKIT_URL 环境变量（worker.py: `opts.ws_url = opts.ws_url or
-                # os.environ.get("LIVEKIT_URL") or ""`）—— 不显式传入，worker 就会永远
+                # get_settings().get_str("runtime.livekit_worker.url") or ""`）—— 不显式传入，worker 就会永远
                 # 连 localhost，配置里的 LIVEKIT_URL 被默认值静默覆盖。
                 # 同理显式传 api_key / api_secret，避免默认值抢先。
-                ws_url=os.environ.get("LIVEKIT_URL", ""),
-                api_key=os.environ.get("LIVEKIT_API_KEY", ""),
-                api_secret=os.environ.get("LIVEKIT_API_SECRET", ""),
+                ws_url=get_settings().get_str("runtime.livekit_worker.url", ""),
+                api_key=get_settings().get_str("runtime.livekit_worker.api_key", ""),
+                api_secret=get_settings().get_str("runtime.livekit_worker.api_secret", ""),
             ),
             devmode=False,
             loop=asyncio.get_running_loop(),

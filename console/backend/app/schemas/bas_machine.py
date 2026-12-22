@@ -24,6 +24,13 @@ class BasMachineDraftPut(BaseModel):
     base_version: int = 0
 
 
+class BasMachineDraftRemoveKeys(BaseModel):
+    """P0-b：批量删除草稿键（一键移除 refused 键）；base_version 同 PUT 乐观锁。"""
+
+    keys: list[str]
+    base_version: int = 0
+
+
 class BasMachineDeployIn(BaseModel):
     """D6：push/rollback；非 canary 机器的 push 需 confirm_word == machine_id。"""
 

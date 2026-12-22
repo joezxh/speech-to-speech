@@ -20,9 +20,11 @@ from app.config import console as console_settings
 from app.db.base import Base
 from app.db.database import get_db
 from app.main import create_app
-from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineValue
+from app.models.cfg_machine_config import CfgAgentConfigVersion, CfgMachineDraft, CfgMachineValue
+from app.repositories.bas_user_repository import BasUserRepository
 from app.schemas.ops_agent import OpsAgentRegisterIn, HeartbeatIn
 from app.services import ops_agent_registry_service as svc
+from app.services.auth_service import hash_password
 from app.services.bas_machine_service import BasMachineCreate
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "parameter-catalog.min.yaml"
@@ -248,3 +250,88 @@ def test_ack_writes_full_69_char_marker_without_truncation(client, token, db_ses
     assert row.yaml_hash.startswith("ack:")
     assert len(row.yaml_hash) == 68, "ack 前缀标记必须完整落库（4 + 64 位摘要）"
     assert len(row.yaml_hash.removeprefix("ack:")) == 64
+
+
+def _seed_refused_draft(db_session) -> None:
+    """最小 profile 只有 vad 块，llm.* 草稿键无落点 → refused（复现 pipeline-1 现场）。"""
+    db_session.add(CfgMachineDraft(machine_id="node-a01", param_key="llm.model_name", value="qwen-x"))
+    db_session.commit()
+
+
+def _admin_headers(client, db_session) -> dict:
+    BasUserRepository(db_session).create("alice", hash_password("correct-horse"), "admin")
+    access = client.post(
+        "/api/v1/auth/login", json={"username": "alice", "password": "correct-horse"}
+    ).json()["data"]["accessToken"]
+    return {"Authorization": f"Bearer {access}"}
+
+
+def test_strict_pull_still_400_but_partial_pull_returns_200_with_refused(client, token, db_session):
+    """P0-b：默认严格语义不变；?partial=true 跳过 refused 并回传清单。"""
+    _seed_refused_draft(db_session)
+
+    strict = _pull(client, token)
+    assert strict.status_code == 400
+    assert "llm.model_name" in strict.text
+
+    partial = client.get(
+        "/api/v1/agent/config",
+        params={"machine_id": "node-a01", "partial": "true"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert partial.status_code == 200
+    data = partial.json()["data"]
+    assert data["refused"][0]["key"] == "llm.model_name"
+    assert data["refused"][0]["reason"]
+    assert any("llm.model_name" in warning for warning in data["warnings"])
+    assert "min_silence_ms: 700" in data["yaml_text"]
+
+    # partial 落快照后，相同 etag 的 partial 拉取走 304
+    not_modified = client.get(
+        "/api/v1/agent/config",
+        params={"machine_id": "node-a01", "partial": "true"},
+        headers={"Authorization": f"Bearer {token}", "If-None-Match": data["etag"]},
+    )
+    assert not_modified.status_code == 304
+
+
+def test_draft_render_check_and_remove_keys_endpoints(client, token, db_session):
+    """P0-b：预检端点返回 refused；一键删键端点清掉后预检转绿。"""
+    _seed_refused_draft(db_session)
+    headers = _admin_headers(client, db_session)
+
+    check = client.get(
+        "/api/v1/machines/node-a01/draft/render-check", headers=headers
+    )
+    assert check.status_code == 200
+    body = check.json()["data"]
+    assert body["valid"] is False
+    assert [item["key"] for item in body["refused"]] == ["llm.model_name"]
+    assert body["refused"][0]["reason"]
+
+    draft = client.get("/api/v1/machines/node-a01/draft", headers=headers).json()["data"]
+    assert draft["version"] == 1
+
+    removed = client.post(
+        "/api/v1/machines/node-a01/draft/remove-keys",
+        headers=headers,
+        json={"keys": ["llm.model_name"], "base_version": draft["version"]},
+    )
+    assert removed.status_code == 200
+    removed_body = removed.json()["data"]
+    assert removed_body["removed"] == ["llm.model_name"]
+    assert removed_body["version"] == 0
+
+    recheck = client.get(
+        "/api/v1/machines/node-a01/draft/render-check", headers=headers
+    )
+    assert recheck.status_code == 200
+    assert recheck.json()["data"]["valid"] is True
+
+    # 过期 base_version → 409
+    conflict = client.post(
+        "/api/v1/machines/node-a01/draft/remove-keys",
+        headers=headers,
+        json={"keys": ["llm.model_name"], "base_version": 99},
+    )
+    assert conflict.status_code == 409

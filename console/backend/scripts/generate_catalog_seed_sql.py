@@ -20,8 +20,9 @@ import yaml
 
 
 # __file__ = .../speech-to-speech-src/console/backend/scripts/xxx.py
-# 向上 3 级 → speech-to-speech-src
-CATALOG_PATH = Path(__file__).resolve().parents[3] / "docs" / "scene" / "parameter-catalog.yaml"
+# 种子 YAML 的权威宿主在 console/backend/app/seed_data（2026-12-22 迁移）；
+# 生成的播种 SQL 仍输出到 docs/scene 供首次部署/initdb 使用。
+CATALOG_PATH = Path(__file__).resolve().parents[1] / "app" / "seed_data" / "parameter-catalog.yaml"
 OUT_DIR = Path(__file__).resolve().parents[3] / "docs" / "scene"
 
 

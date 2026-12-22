@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,20 @@ class ConsoleSettings(BaseSettings):
     # console follows the same env var and defaults to the same place: one
     # container, one filesystem, no mount to configure.
     model_metrics_log: str = "/app/model_metrics.log"
+
+    # W6/A.17 indexers read the pipeline's stdout log (`pipeline-stdout.log`).
+    # In the container the engine and console share one filesystem, so the
+    # default `<log_dir>/pipeline-stdout.log` is correct. In local PyCharm dev
+    # the engine runs from the repo root and writes its own file
+    # (`S2S_PIPELINE_LOG`); set this to that exact path. Empty falls back to
+    # `<log_dir>/pipeline-stdout.log` to preserve container behavior.
+    pipeline_log: str = Field(
+        default="", validation_alias=AliasChoices("PIPELINE_LOG", "S2S_PIPELINE_LOG")
+    )
+    # Shared secret for the engine's `/internal/*` API. Surfaced as a setting so
+    # the console can read it from `.env` (pydantic-settings also picks it up
+    # from the real process environment, e.g. container env / PyCharm EnvFile).
+    s2s_internal_token: str = ""
 
     # A.15/A.16 read the four supervisor files read-only; A.17's indexer keeps
     # its cursor on the writable volume. Both live in this container, so neither

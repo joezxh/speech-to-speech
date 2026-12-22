@@ -108,7 +108,7 @@ def _engine_request(
     json_body: dict[str, Any] | None = None,
     timeout: float,
 ) -> Any:
-    token = os.environ.get("S2S_INTERNAL_TOKEN", "").strip()
+    token = str(console_settings.s2s_internal_token or os.environ.get("S2S_INTERNAL_TOKEN", "")).strip()
     if not token:
         raise ApiError(
             "internal_token_missing",

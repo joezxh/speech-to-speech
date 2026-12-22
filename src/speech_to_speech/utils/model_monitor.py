@@ -40,6 +40,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Optional
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger("speech_to_speech.model_monitor")
 
@@ -47,9 +48,9 @@ MODEL_MONITOR_MARKER = "MODEL_CALL_METRICS"
 MODEL_AGGREGATE_MARKER = "MODEL_CALL_AGGREGATE"
 
 # Log file configuration (env-overridable; also tunable via configure_model_monitor).
-METRICS_LOG_PATH = os.environ.get("MODEL_METRICS_LOG", "model_metrics.log")
-METRICS_LOG_MAX_BYTES = int(os.environ.get("MODEL_METRICS_LOG_MAX_BYTES", str(20 * 1024 * 1024)))
-METRICS_LOG_BACKUPS = int(os.environ.get("MODEL_METRICS_LOG_BACKUPS", "5"))
+METRICS_LOG_PATH = get_settings().get_str("integrations.observability.metrics_log", "model_metrics.log")
+METRICS_LOG_MAX_BYTES = int(get_settings().get_str("integrations.observability.metrics_log_max_bytes", str(20 * 1024 * 1024)))
+METRICS_LOG_BACKUPS = int(get_settings().get_str("integrations.observability.metrics_log_backups", "5"))
 
 # Optional dependencies -------------------------------------------------------
 try:

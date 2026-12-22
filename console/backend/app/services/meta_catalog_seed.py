@@ -104,7 +104,7 @@ def seed_from_document(session: Session, payload: dict[str, Any], *, reset: bool
 
 
 def load_catalog_document(path: Path | None = None) -> dict[str, Any]:
-    path = path or Path(__file__).resolve().parents[3] / "docs" / "scene" / "parameter-catalog.yaml"
+    path = path or Path(__file__).resolve().parents[2] / "app" / "seed_data" / "parameter-catalog.yaml"
     with path.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
 

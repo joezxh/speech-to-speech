@@ -44,6 +44,7 @@ from speech_to_speech.evals.big_bench_audio.runner import (
     open_session,
     run_subset,
 )
+from speech_to_speech.unified_settings import get_settings
 
 logger = logging.getLogger("big_bench_audio")
 
@@ -76,8 +77,8 @@ def runtime_metadata() -> dict[str, Any]:
         with suppress(PackageNotFoundError):
             packages[name] = version(name)
     return {
-        "source_revision": os.environ.get("S2S_SOURCE_REVISION"),
-        "job_id": os.environ.get("JOB_ID"),
+        "source_revision": get_settings().get_str("evals.big_bench_audio.source_revision"),
+        "job_id": get_settings().get_str("evals.big_bench_audio.job_id"),
         "python": platform.python_version(),
         "packages": packages,
     }
@@ -193,7 +194,7 @@ def _runner_config(args: argparse.Namespace, url: str) -> RunnerConfig:
         instructions = args.instructions
     return RunnerConfig(
         url=url,
-        api_key=args.api_key or os.environ.get("S2S_API_KEY") or os.environ.get("HF_TOKEN"),
+        api_key=args.api_key or get_settings().get_str("evals.big_bench_audio.api_key") or get_settings().get_str("integrations.providers.hf_token"),
         instructions=instructions,
         voice=args.voice,
         speed=args.speed,
@@ -228,7 +229,7 @@ async def _run(args: argparse.Namespace, server_args: list[str]) -> int:
         judge_config = JudgeConfig(
             model=args.judge_model,
             base_url=args.judge_base_url,
-            api_key=args.judge_api_key or os.environ.get("OPENAI_API_KEY"),
+            api_key=args.judge_api_key or get_settings().get_str("integrations.providers.openai_api_key"),
         )
         print(f"judging {len(results)} replies with {judge_config.model} ...", flush=True)
         await judge_results(results, judge_config)
@@ -258,13 +259,13 @@ async def _run(args: argparse.Namespace, server_args: list[str]) -> int:
         out_path.write_text(json.dumps(report, indent=2) + "\n")
         print(f"\nwrote {out_path}", flush=True)
     if args.push_to_hub:
-        url = push_report(report, args.push_to_hub, token=os.environ.get("HF_TOKEN"))
+        url = push_report(report, args.push_to_hub, token=get_settings().get_str("integrations.providers.hf_token"))
         print(f"pushed {url}", flush=True)
     print()
     print(render_report(report))
 
     if args.compare:
-        baseline = load_report(args.compare, token=os.environ.get("HF_TOKEN"))
+        baseline = load_report(args.compare, token=get_settings().get_str("integrations.providers.hf_token"))
         comparison = compare_reports(baseline, report)
         print()
         print(render_comparison(comparison))
@@ -272,7 +273,7 @@ async def _run(args: argparse.Namespace, server_args: list[str]) -> int:
 
 
 def _compare(args: argparse.Namespace) -> int:
-    token = os.environ.get("HF_TOKEN")
+    token = get_settings().get_str("integrations.providers.hf_token")
     baseline = load_report(args.baseline, token=token)
     candidate = load_report(args.candidate, token=token)
     comparison = compare_reports(baseline, candidate)
@@ -281,7 +282,7 @@ def _compare(args: argparse.Namespace) -> int:
 
 
 def _show(args: argparse.Namespace) -> int:
-    print(render_report(load_report(args.report, token=os.environ.get("HF_TOKEN"))))
+    print(render_report(load_report(args.report, token=get_settings().get_str("integrations.providers.hf_token"))))
     return 0
 
 

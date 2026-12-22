@@ -17,6 +17,7 @@ import numpy as np
 import torch
 
 from speech_to_speech.STT.parakeet_tdt_handler import ParakeetTDTSTTHandler
+from speech_to_speech.unified_settings import get_settings
 
 
 DEFAULT_MODEL = "nvidia/parakeet-tdt-0.6b-v3"
@@ -42,7 +43,7 @@ class DeferredParakeet(ParakeetTDTSTTHandler):
         # Explicit float32 also avoids a real GPU capability query at startup.
         with patch.object(ParakeetTDT, "warmup", lambda self: None):
             self.model = from_pretrained(model_name=model_name, device="cuda", dtype=torch.float32)
-        if os.getenv("PARAKEET_CUDA_GRAPHS", "0") != "1":
+        if get_settings().get_str("runtime.process_env.parakeet_cuda_graphs", "0") != "1":
             self.model._build_decode_graph = MethodType(_skip_graph_capture, self.model)
         self.device = "cuda"
 

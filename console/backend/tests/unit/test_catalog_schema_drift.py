@@ -105,4 +105,6 @@ def test_console_entries_do_not_leak_into_the_pipeline_catalog():
     loaded = catalog_service.load()
     assert loaded.available is True
     assert not any(entry.stage in CONSOLE_STAGES for entry in loaded.entries)
-    assert REPO.joinpath("docs", "scene", "parameter-catalog.yaml").is_file()
+    # 平台种子的权威宿主在 console/backend/app/seed_data（docs/scene 下的同名文件
+    # 自 2026-12-22 起仅为参数文档，不允许被程序/测试引用）。
+    assert BACKEND.joinpath("app", "seed_data", "parameter-catalog.yaml").is_file()
