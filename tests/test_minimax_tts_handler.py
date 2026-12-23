@@ -388,9 +388,9 @@ def test_current_cli_registry_constructs_provider_and_wires_cancellation(monkeyp
             "speech-to-speech",
             "--tts",
             "minimax",
-            "--minimax_tts_api_key",
+            "--tts_api_key",
             "test-key",
-            "--minimax_tts_model",
+            "--tts_model_name",
             "speech-2.8-turbo",
         ],
     )

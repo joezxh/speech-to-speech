@@ -115,7 +115,7 @@ diff <(sort -k2 基线指纹.txt) 到货指纹.txt && echo "T1 PASS: 指纹完�
 2. 容器启动日志中**无** `device=cpu` 回退、**无** `transformers version too old`、
    **无** `falling back to` 类降级告警；
 3. 启动参数与 `docker-compose.local.yml` 逐项 diff，差异**只允许**出现在显存/设备/端口相关项
-   （`--num_pipelines`、`--qwen3_asr_device`、`--qwen3_tts_device`、`LLM_BASE_URL`、`PIPELINE_PORT`）。
+   （`--num_pipelines`、`--stt_device`、`--tts_device`、`LLM_BASE_URL`、`PIPELINE_PORT`）。
 
 **取证**：`到货指纹.txt` 全文 + `diff` 结果 + 容器启动日志前 100 行。
 

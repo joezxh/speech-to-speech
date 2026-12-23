@@ -192,7 +192,7 @@ curl.exe -s http://127.0.0.1:8765/v1/usage
 | 参数 | 旧值 | 新值 | 收益 / 代价 |
 |---|---|---|---|
 | `vad.min_silence_ms` | 450 | **300** | 每轮省约 150ms 纯等待；300 是 silero iterator 下限，再低有误切风险 |
-| `stt.qwen3_asr_language` | auto | **zh** | 省掉每轮语言标记的 decode + 解析；代价是不再自动识别英文（当前业务全程中文） |
+| `stt.stt_language` | auto | **zh** | 省掉每轮语言标记的 decode + 解析；代价是不再自动识别英文（当前业务全程中文） |
 
 已通过 `load_config()` 校验：`min_silence_ms=300`、`language=zh`、LLM 仍为 GPUStack env 引用。强制 zh 时 `_final_language_code` 直接返回 `zh` 给下游 TTS，链路正常。
 

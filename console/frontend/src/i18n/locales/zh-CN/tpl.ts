@@ -29,7 +29,7 @@ export default {
       label: '句末静音时长（ms）',
       hint: '§7.5 热更：turn_detection.silence_duration_ms；生产 450 ms。'
     },
-    qwen3_asr_language: {
+    stt_language: {
       label: '转写语言',
       hint: '§7.5 热更：transcription.language；需通过后端语言能力校验。'
     },

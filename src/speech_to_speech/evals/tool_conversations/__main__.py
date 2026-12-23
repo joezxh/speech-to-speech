@@ -82,26 +82,26 @@ def _server_config(args: argparse.Namespace) -> int:
         "num_pipelines": args.pipelines,
         "detect_llm_output_language": True,
         "stt": "openai",
-        "openai_stt_base_url": speech,
-        "openai_stt_api_key": "unused",
-        "openai_stt_model": "fake",
+        "stt_base_url": speech,
+        "stt_api_key": "unused",
+        "stt_model_name": "fake",
         "openai_stt_response_format": "json",
         "llm_backend": args.backend,
         "model_name": args.model,
-        "responses_api_base_url": args.base_url,
-        "responses_api_stream": True,
+        "base_url": args.base_url,
+        "stream": True,
         "stream_batch_sentences": args.stream_batch_sentences,
         "tts": "openai",
-        "openai_tts_base_url": speech,
-        "openai_tts_api_key": "unused",
-        "openai_tts_model": "fake",
+        "tts_base_url": speech,
+        "tts_api_key": "unused",
+        "tts_model_name": "fake",
         "openai_tts_voice": "aiden",
         "openai_tts_response_format": "pcm",
         "openai_tts_sample_rate": 24000,
         "openai_tts_stream": True,
     }
     if args.reasoning_effort:
-        config["responses_api_reasoning_effort"] = args.reasoning_effort
+        config["reasoning_effort"] = args.reasoning_effort
     if args.api_key_env:
         yaml_path = {
             "OPENAI_API_KEY": "integrations.providers.openai_api_key",
@@ -110,7 +110,7 @@ def _server_config(args: argparse.Namespace) -> int:
         if not key:
             print(f"{args.api_key_env} is not set", file=sys.stderr)
             return 2
-        config["responses_api_api_key"] = key
+        config["api_key"] = key
     path = Path(args.out)
     path.write_text(json.dumps(config, indent=1))
     path.chmod(0o600)

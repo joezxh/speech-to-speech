@@ -105,7 +105,7 @@ def test_default_voice_is_one_caption_for_the_warmup_and_every_sentence(monkeypa
     handler = IrodoriTTSHandler.__new__(IrodoriTTSHandler)
 
     # The parsed CLI config is exactly what the pipeline passes to setup().
-    handler.setup(Event(), **parse_arguments(["--tts", "irodori", "--irodori_device", "cpu"]).tts_backend.config)
+    handler.setup(Event(), **parse_arguments(["--tts", "irodori", "--tts_device", "cpu"]).tts_backend.config)
     list(handler.process(TTSInput(text="おはよう。", language_code="ja")))
     list(handler.process(TTSInput(text="元気？", language_code="ja")))
 

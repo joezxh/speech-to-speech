@@ -43,7 +43,7 @@
 |---|---|---|---|---|---|
 | 进程内（内置） | `--llm_backend transformers` | 默认 `Qwen/Qwen3.5-4B`；支持任意 HF CausalLM/VLM | FP16 ~8 GB / 8bit ~4 GB / 4bit(NF4) ~2.1 GB | 4B Q4 约 120–150 tok/s | 单机一体机、离线部署、显存紧但要能调工具 |
 | 进程内（Apple Silicon） | `--llm_backend mlx-lm` | 默认 `mlx-community/Qwen3.5-4B-4bit` | 走统一内存 | — | Mac 本地；Linux 上会因缺 MLX 加载失败 |
-| 外部服务 | llama.cpp `llama-server` + `--llm_backend chat-completions`（`--responses_api_base_url http://127.0.0.1:8080/v1`） | `Qwen/Qwen3-8B-Instruct-GGUF` / `unsloth/Qwen3.5-{4B,2B,0.8B}-GGUF` | Qwen3-8B：Q4 ~5.0 GB / Q8 ~8.5 GB；Qwen3.5-9B：Q4 ~5.7 / Q8 ~9.8 / FP16 ~18 GB；4B：2.6 / 4.5 / 8；2B：1.3 / 2.2 / 4.0；0.8B：0.6 / 0.9 / 1.6 GB（+KV 8K q8：0.2–0.7 GB） | 8B Q4 ~70–90 tok/s；9B Q4 ~55–70；4B ~120–150；2B ~150–250；0.8B ~300–500（5070/4090 级） | **生产主形态**：LLM 盒与管线盒解耦，横向扩容 |
+| 外部服务 | llama.cpp `llama-server` + `--llm_backend chat-completions`（`--base_url http://127.0.0.1:8080/v1`） | `Qwen/Qwen3-8B-Instruct-GGUF` / `unsloth/Qwen3.5-{4B,2B,0.8B}-GGUF` | Qwen3-8B：Q4 ~5.0 GB / Q8 ~8.5 GB；Qwen3.5-9B：Q4 ~5.7 / Q8 ~9.8 / FP16 ~18 GB；4B：2.6 / 4.5 / 8；2B：1.3 / 2.2 / 4.0；0.8B：0.6 / 0.9 / 1.6 GB（+KV 8K q8：0.2–0.7 GB） | 8B Q4 ~70–90 tok/s；9B Q4 ~55–70；4B ~120–150；2B ~150–250；0.8B ~300–500（5070/4090 级） | **生产主形态**：LLM 盒与管线盒解耦，横向扩容 |
 | 外部服务 | vLLM OpenAI 兼容服务器 + 同上后端 | 任意 | 由 vLLM 决定 | 高 | 已有 vLLM 集群、需批处理/高吞吐 |
 | 外部服务 | Ollama | — | — | — | **不推荐**：依赖独立 mmproj 权重，`plan-5` 明确排除 |
 
@@ -51,7 +51,7 @@
 
 ### 2.2 第三方 / 远程部署（本地零推理显存）
 
-统一通过 `--llm_backend chat-completions` 或 `responses-api` + `--responses_api_base_url` / `--responses_api_api_key` 接入任何 OpenAI 兼容端点。
+统一通过 `--llm_backend chat-completions` 或 `responses-api` + `--base_url` / `--api_key` 接入任何 OpenAI 兼容端点。
 
 | 服务 | Base URL | 代表模型 | 本地显存 | 网络/延迟代价 | 备注 |
 |---|---|---|---|---|---|
@@ -100,7 +100,7 @@
 
 **Qwen3-TTS 三态说明**（`TTS/qwen3_tts_handler.py:204-296`）：
 - `--qwen3_tts_backend ggml`（默认）：qwentts.cpp GGML，量化 `BF16|Q8_0|Q4_K_M|F32`；**GGML 后端自选设备**，历史实测 CPU 兜底时 RTF 可达 3.7（不可用于生产）。
-- `--qwen3_tts_backend torch`：CUDA-graphs 流式，`--qwen3_tts_device cuda`；需 transformers 5.x 兼容补丁（MimiConfig 无 `rope_theta`）。
+- `--qwen3_tts_backend torch`：CUDA-graphs 流式，`--tts_device cuda`；需 transformers 5.x 兼容补丁（MimiConfig 无 `rope_theta`）。
 - macOS 自动切 `mlx-audio`（`--qwen3_tts_backend` 被忽略），默认 6bit。
 - `--qwen3_tts_non_streaming_mode` 默认 `true`（先预填全文再解码，**首音更慢**）；生产改 `false` 做句内流式。
 
@@ -209,8 +209,8 @@
 
 | 形态 | 命令要点 | 端点 | 备注 |
 |---|---|---|---|
-| 全本地一体机 | `--stt qwen3-asr --llm_backend chat-completions --responses_api_base_url http://127.0.0.1:8080/v1 --tts qwen3 --qwen3_tts_backend torch` | `ws://127.0.0.1:8765/v1/realtime` | llama.cpp 另起容器/进程 |
-| 本地 STT/TTS + 远程 LLM | `--llm_backend chat-completions --responses_api_base_url https://dashscope.aliyuncs.com/compatible-mode/v1 --model_name qwen-plus` | 同上 | 百炼需 `enable_thinking=false` |
+| 全本地一体机 | `--stt qwen3-asr --llm_backend chat-completions --base_url http://127.0.0.1:8080/v1 --tts qwen3 --qwen3_tts_backend torch` | `ws://127.0.0.1:8765/v1/realtime` | llama.cpp 另起容器/进程 |
+| 本地 STT/TTS + 远程 LLM | `--llm_backend chat-completions --base_url https://dashscope.aliyuncs.com/compatible-mode/v1 --model_name qwen-plus` | 同上 | 百炼需 `enable_thinking=false` |
 | 同进程多端点 REST | 构建期注入 `scripts/patch_pipeline_rest.py`（`Dockerfile.local.rest` / `Dockerfile.ttsfix`） | `POST /v1/audio/transcriptions`（ASR）、`POST /v1/audio/speech`（TTS，仅 wav），同在 8765 | 复用已加载模型，**额外调用不增加显存** |
 | macOS 最优 | `--mac-optimal-settings`（Parakeet TDT + MLX LM + Qwen3-TTS + MPS） | 同上 | 统一内存 |
 | 离线运行 | 先在线缓存权重一次，再 `HF_HUB_OFFLINE=1` | — | 权重缓存：`cache/qwen3-asr-model-hf`（**必须 `-hf` 版**）、`cache/qwen3-tts-model`、`~/.cache/faster-qwen3-tts/qwentts_refs`、Silero 权重目录（`SILERO_VAD_REPO_PATH` → `/opt/silero-vad`） |

@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class NemotronStreamingSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    nemotron_streaming_model_name: str = field(
+    stt_model_name: str = field(
         default="nvidia/nemotron-speech-streaming-en-0.6b",
         metadata=_meta(
             help="The NeMo Nemotron streaming ASR checkpoint. Default is 'nvidia/nemotron-speech-streaming-en-0.6b'. Use 'nvidia/nemotron-3.5-asr-streaming-0.6b' for multilingual detection per utterance or 'mehdi-hf/nemotron-asr-streaming-farsi' for Persian.",
@@ -31,7 +31,7 @@ class NemotronStreamingSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    nemotron_streaming_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device to run on. Options: 'auto' (CUDA, then NPU, then CPU), 'cuda', 'npu', 'cpu'. Default is 'auto'.",
@@ -42,7 +42,7 @@ class NemotronStreamingSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 解码参数（热改生效）----
-    nemotron_streaming_language: str = field(
+    stt_language: str = field(
         default="en",
         metadata=_meta(
             help="Fallback language code when the checkpoint does not emit a language tag. The English-only checkpoint always reports this value. Nemotron 3.5 reports the detected tag per utterance. The Persian checkpoint always uses the fa-IR prompt and reports fa. Default is 'en'.",

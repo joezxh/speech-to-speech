@@ -65,10 +65,10 @@ uv run speech-to-speech serve \
     --llm_backend chat-completions \
     --tts qwen3 \
     --model_name "ggml-org/gemma-4-12B-it-GGUF" \
-    --responses_api_base_url "http://127.0.0.1:8080/v1" \
-    --responses_api_api_key "" \
+    --base_url "http://127.0.0.1:8080/v1" \
+    --api_key "" \
     --responses_api_audio_content_type input_audio \
-    --responses_api_stream \
+    --stream \
     --qwen3_tts_mlx_quantization 6bit \
     --min_silence_ms 300
 ```

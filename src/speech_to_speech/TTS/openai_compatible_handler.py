@@ -369,7 +369,7 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
         should_listen: Event,
         base_url: str = "http://localhost:8091/v1",
         api_key: str | None = None,
-        model: str = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+        model_name: str = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
         voice: str = "aiden",
         voice_override: str | None = None,
         language: str | None = None,
@@ -403,7 +403,7 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
         self.base_url = base_url.rstrip("/")
         self.endpoint_url = f"{self.base_url}/audio/speech"
         self.api_key = api_key if api_key is not None else get_settings().get_str("integrations.providers.openai_api_key")
-        self.model = model
+        self.model_name = model_name
         self.voice = voice
         self.voice_override = voice_override.strip() if voice_override and voice_override.strip() else None
         if self.voice_override:
@@ -544,22 +544,22 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
                 )
                 if (
                     (use_detected_language or selected == "auto")
-                    and "qwen3-tts" in self.model.lower()
+                    and "qwen3-tts" in self.model_name.lower()
                     and language not in QWEN3_TTS_LANGUAGE_CODES
                 ):
                     language = None
                 elif (
                     selected not in (None, "auto")
-                    and "qwen3-tts" in self.model.lower()
+                    and "qwen3-tts" in self.model_name.lower()
                     and language not in QWEN3_TTS_LANGUAGE_CODES
                 ):
                     # A detected language Qwen3 cannot speak keeps the session language.
                     language = selected
                 if language is None and use_detected_language:
                     language = self.language
-                elif language is None and selected == "auto" and "qwen3-tts" in self.model.lower():
+                elif language is None and selected == "auto" and "qwen3-tts" in self.model_name.lower():
                     language = "auto"
-                if language is not None and "qwen3-tts" in self.model.lower():
+                if language is not None and "qwen3-tts" in self.model_name.lower():
                     language = WHISPER_LANGUAGE_TO_LLM_LANGUAGE.get(language, language).title()
                 operation = self._make_operation(
                     text=text,
@@ -656,7 +656,7 @@ class OpenAICompatibleTTSHandler(BaseTTSHandler):
         use_setup_language: bool = True,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "model": self.model,
+            "model": self.model_name,
             "input": text,
             "voice": voice,
             "response_format": self.response_format,

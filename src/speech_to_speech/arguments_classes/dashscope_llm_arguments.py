@@ -41,7 +41,7 @@ class DashScopeLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
     """
 
     # ---- 远程连接 ----
-    dashscope_llm_model_name: str = field(
+    model_name: str = field(
         default="qwen-plus",
         metadata=_meta(
             help="DashScope 模型名。热门选择：qwen-turbo / qwen-plus / qwen-max / qwen-long。",
@@ -49,7 +49,7 @@ class DashScopeLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    dashscope_llm_api_key: Optional[str] = field(
+    api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="DashScope API key。留空则从 DASHSCOPE_API_KEY 环境变量读取。",
@@ -57,7 +57,7 @@ class DashScopeLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "password", "advanced": False},
         ),
     )
-    dashscope_llm_base_url: Optional[str] = field(
+    base_url: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="DashScope 兼容端点 base URL。默认 https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -65,7 +65,7 @@ class DashScopeLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    dashscope_llm_stream: bool = field(
+    stream: bool = field(
         default=True,
         metadata=_meta(
             help="是否启用流式响应。",
@@ -73,7 +73,7 @@ class DashScopeLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "switch", "advanced": True},
         ),
     )
-    dashscope_llm_request_timeout_s: float = field(
+    request_timeout_s: float = field(
         default=30.0,
         metadata={
             "help": "单请求超时秒数。",

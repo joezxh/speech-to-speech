@@ -936,7 +936,7 @@ class StatefulStreamingSTTHandler(BaseSTTHandler):
     def setup(
         self,
         base_url: str,
-        model: str,
+        model_name: str,
         audio_sample_rate: int,
         connect_timeout: float,
         final_timeout: float,
@@ -946,7 +946,7 @@ class StatefulStreamingSTTHandler(BaseSTTHandler):
         connect_factory: ConnectFactory | None = None,
         pipeline_index: int | None = None,
     ) -> None:
-        if not model.strip():
+        if not model_name.strip():
             raise ValueError("Streaming STT requires a model")
         if audio_sample_rate <= 0:
             raise ValueError("Streaming STT audio_sample_rate must be > 0")
@@ -956,7 +956,7 @@ class StatefulStreamingSTTHandler(BaseSTTHandler):
             raise ValueError("vLLM Realtime STT requires 16 kHz PCM")
         endpoint_url = _endpoint_url(
             base_url,
-            model.strip(),
+            model_name.strip(),
             include_model_query=self.include_model_query,
         )
         if (
@@ -976,7 +976,7 @@ class StatefulStreamingSTTHandler(BaseSTTHandler):
             else None
         )
         protocol = self.protocol_type(
-            model=model.strip(),
+            model=model_name.strip(),
             language=language.strip() if language else None,
             audio_sample_rate=audio_sample_rate,
         )

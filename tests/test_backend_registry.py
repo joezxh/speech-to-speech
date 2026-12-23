@@ -117,7 +117,7 @@ def test_parakeet_session_language_selection_remains_unsupported():
         (["--stt", "openai", "--tts", "pocket"], "en", "TTS", False),
         (["--stt", "openai", "--tts", "pocket"], "es", "TTS", None),
         (["--stt", "openai-realtime", "--tts", "openai"], "es", "STT", False),
-        (["--stt", "openai-realtime", "--openai_realtime_stt_language", "en", "--tts", "openai"], "es", "STT", True),
+        (["--stt", "openai-realtime", "--stt_language", "en", "--tts", "openai"], "es", "STT", True),
     ],
 )
 def test_session_language_rejection_separates_coverage_from_hint_support(
@@ -359,7 +359,7 @@ def test_faster_whisper_loaded_languages_control_session_update(
     monkeypatch, model_name, supported_languages, accepted, optional_workers
 ):
     args = parse_arguments(
-        ["--stt", "faster-whisper", "--tts", "openai", "--faster_whisper_stt_model_name", model_name]
+        ["--stt", "faster-whisper", "--tts", "openai", "--stt_model_name", model_name]
     )
     stt_handler = SimpleNamespace(model=SimpleNamespace(supported_languages=supported_languages), queue_out=Queue())
     handlers = [SimpleNamespace(queue_out=Queue()), stt_handler, *[SimpleNamespace(queue_out=Queue()) for _ in range(4)]]
@@ -463,7 +463,7 @@ def test_openai_realtime_stt_auto_reset_is_rejected_only_when_setup_hint_cannot_
 ):
     cli = ["--stt", "openai-realtime", "--tts", "openai"]
     if setup_language is not None:
-        cli.extend(["--openai_realtime_stt_language", setup_language])
+        cli.extend(["--stt_language", setup_language])
     args = parse_arguments(cli)
     handlers = [SimpleNamespace(queue_out=Queue()) for _ in range(6)]
     monkeypatch.setattr(
@@ -522,7 +522,7 @@ def test_phonon_cli_and_registry_construct_native_handler(monkeypatch, num_threa
         [
             "--tts",
             "phonon",
-            "--phonon_tts_model_name",
+            "--tts_model_name",
             "/models/test",
             "--phonon_tts_voice",
             "voice-a",
@@ -557,7 +557,7 @@ def test_phonon_cli_and_registry_construct_native_handler(monkeypatch, num_threa
 
 def test_phonon_missing_dependency_reports_install_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "ptts", None)
-    args = parse_arguments(["--tts", "phonon", "--phonon_tts_model_name", "/models/test"])
+    args = parse_arguments(["--tts", "phonon", "--tts_model_name", "/models/test"])
     with pytest.raises(ImportError, match=r"speech-to-speech\[phonon\]"):
         create_backend_handler(args.tts_backend, _context())
 
@@ -605,9 +605,9 @@ def test_sensevoice_cli_config_is_normalized_for_the_handler():
         [
             "--stt",
             "sense-voice",
-            "--sense_voice_stt_device",
+            "--stt_device",
             "cpu",
-            "--sense_voice_stt_language",
+            "--stt_language",
             "yue",
         ]
     )
@@ -626,9 +626,9 @@ def test_omnivoice_cli_config_is_normalized_for_the_handler():
         [
             "--tts",
             "omnivoice",
-            "--omnivoice_model_name",
+            "--tts_model_name",
             "local/omnivoice",
-            "--omnivoice_device",
+            "--tts_device",
             "xpu",
             "--omnivoice_dtype",
             "bfloat16",
@@ -668,9 +668,9 @@ def test_irodori_cli_config_is_normalized_for_the_handler():
         [
             "--tts",
             "irodori",
-            "--irodori_model_name",
+            "--tts_model_name",
             "local/model.safetensors",
-            "--irodori_device",
+            "--tts_device",
             "mps",
             "--irodori_caption",
             "落ち着いた男性の声",
@@ -852,7 +852,7 @@ def test_nemotron_stt_profile_and_terms_construct_through_registry(monkeypatch):
             "openai",
             "--openai_stt_profile",
             "nemotron",
-            "--openai_stt_model",
+            "--stt_model_name",
             "native-model",
             "--openai_stt_context_terms",
             "Reachy Mini",
@@ -1055,7 +1055,7 @@ def test_parser_carries_only_selected_normalized_configs():
         [
             "--stt",
             "mlx-audio-whisper",
-            "--mlx_audio_whisper_model_name",
+            "--stt_model_name",
             "custom/whisper",
             "--language",
             "auto",
@@ -1102,7 +1102,7 @@ def test_facebook_mms_options_are_normalized_for_handler_setup(monkeypatch):
             "facebookMMS",
             "--tts_language",
             "fr",
-            "--facebook_mms_model_name",
+            "--tts_model_name",
             "acme/custom-mms",
         ]
     )
@@ -1183,7 +1183,7 @@ def test_parser_warning_ignores_known_options_for_inactive_backends(caplog):
         [
             "--stt",
             "parakeet-tdt",
-            "--mlx_audio_whisper_model_name",
+            "--stt_model_name",
             "unused/whisper",
             "--language=auto",
             "--tts",
@@ -1196,10 +1196,10 @@ def test_parser_warning_ignores_known_options_for_inactive_backends(caplog):
     assert args.stt_backend.name == "parakeet-tdt"
     assert args.tts_backend.name == "qwen3"
     assert args.stt_backend.config["language"] is None
-    assert "mlx_audio_whisper_model_name" not in args.stt_backend.config
+    assert "stt_model_name" not in args.stt_backend.config
     assert "pocket_tts_voice" not in args.tts_backend.config
     assert "--language" in caplog.text
-    assert "--mlx_audio_whisper_model_name" in caplog.text
+    assert "--stt_model_name" in caplog.text
     assert "--pocket_tts_voice" in caplog.text
     assert "unused/whisper" not in caplog.text
 
@@ -1403,7 +1403,7 @@ def test_pocket_farsi_model_cli_routes_to_setup():
         [
             "--tts",
             "pocket",
-            "--pocket_tts_model_name",
+            "--tts_model_name",
             "mehdi-hf/pocket-tts-farsi-v2",
             "--pocket_tts_voice",
             "/voices/farsi.wav",
@@ -1489,7 +1489,7 @@ def test_firered_asr2_aed_cli_config_is_normalized_for_the_handler():
         [
             "--stt",
             "firered-asr2-aed",
-            "--firered_asr2_aed_device",
+            "--stt_device",
             "cpu",
             "--firered_asr2_aed_max_utterance_s",
             "20",

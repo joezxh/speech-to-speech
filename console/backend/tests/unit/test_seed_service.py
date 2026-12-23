@@ -351,7 +351,7 @@ def test_pipeline_templates_seeded_with_bindings_idempotently(db_session):
     assert set(bindings) == {"vad", "stt", "llm", "tts"}
     assert bindings["stt"].model_id == "sensevoice-small"
     assert bindings["vad"].model_id is None  # firered 无卡片
-    assert bindings["stt"].recommended["sense_voice_stt_language"] == "zh"
+    assert bindings["stt"].recommended["stt_language"] == "zh"
     svc_bindings = {
         s.target: s
         for s in db_session.scalars(

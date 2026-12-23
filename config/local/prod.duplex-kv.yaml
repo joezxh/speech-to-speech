@@ -74,9 +74,9 @@ blocks:
     # SER_PROVIDER=local 的情感端点复用本 handler，不额外加载模型。
     backend: sense-voice
     settings:
-      sense_voice_stt_model_name: {env: S2S_SENSEVOICE_MODEL_DIR}
-      sense_voice_stt_device: cuda
-      sense_voice_stt_language: zh
+      stt_model_name: {env: S2S_SENSEVOICE_MODEL_DIR}
+      stt_device: cuda
+      stt_language: zh
 
   llm:
     kind: llm
@@ -108,10 +108,10 @@ blocks:
     # 与 config/split-0.6b/prod.yaml 的 TTS 段一致；streaming_chunk_size 4 首音更快。
     backend: qwen3
     settings:
-      qwen3_tts_model_name: {env: S2S_TTS_MODEL_DIR}
+      tts_model_name: {env: S2S_TTS_MODEL_DIR}
       qwen3_tts_backend: torch
-      qwen3_tts_device: cuda
-      qwen3_tts_language: auto
+      tts_device: cuda
+      tts_language: auto
       qwen3_tts_non_streaming_mode: false
       qwen3_tts_streaming_chunk_size: 4
 

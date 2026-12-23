@@ -119,7 +119,7 @@ f1225ba feat(llm): 添加模型量化支持并优化 VAD 加载方式
 | L4 | NLTK 断句离线兜底 | `[修复][兼容]` | `LLM/utils.py:101-151`<br>`LLM/language_model.py:26,75`<br>`s2s_pipeline.py:61-74` | `from nltk import sent_tokenize` 硬依赖；`nltk.download("punkt_tab")` 失败即启动失败 | ① `safe_sent_tokenize()`：`nltk.sent_tokenize` 失败时回落正则 `_SENTENCE_END_RE = re.compile(r"(?<=[.!?。！？])\s*")`<br>② `sent_tokenize_preserving_markdown_code` 内部再包一层 `try/except`<br>③ `s2s_pipeline` 把 `nltk.data.find` 与 `nltk.download` 双层 `try/except` 吞掉，并补 `punkt`（不止 `punkt_tab`） | 容器出口被 SSRF 网关拦截时（`punkt_tab.zip` 卡 2.1MB、每次重建必现），流水线仍能运行，不再退化成 "I'm having trouble responding right now" |
 | L5 | 上游失败分类与专用兜底话术 | `[功能][修复]` | `LLM/provider_errors.py`（新增 84 行）<br>`LLM/base_openai_compatible_language_model.py`<br>`arguments_classes/responses_api_language_model_arguments.py` | SDK 吞掉上游 body，GPUStack 500 只表现为 `Error code: 500 - None`；失败一律播通用兜底 | 新增 `classify_provider_error()` 返回 `(kind, detail)`，kind ∈ `upstream_unavailable / timeout / provider_error`；`detail` 拼上 `upstream_status=<code>` 与 `upstream_body=<前400字符单行>`（用竖线分隔）；新增 `--responses_api_provider_unavailable_message`，仅当 kind=`upstream_unavailable` 时播该专用话术 | 运维能从日志直接看到 "Failed to parse tools: Missing tool function" 这类真实原因；终端用户听到"服务暂时不可用"而非"助手答不出" |
 | L6 | tool_calls 补 `type` 字段 | `[修复][兼容]` | `LLM/chat_completions_language_model.py:148-152` | 直接透传历史里的 `tool_calls` | `tool_call.setdefault("type", "function")` | GPUStack 等严格的 OpenAI 兼容服务会因缺 discriminator 返回 500，导致**一旦用过工具，后续每一轮都失败** |
-| L7 | 非 OpenAI 提供商显式关思考 | `[兼容]` | `LLM/responses_api_language_model.py`（提交 `4f1ecb1`） | 仅发送 `reasoning_effort` | 配合 `--responses_api_reasoning_effort ""`（空串）→ 改发 `enable_thinking=false`；同时兼容 assistant prefill | Qwen3 默认开思考链，语音场景首字被拖 2~5s；空串 vs `none` 是刻意区分（GPUStack 不认 `reasoning_effort=none`） |
+| L7 | 非 OpenAI 提供商显式关思考 | `[兼容]` | `LLM/responses_api_language_model.py`（提交 `4f1ecb1`） | 仅发送 `reasoning_effort` | 配合 `--reasoning_effort ""`（空串）→ 改发 `enable_thinking=false`；同时兼容 assistant prefill | Qwen3 默认开思考链，语音场景首字被拖 2~5s；空串 vs `none` 是刻意区分（GPUStack 不认 `reasoning_effort=none`） |
 | L8 | VLM 加载支持量化 | `[功能]` | `LLM/language_model.py`（`VisionLanguageModelHandler._load_model`） | 纯 `torch_dtype` 加载 | 同步支持 `load_in_4bit/8bit` + `timeout=60` | 与文本 LLM 对齐；当前部署未启用 VLM |
 | L9 | `chat_completions` 后端测试 | `[测试]` | `tests/test_chat_completions_backend.py`（+119） | — | 覆盖 tool_calls type 补齐等行为 | — |
 
@@ -154,7 +154,7 @@ f1225ba feat(llm): 添加模型量化支持并优化 VAD 加载方式
 | 优化项 | 参数 | 取值演变 | 依据 |
 |---|---|---|---|
 | 首句即送 TTS | `--stream_batch_sentences 1` | 上游默认 3 句 → 1 句 | `docker-compose.gpustack.yml:50-53` 注释："默认要凑够 3 句才把文本喂给 TTS（首音被拖慢 ~4-5s）；改成 1 = 句-by-句流式 ★TTFA 关键★" |
-| 关思考链 | `--responses_api_reasoning_effort ""` | 未设置 → 空串 | 同上 `:46-49`："非空时 `_build_extra_body` 只会发 `reasoning_effort=none`（GPUStack 不认），Qwen3 默认思考→答案前几秒 reasoning" |
+| 关思考链 | `--reasoning_effort ""` | 未设置 → 空串 | 同上 `:46-49`："非空时 `_build_extra_body` 只会发 `reasoning_effort=none`（GPUStack 不认），Qwen3 默认思考→答案前几秒 reasoning" |
 | TTS 换芯 | `--tts qwen3` + `backend=torch` + `non_streaming_mode=False` + `chunk_size=4` | CosyVoice2（流式 ~4s 大块，首包 1.7–3.6s）→ Qwen3-TTS（~320ms/块，首包 ~0.5s） | `docker-compose.gpustack.yml:69-73`："CosyVoice2 流式按 ~4s 大块产出，首包 1.7-3.6s（占首音 ~75%）" |
 | 缩短上下文 | `--chat_size 40`（本机）/ `20`（llm-bundled） | 上游默认（未显式设置） | `docker-compose.local.yml:42-44`："数值越小延迟越低、记忆越短" |
 | 关 Smart Turn | `--no_smart_turn` + `speculative_reopen_ms=0` + `unanswered_reopen_ms=0` | 上游默认 Smart Turn + 800ms speculative grace | `docker-compose.gpustack.yml:88-98`："每轮省 ~0.55s，并消除 speculative 反复重开导致的重复 STT/LLM 取消" |
@@ -186,7 +186,7 @@ f1225ba feat(llm): 添加模型量化支持并优化 VAD 加载方式
 | 存储 | `demo/s2s-params.sqlite3`（已 gitignore） |
 | 核心能力 | YAML 渲染 → schema 校验 → Compose 重建 → 版本审计 → 热更新；`publish_flow.py` 负责发布事务与回滚 |
 | 与 CLI 的关系 | `config/prod.yaml` 顶层注释明确：**文件模式只接受 `-f/--name`**（`cli.py:_run_file_command`），因此 40+ 个 CLI 开关必须写进 YAML |
-| 密钥解析 | `responses_api_api_key: {env: GPUSTACK_API_KEY}` —— **映射式写法，变量缺失即 resolve 期硬失败，无默认值回落**（`config/prod.yaml:38-40`） |
+| 密钥解析 | `api_key: {env: GPUSTACK_API_KEY}` —— **映射式写法，变量缺失即 resolve 期硬失败，无默认值回落**（`config/prod.yaml:38-40`） |
 | 文档 | `docs/parameter-catalog.yaml`（新增 **2994 行**）、`docs/parameter-catalog.md`（1037 行）、`docs/model-pipeline.md`（1011 行）、`demo/DESIGN-CN.md`、`demo/CONTEXT-CN.md` |
 | 测试 | `tests/test_param_platform.py`（新增 **594 行**） |
 
@@ -313,8 +313,8 @@ f1225ba feat(llm): 添加模型量化支持并优化 VAD 加载方式
 
 | 组件 | 设备设置 | 各场景实际值 | 精度 |
 |---|---|---|---|
-| STT | `--qwen3_asr_device` | P1/P3/P4/P7=`auto`；P2=`cuda` | bf16 权重（`config.json: dtype=bfloat16`） |
-| TTS | `--qwen3_tts_device` | 全部=`cuda` | 权重 bf16 |
+| STT | `--stt_device` | P1/P3/P4/P7=`auto`；P2=`cuda` | bf16 权重（`config.json: dtype=bfloat16`） |
+| TTS | `--tts_device` | 全部=`cuda` | 权重 bf16 |
 | TTS 流式 | `--qwen3_tts_non_streaming_mode` / `--qwen3_tts_streaming_chunk_size` | 全部 `false` / `4` | — |
 | LLM | 无本地设备参数（远端） | — | 远端由 GPUStack 决定；本机 llama.cpp 为 Q4_K_M |
 | LLM 量化（可选） | `--llm_load_in_8bit` / `--llm_load_in_4bit` | **所有 compose 均未启用**（仅本地 transformers 后端可用） | 默认 fp16/bf16 |
@@ -356,8 +356,8 @@ git diff --stat 0ed1bb9 HEAD -- src/speech_to_speech/backend_registry.py   # 输
 
 | 参数 | `.cu130.yml`（P4） | `.local.yml`（P2） |
 |---|---|---|
-| `qwen3_asr_device` | `auto` | `cuda` |
-| `--responses_api_reasoning_effort` | `""` | 未设（改用 `--responses_api_disable_thinking`） |
+| `stt_device` | `auto` | `cuda` |
+| `--reasoning_effort` | `""` | 未设（改用 `--disable_thinking`） |
 | `--min_silence_ms` | `700` | `500` |
 | `--min_speech_ms` / `--short_segment_merge_ms` | 未设（默认 384 / 0） | `250` / `800` |
 | `--thresh` | 未设 | `0.6` |
@@ -448,7 +448,7 @@ volumes:
 | TTS 流式 | `non_streaming=false`、`chunk=4` | 全部 | 句内流式 |
 | 首句送 TTS | `--stream_batch_sentences 1` | 全部 | TTFA 关键 |
 | LLM 后端 | `chat-completions` | 全部 | OpenAI 兼容 |
-| LLM 流式 | `--responses_api_stream` | 全部 | — |
+| LLM 流式 | `--stream` | 全部 | — |
 | LLM 模型名 | `Qwen3-8B` | P1/P2/P3/P4/P7 | P5/P6 为 GGUF 别名 |
 | 离线开关 | `HF_HUB_OFFLINE=1` | P1/P2/P3/P4/P5 | 权重已缓存，防止 HEAD 重试卡死 |
 | HF 镜像 | `HF_ENDPOINT=https://hf-mirror.com` | P2/P3/P4/P5 | P1 未设（用 `TRANSFORMERS_OFFLINE=1`） |
@@ -484,7 +484,7 @@ volumes:
 | **关键环境变量** | `GPUSTACK_BASE_URL`、`GPUSTACK_MODEL`、`GPUSTACK_API_KEY`、`PIPELINE_PORT`、`PIPELINE_GPU_ID`（`.env.local`） | — | P1：`GPUSTACK_API_KEY` + `HF_HUB_OFFLINE` + `TRANSFORMERS_OFFLINE` + `TOKENIZERS_PARALLELISM`（`config/prod.env`）<br>P3/P4：`GPUSTACK_*` + `PIPELINE_GPU_ID=1` |
 | **代理设置** | **启用**：宿主 `python llm-proxy.py 8891` 常驻；容器经 `host.docker.internal:8891` 访问 GPUStack。可选 `http_proxy` 不需要（代理是应用层反向代理，不是 HTTP_PROXY） | — | **禁用/直连**：`--network` 默认 bridge，直连 `192.168.40.30:80`；不设 `HTTP_PROXY`/`HTTPS_PROXY` |
 | **服务地址与端口** | 宿主 `http://127.0.0.1:8765` → 容器 `0.0.0.0:8765`（`${PIPELINE_PORT:-8765}:8765/tcp`）<br>代理端口 `127.0.0.1:8891`（宿主）<br>llama `:8080`（宿主，P5） | — | `http://192.168.1.137:8765`（P1/P3/P4）<br>`expose: 8765` + `ports: 8765:8765` |
-| **API Key 配置方式** | `.env.local` 明文 `GPUSTACK_API_KEY=gpustack_...`；容器内 `--responses_api_api_key "${GPUSTACK_API_KEY:-not-needed}"` | — | P1：`config/prod.env` 的 `GPUSTACK_API_KEY=not-needed`，YAML 用 `{env: GPUSTACK_API_KEY}` 映射注入<br>P3/P4：`.env.gpustack`/`.env.cu130` 明文；`--responses_api_api_key "${GPUSTACK_API_KEY:-not-needed}"` |
+| **API Key 配置方式** | `.env.local` 明文 `GPUSTACK_API_KEY=gpustack_...`；容器内 `--api_key "${GPUSTACK_API_KEY:-not-needed}"` | — | P1：`config/prod.env` 的 `GPUSTACK_API_KEY=not-needed`，YAML 用 `{env: GPUSTACK_API_KEY}` 映射注入<br>P3/P4：`.env.gpustack`/`.env.cu130` 明文；`--api_key "${GPUSTACK_API_KEY:-not-needed}"` |
 | **启动命令** | ①（仅 P2 需首次构建）`docker build -f Dockerfile.local -t speech-to-speech-local:cu130-1.1-sox .`<br>②（宿主）`python llm-proxy.py 8891`<br>③ `docker compose -f docker-compose.local.yml --env-file .env.local up -d` | — | P1：`docker compose up -d`（自动读 `config/prod.env` + `prod.yaml`）<br>P3：`docker compose -f docker-compose.gpustack.yml --env-file .env.gpustack up -d`<br>P4：`docker compose -f docker-compose.cu130.yml --env-file .env.cu130 up -d` |
 | **依赖的配置文件** | `docker-compose.local.yml` + `.env.local` + `Dockerfile.local` + `cache/` + `silero-vad/` | — | P1：`docker-compose.yml` + `config/prod.yaml` + `config/prod.env` + `cache/` + `../.silero-dl2/silero-vad-master`<br>P3/P4：对应 compose + env + `cache/` + `silero-vad/`（P4 另需 `nltk_data/`） |
 | **前置条件** | Docker Desktop 已启用 WSL2 后端 + NVIDIA GPU 支持；宿主驱动 572.84 → **必须用 cu128 镜像**（P2 是 cu130 → 见注意事项） | WSL2 内需 nvidia 驱动透传 | 驱动 **>=580** 才能用 cu130 镜像；否则 "driver too old"→ 静默回退 CPU（RTF≈3.7x） |

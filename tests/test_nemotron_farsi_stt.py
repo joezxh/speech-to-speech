@@ -191,7 +191,7 @@ def test_farsi_warmup_failure_prevents_startup(farsi_model, monkeypatch):
 
 
 def test_farsi_cli_and_session_language_validation():
-    args = parse_arguments(["--stt", "nemotron-streaming", "--nemotron_streaming_model_name", FARSI_MODEL])
+    args = parse_arguments(["--stt", "nemotron-streaming", "--stt_model_name", FARSI_MODEL])
     assert args.stt_backend.config["model_name"] == FARSI_MODEL
     assert args.stt_backend.spec.required_extra == "nemo"
     assert _stt_session_languages(args.stt_backend, SimpleNamespace(_is_farsi=True)) == {"fa"}

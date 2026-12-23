@@ -42,9 +42,9 @@ use” 的根因）。
 | 阶段 | 后端 / 模型 | 关键参数 |
 |---|---|---|
 | VAD | `silero` | `min_silence_ms=700`、`--no_smart_turn`、`speculative_reopen_ms=0`、`unanswered_reopen_ms=0`、`smart_turn_model_path=/root/.cache/smart-turn-v3.2-cpu.onnx` |
-| STT | `qwen3-asr` | `qwen3_asr_model_name=/root/.cache/qwen3-asr-model-hf`、`qwen3_asr_device=auto`、`qwen3_asr_language=auto` |
-| LLM | `chat-completions` | `model_name=Qwen3-8B`、`responses_api_base_url=http://192.168.40.30/v1-openai`、`responses_api_api_key=not-needed`、`responses_api_stream`、`responses_api_reasoning_effort=""`、`stream_batch_sentences=1` |
-| TTS | `qwen3` | `qwen3_tts_model_name=/root/.cache/qwen3-tts-model`、`qwen3_tts_backend=torch`、`qwen3_tts_device=cuda`、`qwen3_tts_non_streaming_mode=False`、`qwen3_tts_streaming_chunk_size=4` |
+| STT | `qwen3-asr` | `stt_model_name=/root/.cache/qwen3-asr-model-hf`、`stt_device=auto`、`stt_language=auto` |
+| LLM | `chat-completions` | `model_name=Qwen3-8B`、`base_url=http://192.168.40.30/v1-openai`、`api_key=not-needed`、`stream`、`reasoning_effort=""`、`stream_batch_sentences=1` |
+| TTS | `qwen3` | `tts_model_name=/root/.cache/qwen3-tts-model`、`qwen3_tts_backend=torch`、`tts_device=cuda`、`qwen3_tts_non_streaming_mode=False`、`qwen3_tts_streaming_chunk_size=4` |
 | 全局 | — | `--no_enable_live_transcription`（关实时字幕）、`init_chat_role=system`、`init_chat_prompt="You are a helpful voice assistant..."` |
 
 ---
@@ -69,8 +69,8 @@ use” 的根因）。
 
 - **当前配置**：本地 `/root/.cache/qwen3-asr-model-hf`（注释为 1.7B 变体，约 4GB 显存）、
   `device=auto`（容器有 GPU → CUDA）、`language=auto`（每句自动识别并下传给 LLM/TTS）。
-- **可调参数**：`qwen3_asr_model_name`、`qwen3_asr_device`、`qwen3_asr_torch_dtype`
-  （auto/float16/bfloat16/float32）、`qwen3_asr_language`、`qwen3_asr_prompt`
+- **可调参数**：`stt_model_name`、`stt_device`、`qwen3_asr_torch_dtype`
+  （auto/float16/bfloat16/float32）、`stt_language`、`qwen3_asr_prompt`
   （热词/上下文偏置，如 `"Vocabulary: Quilter, apostle."`）、`qwen3_asr_gen_max_new_tokens`（256）。
 - **能力**：`SUPPORTED_LANGUAGES = list(LANGUAGE_CODE_TO_NAME)`（Qwen3-ASR 处理器全量
   语言表，覆盖中/英/日/韩/法/德/西/俄/葡/意/阿等主流语言），自动语种识别；不支持指定
@@ -79,7 +79,7 @@ use” 的根因）。
 ### 3.3 LLM — Qwen3-8B via GPUStack（`LLM/chat_completions_language_model.py`）
 
 - **当前配置**：`model_name=Qwen3-8B`、`base_url=http://192.168.40.30/v1-openai`、
-  `api_key=not-needed`、`stream`（流式）、`responses_api_reasoning_effort=""`（实际等效关闭
+  `api_key=not-needed`、`stream`（流式）、`reasoning_effort=""`（实际等效关闭
   推理/思考，走 `enable_thinking=false`）、`stream_batch_sentences=1`（逐句流式，尽快触发 TTS）。
 - **调用参数（代码内）**：流式 `stream=True`；音频输入路径 `audio_max_tokens=256` /
   `audio_temperature=0.0`；`extra_body` 携带 `reasoning_effort`；
@@ -94,7 +94,7 @@ use” 的根因）。
 - **当前配置**：本地 `/root/.cache/qwen3-tts-model`（默认即 `Qwen3-TTS-12Hz-1.7B-CustomVoice`）、
   `backend=torch`、`device=cuda`、`non_streaming_mode=False`（流式）、`streaming_chunk_size=4`、
   `language=auto`、speaker 默认 `Aiden`。
-- **可调参数**：`qwen3_tts_model_name`、`qwen3_tts_device`、`qwen3_tts_dtype`（auto/float16/
+- **可调参数**：`tts_model_name`、`tts_device`、`qwen3_tts_dtype`（auto/float16/
   bfloat16/float32）、`qwen3_tts_attn_implementation`（eager/flash_attention_2/sdpa）、
   `qwen3_tts_backend`（ggml/torch）、`qwen3_tts_ggml_quantization`（BF16/Q8_0/Q4_K_M/F32，
   torch 后端忽略）、`qwen3_tts_speaker`（预设音色）、`qwen3_tts_instruct`（VoiceDesign）、
@@ -210,7 +210,7 @@ Session Prompt:
 ```yaml
     command:
       ...
-      - --qwen3_tts_language
+      - --tts_language
       - "chinese"        # 或 "english" / "japanese" / "korean" / "french" ...
                          # 也接受 2 字母码：zh / en / ja / ko / de / fr / ru / pt / es / it
 ```
@@ -222,7 +222,7 @@ Session Prompt:
 ```yaml
     command:
       ...
-      - --qwen3_asr_language
+      - --stt_language
       - "zh"             # ISO 码或语言名；auto 为自动检测（默认）
 ```
 
@@ -251,9 +251,9 @@ Session Prompt:
       ...
       - --model_name
       - "Qwen3-8B"                         # 换成 GPUStack 上的其它模型
-      - --responses_api_base_url
+      - --base_url
       - "http://192.168.40.30/v1-openai"    # OpenAI 兼容端点
-      - --responses_api_api_key
+      - --api_key
       - "not-needed"                        # 如需鉴权填真实 key
 ```
 也支持用 `.env.local` 的变量：`GPUSTACK_MODEL` / `GPUSTACK_BASE_URL` / `GPUSTACK_API_KEY`
@@ -261,18 +261,18 @@ Session Prompt:
 
 ### 6.9 开 / 关 LLM 推理（thinking / reasoning）
 
-当前 `responses_api_reasoning_effort` 设为空字符串，等效关闭推理（走
+当前 `reasoning_effort` 设为空字符串，等效关闭推理（走
 `enable_thinking=false`）。按需调整：
 
 ```yaml
     command:
       ...
       # 关闭推理（默认行为，显式写出）：
-      - --responses_api_reasoning_effort
+      - --reasoning_effort
       - "none"          # none / low / medium / high；为空字符串也等效 none
       # 若需“开启思考”，把值改为 low/medium/high；
       # 或反向控制底层开关（默认已 disable_thinking，下面用于恢复思考）：
-      # - --no_responses_api_disable_thinking
+      # - --no_disable_thinking
 ```
 
 ### 6.10 改流式粒度（TTS 触发时机）
@@ -368,9 +368,9 @@ Session Prompt:
       ...
       - --device
       - "cuda"                 # 全局覆盖所有 handler 的 device
-      - --qwen3_asr_device
+      - --stt_device
       - "auto"                 # STT 单独指定
-      - --qwen3_tts_device
+      - --tts_device
       - "cuda"                 # TTS 单独指定
       - --qwen3_asr_torch_dtype
       - "auto"                 # STT 精度
@@ -492,38 +492,38 @@ services:
       - chat-completions
       - --model_name
       - "${GPUSTACK_MODEL:-Qwen3-8B}"
-      - --responses_api_base_url
+      - --base_url
       - "${GPUSTACK_BASE_URL:-http://192.168.40.30/v1-openai}"
-      - --responses_api_api_key
+      - --api_key
       - "${GPUSTACK_API_KEY:-not-needed}"
-      - --responses_api_stream
-      - --responses_api_reasoning_effort
+      - --stream
+      - --reasoning_effort
       - "none"
       - --stream_batch_sentences
       - "1"
       # STT：固定中文
       - --stt
       - qwen3-asr
-      - --qwen3_asr_model_name
+      - --stt_model_name
       - /root/.cache/qwen3-asr-model-hf
-      - --qwen3_asr_device
+      - --stt_device
       - auto
-      - --qwen3_asr_language
+      - --stt_language
       - "zh"
       # TTS：自定义音色 + 中文
       - --tts
       - qwen3
-      - --qwen3_tts_model_name
+      - --tts_model_name
       - /root/.cache/qwen3-tts-model
       - --qwen3_tts_backend
       - torch
-      - --qwen3_tts_device
+      - --tts_device
       - cuda
       - --qwen3_tts_non_streaming_mode
       - "False"
       - --qwen3_tts_streaming_chunk_size
       - "4"
-      - --qwen3_tts_language
+      - --tts_language
       - "chinese"
       - --qwen3_tts_speaker
       - "Aiden"
@@ -601,7 +601,7 @@ WebSocket 会话/响应参数）或 **提示词模板**（TTS `instruct`、LLM `
 | 语速 | —（无数值参数） | — | — | 速度描述词 | 间接（短句、停顿、标点） |
 | 语气 | `--qwen3_tts_instruct` | 扩展点 §8.11 | 同左 | 语气描述词 | 直接 |
 | 情感 | `--qwen3_tts_instruct` | 扩展点 §8.11 | 同左 | 情感描述词 | 直接 |
-| 方言 | `--qwen3_tts_instruct` + `--qwen3_tts_language zh` | 扩展点 §8.11 | 同左 | 方言描述词 | 直接 |
+| 方言 | `--qwen3_tts_instruct` + `--tts_language zh` | 扩展点 §8.11 | 同左 | 方言描述词 | 直接 |
 | 自定义风格 | `--qwen3_tts_instruct` | 扩展点 §8.11 | 同左 | 自由文本 | 直接 |
 
 > 说明：`instruct` 目前是进程级常量（仅 ① 可设）；要按会话动态切换语气/情感/方言，见
@@ -778,7 +778,7 @@ LLM instructions: 你的回复应传达{emotion}的情绪——在措辞和内�
 
 | 参数 | 类型 | 取值范围 | 默认 | 通道 |
 |---|---|---|---|---|
-| `qwen3_tts_language` | string | 方言场景固定 `zh`（`QWEN3_LANGUAGE_ALIASES` 归一化） | `auto` | ① |
+| `tts_language` | string | 方言场景固定 `zh`（`QWEN3_LANGUAGE_ALIASES` 归一化） | `auto` | ① |
 | `qwen3_tts_instruct` 方言槽 | string | `粤语 / 四川话 / 东北话 / 上海话 / 北京话 / 台湾腔 …` | None | ①（②见 §8.11） |
 
 **提示词模板**
@@ -793,7 +793,7 @@ LLM instructions: 回复中自然融入{dialect}的表达习惯与口头语，�
 ```yaml
     command:
       ...
-      - --qwen3_tts_language
+      - --tts_language
       - "zh"                                        # 锁定中文，防止 auto 漂移
       - --qwen3_tts_instruct
       - "用四川话说话，语气热情爽快。"
@@ -834,11 +834,11 @@ LLM instructions: 回复中自然融入{dialect}的表达习惯与口头语，�
 | 属性 | 参数位（通道①） | 提示词位（通道②/④） | 代码生效点 |
 |---|---|---|---|
 | 音色 | `--qwen3_tts_speaker` / `--qwen3_tts_ref_audio` | `audio.output.voice`（②③）；VoiceDesign 用 `instruct` 描述 | `_apply_session_voice_override` → `self.speaker` / `self.ref_audio` |
-| 语言 | `--qwen3_tts_language` | `audio.input.transcription.language`（②） | `_language_for_utterance` → `generate_*(language=...)` |
+| 语言 | `--tts_language` | `audio.input.transcription.language`（②） | `_language_for_utterance` → `generate_*(language=...)` |
 | 语速 | —（扩展 `qwen3_tts_speed`） | `instruct` 速度描述词；LLM 短句/停顿指令 | `generate_custom_voice(instruct=...)` |
 | 语气 | `--qwen3_tts_instruct` | `instruct` 语气槽；LLM `instructions` 语气定义 | 同上；LLM 侧 `prepend_instructions` |
 | 情感 | `--qwen3_tts_instruct` | `instruct` 情感×强度槽；LLM 情绪表达指令 | 同上 |
-| 方言 | `--qwen3_tts_language zh` + `--qwen3_tts_instruct` | `instruct` 方言槽；LLM 口头语指令 | 同上 |
+| 方言 | `--tts_language zh` + `--qwen3_tts_instruct` | `instruct` 方言槽；LLM 口头语指令 | 同上 |
 | 自定义风格 | `--qwen3_tts_instruct` | `instruct` 自由文本；LLM 人设（`--init_chat_prompt` / ② `instructions`） | 同上 |
 
 **使用原则**
@@ -867,36 +867,36 @@ services:
       - chat-completions
       - --model_name
       - "${GPUSTACK_MODEL:-Qwen3-8B}"
-      - --responses_api_base_url
+      - --base_url
       - "${GPUSTACK_BASE_URL:-http://192.168.40.30/v1-openai}"
-      - --responses_api_api_key
+      - --api_key
       - "${GPUSTACK_API_KEY:-not-needed}"
-      - --responses_api_stream
+      - --stream
       - --stream_batch_sentences
       - "1"
       # STT：锁定中文
       - --stt
       - qwen3-asr
-      - --qwen3_asr_model_name
+      - --stt_model_name
       - /root/.cache/qwen3-asr-model-hf
-      - --qwen3_asr_device
+      - --stt_device
       - auto
-      - --qwen3_asr_language
+      - --stt_language
       - "zh"
       # TTS：音色（参数）+ 语气/情感/语速/方言（instruct 模板）
       - --tts
       - qwen3
-      - --qwen3_tts_model_name
+      - --tts_model_name
       - /root/.cache/qwen3-tts-model
       - --qwen3_tts_backend
       - torch
-      - --qwen3_tts_device
+      - --tts_device
       - cuda
       - --qwen3_tts_non_streaming_mode
       - "False"
       - --qwen3_tts_streaming_chunk_size
       - "4"
-      - --qwen3_tts_language
+      - --tts_language
       - "zh"
       - --qwen3_tts_speaker
       - "Aiden"

@@ -69,12 +69,12 @@ services:
       - chat-completions
       - --model_name
       - Qwen/Qwen3-8B-Instruct-GGUF
-      - --responses_api_base_url
+      - --base_url
       - http://llama:8080/v1
-      - --responses_api_api_key
+      - --api_key
       - ""
-      - --responses_api_stream
-      - --responses_api_reasoning_effort
+      - --stream
+      - --reasoning_effort
       - none
       # —— STT：Whisper（自动检测 vi / ms 等语种）——
       - --stt
@@ -88,7 +88,7 @@ services:
       - facebookmms
       - --tts_language
       - vi
-      - --facebook_mms_device
+      - --tts_device
       - cuda
       # —— 系统提示：要求 LLM 用用户语种回复（vi / ms 等）——
       - --init_chat_role

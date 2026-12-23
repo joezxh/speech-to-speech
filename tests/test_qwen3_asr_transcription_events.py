@@ -462,11 +462,11 @@ def test_cli_builds_a_qwen3_asr_handler_from_its_flags(monkeypatch: pytest.Monke
         [
             "--stt",
             "qwen3-asr",
-            "--qwen3_asr_model_name",
+            "--stt_model_name",
             model_id,
             "--qwen3_asr_revision",
             revision,
-            "--qwen3_asr_language",
+            "--stt_language",
             "fr",
             "--qwen3_asr_gen_max_new_tokens",
             "64",
@@ -487,7 +487,7 @@ def test_registry_normalizes_qwen3_asr_arguments() -> None:
     from speech_to_speech.arguments_classes.qwen3_asr_stt_arguments import Qwen3ASRSTTHandlerArguments
     from speech_to_speech.backend_registry import STT_BACKENDS, BackendSelection
 
-    config = Qwen3ASRSTTHandlerArguments(qwen3_asr_language="fr", qwen3_asr_gen_max_new_tokens=64)
+    config = Qwen3ASRSTTHandlerArguments(stt_language="fr", qwen3_asr_gen_max_new_tokens=64)
     spec = STT_BACKENDS["qwen3-asr"]
     selection = BackendSelection(spec, spec.normalize(config))
 

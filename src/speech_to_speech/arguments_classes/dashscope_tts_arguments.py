@@ -35,7 +35,7 @@ class DashScopeTTSHandlerArguments(PronunciationSupportMixin):
     """DashScope TTS 后端配置（通过 OpenAI 兼容端点 /compatible-mode/v1 接入）。"""
 
     # ---- 远程连接 ----
-    dashscope_tts_api_key: Optional[str] = field(
+    tts_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="DashScope API key。留空则从 DASHSCOPE_API_KEY 环境变量读取。",
@@ -43,7 +43,7 @@ class DashScopeTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    dashscope_tts_base_url: Optional[str] = field(
+    tts_base_url: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="DashScope 兼容端点 base URL。默认 https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -51,7 +51,7 @@ class DashScopeTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    dashscope_tts_model: str = field(
+    tts_model_name: str = field(
         default="cosyvoice-clone-v1",
         metadata=_meta(
             help="DashScope TTS 模型名，例如 cosyvoice-clone-v1 / cosyvoice-v1 / cosyvoice-v2。",

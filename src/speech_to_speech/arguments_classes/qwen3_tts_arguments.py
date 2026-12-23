@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class Qwen3TTSHandlerArguments(PronunciationSupportMixin):
     # ---- 模型加载（必须重启）----
-    qwen3_tts_model_name: str = field(
+    tts_model_name: str = field(
         default="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
         metadata=_meta(
             help="HF model ID or local path. On Apple Silicon, Qwen/* maps to mlx-community/*.",
@@ -31,7 +31,7 @@ class Qwen3TTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    qwen3_tts_device: str = field(
+    tts_device: str = field(
         default="cuda",
         metadata={
             "choices": ("auto", "cuda", "cpu", "mlx"),
@@ -154,7 +154,7 @@ class Qwen3TTSHandlerArguments(PronunciationSupportMixin):
             "ui_hints": {"widget": "select", "advanced": True},
         },
     )
-    qwen3_tts_language: str = field(
+    tts_language: str = field(
         default="auto",
         metadata={
             "choices": ("auto", "zh", "en", "yue", "ja", "ko"),

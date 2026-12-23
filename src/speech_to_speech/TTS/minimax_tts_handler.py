@@ -48,7 +48,7 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
         should_listen: Event,
         api_key: str | None = None,
         base_url: str = "https://api.minimax.io",
-        model: str = "speech-2.8-hd",
+        model_name: str = "speech-2.8-hd",
         voice: str = "English_Graceful_Lady",
         speed: float = 1.0,
         vol: float = 1.0,
@@ -63,7 +63,7 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
     ) -> None:
         api_key = api_key or get_settings().get_str("integrations.providers.minimax_api_key")
         if not api_key:
-            raise ValueError("MiniMax API key is required. Set MINIMAX_API_KEY or --minimax_tts_api_key.")
+            raise ValueError("MiniMax API key is required. Set MINIMAX_API_KEY or --tts_api_key.")
         if not 0.5 <= speed <= 2.0:
             raise ValueError("MiniMax speed must be between 0.5 and 2.0")
         if not 0 < vol <= 10:
@@ -80,7 +80,7 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
             should_listen,
             base_url=base_url,
             api_key=api_key,
-            model=model,
+            model=model_name,
             voice=voice,
             speed=speed,
             sample_rate=PIPELINE_SAMPLE_RATE,
@@ -95,7 +95,7 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
         self.endpoint_url = f"{self.base_url}/v1/t2a_v2"
 
     def warmup(self) -> None:
-        logger.info("MiniMax TTS handler ready (model=%s, voice=%s)", self.model, self.voice)
+        logger.info("MiniMax TTS handler ready (model=%s, voice=%s)", self.model_name, self.voice)
 
     def _request_payload(
         self,
@@ -106,7 +106,7 @@ class MiniMaxTTSHandler(OpenAICompatibleTTSHandler):
         use_setup_language: bool = True,
     ) -> dict[str, Any]:
         return {
-            "model": self.model,
+            "model": self.model_name,
             "text": text,
             "stream": True,
             "voice_setting": {

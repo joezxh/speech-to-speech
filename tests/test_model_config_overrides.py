@@ -15,7 +15,7 @@ def test_example_yaml_resolves_model_overrides():
     config = resolve_config(load_config(EXAMPLE), environ={"BREEZE_REPO": "/models/Breeze-TTS-2"})
     pipeline = config.pipelines["prod"]
     assert pipeline.model_cards["qwen3-tts-1.7b-customvoice"].repo_id == "/models/qwen3-tts"
-    assert pipeline.model_cards["qwen3-tts-1.7b-customvoice"].default_load_params == {"qwen3_tts_device": "cpu"}
+    assert pipeline.model_cards["qwen3-tts-1.7b-customvoice"].default_load_params == {"tts_device": "cpu"}
     assert pipeline.model_cards["minicpm-homologous-qwen3-8b"].repo_id == "/models/Breeze-TTS-2"
     assert resolve_model("qwen3-tts-1.7b-customvoice").repo_id != "/models/qwen3-tts"
 
@@ -47,7 +47,7 @@ def test_unknown_model_id_is_rejected(tmp_path):
 def test_unknown_load_param_is_rejected(tmp_path):
     path = tmp_path / "bad.yaml"
     path.write_text(
-        EXAMPLE.read_text(encoding="utf-8").replace("qwen3_tts_device: cpu", "bogus: cpu", 1), encoding="utf-8"
+        EXAMPLE.read_text(encoding="utf-8").replace("tts_device: cpu", "bogus: cpu", 1), encoding="utf-8"
     )
     with pytest.raises(ConfigurationError, match="Unknown load param"):
         resolve_config(load_config(path), environ={"BREEZE_REPO": "/models/Breeze-TTS-2"})

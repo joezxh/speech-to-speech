@@ -120,7 +120,7 @@ class Qwen3VoiceEncoder(VoiceEncoder):
         import os  # noqa: PLC0415
 
         model_path = (
-            get_settings().get_str("blocks.tts.settings.qwen3_tts_model_name")
+            get_settings().get_str("blocks.tts.settings.tts_model_name")
             or get_settings().get_str("integrations.paths.qwen3_tts_model_path")
             or get_settings().get_str("integrations.paths.qwen3_tts_repo")
             or "Qwen/Qwen3-TTS-Base"

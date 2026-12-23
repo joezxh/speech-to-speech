@@ -69,9 +69,9 @@ blocks:
     backend: sense-voice
     settings:
       # 原 {env: S2S_SENSEVOICE_MODEL_DIR}，已内联。
-      sense_voice_stt_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/sensevoice-small
-      sense_voice_stt_device: cuda
-      sense_voice_stt_language: zh
+      stt_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/sensevoice-small
+      stt_device: cuda
+      stt_language: zh
 
   llm:
     kind: llm
@@ -85,15 +85,15 @@ blocks:
       model_name: qwen4-35b-a3b-ud-q8_k_xl
       # 原 {env: BASE_URL}，已内联（末尾带 /v1）。旧 GPUStack 回滚基址：
       # http://192.168.40.30/v1-openai；NVIDIA 回退：https://integrate.api.nvidia.com/v1
-      responses_api_base_url: http://192.168.110.222:8080/v1
+      base_url: http://192.168.110.222:8080/v1
       # 原 {env: API_KEY}，已内联；必须与上方 BASE_URL 匹配。
       # 旧 GPUStack key（回滚）与 NVIDIA key 原件见 prod.env 备份
       # .run/backup-yaml-unification-20261222-144704/prod.env。
-      responses_api_api_key: eeb304754911e931fc85019ba8d4fae3fbb1a7f94cab659c
-      responses_api_stream: true
+      api_key: eeb304754911e931fc85019ba8d4fae3fbb1a7f94cab659c
+      stream: true
       # 空串 = 不发 reasoning_effort；chat-completions 会回退到
       # chat_template_kwargs.enable_thinking=false，关闭 Qwen3 思考链。
-      responses_api_reasoning_effort: ""
+      reasoning_effort: ""
       # 每攒 1 句就送 TTS，首音最快（默认 3 句会多等 1-2 句的生成时间）。
       stream_batch_sentences: 1
       init_chat_role: system
@@ -112,10 +112,10 @@ blocks:
     backend: qwen3
     settings:
       # 原 {env: S2S_TTS_MODEL_DIR}，已内联。
-      qwen3_tts_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/qwen3-tts-model
+      tts_model_name: D:/work/qwen-audio-agent/speech-to-speech-src/cache/qwen3-tts-model
       qwen3_tts_backend: torch
-      qwen3_tts_device: cuda
-      qwen3_tts_language: auto
+      tts_device: cuda
+      tts_language: auto
       qwen3_tts_non_streaming_mode: false
       qwen3_tts_streaming_chunk_size: 4
 

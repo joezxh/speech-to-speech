@@ -19,8 +19,8 @@
 
 现网 pipeline 的 STT/TTS 是**用 transformers 直接加载 safetensors 并前向推理**：
 
-- STT：`--qwen3_asr_model_name /root/.cache/qwen3-asr-model-hf`，VAD 判定终段后**整段转写**；
-- TTS：`--qwen3_tts_backend torch` + `--qwen3_tts_model_name /root/.cache/qwen3-tts-model`，句内流式。
+- STT：`--stt_model_name /root/.cache/qwen3-asr-model-hf`，VAD 判定终段后**整段转写**；
+- TTS：`--qwen3_tts_backend torch` + `--tts_model_name /root/.cache/qwen3-tts-model`，句内流式。
 
 因此"跑通"的判定标准只有一条：
 

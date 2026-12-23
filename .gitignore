@@ -294,3 +294,6 @@ data/
 /.github/
 /.trae-html-share-packages/
 /archive/
+/.trae/
+/silero-vad/
+/.backup/

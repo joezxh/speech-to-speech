@@ -38,7 +38,7 @@ def test_language_code_uses_the_tag_sensevoice_emitted():
 
 def test_language_code_follows_the_spoken_language_not_the_configured_one():
     # SenseVoice tags the audio with the language it heard, whatever
-    # sense_voice_stt_language was configured to.
+    # stt_language was configured to.
     handler = _handler(language="zh")
     assert handler._resolved_language_code("<|en|><|NEUTRAL|>Hello") == "en"
 

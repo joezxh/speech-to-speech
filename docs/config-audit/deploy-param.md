@@ -90,7 +90,7 @@
 
 ### 4.2 `cfg_front_setting`（前台全局热设置）
 - 定义：`app/models/cfg_front_setting.py:11-30`。
-- 目录：`cfg_front_setting_catalog.py` 中 7 个字段：`thresh`(vad)、`min_silence_ms`(vad)、`qwen3_asr_language`(stt)、`init_chat_prompt`(llm)、`instructions`(llm)、`qwen3_tts_speaker`(tts)、`voice`(tts)（52-87 行）。
+- 目录：`cfg_front_setting_catalog.py` 中 7 个字段：`thresh`(vad)、`min_silence_ms`(vad)、`stt_language`(stt)、`init_chat_prompt`(llm)、`instructions`(llm)、`qwen3_tts_speaker`(tts)、`voice`(tts)（52-87 行）。
 - 读写：`GET/PUT /api/v1/settings/front`、`POST /api/v1/settings/front/reset`；`update_front()` 写库后立即下发 `sessions_update`。
 - 活跃消费：是，账号级全局，作用于活跃 pipeline 会话。
 - 问题：`value_type` 只写（cleanup 文档 21 行）；7 个字段与引擎 catalog 中同名参数（如 `tts.voice`、`llm.instructions`、`vad.thresh`）语义重叠，`catalogKey` 只是指向说明。
@@ -146,7 +146,7 @@ mdl_parameter_catalog（参数定义/元数据，key = stage + "." + name）
 ### 5.2 参数"定义"表：`mdl_parameter_catalog`
 
 - 这是所有部署参数的唯一运行时真源（`MetaCatalogEntry`，`app/models/meta_catalog.py:24-85`）。
-- **没有名为 `key` 的物理列**：`key` 是 Python property，值为 `f"{stage}.{name}"`（`:87-89`）。前端拿到的 `key`（如 `tts.qwen3_tts_model_name`）就是它。
+- **没有名为 `key` 的物理列**：`key` 是 Python property，值为 `f"{stage}.{name}"`（`:87-89`）。前端拿到的 `key`（如 `tts.tts_model_name`）就是它。
 - 关键列：`stage`、`backend`、`param_type`、`default_value`、`choices_json`、`effect`（hot/ops）、`exposure`、`scope`（global/model）、`impact`、`change_cost`、`risk`、`source_ref`、`what`、`anchor`。
 - `config_view` 组装每行时，`key/stage/backend/default/what/type/choices/effect/exposure/risk/anchor/scope/impact/changeCost/sourceRef` 全部来自这张表（`cfg_machine_config_service.py:127-152`）；磁盘 YAML 只是种子。
 
@@ -192,7 +192,7 @@ mdl_parameter_catalog（参数定义/元数据，key = stage + "." + name）
 
 模型下拉切换（`onStageModelChange`，`DeployView.vue:293-361`）**不写 `runtime.*`**（catalog 外键会被 `putDraft` 以 400 拒绝），而是写真实 catalog 键：
 
-- `{stage}.backend` + 该 stage 的 `*model_name` 行（如 `llm.model_name`、`stt.qwen3_asr_model_name`、`tts.qwen3_tts_model_name`）。
+- `{stage}.backend` + 该 stage 的 `*model_name` 行（如 `llm.model_name`、`stt.stt_model_name`、`tts.tts_model_name`）。
 - llm 另外联动 `llm.BASE_URL` / `llm.API_KEY`。
 - 值优先级：`defaultLoadParams[短名]` → `repoId` → `modelNames` 分号列表首项（`modelConfigPatchFor`，`deploy.viewmodel.ts:432-467`）。
 
@@ -245,7 +245,7 @@ console 不直连机器：`issue_command`（`bas_machines.py:302-329`）把命�
 - `cfg_machine_draft.value`、`cfg_machine_value.actual_value/observed_at`、`cfg_agent_config_version.yaml_text/env_text/yaml_hash`、`cfg_profile_doc.document/env`：均在渲染、拉取、漂移或回滚中被读写。
 
 **重复 / 语义重叠**
-- `cfg_front_setting` 的 `thresh`、`min_silence_ms`、`qwen3_asr_language`、`init_chat_prompt`、`instructions`、`qwen3_tts_speaker`、`voice` 与引擎 catalog 中同名参数重叠（`cfg_front_setting_catalog.py:52-87` 中 `catalogKey` 指向 `llm.init_chat_prompt`、`tts.voice` 等）。
+- `cfg_front_setting` 的 `thresh`、`min_silence_ms`、`stt_language`、`init_chat_prompt`、`instructions`、`qwen3_tts_speaker`、`voice` 与引擎 catalog 中同名参数重叠（`cfg_front_setting_catalog.py:52-87` 中 `catalogKey` 指向 `llm.init_chat_prompt`、`tts.voice` 等）。
 - 两套草稿：`pipe_pipeline.patch`（profile 级，ParamsView 使用）与 `cfg_machine_draft`（机器级，DeployView 使用），同为"未提交参数补丁"但落点不同。
 
 **遗留**

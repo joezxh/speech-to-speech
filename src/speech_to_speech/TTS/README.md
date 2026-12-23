@@ -39,7 +39,7 @@ Primary args prefix: `--chat_tts_*`
 ```bash
 speech-to-speech serve \
   --tts chatTTS \
-  --chat_tts_device cuda \
+  --tts_device cuda \
   --chat_tts_stream true \
   --chat_tts_chunk_size 512
 ```
@@ -51,7 +51,7 @@ Primary args prefix: `--facebook_mms_*` plus `--tts_language`
 ```bash
 speech-to-speech serve \
   --tts facebookMMS \
-  --facebook_mms_device cuda \
+  --tts_device cuda \
   --tts_language en
 ```
 
@@ -65,7 +65,7 @@ Primary args prefix: `--pocket_tts_*`
 speech-to-speech serve \
   --tts pocket \
   --pocket_tts_voice jean \
-  --pocket_tts_device cpu \
+  --tts_device cpu \
   --pocket_tts_sample_rate 16000
 ```
 
@@ -73,7 +73,7 @@ Available preset voices include:
 `alba`, `marius`, `javert`, `jean`, `fantine`, `cosette`, `eponine`, `azelma`.
 
 For Persian speech, see the [Pocket TTS Farsi v2 setup](../../../README.md#pocket-tts-farsi-v2).
-Select `--pocket_tts_model_name mehdi-hf/pocket-tts-farsi-v2` and provide reference
+Select `--tts_model_name mehdi-hf/pocket-tts-farsi-v2` and provide reference
 audio with `--pocket_tts_voice`. This requires the author's Pocket TTS fork and
 uses a separate G2P model to convert Persian text to phonemes.
 
@@ -93,7 +93,7 @@ Primary args prefix: `--kokoro_*`
 ```bash
 speech-to-speech serve \
   --tts kokoro \
-  --kokoro_device auto \
+  --tts_device auto \
   --kokoro_voice bm_fable \
   --kokoro_lang_code b
 ```
@@ -116,9 +116,9 @@ Primary args prefix: `--kitten_*`
 ```bash
 speech-to-speech serve \
   --tts kitten \
-  --kitten_device cpu \
+  --tts_device cpu \
   --kitten_voice Bruno \
-  --kitten_model_name KittenML/kitten-tts-mini-0.8
+  --tts_model_name KittenML/kitten-tts-mini-0.8
 ```
 
 Behavior:
@@ -137,11 +137,11 @@ Primary args prefix: `--qwen3_tts_*`
 ```bash
 speech-to-speech serve \
   --tts qwen3 \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
-  --qwen3_tts_device cuda \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_device cuda \
   --qwen3_tts_backend ggml \
   --qwen3_tts_speaker Aiden \
-  --qwen3_tts_language auto \
+  --tts_language auto \
   --qwen3_tts_non_streaming_mode True
 ```
 
@@ -174,7 +174,7 @@ Select a quantized GGUF from the public model resolver:
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --qwen3_tts_ggml_quantization Q4_K_M \
   --qwen3_tts_speaker Aiden
 ```
@@ -185,7 +185,7 @@ Load local GGUF files by providing both the talker and codec paths. Keep the mod
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
   --qwen3_tts_gguf_talker_path /models/qwen-talker-1.7b-voicedesign-Q4_K_M.gguf \
   --qwen3_tts_gguf_codec_path /models/qwen-tokenizer-12hz-BF16.gguf \
   --qwen3_tts_instruct "Warm, confident narrator"
@@ -197,7 +197,7 @@ For GGML voice cloning, a raw reference is cached on its first use:
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
   --qwen3_tts_ref_audio /voices/freeman.wav \
   --qwen3_tts_ref_text "The transcript for the reference audio." \
   --qwen3_tts_ref_cache_dir /voices/cache
@@ -209,7 +209,7 @@ Automatic cache entries use the same SHA-256 cache key for their `.spk`, `.rvq`,
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
   --qwen3_tts_ref_spk /voices/cache/CACHE_KEY.spk \
   --qwen3_tts_ref_rvq /voices/cache/CACHE_KEY.rvq \
   --qwen3_tts_ref_text "The transcript for the reference audio."
@@ -222,7 +222,7 @@ Example for Apple Silicon using the default 6-bit MLX variant:
 ```bash
 speech-to-speech serve \
   --tts qwen3 \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --qwen3_tts_speaker Aiden
 ```
 
@@ -231,7 +231,7 @@ You can override the default and select `bf16`, `4bit`, or `8bit` explicitly:
 ```bash
 speech-to-speech serve \
   --tts qwen3 \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --qwen3_tts_mlx_quantization 4bit \
   --qwen3_tts_speaker Aiden
 ```
@@ -267,8 +267,8 @@ Install the optional dependency and select a device supported by your PyTorch in
 pip install "speech-to-speech[omnivoice]"
 speech-to-speech serve \
   --tts omnivoice \
-  --omnivoice_model_name k2-fsa/OmniVoice \
-  --omnivoice_device cuda \
+  --tts_model_name k2-fsa/OmniVoice \
+  --tts_device cuda \
   --omnivoice_dtype float16 \
   --omnivoice_ref_audio /voices/reference.wav \
   --omnivoice_ref_text "Transcript of the reference clip."
@@ -293,11 +293,11 @@ Voice design omits the cloning flags and supplies an instruction:
 ```bash
 speech-to-speech serve \
   --tts omnivoice \
-  --omnivoice_device mps \
+  --tts_device mps \
   --omnivoice_instruct "female, low pitch, British accent"
 ```
 
-For auto voice, omit `--omnivoice_ref_audio`, `--omnivoice_voice_clone_prompt`, and `--omnivoice_instruct`. `--omnivoice_language` pins a language name or code; when it is unset, the handler forwards the language code carried by each pipeline utterance. `--omnivoice_num_steps` controls diffusion steps (32 by default), and `--omnivoice_speed` controls speaking rate.
+For auto voice, omit `--omnivoice_ref_audio`, `--omnivoice_voice_clone_prompt`, and `--omnivoice_instruct`. `--tts_language` pins a language name or code; when it is unset, the handler forwards the language code carried by each pipeline utterance. `--omnivoice_num_steps` controls diffusion steps (32 by default), and `--omnivoice_speed` controls speaking rate.
 
 Supported upstream device values include CUDA (`cuda` or `cuda:0`), Apple Silicon (`mps`), and Intel GPU (`xpu`). Choose `float16`, `bfloat16`, or `float32` with `--omnivoice_dtype` according to device support.
 
@@ -369,15 +369,15 @@ pip install --no-deps \
 pip install einops ffmpy flatten-dict importlib-resources julius pyloudnorm randomname tensorboard torchcodec
 speech-to-speech serve \
   --tts irodori \
-  --irodori_device mps \
+  --tts_device mps \
   --irodori_caption "明るく元気な若い女性の声。親しみやすく、楽しげに話す。"
 ```
 
 - `--irodori_caption` describes the voice and speaking style in Japanese. It needs a checkpoint with caption conditioning, such as the v4 ones. With neither a caption nor a reference clip the model draws a new voice for every sentence, so the handler then uses a calm young female voice.
 - `--irodori_ref_audio /voices/reference.wav` clones a voice instead. Add a caption to steer its style. The clip is encoded once during setup; `torchcodec` decodes it and needs FFmpeg.
 - Every sentence is sampled with the same caption and the same seed, which keeps one voice across a conversation. A caption alone still leaves the voice less fixed than a reference clip does.
-- `--irodori_model_name` takes a Hugging Face repository or a local `model.safetensors`; for a local v4 checkpoint keep its `tokenizer/` directory next to it. The default MeanFlow checkpoint samples in four steps and the Rectified Flow checkpoints in 40; `--irodori_num_steps` overrides either.
-- `--irodori_device` accepts `auto`, `cuda`, `xpu`, `mps`, or `cpu`. The model runs in float32 and the codec uses the same device.
+- `--tts_model_name` takes a Hugging Face repository or a local `model.safetensors`; for a local v4 checkpoint keep its `tokenizer/` directory next to it. The default MeanFlow checkpoint samples in four steps and the Rectified Flow checkpoints in 40; `--irodori_num_steps` overrides either.
+- `--tts_device` accepts `auto`, `cuda`, `xpu`, `mps`, or `cpu`. The model runs in float32 and the codec uses the same device.
 - Japanese only. The handler reports `ja` as its one language and ignores session language selection. Uncommon kanji readings can be wrong; see the model card.
 - Irodori-TTS returns a complete 48 kHz waveform. The handler downsamples it to 16 kHz `int16` blocks, so the first block follows synthesis of the whole sentence, and an interruption during synthesis discards the result once the blocking call returns.
 - Emoji style control is not available: the pipeline removes emoji from assistant text before it reaches TTS.
@@ -412,7 +412,7 @@ Set `MINIMAX_API_KEY` and select the hosted MiniMax TTS provider:
 
 ```bash
 speech-to-speech serve --tts minimax \
-  --minimax_tts_model speech-2.8-hd \
+  --tts_model_name speech-2.8-hd \
   --minimax_tts_voice English_Graceful_Lady
 ```
 
@@ -420,6 +420,6 @@ speech-to-speech serve --tts minimax \
 The adapter requests streamed mono PCM at 16 kHz and uses the existing pipeline
 transport for cancellation, response identity, and shutdown. It makes no paid
 warmup request. `--minimax_tts_timeout` bounds each synthesis request (30 seconds
-by default); `--minimax_tts_base_url` selects a regional endpoint.
+by default); `--tts_base_url` selects a regional endpoint.
 
 See the [MiniMax API reference](https://platform.minimax.io/docs/api-reference/speech-t2a-http).

@@ -26,7 +26,7 @@ class VLLMRealtimeSTTHandlerArguments(HotwordSupportMixin):
     """Connection settings for vLLM's experimental Realtime transcription API."""
 
     # ---- 远程连接（热改重建 client 即可）----
-    vllm_realtime_stt_base_url: str = field(
+    stt_base_url: str = field(
         default="ws://localhost:8000/v1",
         metadata=_meta(
             help="Base URL for vLLM's Realtime API, including /v1.",
@@ -34,7 +34,7 @@ class VLLMRealtimeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    vllm_realtime_stt_api_key: Optional[str] = field(
+    stt_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional bearer token for the vLLM endpoint.",
@@ -42,7 +42,7 @@ class VLLMRealtimeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    vllm_realtime_stt_model: str = field(
+    stt_model_name: str = field(
         default="Qwen/Qwen3-ASR-1.7B",
         metadata=_meta(
             help="Realtime-capable model identifier; must match a model served by the vLLM endpoint.",

@@ -28,7 +28,7 @@
 | 引擎图状态 LLM 健康 | ✅ | `/internal/graph`：`llm / chat-completions / instantiated / errors=0` |
 | 旧端点调用停止 | ✅ | 重启后日志无 `192.168.40.30`；旧进程最后调用 11:35:14 |
 | Console「模型重载生效」按钮链路 | ❌ 未生效 | 命令 `9fb5f699…`、`f0554bc5…` 最终均 `expired`；根因见第 5 节 |
-| `/internal/config/patch` 热更新 | ❌ 不支持 | `applied=[]`，`failed=[responses_api_base_url, model_name, responses_api_api_key]` |
+| `/internal/config/patch` 热更新 | ❌ 不支持 | `applied=[]`，`failed=[base_url, model_name, api_key]` |
 | Console 配置页 actual 列即时反映 | ❌ 仍陈旧 | `llm.model_name.actual=nvidia/nemotron-3.5-bolt-e4b` 等历史上报值 |
 
 ---
@@ -78,9 +78,9 @@
 
 - `llm.model_name = qwen4-35b-a3b-ud-q8_k_xl`
 - `llm.BASE_URL = http://192.168.110.222:8080/v1`
-- `llm.responses_api_base_url = http://192.168.110.222:8080/v1`
+- `llm.base_url = http://192.168.110.222:8080/v1`
 - `llm.backend = chat-completions`
-- 密钥字段 `llm.API_KEY` / `llm.responses_api_api_key` 在 GET 出参中为 `***`（后端脱敏，库内为真实新 key）。按前端契约，提交值恰为 `***` 时后端跳过、不覆盖真值，因此本次保存**不回写密钥字段**。
+- 密钥字段 `llm.API_KEY` / `llm.api_key` 在 GET 出参中为 `***`（后端脱敏，库内为真实新 key）。按前端契约，提交值恰为 `***` 时后端跳过、不覆盖真值，因此本次保存**不回写密钥字段**。
 
 本次以版本号 84 为乐观锁提交仅含 4 个非密钥目标键的 patch，`PUT` 返回 `200`，响应 `data` 为被接受的 patch 内容（原件 `a_draft_put.json`）。随后复查草稿：**version 仍为 84**，四个值不变——因 patch 与现存草稿完全一致，后端按 no-op 处理、未自增版本号。
 
@@ -138,10 +138,10 @@ GET http://127.0.0.1:8000/api/v1/agent/config?machine_id=pipeline-1
 29 个键按拒绝原因分组：
 
 - `no 'llm' block with backend 'transformers'`（9）：`llm.llm_device`、`llm.llm_gen_do_sample`、`llm.llm_gen_max_new_tokens`、`llm.llm_gen_min_new_tokens`、`llm.llm_gen_temperature`、`llm.llm_is_vlm`、`llm.llm_load_in_4bit`、`llm.llm_load_in_8bit`、`llm.llm_torch_dtype`。
-- `no 'llm' block with backend 'anthropic'`（4）：`llm.llm_current_date`、`llm.max_tool_rounds`、`llm.responses_api_request_timeout_s`、`llm.tool_auto_detect`。
-- `no 'llm' block with backend 'responses-api'`（8）：`llm.responses_api_api_key`、`llm.responses_api_base_url`、`llm.responses_api_audio_content_type`、`llm.responses_api_audio_history_turns`、`llm.responses_api_audio_max_tokens`、`llm.responses_api_audio_temperature`、`llm.responses_api_disable_thinking`、`llm.responses_api_stream`。
+- `no 'llm' block with backend 'anthropic'`（4）：`llm.llm_current_date`、`llm.max_tool_rounds`、`llm.request_timeout_s`、`llm.tool_auto_detect`。
+- `no 'llm' block with backend 'responses-api'`（8）：`llm.api_key`、`llm.base_url`、`llm.responses_api_audio_content_type`、`llm.responses_api_audio_history_turns`、`llm.responses_api_audio_max_tokens`、`llm.responses_api_audio_temperature`、`llm.disable_thinking`、`llm.stream`。
 - `code constant, not configurable`（2）：`llm.http_retry_policy`、`llm.request_timeout_s`。
-- `no 'stt' block with backend 'qwen3-asr'`（6）：`stt.qwen3_asr_device`、`stt.qwen3_asr_gen_max_new_tokens`、`stt.qwen3_asr_gen_num_beams`、`stt.qwen3_asr_language`、`stt.qwen3_asr_model_name`、`stt.qwen3_asr_torch_dtype`。
+- `no 'stt' block with backend 'qwen3-asr'`（6）：`stt.stt_device`、`stt.qwen3_asr_gen_max_new_tokens`、`stt.qwen3_asr_gen_num_beams`、`stt.stt_language`、`stt.stt_model_name`、`stt.qwen3_asr_torch_dtype`。
 
 > 注：上面分组括号内为明细计数，合计 29 条 detail（以 `a_agent_config_400.json` 数组长度为准）。
 
@@ -174,15 +174,15 @@ POST http://127.0.0.1:8765/internal/config/patch
 Authorization: Bearer I_GYbD…D8p
 { "stage":"llm", "unit_index":0,
   "patch": { "model_name":"qwen4-35b-a3b-ud-q8_k_xl",
-             "responses_api_base_url":"http://192.168.110.222:8080/v1",
-             "responses_api_api_key":"eeb304…（完整值已发）" } }
+             "base_url":"http://192.168.110.222:8080/v1",
+             "api_key":"eeb304…（完整值已发）" } }
 ```
 
 返回 `200`（原件 `b_hot_patch.json`）：
 
 ```json
 {"results":[{"unit_index":0,"stage":"llm","applied":[],
-"failed":["responses_api_base_url","model_name","responses_api_api_key"]}]}
+"failed":["base_url","model_name","api_key"]}]}
 ```
 
 三个启动期字段全部被热更新白名单拒绝，运行时模型/端点不可能经由此通道切换。
@@ -234,13 +234,13 @@ new_handler = create_backend_handler(selection, context)   # 仅无 reconfigure 
 
 ### R5. 启动期字段不在热更新白名单
 
-`src/speech_to_speech/LLM/base_openai_compatible_language_model.py` L1718-1729：`_hot_reloadable_fields()` 从 settings dataclass 的 `hot_reloadable=True` metadata 提取白名单，`apply_config_update(patch)` 对不在白名单的键原样放入 `failed`。`model_name / responses_api_base_url / responses_api_api_key` 均为启动期字段；`/internal/config/patch` 路由（`src/speech_to_speech/api/openai_realtime/websocket_router.py` L1152-1229）只做白名单过滤与下发，不做客户端重建。阶段 B 实测三键全部 failed。
+`src/speech_to_speech/LLM/base_openai_compatible_language_model.py` L1718-1729：`_hot_reloadable_fields()` 从 settings dataclass 的 `hot_reloadable=True` metadata 提取白名单，`apply_config_update(patch)` 对不在白名单的键原样放入 `failed`。`model_name / base_url / api_key` 均为启动期字段；`/internal/config/patch` 路由（`src/speech_to_speech/api/openai_realtime/websocket_router.py` L1152-1229）只做白名单过滤与下发，不做客户端重建。阶段 B 实测三键全部 failed。
 
 ### R6. 配置真源割裂，Console 的 actual 列不是运行时真相
 
 - UI 保存只写数据库表 `cfg_machine_draft`；「部署/发布」才渲染快照（`renderer_service`），Agent 的 config_sync 目标文件是 `.run/agent-synced-prod.yaml`（`prod.env` L145 `S2S_AGENT_TARGET_YAML`），并非引擎本机直跑读取的 `config/local/prod.yaml`。
 - 本机引擎由 PyCharm 运行配置 `s2s_pipeline_prod.xml` 启动，EnvFile 注入 `config/local/prod.env`，YAML 中以 `{env: BASE_URL}`、`{env: API_KEY}` 取值（`prod.yaml` L79-82）。
-- Console 配置视图 `GET /machines/pipeline-1/config` 的 `actual` 列来自历史采集/上报：本次重启后仍显示 `llm.model_name.actual=nvidia/nemotron-3.5-bolt-e4b`、`llm.responses_api_base_url.actual=https://integrate.api.nvidia.com/v1`、`llm.BASE_URL.actual` 为空（原件 `d_config_rows_after.txt`）。心跳中的 `runtime.deployment` 不会即时刷新这些行，因此**不能用 Console 页面 actual 列判断引擎当前模型**；以引擎出站日志与 warmup 为准（第 6 节）。
+- Console 配置视图 `GET /machines/pipeline-1/config` 的 `actual` 列来自历史采集/上报：本次重启后仍显示 `llm.model_name.actual=nvidia/nemotron-3.5-bolt-e4b`、`llm.base_url.actual=https://integrate.api.nvidia.com/v1`、`llm.BASE_URL.actual` 为空（原件 `d_config_rows_after.txt`）。心跳中的 `runtime.deployment` 不会即时刷新这些行，因此**不能用 Console 页面 actual 列判断引擎当前模型**；以引擎出站日志与 warmup 为准（第 6 节）。
 
 ### 根因链一图流
 
@@ -338,7 +338,7 @@ Authorization: Bearer eeb304…
  "usage":{"prompt_tokens":30,"completion_tokens":26,...}}
 ```
 
-说明：该模型默认产出 `reasoning_content`（思考链）。引擎 YAML 中 `responses_api_reasoning_effort: ""` 的注释说明 chat-completions 后端会回退注入 `chat_template_kwargs.enable_thinking=false`；预热与直连均成功，未发现协议不兼容。若后续真实语音轮次出现思考链过长/首音变慢，可按第 7 节 P2 微调该开关。
+说明：该模型默认产出 `reasoning_content`（思考链）。引擎 YAML 中 `reasoning_effort: ""` 的注释说明 chat-completions 后端会回退注入 `chat_template_kwargs.enable_thinking=false`；预热与直连均成功，未发现协议不兼容。若后续真实语音轮次出现思考链过长/首音变慢，可按第 7 节 P2 微调该开关。
 
 **(c) 引擎内省与流量**
 
@@ -455,7 +455,7 @@ receipts = self._poll_commands(token)   # L301 恢复可达
 
 - 前端对 `dispatched` 长时间无 `result_at` 的命令提示「已被 Agent 认领但无执行回报，可能 Agent 版本/通道异常」，并展示 commandId、TTL 与终态原因。
 - 引擎日志对 `model_reload` 增加结构化事件（收到、目标模块、rebuild 模式、重建前后 `model_name/base_url` 脱敏摘要、耗时），本次排查时日志中完全没有 reload 执行痕迹，只能靠命令状态推断。
-- 模型侧：qwen4 默认开启思考链（响应含 `reasoning_content`），真实语音链路若出现首音延迟上升，可验证 `responses_api_reasoning_effort="" → enable_thinking=false` 的注入是否对 llama-swap/qwen4 模板生效，必要时在 `prod.yaml` 显式设置网关支持的关闭参数。
+- 模型侧：qwen4 默认开启思考链（响应含 `reasoning_content`），真实语音链路若出现首音延迟上升，可验证 `reasoning_effort="" → enable_thinking=false` 的注入是否对 llama-swap/qwen4 模板生效，必要时在 `prod.yaml` 显式设置网关支持的关闭参数。
 - 环境侧：修复本机 Chrome DevTools MCP 插件（当前 `6003 PerformanceTrace getCustomTrackOutput` 模块导出错误），恢复浏览器自动化取证能力；该问题与本项目产品代码无关。
 
 ---

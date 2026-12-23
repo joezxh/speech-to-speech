@@ -22,7 +22,7 @@ def _meta(**overrides):
 
 @dataclass
 class KokoroTTSHandlerArguments(PronunciationSupportMixin):
-    kokoro_model_name: Optional[str] = field(
+    tts_model_name: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="The Kokoro TTS model to use. Auto-selects based on device: 'mlx-community/Kokoro-82M-bf16' for MPS, 'hexgrad/Kokoro-82M' for CUDA/CPU.",
@@ -30,7 +30,7 @@ class KokoroTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    kokoro_device: str = field(
+    tts_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device to run Kokoro TTS on. Options: 'auto', 'cuda', 'npu', 'mps', 'cpu'. Default is 'auto' (MPS on Mac, otherwise CUDA, then NPU, then CPU).",

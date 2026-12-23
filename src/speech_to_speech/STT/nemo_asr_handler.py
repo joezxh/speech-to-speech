@@ -74,7 +74,7 @@ def _warn_reported_language(start_language: str) -> None:
         return
     if requested not in WHISPER_LANGUAGE_TO_LLM_LANGUAGE:
         logger.warning(
-            "Unknown language code %r for parakeet_unified_language; "
+            "Unknown language code %r for stt_language; "
             "--enable_lang_prompt and some TTS backends may not resolve it.",
             requested,
         )

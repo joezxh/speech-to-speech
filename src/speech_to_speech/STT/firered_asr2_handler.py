@@ -73,7 +73,7 @@ class FireRedASR2Handler(BaseSTTHandler):
             raise ModelWeightsMissingError(
                 f"FireRedASR2-AED weights not found at {model_name!r}. "
                 "Download them (cmvn.ark / model.pth.tar / dict.txt / train_bpe1000.model) "
-                "or point firered_asr2_aed_model_name at an existing checkpoint directory."
+                "or point stt_model_name at an existing checkpoint directory."
             )
         try:
             self.model = load_aed(model_name, device=self.device, use_half=use_half)

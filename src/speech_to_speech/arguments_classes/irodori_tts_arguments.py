@@ -22,7 +22,7 @@ def _meta(**overrides):
 
 @dataclass
 class IrodoriTTSHandlerArguments(PronunciationSupportMixin):
-    irodori_model_name: str = field(
+    tts_model_name: str = field(
         default="Aratako/Irodori-TTS-v4.1-Small-MF",
         metadata=_meta(
             help="Irodori-TTS Hugging Face repository, or a local model.safetensors path. "
@@ -31,7 +31,7 @@ class IrodoriTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    irodori_device: str = field(
+    tts_device: str = field(
         default="auto",
         metadata=_meta(
             help="Device for the model and its codec: 'auto', 'cuda', 'xpu', 'mps', or 'cpu'.",

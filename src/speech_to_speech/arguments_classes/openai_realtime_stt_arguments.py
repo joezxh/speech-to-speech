@@ -26,7 +26,7 @@ class OpenAIRealtimeSTTHandlerArguments(HotwordSupportMixin):
     """Connection settings for an OpenAI Realtime transcription session."""
 
     # ---- 远程连接（热改重建 client 即可）----
-    openai_realtime_stt_base_url: str = field(
+    stt_base_url: str = field(
         default="wss://api.openai.com/v1",
         metadata=_meta(
             help="Base URL for the OpenAI Realtime API, including /v1.",
@@ -34,7 +34,7 @@ class OpenAIRealtimeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    openai_realtime_stt_api_key: Optional[str] = field(
+    stt_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional bearer token. OPENAI_API_KEY is used for the official endpoint when unset.",
@@ -42,7 +42,7 @@ class OpenAIRealtimeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    openai_realtime_stt_model: str = field(
+    stt_model_name: str = field(
         default="gpt-live-transcribe",
         metadata=_meta(
             help="Realtime transcription model identifier.",
@@ -52,7 +52,7 @@ class OpenAIRealtimeSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 会话/音频参数 ----
-    openai_realtime_stt_language: Optional[str] = field(
+    stt_language: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional language hint for the transcription session.",

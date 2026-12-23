@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class ParaformerSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    paraformer_stt_model_name: str = field(
+    stt_model_name: str = field(
         default="paraformer-zh",
         metadata=_meta(
             help="The pretrained model to use. Default is 'paraformer-zh'. Can be choose from https://github.com/modelscope/FunASR",
@@ -31,7 +31,7 @@ class ParaformerSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    paraformer_stt_device: str = field(
+    stt_device: str = field(
         default="cuda",
         metadata=_meta(
             help="The device type on which the model will run: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cuda'.",

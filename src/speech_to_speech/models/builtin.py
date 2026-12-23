@@ -78,7 +78,7 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             notes=(
                 "FunASR CTC 非自回归模型，比 Small 大一档（论文称比 Whisper-large 快 15x）；"
                 "支持 50+ 语言，多语种覆盖显著优于 Small；"
-                "与 Small 共用 sense-voice 后端与 handler，仅需改 sense_voice_stt_model_name 即可切换；"
+                "与 Small 共用 sense-voice 后端与 handler，仅需改 stt_model_name 即可切换；"
                 "handler 中 SER 情感 hook 为 best-effort，若 Large 架构差异导致 hook 失败仅失去 SER 置信度，转写不受影响。"
             ),
         ),
@@ -232,7 +232,7 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             backend_name="voxcpm",
             repo_id="openbmb/VoxCPM2",
             model_file_names="voxcpm2-2b;VoxCPM2",
-            default_load_params={"voxcpm_tts_model_name": "openbmb/VoxCPM2"},
+            default_load_params={"tts_model_name": "openbmb/VoxCPM2"},
             min_vram_gb=8.0,
             license="Apache-2.0",
             status="available",
@@ -250,7 +250,7 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             weight_format="safetensors",
             backend_name="voxcpm",
             repo_id="openbmb/VoxCPM1.5",
-            default_load_params={"voxcpm_tts_model_name": "openbmb/VoxCPM1.5"},
+            default_load_params={"tts_model_name": "openbmb/VoxCPM1.5"},
             license="Apache-2.0",
             status="available",
             notes=(
@@ -267,7 +267,7 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             weight_format="safetensors",
             backend_name="voxcpm",
             repo_id="openbmb/VoxCPM-0.5B",
-            default_load_params={"voxcpm_tts_model_name": "openbmb/VoxCPM-0.5B"},
+            default_load_params={"tts_model_name": "openbmb/VoxCPM-0.5B"},
             license="Apache-2.0",
             status="available",
             notes=(
@@ -310,7 +310,7 @@ def builtin_model_cards() -> tuple[ModelCard, ...]:
             notes=(
                 "云端转写 API；模型名来源 https://developers.openai.com/api/docs/guides/speech-to-text 。"
                 "对应 handler：src/speech_to_speech/STT/openai_compatible_handler.py；"
-                "配置 openai_stt_base_url / openai_stt_api_key / openai_stt_model。"
+                "配置 stt_base_url / stt_api_key / stt_model_name。"
             ),
         ),
         ModelCard(

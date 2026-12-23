@@ -21,7 +21,7 @@
         },
         {
           "hot": true,
-          "key": "qwen3_asr_language",
+          "key": "stt_language",
           "patch": "audio.input.transcription.language",
           "source": "builtin_seed",
           "value": "auto"
@@ -81,7 +81,7 @@
         },
         {
           "hot": true,
-          "key": "qwen3_asr_language",
+          "key": "stt_language",
           "patch": "audio.input.transcription.language",
           "source": "builtin_seed",
           "value": "auto"

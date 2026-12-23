@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class PhononTTSHandlerArguments(PronunciationSupportMixin):
-    phonon_tts_model_name: str | None = field(
+    tts_model_name: str | None = field(
         default="gradium/phonon-31m-en",
         metadata=_meta(
             help="Phonon checkpoint directory, config.json path, or Hugging Face repo ID. Defaults to gradium/phonon-31m-en (public, Apache-2.0).",

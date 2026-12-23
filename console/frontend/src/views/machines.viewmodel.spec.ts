@@ -304,11 +304,11 @@ describe('workloadParamEntries', () => {
       workloadParamEntries({
         'tts.qwen3_tts_streaming_chunk_size': 4,
         'llm.model_name': 'qwen3.8-27b',
-        'llm.responses_api_api_key': '***'
+        'llm.api_key': '***'
       })
     ).toEqual([
+      { key: 'llm.api_key', value: '***' },
       { key: 'llm.model_name', value: 'qwen3.8-27b' },
-      { key: 'llm.responses_api_api_key', value: '***' },
       { key: 'tts.qwen3_tts_streaming_chunk_size', value: '4' }
     ])
     expect(workloadParamEntries(undefined)).toEqual([])

@@ -41,8 +41,8 @@ speech-to-speech local \
   --stt parakeet-tdt \
   --llm_backend responses-api \
   --tts openai \
-  --openai_tts_base_url http://localhost:8091/v1 \
-  --openai_tts_model Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_base_url http://localhost:8091/v1 \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --openai_tts_voice aiden \
   --openai_tts_sample_rate 24000 \
   --openai_tts_stream true
@@ -51,7 +51,7 @@ speech-to-speech local \
 Qwen3-TTS produces 24 kHz audio. The client incrementally converts its raw
 PCM16 response to the pipeline's mono, signed-int16, 16 kHz, 512-sample chunks.
 If a server requires an explicit language, pass its expected value, such as
-`--openai_tts_language English` for Qwen3-TTS. The value is forwarded unchanged
+`--tts_language English` for Qwen3-TTS. The value is forwarded unchanged
 with every speech request; the TTS handler does not infer it from the pipeline.
 
 ## OpenAI and standard-compatible servers
@@ -62,8 +62,8 @@ For example, with `OPENAI_API_KEY` set:
 ```bash
 speech-to-speech local \
   --tts openai \
-  --openai_tts_base_url https://api.openai.com/v1 \
-  --openai_tts_model gpt-4o-mini-tts \
+  --tts_base_url https://api.openai.com/v1 \
+  --tts_model_name gpt-4o-mini-tts \
   --openai_tts_voice alloy \
   --openai_tts_response_format pcm \
   --openai_tts_sample_rate 24000
@@ -84,8 +84,8 @@ client-requested voices:
 ```bash
 speech-to-speech local \
   --tts openai \
-  --openai_tts_base_url http://localhost:8000/v1 \
-  --openai_tts_model your-tts-model \
+  --tts_base_url http://localhost:8000/v1 \
+  --tts_model_name your-tts-model \
   --openai_tts_voice_override narrator
 ```
 
@@ -123,7 +123,7 @@ For example:
 speech-to-speech local \
   --playback-buffer-ms 256 \
   --tts openai \
-  --openai_tts_base_url https://api.openai.com/v1
+  --tts_base_url https://api.openai.com/v1
 ```
 
 Responses shorter than the configured buffer are played as soon as the audio
@@ -132,7 +132,7 @@ own playback behavior and are not affected by this option.
 
 ## Authentication and compatibility
 
-Set `--openai_tts_api_key` when the endpoint requires bearer authentication.
+Set `--tts_api_key` when the endpoint requires bearer authentication.
 When it is omitted, the handler uses `OPENAI_API_KEY` if present.
 
 The backend performs a short synthesis request during startup. Invalid endpoint,

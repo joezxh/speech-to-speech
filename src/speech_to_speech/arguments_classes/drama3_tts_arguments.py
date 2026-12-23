@@ -22,7 +22,7 @@ def _meta(**overrides):
 
 @dataclass
 class Drama3TTSHandlerArguments(PronunciationSupportMixin):
-    drama3_base_url: str = field(
+    tts_base_url: str = field(
         default="http://localhost:8000/v1",
         metadata=_meta(
             help="SGLang Omni server URL, including /v1, serving Fish Audio Drama-3.",
@@ -38,7 +38,7 @@ class Drama3TTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    drama3_model: str = field(
+    tts_model_name: str = field(
         default="fishaudio/drama-3",
         metadata=_meta(
             help="Drama-3 model identifier served by SGLang Omni.",

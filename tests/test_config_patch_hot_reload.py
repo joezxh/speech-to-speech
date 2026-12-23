@@ -26,6 +26,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from speech_to_speech.agent.param_effects import validate_backend_patch, validate_stage_patch
+
 
 # ── 1. AST 提取 internal_config_patch 函数 ──────────────────────────────────
 
@@ -88,6 +90,9 @@ def exec_router_fn():
         "_require_internal_token": MagicMock(return_value=None),
         "_internal_error": _fake_internal_error,
         "_ConfigPatchPayload": _FakePayload,
+        # 防御性校验（param_effects 真函数，纯常量无重依赖）
+        "validate_stage_patch": validate_stage_patch,
+        "validate_backend_patch": validate_backend_patch,
     }
 
     exec(func_source, env)
@@ -111,11 +116,12 @@ class _MockHandler:
         self.hot_a = "initial_a"
         self.hot_b = 10
         self.restart = "initial_restart"
+        self.stt_language = "auto"
 
     def _hot_reloadable_fields(self) -> set[str]:
         from dataclasses import fields
         return {f.name for f in fields(self.arguments_class)
-                if (f.metadata or {}).get("hot_reloadable")}
+                if (f.metadata or {}).get("hot_reloadable")} | {"stt_language"}
 
     def apply_config_update(self, patch):
         allowed = self._hot_reloadable_fields()
@@ -284,6 +290,62 @@ async def test_empty_patch_rejected(exec_router_fn):
     fn, env = exec_router_fn
     resp = await fn(_FakeRequest({"stage": "*", "patch": {}}))
     assert resp.status_code == 400
+
+
+# ── 6b. 防御性值域校验（param_effects） ────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_type_mismatch_rejected_before_handler(exec_router_fn):
+    """stt_language 是真实 string 字段：传 int 应在 handler 之前被拒绝。"""
+    fn, env = exec_router_fn
+    h = _MockHandler("stt")
+    unit = _MockUnit(index=0, _h={"stt": h})
+    env["pool"].__iter__ = MagicMock(return_value=iter([unit]))
+
+    resp = await fn(_FakeRequest({"stage": "stt", "patch": {"stt_language": 123}}))
+    r = resp.body["results"][0]
+    assert r["applied"] == []
+    assert any("stt_language:" in f for f in r["failed"]), r["failed"]
+    assert h.hot_a == "initial_a"  # handler 未被触碰
+
+
+@pytest.mark.asyncio
+async def test_backend_choices_rejected_with_stage_context(exec_router_fn):
+    """unit 带 stage_context（已知后端）时走 per-backend choices 校验。"""
+    fn, env = exec_router_fn
+    h = _MockHandler("stt")
+
+    @dataclass
+    class _Sel:
+        name: str = "mock-backend"
+
+    class _Store:
+        def selections(self, key):
+            return _Sel()
+
+    unit = _MockUnit(index=0, _h={"stt": h})
+    unit.stage_context = _Store()
+    env["pool"].__iter__ = MagicMock(return_value=iter([unit]))
+
+    resp = await fn(_FakeRequest({"stage": "stt", "patch": {"stt_language": "zh"}}))
+    # mock-backend 无 choices/min/max 记录 → 放行到 handler
+    r = resp.body["results"][0]
+    assert "stt_language" in r["applied"]
+    assert h.hot_a == "initial_a"
+
+
+@pytest.mark.asyncio
+async def test_all_rejected_returns_failed_list(exec_router_fn):
+    """全部字段被校验拒绝时仍返回 200 + failed 回执（部分失败语义）。"""
+    fn, env = exec_router_fn
+    unit = _MockUnit(index=0, _h={"stt": _MockHandler()})
+    env["pool"].__iter__ = MagicMock(return_value=iter([unit]))
+
+    resp = await fn(_FakeRequest({"stage": "stt", "patch": {"stt_language": 123}}))
+    assert resp.status_code == 200
+    r = resp.body["results"][0]
+    assert r["applied"] == []
+    assert len(r["failed"]) == 1
 
 
 # ── 7. 4 基类签名 AST 检查（不 import，免重型依赖） ─────────────────────────

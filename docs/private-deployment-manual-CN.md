@@ -439,20 +439,20 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 
 | 后端名 | 关键字段 | 必填 | 选型要点 |
 |---|---|---|---|
-| `qwen3-asr`（默认） | `qwen3_asr_model_name` / `_device` / `_language` | — | 多语种、低延迟；**权重必须是 `-hf` 版** |
-| `parakeet-tdt` | `parakeet_tdt_model_name` / `_device` / `_language` | — | 快；配 `enable_live_transcription` 出实时字幕 |
-| `parakeet-unified` | `parakeet_unified_model_name` … | — | 与 tdt 是**不同 checkpoint** |
+| `qwen3-asr`（默认） | `stt_model_name` / `_device` / `_language` | — | 多语种、低延迟；**权重必须是 `-hf` 版** |
+| `parakeet-tdt` | `stt_model_name` / `_device` / `_language` | — | 快；配 `enable_live_transcription` 出实时字幕 |
+| `parakeet-unified` | `stt_model_name` … | — | 与 tdt 是**不同 checkpoint** |
 | `nemotron-streaming` | `nemotron_streaming_*` | — | 真流式，天然低延迟 |
-| `orukeet` | `orukeet_model_name` + `_checkpoint_filename` + `_checkpoint_revision` | **三件套** | 固定 revision 防上游漂移 |
+| `orukeet` | `stt_model_name` + `_checkpoint_filename` + `_checkpoint_revision` | **三件套** | 固定 revision 防上游漂移 |
 | `whisper` | `stt_model_name` / `stt_device` / `stt_torch_dtype` / `stt_gen_num_beams` | 模型名 | ⚠️ 前缀是 `stt_` 不是 `whisper_` |
 | `whisper-mlx` | 同 `stt_*` | — | 仅 Apple Silicon |
-| `mlx-audio-whisper` | `mlx_audio_whisper_model_name` / `_gen_kwargs` | 模型名 | `gen_kwargs` 是**字典**不是标量 |
-| `faster-whisper` | `faster_whisper_stt_model_name` / `_device` / `_compute_type` | 模型名、compute_type | CPU 友好；`compute_type` 直接决定显存与速度 |
-| `paraformer` | `paraformer_stt_model_name` / `_device` | 模型名 | 中文专用，**无语言参数** |
-| `sense-voice` | `sense_voice_stt_model_name` / `_device` / `_language` | 模型名 | 多语种 + 情感/事件标签 |
-| `openai` | `openai_stt_base_url` / `_api_key` / `_model` / `_response_format` | base_url | 远端托管；密钥隐式回退 `OPENAI_API_KEY` |
-| `openai-realtime` | `openai_realtime_stt_base_url` / `_model` / `_audio_sample_rate` | base_url、model | 流式音频块 |
-| `vllm-realtime` | `vllm_realtime_stt_base_url` / `_model` … | base_url、model | 面向自建 vLLM Realtime |
+| `mlx-audio-whisper` | `stt_model_name` / `_gen_kwargs` | 模型名 | `gen_kwargs` 是**字典**不是标量 |
+| `faster-whisper` | `stt_model_name` / `_device` / `_compute_type` | 模型名、compute_type | CPU 友好；`compute_type` 直接决定显存与速度 |
+| `paraformer` | `stt_model_name` / `_device` | 模型名 | 中文专用，**无语言参数** |
+| `sense-voice` | `stt_model_name` / `_device` / `_language` | 模型名 | 多语种 + 情感/事件标签 |
+| `openai` | `stt_base_url` / `_api_key` / `_model` / `_response_format` | base_url | 远端托管；密钥隐式回退 `OPENAI_API_KEY` |
+| `openai-realtime` | `stt_base_url` / `_model` / `_audio_sample_rate` | base_url、model | 流式音频块 |
+| `vllm-realtime` | `stt_base_url` / `_model` … | base_url、model | 面向自建 vLLM Realtime |
 | `none` | — | — | 跳过转写，音频直送支持音频输入的 LLM |
 
 **换 STT 示例 ①**：换成 `faster-whisper`（CPU 友好）
@@ -460,9 +460,9 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 ```yaml
 - --stt
 - faster-whisper
-- --faster_whisper_stt_model_name
+- --stt_model_name
 - /root/.cache/faster-whisper-large-v3
-- --faster_whisper_stt_device
+- --stt_device
 - cuda
 - --faster_whisper_stt_compute_type
 - float16
@@ -473,11 +473,11 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 ```yaml
 - --stt
 - openai
-- --openai_stt_base_url
+- --stt_base_url
 - http://asr-gateway.internal/v1
-- --openai_stt_api_key
+- --stt_api_key
 - ${ASR_API_KEY}
-- --openai_stt_model
+- --stt_model_name
 - Qwen/Qwen3-ASR-1.7B
 ```
 
@@ -503,9 +503,9 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 - chat-completions
 - --model_name
 - "${LLM_MODEL}"                 # 必须与 GPUStack 控制台注册名完全一致
-- --responses_api_base_url
+- --base_url
 - http://192.168.40.30/v1-openai
-- --responses_api_api_key
+- --api_key
 - "${LLM_API_KEY}"
 
 # ② 本地 transformers 权重（完全离线）
@@ -523,9 +523,9 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 - chat-completions
 - --model_name
 - qwen-plus
-- --responses_api_base_url
+- --base_url
 - https://dashscope.aliyuncs.com/compatible-mode/v1
-- --responses_api_api_key
+- --api_key
 - "${LLM_API_KEY}"
 ```
 
@@ -544,17 +544,17 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 
 ```yaml
 # ① 服务商认 reasoning_effort（GLM / 部分 vLLM 网关 / OpenAI 兼容代理）——默认值即可
-- --responses_api_reasoning_effort
+- --reasoning_effort
 - "none"
 
 # ② 服务商只认 vLLM 风格的 chat_template_kwargs（GPUStack / vLLM 直连）
 #    ★ 必须把 reasoning_effort **显式置空**，否则它会短路、永远发不出 chat_template_kwargs
-- --responses_api_reasoning_effort
+- --reasoning_effort
 - ""
-- --responses_api_disable_thinking
+- --disable_thinking
 ```
 
-> ⚠️ 常见误区：只写 `--responses_api_disable_thinking` 而**不**把 `reasoning_effort` 置空，
+> ⚠️ 常见误区：只写 `--disable_thinking` 而**不**把 `reasoning_effort` 置空，
 > 上游收到的仍是 `{"reasoning_effort": "none"}`，而不是你以为的 `enable_thinking=false`。
 > 生产编排 `docker-compose.gpustack.yml` 正是显式传空（`""`）来走 chat_template_kwargs 分支。
 > 换服务商后请用抓包或上游日志确认实际发出的字段。
@@ -563,18 +563,18 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 
 | 后端名 | 关键字段 | 必填 | 选型要点 |
 |---|---|---|---|
-| `qwen3`（默认） | `qwen3_tts_model_name` / `_backend` / `_device` / `_speaker` / `_language` / `_non_streaming_mode` / `_streaming_chunk_size` | — | 三类权重：CustomVoice / VoiceDesign / Base |
-| `openai` | `openai_tts_base_url` / `_model` / `_voice` / `_sample_rate` / `_stream` | base_url | `pcm` 裸流必须配对 `sample_rate` |
-| `kokoro` | `kokoro_model_name` / `_device` / `_voice` / `_lang_code` / `_speed` / `_blocksize` | 音色 + lang_code | 音色多、CPU 可跑；`lang_code` 决定可用音色集合 |
-| `kitten` | `kitten_model_name` / `_device` / `_voice` | 音色 | 参数极少，**支持会话改音色** |
-| `pocket` | `pocket_tts_model_name` / `_voice` / `_device` / `_temperature` / `_eos_threshold` | 模型名 | 有随机性，语音更"活" |
+| `qwen3`（默认） | `tts_model_name` / `_backend` / `_device` / `_speaker` / `_language` / `_non_streaming_mode` / `_streaming_chunk_size` | — | 三类权重：CustomVoice / VoiceDesign / Base |
+| `openai` | `tts_base_url` / `_model` / `_voice` / `_sample_rate` / `_stream` | base_url | `pcm` 裸流必须配对 `sample_rate` |
+| `kokoro` | `tts_model_name` / `_device` / `_voice` / `_lang_code` / `_speed` / `_blocksize` | 音色 + lang_code | 音色多、CPU 可跑；`lang_code` 决定可用音色集合 |
+| `kitten` | `tts_model_name` / `_device` / `_voice` | 音色 | 参数极少，**支持会话改音色** |
+| `pocket` | `tts_model_name` / `_voice` / `_device` / `_temperature` / `_eos_threshold` | 模型名 | 有随机性，语音更"活" |
 | `supertonic` | `supertonic_tts_voice` / `_lang` / `_speed` / `_blocksize` | 语言码 | 仅 4 个字段 |
-| `phonon` | `phonon_tts_model_name` / `_revision` / `_voice` / `_language` / `_quant` / `_num_threads` | 模型名 | 语言加载时固化，**会话改语言会被拒** |
+| `phonon` | `tts_model_name` / `_revision` / `_voice` / `_language` / `_quant` / `_num_threads` | 模型名 | 语言加载时固化，**会话改语言会被拒** |
 | `chatTTS` | `chat_tts_model_name` / `_device` / `_stream` / `_chunk_size` | 模型名 | 不支持会话改语言 |
-| `facebookMMS` | `facebook_mms_model_name` + `tts_language` / `_device` | 语言码 | ⚠️ 字段名是 `tts_language`，不是 `facebook_mms_language` |
-| `omnivoice` | `omnivoice_model_name` / `_ref_audio` / `_ref_text` / `_voice_clone_prompt` | 参考音频 | 零样本克隆 |
-| `drama3` | `drama3_base_url` / `_api_key` / `_model` / `_ref_audio` | API 密钥 | 云端 API |
-| `minimax` | `minimax_tts_api_key` / `_base_url` / `_model` / `_voice` / `_speed` / `_vol` / `_pitch` | API 密钥 | 云端 API，含音量/音高 |
+| `facebookMMS` | `tts_model_name` + `tts_language` / `_device` | 语言码 | ⚠️ 字段名是 `tts_language`，不是 `facebook_mms_language` |
+| `omnivoice` | `tts_model_name` / `_ref_audio` / `_ref_text` / `_voice_clone_prompt` | 参考音频 | 零样本克隆 |
+| `drama3` | `tts_base_url` / `_api_key` / `_model` / `_ref_audio` | API 密钥 | 云端 API |
+| `minimax` | `tts_api_key` / `_base_url` / `_model` / `_voice` / `_speed` / `_vol` / `_pitch` | API 密钥 | 云端 API，含音量/音高 |
 
 **Qwen3-TTS 后端与权重组合**（同一仓库存三类权重，靠模型名区分）：
 
@@ -589,11 +589,11 @@ Silero 9.41%），上线前必须重跑 §8.5 的端到端评估。
 ```yaml
 - --tts
 - qwen3
-- --qwen3_tts_model_name
+- --tts_model_name
 - /root/.cache/qwen3-tts-model
 - --qwen3_tts_backend
 - torch          # torch | ggml | mlx；CUDA 场景首选 torch
-- --qwen3_tts_device
+- --tts_device
 - cuda
 - --qwen3_tts_non_streaming_mode
 - "False"        # False = 句内流式，首包更早
@@ -1042,13 +1042,13 @@ curl -s http://127.0.0.1:8765/v1/pool                    # 健康检查
 | 编排 | `--stream_batch_sentences` | 3 | 凑够几句才送 TTS；设 1 压 TTFA |
 | 编排 | `--chat_size` | — | 上下文长度，越小延迟越低 |
 | 编排 | `--num_pipelines` | 1 | 并发路数（显存随之增长） |
-| LLM | `--responses_api_reasoning_effort` | `none` | **非空即优先**发 `reasoning_effort`；置空才走下面的 disable_thinking |
-| LLM | `--responses_api_disable_thinking` | True | 需与上一项**同时置空**才生效（发 `chat_template_kwargs.enable_thinking=false`） |
+| LLM | `--reasoning_effort` | `none` | **非空即优先**发 `reasoning_effort`；置空才走下面的 disable_thinking |
+| LLM | `--disable_thinking` | True | 需与上一项**同时置空**才生效（发 `chat_template_kwargs.enable_thinking=false`） |
 | LLM | `--llm_device` / `--llm_torch_dtype` | — | 本地 `transformers` 后端的设备与精度 |
-| LLM | `--responses_api_request_timeout_s` | 20 | 上游超时 |
+| LLM | `--request_timeout_s` | 20 | 上游超时 |
 | TTS | `--qwen3_tts_non_streaming_mode` | True | 设 False 开句内流式 |
 | TTS | `--qwen3_tts_streaming_chunk_size` | 8 | 块大小（越小首包越早、开销越大） |
-| STT | `--qwen3_asr_language` | auto | 设具体语种可减少解码开销 |
+| STT | `--stt_language` | auto | 设具体语种可减少解码开销 |
 | 字幕 | `--no_enable_live_transcription` | — | 关闭渐进转写，避免重复气泡 |
 
 > 全量参数见 [`parameter-catalog.md`](./parameter-catalog.md)；

@@ -22,7 +22,7 @@ def _meta(**overrides):
 
 @dataclass
 class ZeroGPUSTTArguments:
-    zerogpu_stt_model_name: str = field(
+    stt_model_name: str = field(
         default="nvidia/parakeet-tdt-0.6b-v3",
         metadata=_meta(help="Parakeet model loaded by ZeroGPU worker.",
                         hot=False, apply="restart", ui_hints={"widget": "input", "advanced": False}),
@@ -70,7 +70,7 @@ class ZeroGPUTTSArguments:
         metadata=_meta(help="Native TTS backend selected by ZeroGPU worker (qwen3 / kokoro).",
                         hot=False, apply="restart", ui_hints={"widget": "select", "advanced": True}),
     )
-    zerogpu_tts_model_name: str | None = field(
+    tts_model_name: str | None = field(
         default=None,
         metadata=_meta(help="Must match model initialized in worker. Defaults to worker's model.",
                         hot=False, apply="restart", ui_hints={"widget": "input", "advanced": True}),
@@ -80,7 +80,7 @@ class ZeroGPUTTSArguments:
         metadata=_meta(help="Voice ID understood by selected TTS backend.",
                         hot=True, apply="handler", ui_hints={"widget": "input", "advanced": False}),
     )
-    zerogpu_tts_language: str | None = field(
+    tts_language: str | None = field(
         default=None,
         metadata=_meta(help="Speech language. Defaults to selected backend's language.",
                         hot=True, apply="handler", ui_hints={"widget": "select", "advanced": True}),

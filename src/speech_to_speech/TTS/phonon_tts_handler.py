@@ -111,7 +111,7 @@ class PhononTTSHandler(BaseTTSHandler):
     ) -> None:
         if not model_name or not model_name.strip():
             raise ValueError(
-                "Phonon requires a checkpoint: set --phonon_tts_model_name to its directory or Hugging Face repo ID."
+                "Phonon requires a checkpoint: set --tts_model_name to its directory or Hugging Face repo ID."
             )
         if blocksize <= 0:
             raise ValueError("blocksize must be positive")

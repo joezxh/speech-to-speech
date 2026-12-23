@@ -46,7 +46,7 @@ class AudioLLMArguments(LanguageModelBaseArguments):
     """
 
     # ---- 模型标识（需重启）----
-    audio_llm_model_name: str = field(
+    model_name: str = field(
         default="gpt-4o-audio",
         metadata=_meta(
             help="Audio LLM 模型名。热门选择：gpt-4o-audio / audio-plus / qwen-audio-turbo。",
@@ -64,7 +64,7 @@ class AudioLLMArguments(LanguageModelBaseArguments):
             ui_hints={"widget": "password", "advanced": False},
         ),
     )
-    audio_llm_base_url: Optional[str] = field(
+    base_url: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Audio LLM 兼容端点 base URL。None 则使用 OpenAI 默认。",
@@ -90,7 +90,7 @@ class AudioLLMArguments(LanguageModelBaseArguments):
             "ui_hints": {"widget": "number", "advanced": True},
         },
     )
-    audio_llm_stream: bool = field(
+    stream: bool = field(
         default=True,
         metadata=_meta(
             help="是否启用流式响应。",

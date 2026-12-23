@@ -260,24 +260,24 @@ describe('modelConfigPatchFor', () => {
     { key: 'llm.backend', stage: 'llm', backend: null },
     { key: 'llm.temperature', stage: 'llm', backend: null },
     { key: 'stt.backend', stage: 'stt', backend: null },
-    { key: 'stt.qwen3_asr_model_name', stage: 'stt', backend: 'qwen3-asr' },
-    { key: 'stt.parakeet_tdt_model_name', stage: 'stt', backend: 'parakeet-tdt' },
+    { key: 'stt.model_name', stage: 'stt', backend: 'qwen3-asr' },
+    { key: 'stt.model_name', stage: 'stt', backend: 'parakeet-tdt' },
     { key: 'tts.backend', stage: 'tts', backend: null },
-    { key: 'tts.qwen3_tts_model_name', stage: 'tts', backend: 'qwen3' },
+    { key: 'tts.model_name', stage: 'tts', backend: 'qwen3' },
     { key: 'vad.backend', stage: 'vad', backend: null },
   ]
 
   it('writes the real catalog keys: {stage}.backend + the stage model_name rows', () => {
     const card = {
       backendName: 'stt.qwen3-asr',
-      defaultLoadParams: { qwen3_asr_model_name: '0.6B-hf' },
+      defaultLoadParams: { stt_model_name: '0.6B-hf' },
       repoId: 'Qwen/Qwen3-ASR-1.7B-hf',
       modelNames: '',
     }
     // 只写该卡后端的 model_name 行；其它后端行（parakeet）不得被误改
     expect(modelConfigPatchFor('stt', card, catalogRows)).toEqual({
       'stt.backend': 'qwen3-asr',
-      'stt.qwen3_asr_model_name': '0.6B-hf',
+      'stt.model_name': '0.6B-hf',
     })
   })
 
@@ -310,12 +310,12 @@ describe('modelConfigPatchFor', () => {
 
 describe('isStageModelConfigKey', () => {
   const stageOfKey = (key: string): string | undefined =>
-    ({ 'llm.model_name': 'llm', 'stt.qwen3_asr_model_name': 'stt' })[key]
+    ({ 'llm.model_name': 'llm', 'stt.model_name': 'stt' })[key]
 
   it('matches the backend key and same-stage model_name keys', () => {
     expect(isStageModelConfigKey('llm.backend', 'llm', stageOfKey)).toBe(true)
     expect(isStageModelConfigKey('llm.model_name', 'llm', stageOfKey)).toBe(true)
-    expect(isStageModelConfigKey('stt.qwen3_asr_model_name', 'stt', stageOfKey)).toBe(true)
+    expect(isStageModelConfigKey('stt.model_name', 'stt', stageOfKey)).toBe(true)
   })
 
   it('matches provider linkage keys (BASE_URL / API_KEY) only for llm', () => {
@@ -355,19 +355,19 @@ describe('providerConfigPatchFor', () => {
 
   it('links provider values for stt/tts backend-specific connection keys', () => {
     const rows = [
-      { key: 'stt.openai_stt_base_url', stage: 'stt' },
-      { key: 'stt.openai_stt_api_key', stage: 'stt' },
-      { key: 'stt.openai_stt_model', stage: 'stt' },
-      { key: 'tts.openai_tts_base_url', stage: 'tts' },
-      { key: 'tts.openai_tts_api_key', stage: 'tts' },
+      { key: 'stt.base_url', stage: 'stt' },
+      { key: 'stt.api_key', stage: 'stt' },
+      { key: 'stt.model_name', stage: 'stt' },
+      { key: 'tts.base_url', stage: 'tts' },
+      { key: 'tts.api_key', stage: 'tts' },
     ]
     expect(providerConfigPatchFor('stt', { baseurl: 'http://x', apikey: 'k' }, rows)).toEqual({
-      'stt.openai_stt_base_url': 'http://x',
-      'stt.openai_stt_api_key': 'k',
+      'stt.base_url': 'http://x',
+      'stt.api_key': 'k',
     })
     expect(providerConfigPatchFor('tts', { baseurl: 'http://y', apikey: 't' }, rows)).toEqual({
-      'tts.openai_tts_base_url': 'http://y',
-      'tts.openai_tts_api_key': 't',
+      'tts.base_url': 'http://y',
+      'tts.api_key': 't',
     })
   })
 
@@ -387,7 +387,7 @@ describe('模型参数解析结果适配', () => {
     providerId: 'p1',
     params: [
       {
-        key: 'stt.openai_stt_base_url', stage: 'stt', backend: 'openai', name: 'openai_stt_base_url',
+        key: 'stt.base_url', stage: 'stt', backend: 'openai', name: 'stt_base_url',
         type: 'string', default: '', choices: [], required: false, effect: 'startup',
         exposure: 'advanced', scope: 'model', impact: 'pipeline', changeCost: 'restart',
         risk: '', what: '', sourceRef: '',
@@ -399,7 +399,7 @@ describe('模型参数解析结果适配', () => {
         risk: '', what: '', sourceRef: '',
       },
     ],
-    defaults: { 'stt.backend': 'openai', 'stt.openai_stt_base_url': 'http://x' },
+    defaults: { 'stt.backend': 'openai', 'stt.base_url': 'http://x' },
   }
 
   it('归一历史后端别名', () => {
@@ -411,7 +411,7 @@ describe('模型参数解析结果适配', () => {
   it('defaults 转为草稿默认值，params 补全为参数行', () => {
     expect(modelDefaultsFromConfig(resolved)).toEqual(resolved.defaults)
     const rows = resolvedParamsAsRows(resolved)
-    expect(rows.map((r) => r.key)).toEqual(['stt.openai_stt_base_url', 'stt.backend'])
+    expect(rows.map((r) => r.key)).toEqual(['stt.base_url', 'stt.backend'])
     expect(rows[0].backend).toBe('openai')
     expect(rows[0].type).toBe('string')
   })
@@ -419,7 +419,7 @@ describe('模型参数解析结果适配', () => {
   it('派生键包含默认值与后端专属参数，用于切换模型时清理', () => {
     const keys = modelDerivedKeys('stt', resolved)
     expect(keys).toContain('stt.backend')
-    expect(keys).toContain('stt.openai_stt_base_url')
+    expect(keys).toContain('stt.base_url')
   })
 })
 

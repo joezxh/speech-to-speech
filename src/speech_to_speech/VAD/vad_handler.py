@@ -4,7 +4,7 @@ import logging
 import os
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from queue import Queue
 from threading import Event
@@ -256,6 +256,83 @@ class VADHandler(BaseHandler[VADIn, VADOut]):
     def _audio_ms(self) -> int:
         """Cumulative audio received so far, in milliseconds."""
         return int(self._total_samples / self.sample_rate * 1000)
+
+    # ── P0 热更 apply_config_update 钩子 ──────────────────────────────────
+    # 白名单取自 VADHandlerArguments metadata（hot_reloadable=True）；smart_turn
+    # 虽标注 hot 但 analyzer 在 setup 构造期创建，改值需重启（热更请求回报 failed）。
+    _NON_APPLICABLE_HOT_FIELDS = frozenset({"smart_turn"})
+
+    def _vad_hot_field_specs(self) -> dict[str, dict[str, Any]]:
+        """字段名 → {min, max}（VADHandlerArguments metadata；缺省无界）。"""
+        from speech_to_speech.arguments_classes.vad_arguments import VADHandlerArguments
+
+        specs: dict[str, dict[str, Any]] = {}
+        for f in fields(VADHandlerArguments):
+            meta = f.metadata or {}
+            if meta.get("hot_reloadable") is True:
+                specs[f.name] = {
+                    "min": meta.get("min"),
+                    "max": meta.get("max"),
+                }
+        return specs
+
+    def apply_config_update(self, patch: dict[str, Any]) -> tuple[list[str], list[str]]:
+        """热更新 VAD 阈值到当前 handler 与 iterator（P0 统一入口）。
+
+        返回 (已应用字段列表, 失败字段列表)。失败不抛异常，让路由层记录日志。
+        非法值（越界）拒绝；成功后重算派生字段并同步 session-end 恢复基准。
+        """
+        specs = self._vad_hot_field_specs()
+        applied: list[str] = []
+        failed: list[str] = []
+        for key, value in patch.items():
+            if key in self._NON_APPLICABLE_HOT_FIELDS:
+                failed.append(key)
+                continue
+            if key not in specs:
+                failed.append(key)
+                continue
+            bounds = specs[key]
+            lo, hi = bounds.get("min"), bounds.get("max")
+            if (lo is not None and value < lo) or (hi is not None and value > hi):
+                logger.warning(
+                    "VADHandler: apply_config_update[%s] rejected: %r out of range [%s, %s]",
+                    key, value, lo, hi,
+                )
+                failed.append(key)
+                continue
+            try:
+                self._apply_vad_field(key, value)
+                applied.append(key)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("VADHandler: apply_config_update[%s] failed: %s", key, exc)
+                failed.append(key)
+        if applied:
+            self._recompute_vad_derived_fields()
+        return applied, failed
+
+    def _apply_vad_field(self, key: str, value: Any) -> None:
+        """单字段应用：iterator 双写 thresh/min_silence_ms，其余 setattr。"""
+        if key == "thresh":
+            self.iterator.threshold = value
+            self._configured_threshold = value
+            return
+        if key == "min_silence_ms":
+            self.iterator.min_silence_samples = self.sample_rate * value / 1000
+            self._configured_min_silence_samples = self.iterator.min_silence_samples
+            return
+        if key == "short_segment_merge_ms":
+            self.short_segment_merge_ms = max(0, value)
+            return
+        setattr(self, key, value)
+
+    def _recompute_vad_derived_fields(self) -> None:
+        """热更后重算派生字段（与 setup 的派生规则一致）。"""
+        self.min_speech_continuation_ms = self._resolve_min_speech_continuation_ms(
+            self.min_speech_ms, self.min_speech_continuation_ms,
+        )
+        # unanswered_reopen_ms 不允许低于 speculative_reopen_ms（setup 语义）。
+        self.unanswered_reopen_ms = max(self.speculative_reopen_ms, self.unanswered_reopen_ms)
 
     def _apply_runtime_turn_detection(self, runtime_config: RuntimeConfig | None = None) -> None:
         """Check RuntimeConfig for turn_detection changes and apply them."""

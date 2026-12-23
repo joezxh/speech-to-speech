@@ -27,6 +27,7 @@ def post_session_update(
         scope=payload.scope,
         target=payload.target,
         session=payload.session,
+        params=payload.params,
         actor=user.username,
         role=user.role,
         request_id=getattr(request.state, "request_id", ""),

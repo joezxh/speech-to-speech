@@ -7,7 +7,7 @@ from app.core.errors import ApiError
 
 
 def test_secret_names_are_detected_by_their_tail():
-    assert exposure.is_secret("llm.responses_api_api_key")
+    assert exposure.is_secret("llm.api_key")
     assert exposure.is_secret("tts.token")
     assert not exposure.is_secret("vad.min_silence_ms")
 

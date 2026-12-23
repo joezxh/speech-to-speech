@@ -38,6 +38,34 @@ SELECTORS = {"llm_backend": "llm", "stt": "stt", "tts": "tts"}
 
 BLOCK_STAGES = frozenset({"vad", "stt", "llm", "tts"})
 
+# 2026-12-22 参数名通用化（docs/scene/param-rename-map.md §5）：STT/TTS 共享参数的
+# dataclass 字段名带 stage 前缀（stt_model_name 等），catalog 展示键去前缀
+# （stt.model_name）。本表是「展示名 → 引擎字段名」的写路径映射，与
+# console/backend/scripts/sync_parameter_catalog.py 的 _DISPLAY_NAME_FIELDS 保持
+# 一致（同一张表的两个方向）。LLM 共享字段是裸名（api_key/base_url/stream…），
+# catalog name 即引擎字段名，不在本表。
+DISPLAY_NAME_FIELDS: dict[str, dict[str, str]] = {
+    "stt": {
+        "model_name": "stt_model_name",
+        "device": "stt_device",
+        "language": "stt_language",
+        "base_url": "stt_base_url",
+        "api_key": "stt_api_key",
+    },
+    "tts": {
+        "model_name": "tts_model_name",
+        "device": "tts_device",
+        "language": "tts_language",
+        "base_url": "tts_base_url",
+        "api_key": "tts_api_key",
+    },
+}
+
+
+def engine_field_name(stage: str, name: str) -> str:
+    """catalog 展示名 → 引擎 settings 字段名；无映射时原样返回。"""
+    return DISPLAY_NAME_FIELDS.get(stage, {}).get(name, name)
+
 UNREACHABLE = {
     "deploy": "build args and compose keys — edit the compose file",
     "env": "written to the .env file, not the YAML",
@@ -113,7 +141,7 @@ def locate(document: dict[str, Any], profile: str, entry: Any) -> tuple[list[str
         block = block_for(document, stage, entry.backend)
         if block is None:
             return None, f"no {stage!r} block with backend {entry.backend!r}"
-        return ["blocks", block, "settings", name], ""
+        return ["blocks", block, "settings", engine_field_name(stage, name)], ""
 
     return None, f"unknown stage {stage!r}"
 

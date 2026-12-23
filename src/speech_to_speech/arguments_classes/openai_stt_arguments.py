@@ -26,7 +26,7 @@ class OpenAICompatibleSTTHandlerArguments(HotwordSupportMixin):
     """Connection settings for an OpenAI-compatible STT server."""
 
     # ---- 远程连接（热改重建 client 即可）----
-    openai_stt_base_url: str = field(
+    stt_base_url: str = field(
         default="http://localhost:8000/v1",
         metadata=_meta(
             help="Base URL of the OpenAI-compatible server, including /v1.",
@@ -34,7 +34,7 @@ class OpenAICompatibleSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    openai_stt_api_key: Optional[str] = field(
+    stt_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional bearer token. For https://api.openai.com/v1 only, OPENAI_API_KEY is used when this flag is unset.",
@@ -42,7 +42,7 @@ class OpenAICompatibleSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    openai_stt_model: Optional[str] = field(
+    stt_model_name: Optional[str] = field(
         default="nvidia/parakeet-tdt-0.6b-v3",
         metadata=_meta(
             help="Optional model identifier sent to POST /audio/transcriptions. May be omitted when the server selects a model from the language.",
@@ -52,7 +52,7 @@ class OpenAICompatibleSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 请求参数（热改生效）----
-    openai_stt_language: Optional[str] = field(
+    stt_language: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional ISO language hint sent with each transcription request.",

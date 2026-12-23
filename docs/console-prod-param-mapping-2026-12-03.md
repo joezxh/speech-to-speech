@@ -77,19 +77,19 @@ agent 拉 YAML → 原子写 S2S_AGENT_TARGET_YAML → effects 分流 → report
 
 | YAML 路径（本地当前值） | catalog key | console 落库 | 说明 |
 |---|---|---|---|
-| `sense_voice_stt_model_name` = `{env: S2S_SENSEVOICE_MODEL_DIR}` | **缺失** | 无（只能通过管线 JSON 编辑器写 `pipe_pipeline.document`，但不下发） | 目录只有 `qwen3_asr_*` 系列 |
-| `sense_voice_stt_device` = `cuda` | **缺失** | 同上 | |
-| `sense_voice_stt_language` = `zh` | **缺失** | 同上 | |
+| `stt_model_name` = `{env: S2S_SENSEVOICE_MODEL_DIR}` | **缺失** | 无（只能通过管线 JSON 编辑器写 `pipe_pipeline.document`，但不下发） | 目录只有 `qwen3_asr_*` 系列 |
+| `stt_device` = `cuda` | **缺失** | 同上 | |
+| `stt_language` = `zh` | **缺失** | 同上 | |
 
 ### 3.3 LLM（`blocks.llm`，backend=`chat-completions`）
 
 | YAML 路径（本地当前值） | 代码默认 | catalog key | console 落库 | 说明 |
 |---|---|---|---|---|
 | `model_name` = `{env: GPUSTACK_MODEL}` | `Qwen/Qwen3.5-4B` | `llm.model_name` | 【机器参数】 | `mdl_card.model_names` 只做展示 |
-| `responses_api_base_url` = `{env: GPUSTACK_BASE_URL}` | `None` | `llm.responses_api_base_url` | 【机器参数】* | *仅 `responses-api` 后端变体；`layout.block_for` 按 backend 过滤，当前块是 `chat-completions`，console patch 会被 refused |
-| `responses_api_api_key` = `{env: GPUSTACK_API_KEY}` | `None` | `llm.responses_api_api_key` | 【机器参数】* | 同上；且密钥类不建议进表，只能改 env |
-| `responses_api_stream` = `true` | `true` | `llm.responses_api_stream` | 【机器参数】* | 同上，仅 `responses-api` 变体 |
-| `responses_api_reasoning_effort` = `""` | `None` / `none` | `llm.responses_api_reasoning_effort` | 【机器参数】 | 有 `chat-completions` 变体，可 patch |
+| `base_url` = `{env: GPUSTACK_BASE_URL}` | `None` | `llm.base_url` | 【机器参数】* | *仅 `responses-api` 后端变体；`layout.block_for` 按 backend 过滤，当前块是 `chat-completions`，console patch 会被 refused |
+| `api_key` = `{env: GPUSTACK_API_KEY}` | `None` | `llm.api_key` | 【机器参数】* | 同上；且密钥类不建议进表，只能改 env |
+| `stream` = `true` | `true` | `llm.stream` | 【机器参数】* | 同上，仅 `responses-api` 变体 |
+| `reasoning_effort` = `""` | `None` / `none` | `llm.reasoning_effort` | 【机器参数】 | 有 `chat-completions` 变体，可 patch |
 | `stream_batch_sentences` = `1` | `3` | `llm.stream_batch_sentences` | 【机器参数】 | |
 | `init_chat_role` = `system` | `system` | `llm.init_chat_role` | 【机器参数】 | |
 | `init_chat_prompt` = 中文短提示词 | 英文默认 | `llm.init_chat_prompt` | 【机器参数】+【会话热更】 | 另见 `cfg_front_setting.init_chat_prompt` / `instructions`，两者 patch 同为 `instructions`，owner 优先 |
@@ -99,10 +99,10 @@ agent 拉 YAML → 原子写 S2S_AGENT_TARGET_YAML → effects 分流 → report
 
 | YAML 路径（本地当前值） | 代码默认 | catalog key | console 落库 |
 |---|---|---|---|
-| `qwen3_tts_model_name` = `{env: S2S_TTS_MODEL_DIR}` | `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` | `tts.qwen3_tts_model_name` | 【机器参数】 |
+| `tts_model_name` = `{env: S2S_TTS_MODEL_DIR}` | `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` | `tts.tts_model_name` | 【机器参数】 |
 | `qwen3_tts_backend` = `torch` | `ggml` | `tts.qwen3_tts_backend` | 【机器参数】 |
-| `qwen3_tts_device` = `cuda` | `cuda` | `tts.qwen3_tts_device` | 【机器参数】 |
-| `qwen3_tts_language` = `auto` | `auto` | `tts.qwen3_tts_language` | 【机器参数】 |
+| `tts_device` = `cuda` | `cuda` | `tts.tts_device` | 【机器参数】 |
+| `tts_language` = `auto` | `auto` | `tts.tts_language` | 【机器参数】 |
 | `qwen3_tts_non_streaming_mode` = `false` | `true` | `tts.qwen3_tts_non_streaming_mode` | 【机器参数】 |
 | `qwen3_tts_streaming_chunk_size` = `4` | `None` | `tts.qwen3_tts_streaming_chunk_size` | 【机器参数】 |
 

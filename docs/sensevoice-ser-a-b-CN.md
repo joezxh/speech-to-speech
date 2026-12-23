@@ -35,7 +35,7 @@ CSV 列：`file, provider, emotion, confidence, margin, laughter, rawLabel, late
 
 ### 部署形态说明
 SenseVoice 是**内嵌**服务，不需要独立 Dockerfile/compose：
-- CPU/GPU 由 STT handler 的 `stv_device`/`sense_voice_stt_device` 决定，模型随 8765 进程加载。
+- CPU/GPU 由 STT handler 的 `stv_device`/`stt_device` 决定，模型随 8765 进程加载。
 - emotion2vec 仍走参考目录的 `Dockerfile.gpu` + `docker-compose.gpu.yml`（project `ser-gpu`，端口 8022/8023，torch 2.7.1+cu128 匹配 sm_120）。
 - A/B 切换只改 `SER_PROVIDER`，不新建镜像、不改端口。
 

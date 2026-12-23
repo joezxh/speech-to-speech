@@ -50,7 +50,7 @@ function card(overrides: Partial<ModelCard> = {}): ModelCard {
     repoId: 'Qwen/Qwen3-ASR-1.7B-hf',
     backendName: 'qwen3-asr',
     weightFormat: 'safetensors',
-    defaultLoadParams: { qwen3_asr_model_name: '0.6B-hf' },
+    defaultLoadParams: { stt_model_name: '0.6B-hf' },
     minVramGb: 6,
     license: 'Apache-2.0',
     status: 'available',
@@ -78,7 +78,7 @@ function service(overrides: Partial<ServiceRow> = {}): ServiceRow {
     port: 8765,
     endpoint: 'http://gpu-01:8765',
     state: 'running',
-    regInfo: { qwen3_asr_model_name: '0.6B-hf', modelCardId: 'qwen3-asr-1.7b-hf' },
+    regInfo: { stt_model_name: '0.6B-hf', modelCardId: 'qwen3-asr-1.7b-hf' },
     modelCardId: 'qwen3-asr-1.7b-hf',
     modelName: null,
     createdAt: null,
@@ -93,7 +93,7 @@ function deployment(overrides: Record<string, unknown> = {}): any {
     modelId: 'qwen3-asr-1.7b-hf',
     modelName: 'Qwen3-ASR-0.6B',
     serviceId: 'node-b01',
-    params: { qwen3_asr_model_name: '0.6B-hf' },
+    params: { stt_model_name: '0.6B-hf' },
     collectedAt: '2026-12-20 10:00',
     agentState: 'online',
     verifiedAt: null,
@@ -158,7 +158,7 @@ describe('models viewmodel', () => {
     expect(formatVram(null)).toBe('—')
     expect(stringify('0.6B-hf')).toBe('"0.6B-hf"')
     expect(stringify(256)).toBe('256')
-    expect(defaultLoadRows(card())).toEqual([{ field: 'qwen3_asr_model_name', value: '"0.6B-hf"' }])
+    expect(defaultLoadRows(card())).toEqual([{ field: 'stt_model_name', value: '"0.6B-hf"' }])
   })
 
   it('能力列表兼容字符串数组与布尔映射', () => {
@@ -174,20 +174,20 @@ describe('models viewmodel', () => {
       vramMb: 6144,
       capabilities: ['transcribe'],
       paramSchema: {
-        'stt.qwen3_asr_model_name': { type: 'string', def: '0.6B-hf', help: 'HF model id' },
-        'stt.qwen3_asr_language': { type: 'string', choices: ['auto', 'zh', 'en'], def: 'auto' }
+        'stt.model_name': { type: 'string', def: '0.6B-hf', help: 'HF model id' },
+        'stt.language': { type: 'string', choices: ['auto', 'zh', 'en'], def: 'auto' }
       }
     }
     expect(schemaRows(backend)).toEqual([
       {
-        field: 'stt.qwen3_asr_model_name',
+        field: 'stt.model_name',
         type: 'string',
         def: '"0.6B-hf"',
         choices: '—',
         help: 'HF model id'
       },
       {
-        field: 'stt.qwen3_asr_language',
+        field: 'stt.language',
         type: 'string',
         def: '"auto"',
         choices: 'auto | zh | en',
@@ -202,7 +202,7 @@ describe('models viewmodel', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].state).toBe('running')
     expect(rows[0].collectedAt).toBe('just now')
-    expect(rows[0].params).toEqual([{ field: 'qwen3_asr_model_name', value: '"0.6B-hf"' }])
+    expect(rows[0].params).toEqual([{ field: 'stt_model_name', value: '"0.6B-hf"' }])
   })
 
   it('优先使用 ServiceDeploymentRow：ServiceRow.modelCardId 为 null 时仍可归属模型', () => {
@@ -217,7 +217,7 @@ describe('models viewmodel', () => {
       state: 'registered',
       collectedAt: '2026-12-20 10:00'
     })
-    expect(rows[0].params).toEqual([{ field: 'qwen3_asr_model_name', value: '"0.6B-hf"' }])
+    expect(rows[0].params).toEqual([{ field: 'stt_model_name', value: '"0.6B-hf"' }])
   })
 
   it('deployment.params 为空时回退 ServiceRow.regInfo，并继续过滤主键字段', () => {

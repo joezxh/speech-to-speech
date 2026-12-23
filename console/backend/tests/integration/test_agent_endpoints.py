@@ -182,8 +182,8 @@ def test_heartbeat_persists_real_pipeline_models_params_and_vram(client, db_sess
     token = _register(client, code).json()["data"]["machine_token"]
     params = {
         "models": {"stt": "/models/asr-1.7b", "llm": "qwen3.8-27b", "tts": "/models/qwen3-tts"},
-        "llm.responses_api_api_key": "***",
-        "stt.qwen3_asr_device": "cuda",
+        "llm.api_key": "***",
+        "stt.device": "cuda",
     }
     response = _heartbeat(
         client,

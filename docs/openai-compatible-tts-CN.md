@@ -37,14 +37,14 @@ speech-to-speech local \
   --stt parakeet-tdt \
   --llm_backend responses-api \
   --tts openai \
-  --openai_tts_base_url http://localhost:8091/v1 \
-  --openai_tts_model Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_base_url http://localhost:8091/v1 \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --openai_tts_voice aiden \
   --openai_tts_sample_rate 24000 \
   --openai_tts_stream true
 ```
 
-Qwen3-TTS 产生 24 kHz 音频。客户端将其原始 PCM16 响应增量转换为流水线的单声道、有符号 int16、16 kHz、512 样本的块。如果某个服务器需要显式的语言，传入它期望的值，例如 Qwen3-TTS 使用 `--openai_tts_language English`。该值随每个语音请求原样转发；TTS 处理器不会从流水线推断它。
+Qwen3-TTS 产生 24 kHz 音频。客户端将其原始 PCM16 响应增量转换为流水线的单声道、有符号 int16、16 kHz、512 样本的块。如果某个服务器需要显式的语言，传入它期望的值，例如 Qwen3-TTS 使用 `--tts_language English`。该值随每个语音请求原样转发；TTS 处理器不会从流水线推断它。
 
 ## OpenAI 及标准兼容服务器
 
@@ -53,8 +53,8 @@ Qwen3-TTS 产生 24 kHz 音频。客户端将其原始 PCM16 响应增量转换�
 ```bash
 speech-to-speech local \
   --tts openai \
-  --openai_tts_base_url https://api.openai.com/v1 \
-  --openai_tts_model gpt-4o-mini-tts \
+  --tts_base_url https://api.openai.com/v1 \
+  --tts_model_name gpt-4o-mini-tts \
   --openai_tts_voice alloy \
   --openai_tts_response_format pcm \
   --openai_tts_sample_rate 24000
@@ -78,14 +78,14 @@ speech-to-speech local \
 speech-to-speech local \
   --playback-buffer-ms 256 \
   --tts openai \
-  --openai_tts_base_url https://api.openai.com/v1
+  --tts_base_url https://api.openai.com/v1
 ```
 
 短于所配置缓冲区的响应，在音频响应完成时立即播放。浏览器、WebRTC 和第三方 Realtime 客户端使用它们自己的播放行为，不受此选项影响。
 
 ## 认证与兼容性
 
-当端点需要 bearer 认证时，设置 `--openai_tts_api_key`。当省略时，处理器会使用 `OPENAI_API_KEY`（若已存在）。
+当端点需要 bearer 认证时，设置 `--tts_api_key`。当省略时，处理器会使用 `OPENAI_API_KEY`（若已存在）。
 
 后端在启动期间执行一次简短的合成请求。因此无效的端点、认证、模型、voice、请求和音频响应配置会在 Realtime 服务器接受会话之前就失败。
 

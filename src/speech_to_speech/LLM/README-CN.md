@@ -68,9 +68,9 @@ speech-to-speech serve \
 speech-to-speech serve \
   --llm_backend responses-api \
   --model_name gpt-5.6-terra \
-  --responses_api_api_key YOUR_API_KEY \
-  --responses_api_base_url https://api.example.com/v1 \
-  --responses_api_stream true
+  --api_key YOUR_API_KEY \
+  --base_url https://api.example.com/v1 \
+  --stream true
 ```
 
 常用选项：
@@ -138,5 +138,5 @@ speech-to-speech serve \
 speech-to-speech serve \
   --llm_backend responses-api \
   --model_name gpt-5.6-terra \
-  --responses_api_api_key YOUR_API_KEY
+  --api_key YOUR_API_KEY
 ```

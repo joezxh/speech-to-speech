@@ -59,7 +59,7 @@
 | 上下文轮数 | 现网 20 轮 / 库默认 30 轮 | `chat_size=20`（local compose）/ 默认 30 |
 | LLM 输入 token | 300–800（系统提示 + 历史 + 本轮转写） | 20~30 轮中文短句 + `init_chat_prompt` 估算；验收 T7 实测 |
 | LLM 输出 token | 20–80（一到两句口语） | `init_chat_prompt` 要求 "one or two spoken sentences" |
-| 思考链 | **关闭** | `--responses_api_reasoning_effort ""`；本地 GGUF 加 `--reasoning-budget 0` |
+| 思考链 | **关闭** | `--reasoning_effort ""`；本地 GGUF 加 `--reasoning-budget 0` |
 | 远程 LLM 网络 RTT | 内网同网段 10–80 ms | **假设 HA2**；现网 GPUStack 192.168.40.30 同网段；验收 T7 实测 |
 | 远程排队附加延迟 | 0–300 ms | GPUStack 多租户负载不可控；验收 T7 记录 P95 |
 | 远程 LLM 首 token（TTFT） | 100–400 ms（8B，Q4/Q8，8K 上下文） | 经验区间；验收 T7 实测替换 |

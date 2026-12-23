@@ -339,8 +339,8 @@ uv run speech-to-speech serve \
   --llm_backend responses-api \
   --tts kokoro \
   --model_name "openai/gpt-oss-20b:groq" \
-  --responses_api_base_url "https://router.huggingface.co/v1" \
-  --responses_api_api_key "$HF_TOKEN" \
-  --responses_api_stream \
+  --base_url "https://router.huggingface.co/v1" \
+  --api_key "$HF_TOKEN" \
+  --stream \
   --enable_live_transcription
 ```

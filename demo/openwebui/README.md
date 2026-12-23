@@ -43,12 +43,12 @@ by this example.
    ```bash
    uv run --extra kokoro speech-to-speech serve \
      --host 0.0.0.0 --port 8765 \
-     --stt parakeet-tdt --parakeet_tdt_device mps \
+     --stt parakeet-tdt --stt_device mps \
      --llm_backend chat-completions \
      --model_name mlx-community/Qwen3-4B-Instruct-2507-4bit \
-     --responses_api_base_url http://127.0.0.1:8089/v1 \
-     --responses_api_api_key none --responses_api_stream \
-     --tts kokoro --kokoro_device mps --kokoro_voice bm_fable \
+     --base_url http://127.0.0.1:8089/v1 \
+     --api_key none --stream \
+     --tts kokoro --tts_device mps --kokoro_voice bm_fable \
      --enable_live_transcription
    ```
 

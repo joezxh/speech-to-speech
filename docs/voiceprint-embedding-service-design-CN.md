@@ -492,10 +492,10 @@ cache/
 > 不得只换 config（F13：encoder 随机初始化，向量无意义）。
 >
 > **方案 A（统一一份权重）下**：`qwen3-tts-base/` 即 pipeline 的 TTS 权重目录，
-> compose 里 `--qwen3_tts_model_name` 指向它，并补 `--qwen3_tts_ref_audio` / `--qwen3_tts_ref_text`
+> compose 里 `--tts_model_name` 指向它，并补 `--qwen3_tts_ref_audio` / `--qwen3_tts_ref_text`
 > 走克隆路径（handler 分支顺序：`_has_voice_clone_reference()` 优先于 `model_type`）。
 > **方案 C（切分 encoder）下**：只把 22.9 MiB 的 `speaker_encoder.*` 切出放独立目录，
-> pipeline 继续用 CustomVoice（`--qwen3_tts_model_name` 不变）。
+> pipeline 继续用 CustomVoice（`--tts_model_name` 不变）。
 
 ### 6.3 compose 集成
 

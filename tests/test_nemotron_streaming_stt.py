@@ -43,7 +43,7 @@ def test_cli_nemotron_streaming_model_name_override() -> None:
         [
             "--stt",
             "nemotron-streaming",
-            "--nemotron_streaming_model_name",
+            "--stt_model_name",
             "nvidia/nemotron-3.5-asr-streaming-0.6b",
         ]
     )

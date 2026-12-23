@@ -44,9 +44,9 @@ STT_BLOCK = {
     "kind": "stt",
     "backend": "sense-voice",
     "settings": {
-        "sense_voice_stt_model_name": {"env": "S2S_SENSEVOICE_MODEL_DIR"},
-        "sense_voice_stt_device": "cpu",
-        "sense_voice_stt_language": "auto",
+        "stt_model_name": {"env": "S2S_SENSEVOICE_MODEL_DIR"},
+        "stt_device": "cpu",
+        "stt_language": "auto",
     },
 }
 LLM_BLOCK = {
@@ -54,11 +54,11 @@ LLM_BLOCK = {
     "backend": "chat-completions",
     "settings": {
         "model_name": "Qwen3-8B",
-        "responses_api_base_url": {"env": "BASE_URL"},
-        "responses_api_api_key": {"env": "API_KEY"},
-        "responses_api_stream": False,
+        "base_url": {"env": "BASE_URL"},
+        "api_key": {"env": "API_KEY"},
+        "stream": False,
         "stream_batch_sentences": 3,
-        "responses_api_reasoning_effort": "high",
+        "reasoning_effort": "high",
     },
 }
 
@@ -139,8 +139,8 @@ def test_seeded_meeting_template_bindings(client):
     assert models["llm"]["modelId"] == "openai-chat-completions"
     assert models["tts"]["modelId"] == "qwen3-tts-1.7b-customvoice"
     # env 占位保留；场景预设 zh 命中 → stt 无偏离。
-    assert models["stt"]["recommended"]["sense_voice_stt_model_name"] == {"env": "S2S_SENSEVOICE_MODEL_DIR"}
-    assert models["stt"]["recommended"]["sense_voice_stt_language"] == "zh"
+    assert models["stt"]["recommended"]["stt_model_name"] == {"env": "S2S_SENSEVOICE_MODEL_DIR"}
+    assert models["stt"]["recommended"]["stt_language"] == "zh"
     assert models["stt"]["offCount"] == 0
     # llm 故意偏离：reasoning_effort high / batch 3 / stream False，以及
     # model_name 与绑定卡 default_load_params 推荐值不同（MODEL_ENV 已不含
@@ -171,8 +171,8 @@ def test_bindings_fields_and_service_candidates(client):
     tpl = _seeded(client, h, "Meeting baseline v2")
     data = _bindings(client, h, tpl["id"])
     stt = next(m for m in data["models"] if m["blockId"] == "stt")
-    field = next(f for f in stt["fields"] if f["rk"] == "sense_voice_stt_device")
-    assert field["key"] == "sense_voice_stt.sense_voice_stt_device"
+    field = next(f for f in stt["fields"] if f["rk"] == "stt_device")
+    assert field["key"] == "sense_voice_stt.stt_device"
     assert field["type"] == "string" and field["default"] == "cuda"
 
     services = {s["target"]: s for s in data["services"]}
@@ -192,9 +192,9 @@ def test_model_binding_put_writes_doc_and_revision(client):
     h = _auth(client)
     tpl = _create(client, h, "bind-model", _doc({"stt": STT_BLOCK}))
     params = {
-        "sense_voice_stt_model_name": {"env": "S2S_SENSEVOICE_MODEL_DIR"},
-        "sense_voice_stt_device": "cuda",
-        "sense_voice_stt_language": "zh",
+        "stt_model_name": {"env": "S2S_SENSEVOICE_MODEL_DIR"},
+        "stt_device": "cuda",
+        "stt_language": "zh",
     }
     resp = client.put(
         f"{TEMPLATE_URL}/{tpl['id']}/bindings/models/stt",
@@ -286,12 +286,12 @@ def test_apply_recommended_model_star(client):
     data = resp.json()["data"]
     assert data["revision"] == 2
     models = {m["blockId"]: m for m in data["models"]}
-    assert models["stt"]["params"]["sense_voice_stt_device"] == "cuda"
-    assert models["stt"]["params"]["sense_voice_stt_language"] == "zh"
-    assert models["stt"]["params"]["sense_voice_stt_model_name"] == {"env": "S2S_SENSEVOICE_MODEL_DIR"}
-    assert models["llm"]["params"]["responses_api_stream"] is True
+    assert models["stt"]["params"]["stt_device"] == "cuda"
+    assert models["stt"]["params"]["stt_language"] == "zh"
+    assert models["stt"]["params"]["stt_model_name"] == {"env": "S2S_SENSEVOICE_MODEL_DIR"}
+    assert models["llm"]["params"]["stream"] is True
     assert models["llm"]["params"]["stream_batch_sentences"] == 1
-    assert models["llm"]["params"]["responses_api_reasoning_effort"] == ""
+    assert models["llm"]["params"]["reasoning_effort"] == ""
     assert all(m["offCount"] == 0 for m in data["models"])
 
     no_rev = client.post(
@@ -311,9 +311,9 @@ def test_apply_recommended_service_and_global(client):
         json={
             "modelId": "sensevoice-small",
             "params": {
-                "sense_voice_stt_model_name": {"env": "S2S_SENSEVOICE_MODEL_DIR"},
-                "sense_voice_stt_device": "cuda",
-                "sense_voice_stt_language": "zh",
+                "stt_model_name": {"env": "S2S_SENSEVOICE_MODEL_DIR"},
+                "stt_device": "cuda",
+                "stt_language": "zh",
             },
             "revision": 1,
         },

@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class ParakeetUnifiedSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    parakeet_unified_model_name: str = field(
+    stt_model_name: str = field(
         default="nvidia/parakeet-unified-en-0.6b",
         metadata=_meta(
             help="The NeMo Parakeet Unified ASR checkpoint. Default is 'nvidia/parakeet-unified-en-0.6b'.",
@@ -31,7 +31,7 @@ class ParakeetUnifiedSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    parakeet_unified_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device to run on. Options: 'auto' (CUDA, then NPU, then CPU), 'cuda', 'npu', 'cpu'. Default is 'auto'.",
@@ -42,7 +42,7 @@ class ParakeetUnifiedSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 解码参数（热改生效）----
-    parakeet_unified_language: str = field(
+    stt_language: str = field(
         default="en",
         metadata=_meta(
             help="The language code reported with each final transcription. Default is 'en'.",

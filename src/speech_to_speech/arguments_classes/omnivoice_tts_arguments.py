@@ -22,7 +22,7 @@ def _meta(**overrides):
 
 @dataclass
 class OmniVoiceTTSHandlerArguments(PronunciationSupportMixin):
-    omnivoice_model_name: str = field(
+    tts_model_name: str = field(
         default="k2-fsa/OmniVoice",
         metadata=_meta(
             help="OmniVoice Hugging Face model ID or local path. Default is 'k2-fsa/OmniVoice'.",
@@ -30,7 +30,7 @@ class OmniVoiceTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    omnivoice_device: str = field(
+    tts_device: str = field(
         default="auto",
         metadata=_meta(
             help="Device passed to OmniVoice: 'auto', 'cuda', 'cuda:0', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'auto'.",
@@ -89,7 +89,7 @@ class OmniVoiceTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "textarea", "advanced": True},
         ),
     )
-    omnivoice_language: Optional[str] = field(
+    tts_language: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional target language name or code. When unset, the per-utterance pipeline language is used.",

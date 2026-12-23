@@ -1,6 +1,6 @@
-schema: s2s-parameter-catalog-v2
+schema: s2s-parameter-catalog-v3
 generated_from: src/speech_to_speech code scan only
-generated_at: '2026-12-22'
+generated_at: '2026-12-23'
 total_count: 149
 parameters:
 - stage: blocks
@@ -8,743 +8,927 @@ parameters:
   name: backend
   scope: model
   yaml_path: blocks.llm.backend
+  effect: restart
+  effect_note: 切后端需重启
 - stage: blocks
   backend: llm
   name: kind
   scope: model
   yaml_path: blocks.llm.kind
+  effect: restart
+  effect_note: 结构键
 - stage: blocks
   backend: llm
   name: settings.enable_lang_prompt
   scope: model
   yaml_path: blocks.llm.settings.enable_lang_prompt
+  effect: hot
 - stage: blocks
   backend: llm
   name: settings.init_chat_prompt
   scope: model
   yaml_path: blocks.llm.settings.init_chat_prompt
+  effect: hot
+  effect_note: 构造期快照，影响新会话
 - stage: blocks
   backend: llm
   name: settings.init_chat_role
   scope: model
   yaml_path: blocks.llm.settings.init_chat_role
+  effect: hot
 - stage: blocks
   backend: llm
   name: settings.model_name
   scope: model
   yaml_path: blocks.llm.settings.model_name
+  effect: hot
+  effect_note: 仅远程后端；本地后端 restart
 - stage: blocks
   backend: llm
-  name: settings.responses_api_api_key
+  name: settings.api_key
   scope: model
-  yaml_path: blocks.llm.settings.responses_api_api_key
+  yaml_path: blocks.llm.settings.api_key
+  effect: hot
+  effect_note: 仅远程后端，重建 client
 - stage: blocks
   backend: llm
-  name: settings.responses_api_base_url
+  name: settings.base_url
   scope: model
-  yaml_path: blocks.llm.settings.responses_api_base_url
+  yaml_path: blocks.llm.settings.base_url
+  effect: hot
+  effect_note: 仅远程后端，重建 client
 - stage: blocks
   backend: llm
-  name: settings.responses_api_reasoning_effort
+  name: settings.reasoning_effort
   scope: model
-  yaml_path: blocks.llm.settings.responses_api_reasoning_effort
+  yaml_path: blocks.llm.settings.reasoning_effort
+  effect: hot
+  effect_note: chat-completions
 - stage: blocks
   backend: llm
-  name: settings.responses_api_stream
+  name: settings.stream
   scope: model
-  yaml_path: blocks.llm.settings.responses_api_stream
+  yaml_path: blocks.llm.settings.stream
+  effect: hot
+  effect_note: responses-api
 - stage: blocks
   backend: llm
   name: settings.stream_batch_sentences
   scope: model
   yaml_path: blocks.llm.settings.stream_batch_sentences
+  effect: hot
 - stage: blocks
   backend: stt
   name: backend
   scope: model
   yaml_path: blocks.stt.backend
+  effect: restart
+  effect_note: 切后端需重启
 - stage: blocks
   backend: stt
   name: kind
   scope: model
   yaml_path: blocks.stt.kind
+  effect: restart
+  effect_note: 结构键
 - stage: blocks
   backend: stt
-  name: settings.sense_voice_stt_device
+  name: settings.stt_device
   scope: model
-  yaml_path: blocks.stt.settings.sense_voice_stt_device
+  yaml_path: blocks.stt.settings.stt_device
+  effect: restart
 - stage: blocks
   backend: stt
-  name: settings.sense_voice_stt_language
+  name: settings.stt_language
   scope: model
-  yaml_path: blocks.stt.settings.sense_voice_stt_language
+  yaml_path: blocks.stt.settings.stt_language
+  effect: hot
 - stage: blocks
   backend: stt
-  name: settings.sense_voice_stt_model_name
+  name: settings.stt_model_name
   scope: model
-  yaml_path: blocks.stt.settings.sense_voice_stt_model_name
+  yaml_path: blocks.stt.settings.stt_model_name
+  effect: hot
+  effect_note: 仅 openai 系远程；本地 restart
 - stage: blocks
   backend: tts
   name: backend
   scope: model
   yaml_path: blocks.tts.backend
+  effect: restart
+  effect_note: 切后端需重启
 - stage: blocks
   backend: tts
   name: kind
   scope: model
   yaml_path: blocks.tts.kind
+  effect: restart
+  effect_note: 结构键
 - stage: blocks
   backend: tts
   name: settings.qwen3_tts_backend
   scope: model
   yaml_path: blocks.tts.settings.qwen3_tts_backend
+  effect: restart
+  effect_note: ggml/torch
 - stage: blocks
   backend: tts
-  name: settings.qwen3_tts_device
+  name: settings.tts_device
   scope: model
-  yaml_path: blocks.tts.settings.qwen3_tts_device
+  yaml_path: blocks.tts.settings.tts_device
+  effect: restart
 - stage: blocks
   backend: tts
-  name: settings.qwen3_tts_language
+  name: settings.tts_language
   scope: model
-  yaml_path: blocks.tts.settings.qwen3_tts_language
+  yaml_path: blocks.tts.settings.tts_language
+  effect: hot
 - stage: blocks
   backend: tts
-  name: settings.qwen3_tts_model_name
+  name: settings.tts_model_name
   scope: model
-  yaml_path: blocks.tts.settings.qwen3_tts_model_name
+  yaml_path: blocks.tts.settings.tts_model_name
+  effect: restart
 - stage: blocks
   backend: tts
   name: settings.qwen3_tts_non_streaming_mode
   scope: model
   yaml_path: blocks.tts.settings.qwen3_tts_non_streaming_mode
+  effect: hot
+  effect_note: 推理期读取
 - stage: blocks
   backend: tts
   name: settings.qwen3_tts_streaming_chunk_size
   scope: model
   yaml_path: blocks.tts.settings.qwen3_tts_streaming_chunk_size
+  effect: hot
+  effect_note: 推理期读取
 - stage: blocks
   backend: vad
   name: backend
   scope: model
   yaml_path: blocks.vad.backend
+  effect: restart
+  effect_note: silero/firered
 - stage: blocks
   backend: vad
   name: kind
   scope: model
   yaml_path: blocks.vad.kind
+  effect: restart
+  effect_note: 结构键
 - stage: blocks
   backend: vad
   name: settings.min_silence_ms
   scope: model
   yaml_path: blocks.vad.settings.min_silence_ms
+  effect: hot
 - stage: blocks
   backend: vad
   name: settings.min_speech_ms
   scope: model
   yaml_path: blocks.vad.settings.min_speech_ms
+  effect: hot
+  effect_note: 含派生字段重算
 - stage: blocks
   backend: vad
   name: settings.short_segment_merge_ms
   scope: model
   yaml_path: blocks.vad.settings.short_segment_merge_ms
+  effect: hot
 - stage: blocks
   backend: vad
   name: settings.smart_turn
   scope: model
   yaml_path: blocks.vad.settings.smart_turn
+  effect: restart
+  effect_note: analyzer 构造期创建
 - stage: blocks
   backend: vad
   name: settings.smart_turn_model_path
   scope: model
   yaml_path: blocks.vad.settings.smart_turn_model_path
+  effect: restart
 - stage: blocks
   backend: vad
   name: settings.speculative_reopen_ms
   scope: model
   yaml_path: blocks.vad.settings.speculative_reopen_ms
+  effect: hot
+  effect_note: 含派生字段重算
 - stage: blocks
   backend: vad
   name: settings.thresh
   scope: model
   yaml_path: blocks.vad.settings.thresh
+  effect: hot
 - stage: blocks
   backend: vad
   name: settings.unanswered_reopen_ms
   scope: model
   yaml_path: blocks.vad.settings.unanswered_reopen_ms
+  effect: hot
+  effect_note: 含派生字段重算
 - stage: blocks
   backend: vad
   name: settings.vad_firered_model_dir
   scope: model
   yaml_path: blocks.vad.settings.vad_firered_model_dir
+  effect: restart
 - stage: deployment
   backend: null
   name: external_console.allocator_mode
   scope: global
   yaml_path: deployment.external_console.allocator_mode
+  effect: restart
 - stage: deployment
   backend: null
   name: external_console.console_lb_mode
   scope: global
   yaml_path: deployment.external_console.console_lb_mode
+  effect: restart
 - stage: deployment
   backend: null
   name: external_console.instances_seed_path
   scope: global
   yaml_path: deployment.external_console.instances_seed_path
+  effect: restart
 - stage: deployment
   backend: null
   name: external_console.speech_to_speech_url
   scope: global
   yaml_path: deployment.external_console.speech_to_speech_url
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.api_key
   scope: global
   yaml_path: evals.big_bench_audio.api_key
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.eval_args
   scope: global
   yaml_path: evals.big_bench_audio.eval_args
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.job_id
   scope: global
   yaml_path: evals.big_bench_audio.job_id
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.label
   scope: global
   yaml_path: evals.big_bench_audio.label
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.llm_base_url
   scope: global
   yaml_path: evals.big_bench_audio.llm_base_url
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.llm_model
   scope: global
   yaml_path: evals.big_bench_audio.llm_model
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.push_to_hub
   scope: global
   yaml_path: evals.big_bench_audio.push_to_hub
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.report_dir
   scope: global
   yaml_path: evals.big_bench_audio.report_dir
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.serve_args
   scope: global
   yaml_path: evals.big_bench_audio.serve_args
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.source_revision
   scope: global
   yaml_path: evals.big_bench_audio.source_revision
+  effect: restart
 - stage: evals
   backend: null
   name: big_bench_audio.subset
   scope: global
   yaml_path: evals.big_bench_audio.subset
+  effect: restart
 - stage: integrations
   backend: null
   name: callback.console_config_url
   scope: service
   yaml_path: integrations.callback.console_config_url
+  effect: restart
 - stage: integrations
   backend: null
   name: callback.java_base
   scope: service
   yaml_path: integrations.callback.java_base
+  effect: restart
 - stage: integrations
   backend: null
   name: callback.meeting_internal_token
   scope: service
   yaml_path: integrations.callback.meeting_internal_token
+  effect: restart
 - stage: integrations
   backend: null
   name: callback.meeting_tenant_id
   scope: service
   yaml_path: integrations.callback.meeting_tenant_id
+  effect: restart
 - stage: integrations
   backend: null
   name: internal.admin_token
   scope: service
   yaml_path: integrations.internal.admin_token
+  effect: restart
 - stage: integrations
   backend: null
   name: internal.token
   scope: service
   yaml_path: integrations.internal.token
+  effect: restart
 - stage: integrations
   backend: null
   name: observability.duplex_kv_bridge_url
   scope: service
   yaml_path: integrations.observability.duplex_kv_bridge_url
+  effect: restart
 - stage: integrations
   backend: null
   name: observability.metrics_log
   scope: service
   yaml_path: integrations.observability.metrics_log
+  effect: restart
 - stage: integrations
   backend: null
   name: observability.metrics_log_backups
   scope: service
   yaml_path: integrations.observability.metrics_log_backups
+  effect: restart
 - stage: integrations
   backend: null
   name: observability.metrics_log_max_bytes
   scope: service
   yaml_path: integrations.observability.metrics_log_max_bytes
+  effect: restart
 - stage: integrations
   backend: null
   name: paths.qwen3_tts_model_path
   scope: service
   yaml_path: integrations.paths.qwen3_tts_model_path
+  effect: restart
 - stage: integrations
   backend: null
   name: paths.qwen3_tts_repo
   scope: service
   yaml_path: integrations.paths.qwen3_tts_repo
+  effect: restart
 - stage: integrations
   backend: null
   name: paths.silero_vad_repo_path
   scope: service
   yaml_path: integrations.paths.silero_vad_repo_path
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.anthropic_api_key
   scope: service
   yaml_path: integrations.providers.anthropic_api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.audio_llm_api_key
   scope: service
   yaml_path: integrations.providers.audio_llm_api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.dashscope_api_key
   scope: service
   yaml_path: integrations.providers.dashscope_api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.drama3_api_key
   scope: service
   yaml_path: integrations.providers.drama3_api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.hf_token
   scope: service
   yaml_path: integrations.providers.hf_token
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.minimax_api_key
   scope: service
   yaml_path: integrations.providers.minimax_api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: providers.openai_api_key
   scope: service
   yaml_path: integrations.providers.openai_api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.api_key
   scope: service
   yaml_path: integrations.ser.api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.base_url
   scope: service
   yaml_path: integrations.ser.base_url
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.max_inflight
   scope: service
   yaml_path: integrations.ser.max_inflight
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.min_confidence
   scope: service
   yaml_path: integrations.ser.min_confidence
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.min_margin
   scope: service
   yaml_path: integrations.ser.min_margin
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.provider
   scope: service
   yaml_path: integrations.ser.provider
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.silence_rms_floor
   scope: service
   yaml_path: integrations.ser.silence_rms_floor
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.timeout_ms
   scope: service
   yaml_path: integrations.ser.timeout_ms
+  effect: restart
 - stage: integrations
   backend: null
   name: ser.wait_timeout_s
   scope: service
   yaml_path: integrations.ser.wait_timeout_s
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.api_key
   scope: service
   yaml_path: integrations.voiceprint.api_key
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.device
   scope: service
   yaml_path: integrations.voiceprint.device
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.encoder_dir
   scope: service
   yaml_path: integrations.voiceprint.encoder_dir
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.infer_timeout_ms
   scope: service
   yaml_path: integrations.voiceprint.infer_timeout_ms
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.max_audio_ms
   scope: service
   yaml_path: integrations.voiceprint.max_audio_ms
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.max_bytes
   scope: service
   yaml_path: integrations.voiceprint.max_bytes
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.max_concurrency
   scope: service
   yaml_path: integrations.voiceprint.max_concurrency
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.min_speech_ms
   scope: service
   yaml_path: integrations.voiceprint.min_speech_ms
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.model
   scope: service
   yaml_path: integrations.voiceprint.model
+  effect: restart
 - stage: integrations
   backend: null
   name: voiceprint.queue_capacity
   scope: service
   yaml_path: integrations.voiceprint.queue_capacity
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.num_pipelines
   scope: pipeline
   yaml_path: pipelines.prod.num_pipelines
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.diarization
   scope: pipeline
   yaml_path: pipelines.prod.options.diarization
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.diarization_dtype
   scope: pipeline
   yaml_path: pipelines.prod.options.diarization_dtype
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.diarization_model_name
   scope: pipeline
   yaml_path: pipelines.prod.options.diarization_model_name
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.enable_live_transcription
   scope: pipeline
   yaml_path: pipelines.prod.options.enable_live_transcription
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.enable_visemes
   scope: pipeline
   yaml_path: pipelines.prod.options.enable_visemes
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.stv_device
   scope: pipeline
   yaml_path: pipelines.prod.options.stv_device
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.options.stv_model_name
   scope: pipeline
   yaml_path: pipelines.prod.options.stv_model_name
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.stages.llm
   scope: pipeline
   yaml_path: pipelines.prod.stages.llm
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.stages.stt
   scope: pipeline
   yaml_path: pipelines.prod.stages.stt
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.stages.tts
   scope: pipeline
   yaml_path: pipelines.prod.stages.tts
+  effect: restart
 - stage: pipelines
   backend: null
   name: prod.stages.vad
   scope: pipeline
   yaml_path: pipelines.prod.stages.vad
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.console_url
   scope: pipeline
   yaml_path: runtime.agent.console_url
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.declaration_file
   scope: pipeline
   yaml_path: runtime.agent.declaration_file
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.deployment_manifest
   scope: pipeline
   yaml_path: runtime.agent.deployment_manifest
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.enabled
   scope: pipeline
   yaml_path: runtime.agent.enabled
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.heartbeat_s
   scope: pipeline
   yaml_path: runtime.agent.heartbeat_s
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.log_max_lines
   scope: pipeline
   yaml_path: runtime.agent.log_max_lines
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.machine_id
   scope: pipeline
   yaml_path: runtime.agent.machine_id
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.pipeline_host
   scope: pipeline
   yaml_path: runtime.agent.pipeline_host
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.pipeline_log
   scope: pipeline
   yaml_path: runtime.agent.pipeline_log
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.pipeline_port
   scope: pipeline
   yaml_path: runtime.agent.pipeline_port
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.register_code
   scope: pipeline
   yaml_path: runtime.agent.register_code
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.supervisor_program
   scope: pipeline
   yaml_path: runtime.agent.supervisor_program
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.supervisor_socket
   scope: pipeline
   yaml_path: runtime.agent.supervisor_socket
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.target_env
   scope: pipeline
   yaml_path: runtime.agent.target_env
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.target_yaml
   scope: pipeline
   yaml_path: runtime.agent.target_yaml
+  effect: restart
 - stage: runtime
   backend: null
   name: agent.token_file
   scope: pipeline
   yaml_path: runtime.agent.token_file
+  effect: restart
 - stage: runtime
   backend: null
   name: instance.id
   scope: pipeline
   yaml_path: runtime.instance.id
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.agent_name
   scope: service
   yaml_path: runtime.livekit_worker.agent_name
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.api_key
   scope: service
   yaml_path: runtime.livekit_worker.api_key
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.api_secret
   scope: service
   yaml_path: runtime.livekit_worker.api_secret
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.asr_base_url
   scope: service
   yaml_path: runtime.livekit_worker.asr_base_url
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.asr_max_attempts
   scope: service
   yaml_path: runtime.livekit_worker.asr_max_attempts
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.asr_max_segment_sec
   scope: service
   yaml_path: runtime.livekit_worker.asr_max_segment_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.asr_mode
   scope: service
   yaml_path: runtime.livekit_worker.asr_mode
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.diarization_base_url
   scope: service
   yaml_path: runtime.livekit_worker.diarization_base_url
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.diarization_max_subsegments
   scope: service
   yaml_path: runtime.livekit_worker.diarization_max_subsegments
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.diarization_min_sub_sec
   scope: service
   yaml_path: runtime.livekit_worker.diarization_min_sub_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.diarization_timeout_sec
   scope: service
   yaml_path: runtime.livekit_worker.diarization_timeout_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.health_port
   scope: service
   yaml_path: runtime.livekit_worker.health_port
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.load_threshold
   scope: service
   yaml_path: runtime.livekit_worker.load_threshold
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.max_speech_sec
   scope: service
   yaml_path: runtime.livekit_worker.max_speech_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.ser_gateway_base_url
   scope: service
   yaml_path: runtime.livekit_worker.ser_gateway_base_url
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.ser_health_path
   scope: service
   yaml_path: runtime.livekit_worker.ser_health_path
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.url
   scope: service
   yaml_path: runtime.livekit_worker.url
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.vad_min_silence_sec
   scope: service
   yaml_path: runtime.livekit_worker.vad_min_silence_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.vad_min_speech_sec
   scope: service
   yaml_path: runtime.livekit_worker.vad_min_speech_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.vad_prefix_padding_sec
   scope: service
   yaml_path: runtime.livekit_worker.vad_prefix_padding_sec
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.voice_asr_model
   scope: service
   yaml_path: runtime.livekit_worker.voice_asr_model
+  effect: restart
 - stage: runtime
   backend: null
   name: livekit_worker.voice_gateway_base_url
   scope: service
   yaml_path: runtime.livekit_worker.voice_gateway_base_url
+  effect: restart
 - stage: runtime
   backend: null
   name: process_env.hf_hub_offline
   scope: process
   yaml_path: runtime.process_env.hf_hub_offline
+  effect: container
+  effect_note: import 期投影 env
 - stage: runtime
   backend: null
   name: process_env.nltk_data
   scope: process
   yaml_path: runtime.process_env.nltk_data
+  effect: container
+  effect_note: import 期路径投影
 - stage: runtime
   backend: null
   name: process_env.parakeet_cuda_graphs
   scope: process
   yaml_path: runtime.process_env.parakeet_cuda_graphs
+  effect: container
+  effect_note: import 期投影 env
 - stage: runtime
   backend: null
   name: process_env.pytorch_cuda_alloc_conf
   scope: process
   yaml_path: runtime.process_env.pytorch_cuda_alloc_conf
+  effect: container
+  effect_note: import 期投影 env
 - stage: runtime
   backend: null
   name: process_env.tokenizers_parallelism
   scope: process
   yaml_path: runtime.process_env.tokenizers_parallelism
+  effect: container
+  effect_note: import 期投影 env
 - stage: runtime
   backend: null
   name: process_env.transformers_offline
   scope: process
   yaml_path: runtime.process_env.transformers_offline
+  effect: container
+  effect_note: import 期投影 env
 - stage: runtime
   backend: null
   name: server.host
   scope: service
   yaml_path: runtime.server.host
+  effect: restart
+  effect_note: 重启窗口期连接可自愈
 - stage: runtime
   backend: null
   name: server.ice_servers
   scope: service
   yaml_path: runtime.server.ice_servers
+  effect: restart
 - stage: runtime
   backend: null
   name: server.port
   scope: service
   yaml_path: runtime.server.port
+  effect: restart
+  effect_note: 重启窗口期连接可自愈
+effect_stats:
+  hot: 20
+  restart: 123
+  container: 6
+coverage: 143/149

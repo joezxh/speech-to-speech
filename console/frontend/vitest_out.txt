@@ -1,0 +1,3265 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mD:/work/qwen-audio-agent/speech-to-speech-src/console/frontend[39m
+
+ [32m✓[39m src/features/voice/transport/events.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m src/views/models.viewmodel.spec.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 31[2mms[22m[39m
+ [32m✓[39m src/views/machines.viewmodel.spec.ts [2m([22m[2m39 tests[22m[2m)[22m[90m 84[2mms[22m[39m
+ [32m✓[39m src/features/voice/audio/sent-audio.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m src/utils/topoLayout.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m src/features/voice/audio/playback-capture.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 28[2mms[22m[39m
+ [32m✓[39m src/views/pipeline-template.viewmodel.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32m✓[39m src/features/pipeline/model/metrics.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m src/views/services.viewmodel.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 31[2mms[22m[39m
+ [32m✓[39m src/views/deploy.viewmodel.spec.ts [2m([22m[2m48 tests[22m[2m)[22m[90m 49[2mms[22m[39m
+ [32m✓[39m src/features/pipeline/pipeline.viewmodel.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 55[2mms[22m[39m
+ [32m✓[39m src/features/voice/useBubbles.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 31[2mms[22m[39m
+ [32m✓[39m src/api/sessionRecords.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+ [32m✓[39m src/stores/models.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m src/stores/sessionRecords.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 46[2mms[22m[39m
+ [32m✓[39m src/stores/services.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 50[2mms[22m[39m
+ [32m✓[39m src/features/voice/transport/s2s-client.spec.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 39[2mms[22m[39m
+ [32m✓[39m src/utils/clusterKpis.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m src/stores/voice.spec.ts [2m([22m[2m23 tests[22m[2m)[22m[90m 61[2mms[22m[39m
+ [32m✓[39m src/features/voice/useTurnLatency.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/views/overviewViewSections.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/utils/permissions.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m src/views/templatePanel.viewmodel.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m src/views/traffic.viewmodel.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m src/stores/templates.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m src/stores/smartSettings.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m src/styles/voiceStageGeometry.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 204[2mms[22m[39m
+ [32m✓[39m src/views/pipeline-manage.viewmodel.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/utils/instances-view.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/views/overview.viewmodel.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m src/styles/hex-ban.spec.ts [2m([22m[2m1 test[22m[2m)[22m[90m 117[2mms[22m[39m
+ [32m✓[39m src/features/voice/transport/turn-latency.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/features/voice/audio/meter.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/features/voice/archive/tool-text.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/layouts/consoleLayout.viewmodel.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+ [32m✓[39m src/utils/clusterStatus.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/api/clusters.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/utils/clusterForm.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/views/templates.viewmodel.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/components/voiceWizard.viewmodel.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/utils/format.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/views/trafficViewModel.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/composables/useRealtimeTicket.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+ [2m[90m↓[39m[22m src/styles/antd-free.spec.ts [2m([22m[2m1 test[22m[2m | [22m[33m1 skipped[39m[2m)[22m
+ [31m❯[39m src/views/instancesViewHost.spec.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[90m 26[2mms[22m[39m
+[31m   [31m×[31m InstancesView host drilldown (spec §6 决议③)[2m > [22mreads route.query.host and feeds it into the search[90m 23[2mms[22m[31m[39m
+[31m     → expected '<script setup lang="ts">\r\n// Task 1…' to contain 'filterMachines'[39m
+ [32m✓[39m src/utils/host.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m src/views/voice.viewmodel.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/views/historyExcerptCss.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m src/composables/useMetadataDictionary.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/utils/alert.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m src/utils/error.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+ [32m✓[39m src/utils/voice-text.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 26[2mms[22m[39m
+ [32m✓[39m src/utils/runtime-view.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32m✓[39m src/utils/analysis-format.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m src/utils/turn-latency-format.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m src/stores/cluster.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m src/components/models/i18n.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 105[2mms[22m[39m
+ [32m✓[39m src/views/voiceTools.viewmodel.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/views/toolsView.viewmodel.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m src/views/ModelsView.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 129[2mms[22m[39m
+ [32m✓[39m src/components/models/ProviderTab.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 250[2mms[22m[39m
+ [32m✓[39m src/components/models/BackendTab.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 285[2mms[22m[39m
+ [32m✓[39m src/components/models/pagination.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 375[2mms[22m[39m
+ [32m✓[39m src/components/deploy/CatalogEntryDrawer.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 493[2mms[22m[39m
+ [32m✓[39m src/components/models/CardTab.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 508[2mms[22m[39m
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 基础渲染 > 渲染 全部入口 + 9 个 stage 节点
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 基础渲染 > 默认选中「全部」stage
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 基础渲染 > defaultStage prop 能覆盖默认选中
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 基础渲染 > 标题栏渲染机器 ID（a-modal title 属性）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > stage 切换 > 点击左侧 STT 节点后选中并显示 STT 参数
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 控件绑定（未知元素属性断言） > 有 choices 的参数渲染 a-select
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 控件绑定（未知元素属性断言） > integer 类型渲染 a-input-number
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 控件绑定（未知元素属性断言） > string 默认类型渲染 a-input
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 控件绑定（未知元素属性断言） > patch 有值时优先显示 patch（a-input value 绑定）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 控件绑定（未知元素属性断言） > patch 无值时显示 actual（a-select value 绑定）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 控件绑定（未知元素属性断言） > defaultLoadParams 兜底：目录无值时显示模型默认值
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 按所选模型 backend 过滤参数视图 > 选中 backend=qwen3-asr 的模型时，只显示该后端参数 + 共享参数
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 按所选模型 backend 过滤参数视图 > 未选模型（stageModelBackends 缺省）时显示该 stage 全部参数
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 按所选模型 backend 过滤参数视图 > stage 徽章计数按过滤后的行数统计（3 = 共享2 + qwen3-asr专属1）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 按所选模型 backend 过滤参数视图 > 选中模型时显示模型上下文行（过滤说明 + 模型下拉回显当前值）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 按所选模型 backend 过滤参数视图 > 引擎 stage 未选模型时仍显示下拉（placeholder 引导选择）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 按所选模型 backend 过滤参数视图 > 模型重载成功/失败反馈渲染在 footer 上方
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > apply 按钮状态（disabled 属性绑定） > hotPatch 空时 apply-hot 按钮 disabled
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > apply 按钮状态（disabled 属性绑定） > hotPatch 非空时 apply-hot 按钮 enabled（disabled=false）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > apply 按钮状态（disabled 属性绑定） > loading 时按钮 disabled（Button loading 态）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > apply 按钮状态（disabled 属性绑定） > modelPatch 有值时模型重载按钮 enabled 且显示数量
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 保存草稿按钮 > 点击保存草稿会调用父组件落库回调
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 保存草稿按钮 > 保存中不重复提交（disabled + loading）
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+stderr | src/components/deploy/DeployParamsModal.spec.ts > DeployParamsModal > 保存草稿按钮 > 保存结果通过 aria-live 反馈区播报
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-radio-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-search
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-input
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: a-modal
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DeployParamsModal open=true machineId="test-machine-1" profile="default"  ... > 
+  at <VTUROOT>
+
+ [32m✓[39m src/components/deploy/DeployParamsModal.spec.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 876[2mms[22m[39m
+ [32m✓[39m src/stores/tools.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+stderr | src/i18n/i18n.spec.ts
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/router.spec.ts
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/router.spec.ts > shell routing > mounts the voice face at / as a child of ConsoleLayout
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+ [32m✓[39m src/components/proto/smartSettingsPanel.spec.ts [2m([22m[2m1 test[22m[2m)[22m[90m 95[2mms[22m[39m
+stderr | src/router/router.spec.ts > shell routing > keeps the console namespace record componentless
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/router.spec.ts > shell routing > inherits face and requiresAuth on console children
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/router.spec.ts > shell routing > gates the voice face behind auth
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/router.spec.ts > shell routing > defaults /console to overview
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/router.spec.ts > shell routing > 管线管理已下线：菜单/路由消失，旧路径重定向到管线模板
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+ [32m✓[39m src/router/router.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 26[2mms[22m[39m
+
+stderr | src/router/router.spec.ts > shell routing > redirects every legacy path to its new name
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+ [32m✓[39m src/components/voice/StageTranscript.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 122[2mms[22m[39m
+stderr | src/i18n/i18n.spec.ts > i18n parity > every navKey from routes resolves in both locales
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+ [32m✓[39m src/i18n/i18n.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 206[2mms[22m[39m
+
+ [32m✓[39m src/components/proto/proto.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 244[2mms[22m[39m
+ [32m✓[39m src/components/voice/SessionCards.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 220[2mms[22m[39m
+stderr | src/components/voice/SessionRecordDetail.spec.ts > SessionRecordDetail 片段回放 > clips 按 messageOrdinal 对齐消息行：每条消息行下渲染对应片段 pill
+[i18n] missing key "sessions.noMessages" for locale "zh"
+[i18n] missing key "sessions.noMessages" for locale "en"
+ [32m✓[39m src/components/voice/SessionRecordDetail.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 291[2mms[22m[39m
+
+stderr | src/components/voice/SessionRecordDetail.spec.ts > SessionRecordDetail 片段回放 > 回放成功：按 (recordId, clipId) 拉字节并进入播放态
+Not implemented: HTMLMediaElement's play() method
+
+ [32m✓[39m src/views/HistoryView.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 643[2mms[22m[39m
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 右栏常驻卡 > 不再有 open/close 抽屉语义：无关闭按钮，双 tab 常驻
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live=null saveState="saved"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live=null saveState="saved"  ... > 
+  at <App>
+
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 右栏常驻卡 > 点 tab 发 update:tab
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live=null saveState="saved"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live=null saveState="saved"  ... > 
+  at <App>
+
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 右栏常驻卡 > 传入 live 卡：卡片流置顶渲染 live 卡（进行中）
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live= {
+  entries: [ { key: 'u:1', role: 'user', text: '你好', partial: false } ],
+  pipelineSessionId: 'psid-live',
+  instanceId: 'inst-1',
+  node: 'node-a',
+  startedAtMs: 1797954503104
+} saveState="pending"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live= {
+  entries: [ { key: 'u:1', role: 'user', text: '你好', partial: false } ],
+  pipelineSessionId: 'psid-live',
+  instanceId: 'inst-1',
+  node: 'node-a',
+  startedAtMs: 1797954503104
+} saveState="pending"  ... > 
+  at <App>
+
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 会话记录倒序 > live 卡置顶，saved 卡按 createdAt 倒序
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live= {
+  entries: [],
+  pipelineSessionId: 'psid-live',
+  instanceId: 'inst-1',
+  node: 'node-a',
+  startedAtMs: 1797954503183
+} saveState="saved"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="log" live= {
+  entries: [],
+  pipelineSessionId: 'psid-live',
+  instanceId: 'inst-1',
+  node: 'node-a',
+  startedAtMs: 1797954503183
+} saveState="saved"  ... > 
+  at <App>
+
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 访问路由 tab（原型 v-row 键值行） > 键值行 ≥10，policy/registry 来自注入的集群数据
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="route" live=null saveState="saved"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="route" live=null saveState="saved"  ... > 
+  at <App>
+
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 访问路由 tab（原型 v-row 键值行） > live 卡数据进键值行：端点 node:8765 与会话 ID
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="route" live= {
+  entries: [],
+  pipelineSessionId: 'psid-route',
+  instanceId: 'inst-9',
+  node: 'node-a',
+  startedAtMs: 1797954503240
+} saveState="saved"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="route" live= {
+  entries: [],
+  pipelineSessionId: 'psid-route',
+  instanceId: 'inst-9',
+  node: 'node-a',
+  startedAtMs: 1797954503240
+} saveState="saved"  ... > 
+  at <App>
+
+stderr | src/components/voice/SessionLogPanel.spec.ts > SessionLogPanel 访问路由 tab（原型 v-row 键值行） > 当前音色来自 voice store；工具开关点击发 tool-change
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="route" live=null saveState="saved"  ... > 
+  at <App>
+[Vue warn]: Failed to resolve component: PBadge
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <SessionLogPanel tab="route" live=null saveState="saved"  ... > 
+  at <App>
+
+ [32m✓[39m src/components/voice/SessionLogPanel.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 326[2mms[22m[39m
+ [32m✓[39m src/styles/tokens.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32m✓[39m src/components/proto/ServiceFormModal.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 597[2mms[22m[39m
+stderr | src/views/ServicesView.spec.ts > services view > renders prototype blocks
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > hides all write actions for operator
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > shows all write actions for admin including delete
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > renders a single colspan=10 cell for an empty table
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > shows a numeric sublabel on each KPI card
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > shows the raw kind when it is not one of the six prototype kinds
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > renders nine category chips including the three new groups
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > renders a pager with prev/next and clamps the page
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > resets to page one on category change and clamps when page size grows
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > renders endpoint, serviceKey/source, modelName/modelCardId and updatedAt meta lines
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > verify button calls the new store.verifyOne(row) signature with endpoint
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > asks for two-step delete confirmation then calls store.remove and toasts
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > cancel in the delete dialog does not call store.remove
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+stderr | src/views/ServicesView.spec.ts > services view > does not render delete button without write permission even with rows
+[Vue warn]: Failed to resolve component: router-link
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <ServicesView> 
+  at <App>
+
+ [32m✓[39m src/views/ServicesView.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 864[2mms[22m[39m
+stderr | src/router/nav.spec.ts
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/nav.spec.ts > buildNavGroups > front 组的菜单项不允许重复（会话历史 / 工具 各只出现一次）
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+stderr | src/router/nav.spec.ts > buildNavGroups > 所有组的 labelKey 全局唯一
+[Vue Router warn]: The route named "console" has a child without a name and an empty path. Using that name won't render the empty path child so you probably want to move the name to the child instead. If this is intentional, add a name to the child route to remove the warning.
+
+ [32m✓[39m src/router/nav.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/stores/locale.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m src/components/deploy/DeployCatalogTab.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 573[2mms[22m[39m
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > 渲染标题、引擎可达标记与归一后的六张统计卡
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > 事件表渲染真实后端行：ISO 时间、扁平 LCP、payload 概率摘要与置信度
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > 提交 session 与事件类型筛选时，查询参数进入 listKvProbeEvents
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > 配置抽屉：切换启用开关后保存，PUT patch 只含变更字段并提示成功
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > 保存返回 enable 字段 restart_required 失败时，警告含字段名与重启提示
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > state 显式 engine_reachable=false 时显示不可达，但事件表仍渲染
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+stderr | src/views/KvProbeView.spec.ts > KvProbeView W7 > state 请求 reject 时静默降级为不可达且不影响事件表
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+
+ [32m✓[39m src/views/KvProbeView.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 3372[2mms[22m[39m
+   [33m[2m✓[22m[39m KvProbeView W7[2m > [22m渲染标题、引擎可达标记与归一后的六张统计卡 [33m882[2mms[22m[39m
+   [33m[2m✓[22m[39m KvProbeView W7[2m > [22m配置抽屉：切换启用开关后保存，PUT patch 只含变更字段并提示成功 [33m972[2mms[22m[39m
+   [33m[2m✓[22m[39m KvProbeView W7[2m > [22m保存返回 enable 字段 restart_required 失败时，警告含字段名与重启提示 [33m604[2mms[22m[39m
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/views/instancesViewHost.spec.ts > InstancesView host drilldown (spec §6 决议③) > reads route.query.host and feeds it into the search
+AssertionError: expected '<script setup lang="ts">\r\n// Task 1…' to contain 'filterMachines'
+
+- Expected
++ Received
+
+- filterMachines
++ <script setup lang="ts">
+
++ // Task 12（2026-11-17 原型对齐计划）：机器管理页按原型重写（§4.5）。
+
++ // 告警条 / 搜索+两按钮 / 12 列机器表（mtbl）/ 内联展开负载清单（svcrow，含模型/参数/显存）/
+
++ // 新增两步模态 + 三步测试面板 / 编辑模态。原型外的运行时/日志观测面板已移除。
+
++ import { computed, onBeforeUnmount, ref, watch } from 'vue'
+
++ import { useI18n } from 'vue-i18n'
+
++ import { useRoute, useRouter } from 'vue-router'
+
++ 
+
++ import PBadge from '@/components/proto/PBadge.vue'
+
++ import PDot from '@/components/proto/PDot.vue'
+
++ import type { PColumn } from '@/components/proto/PTable.vue'
+
++ import MachineFormModal from '@/components/proto/MachineFormModal.vue'
+
++ import ErrorBanner from '@/components/ErrorBanner.vue'
+
++ import { AppError } from '@/api/client'
+
++ import { listModels, type ModelCard } from '@/api/models'
+
++ import {
+
++   getMachineRelation,
+
++   issueMachineCommand,
+
++   listMachineCommands,
+
++   listMachineRelations
+
++ } from '@/api/machines'
+
++ import { machineConfigApi, type AgentSyncRun } from '@/api/machineConfig'
+
++ import MachineRelationDrawer from '@/components/machines/MachineRelationDrawer.vue'
+
++ import MachineRelationFilters from '@/components/machines/MachineRelationFilters.vue'
+
++ import MachineRelationRowDetail from '@/components/machines/MachineRelationRowDetail.vue'
+
++ import type {
+
++   MachineCommandView,
+
++   MachineRelationDetail,
+
++   MachineRelationRow,
+
++   MachineRow,
+
++   CommandKind,
+
++   RelationFilterState,
+
++   RelationSort,
+
++   RelationSortKey,
+
++   WorkloadRow
+
++ } from '@/views/machines.viewmodel'
+
++ import {
+
++   buildReloadPayload,
+
++   EMPTY_RELATION_FILTERS,
+
++   filterMachineRelations,
+
++   PIPELINE_COMPARE_TONE,
+
++   RELOAD_MODULES,
+
++   SNAPSHOT_STATE_TONE,
+
++   type ReloadModule
+
++ } from '@/views/machines.viewmodel'
+
++ import { useLogsStore } from '@/stores/logs'
+
++ import { useMachineStore } from '@/stores/machine'
+
++ import { useAuthStore } from '@/stores/auth'
+
++ import {
+
++   commandActions,
+
++   healthState,
+
++   latestHealth,
+
++   nodeMetricSummary,
+
++   buildModelAliases,
+
++   resolveModelLabel,
+
++   workloadParamPort,
+
++   serviceIdOf,
+
++   formatLastSeen,
+
++   vramSummary,
+
++   vramWatermark,
+
++   workloadParamEntries
+
++ } from './machines.viewmodel'
+
++ 
+
++ const { t } = useI18n()
+
++ const route = useRoute()
+
++ const router = useRouter()
+
++ const store = useMachineStore()
+
++ const logsStore = useLogsStore()
+
++ const auth = useAuthStore()
+
++ 
+
++ // 拓扑下钻（?host=）映射为筛选器搜索词：host 命中机器 ID / 地址 / 管线 / 模型 / 服务。
+
++ const filters = ref<RelationFilterState>({ ...EMPTY_RELATION_FILTERS, q: String(route.query.host ?? '') })
+
++ watch(
+
++   () => route.query.host,
+
++   (host) => {
+
++     if (host) filters.value = { ...filters.value, q: String(host) }
+
++   }
+
++ )
+
++ const sort = ref<RelationSort>({ key: 'machineId', dir: 'asc' })
+
++ const error = ref('')
+
++ const notice = ref('')
+
++ const commands = ref<Record<string, MachineCommandView[]>>({})
+
++ const expanded = ref<string | null>(null)
+
++ // 关联摘要（5s 轮询）与详情（按需拉取）分离，避免大 JSON 反复传输。
+
++ const relationRows = ref<MachineRelationRow[]>([])
+
++ const relationLoaded = ref(false)
+
++ const details = ref<Record<string, MachineRelationDetail | null>>({})
+
++ const drawerOpen = ref(false)
+
++ const drawerId = ref('')
+
++ const drawerLoading = ref(false)
+
++ const formOpen = ref(false)
+
++ const formMode = ref<'create' | 'edit'>('create')
+
++ const formTarget = ref<MachineRow | null>(null)
+
++ const reloadModules = ref<ReloadModule[]>([...RELOAD_MODULES])
+
++ const modelCards = ref<ModelCard[]>([])
+
++ const modelAliases = computed(() => buildModelAliases(modelCards.value))
+
++ 
+
++ // 采集：触发机器端 Agent 拉取当前配置运行的 pipeline，并由后端幂等同步
+
++ // pipeline / 模型 / 参数 / 服务及关联关系（POST /machines/{id}/agent-sync）。
+
++ const collecting = ref<Record<string, boolean>>({})
+
++ const collectResult = ref<Record<string, AgentSyncRun | null>>({})
+
++ const canCollect = computed(() => auth.hasPermission('console:machine:operate'))
+
++ 
+
++ function collectNotice(run: AgentSyncRun): string {
+
++   const s = run.summary ?? {}
+
++   const counts = t('machines.admin.collect.counts', {
+
++     pipelines: s.pipelines ?? 0,
+
++     models: s.models ?? 0,
+
++     services: s.services ?? 0,
+
++     params: s.params ?? 0
+
++   })
+
++   if (run.status === 'failed') {
+
++     return (
+
++       t('machines.admin.collect.failed') +
+
++       '：' +
+
++       ((run.errors ?? []).join('; ') || t('machines.admin.collect.unknown'))
+
++     )
+
++   }
+
++   const base =
+
++     run.status === 'partial'
+
++       ? t('machines.admin.collect.partial')
+
++       : t('machines.admin.collect.success')
+
++   const parts: string[] = [counts]
+
++   const ms = s.modelSync
+
++   if (ms && ((ms.added ?? []).length || (ms.changed ?? []).length)) {
+
++     parts.push(
+
++       t('machines.admin.collect.modelSync', {
+
++         added: (ms.added ?? []).length,
+
++         changed: (ms.changed ?? []).length
+
++       })
+
++     )
+
++   }
+
++   const m = run.missing ?? {}
+
++   const missModels = (m.unregisteredModels ?? []).length
+
++   const missServices = (m.unregisteredServices ?? []).length
+
++   const missParams = (m.unmappedParams ?? []).length
+
++   if (missModels || missServices || missParams) {
+
++     parts.push(
+
++       t('machines.admin.collect.missing', {
+
++         models: missModels,
+
++         services: missServices,
+
++         params: missParams
+
++       })
+
++     )
+
++   }
+
++   return base + ' ' + parts.join(' · ')
+
++ }
+
++ 
+
++ function collectNoticeFor(machineId: string): string {
+
++   const run = collectResult.value[machineId]
+
++   return run ? collectNotice(run) : ''
+
++ }
+
++ 
+
++ function collectStatusClass(status: string): string {
+
++   return status === 'ok' ? 'ok' : status === 'partial' ? 'accent' : 'bad'
+
++ }
+
++ 
+
++ async function collect(target: MachineRow | MachineRelationRow): Promise<void> {
+
++   const machine = 'workloads' in target ? target : machineById.value.get(target.machineId)
+
++   if (!machine || collecting.value[machine.machineId] || !canCollect.value) return
+
++   error.value = ''
+
++   notice.value = ''
+
++   collecting.value[machine.machineId] = true
+
++   try {
+
++     const run = await machineConfigApi.agentSync(machine.machineId, 30)
+
++     collectResult.value[machine.machineId] = run
+
++     notice.value = collectNotice(run)
+
++     // 采集后刷新列表与命令回执，使最新状态可见。
+
++     await store.fetch()
+
++     commands.value[machine.machineId] = await listMachineCommands(machine.machineId)
+
++   } catch (caught) {
+
++     collectResult.value[machine.machineId] = null
+
++     error.value = caught instanceof AppError ? caught.message : t('machines.admin.collect.failed')
+
++   } finally {
+
++     collecting.value[machine.machineId] = false
+
++   }
+
++ }
+
++ 
+
++ const DOT_STATE: Record<string, 'ok' | 'warn' | 'draining' | 'bad'> = {
+
++   ok: 'ok',
+
++   pending_register: 'warn',
+
++   draining: 'draining',
+
++   unreachable: 'bad'
+
++ }
+
++ const dotState = (state: string): 'ok' | 'warn' | 'draining' | 'bad' => DOT_STATE[state] ?? 'warn'
+
++ 
+
++ const rows = computed(() => filterMachineRelations(relationRows.value, filters.value, sort.value))
+
++ const machineById = computed(() => new Map(store.machines.map((m) => [m.machineId, m])))
+
++ const detailFor = (machineId: string): MachineRelationDetail | null => details.value[machineId] ?? null
+
++ 
+
++ // 筛选选项从关联摘要推导：没有数据的维度不出现在下拉，绝不伪造"正常"值。
+
++ const filterOptions = computed(() => {
+
++   const uniq = (values: string[]): string[] => [...new Set(values.filter(Boolean))].sort()
+
++   const list = relationRows.value
+
++   return {
+
++     clusters: uniq(list.flatMap((r) => [r.clusterId, r.cluster.name])),
+
++     roles: uniq(list.map((r) => r.role)),
+
++     states: uniq(list.map((r) => r.state)),
+
++     profiles: uniq(list.map((r) => r.profile)),
+
++     pipelines: uniq(list.map((r) => r.pipeline.name)),
+
++     models: uniq(list.flatMap((r) => r.models.ids)),
+
++     services: uniq(list.flatMap((r) => r.services.ids))
+
++   }
+
++ })
+
++ 
+
++ const kpi = computed(() => ({
+
++   total: relationRows.value.length,
+
++   online: relationRows.value.filter((r) => r.snapshot.state === 'online').length,
+
++   drift: relationRows.value.filter(
+
++     (r) => r.params.driftCount > 0 || r.pipelineCompare === 'drift'
+
++   ).length,
+
++   offline: relationRows.value.filter((r) => r.snapshot.state === 'offline').length
+
++ }))
+
++ 
+
++ const SORTABLE: RelationSortKey[] = [
+
++   'machineId', 'cluster', 'state', 'profile', 'pipeline',
+
++   'snapshot', 'models', 'services', 'drift', 'lastSeenAt'
+
++ ]
+
++ 
+
++ function sortByKey(key: string): void {
+
++   if (!(SORTABLE as string[]).includes(key)) return
+
++   const typed = key as RelationSortKey
+
++   sort.value = sort.value.key === typed
+
++     ? { key: typed, dir: sort.value.dir === 'asc' ? 'desc' : 'asc' }
+
++     : { key: typed, dir: 'asc' }
+
++ }
+
++ 
+
++ // 详情按需拉取：展开行与抽屉共用缓存；刷新时强制重取（不伪造缺失数据）。
+
++ async function loadDetail(machineId: string, force = false): Promise<void> {
+
++   if (!force && details.value[machineId]) return
+
++   drawerLoading.value = true
+
++   try {
+
++     details.value[machineId] = await getMachineRelation(machineId)
+
++   } catch (caught) {
+
++     details.value[machineId] = null
+
++     error.value = caught instanceof AppError ? caught.message : t('machines.relation.detailFailed')
+
++   } finally {
+
++     drawerLoading.value = false
+
++   }
+
++ }
+
++ 
+
++ function openDrawer(row: MachineRelationRow): void {
+
++   drawerId.value = row.machineId
+
++   drawerOpen.value = true
+
++   void loadDetail(row.machineId)
+
++ }
+
++ 
+
++ function goPipelineEditor(row: MachineRelationRow): void {
+
++   const detail = detailFor(row.machineId)
+
++   void router.push({
+
++     name: 'pipeline',
+
++     query: {
+
++       machine_id: row.machineId,
+
++       pipeline_id: String(row.pipeline.pipelineId ?? ''),
+
++       instance_id: detail?.instances[0]?.instanceId ?? row.instances.ids[0] ?? '',
+
++       service_id: detail?.services[0]?.serviceId ?? row.services.ids[0] ?? '',
+
++       profile: row.profile,
+
++       sel: 'vad'
+
++     }
+
++   })
+
++ }
+
++ 
+
++ function goPipelineEditorDetail(detail: MachineRelationDetail): void {
+
++   const row = relationRows.value.find((r) => r.machineId === detail.machine.machineId)
+
++   if (row) goPipelineEditor(row)
+
++ }
+
++ 
+
++ // 详情里的机器可能尚未出现在基础列表（store 未刷新），用详情字段兜底构造操作目标。
+
++ function machineFor(detail: MachineRelationDetail): MachineRow {
+
++   const base = machineById.value.get(detail.machine.machineId)
+
++   if (base) return base
+
++   return {
+
++     machineId: detail.machine.machineId,
+
++     addr: detail.machine.addr,
+
++     role: detail.machine.role,
+
++     gpu: detail.machine.gpu,
+
++     gpuTotalGb: detail.machine.gpuTotalGb,
+
++     platform: detail.machine.platform,
+
++     driver: detail.machine.driver,
+
++     version: detail.machine.version,
+
++     state: detail.machine.state,
+
++     registryMode: detail.machine.registryMode,
+
++     agentVersion: detail.machine.agentVersion,
+
++     protocolVersion: null,
+
++     lastSeen: detail.machine.lastSeenAt,
+
++     clusterId: '',
+
++     profile: detail.machine.profile || null,
+
++     workloads: []
+
++   }
+
++ }
+
++ 
+
++ const baseOf = (row: MachineRelationRow): MachineRow | undefined => machineById.value.get(row.machineId)
+
++ const vramOf = (row: MachineRelationRow) => {
+
++   const base = baseOf(row)
+
++   return base ? vramWatermark(base) : null
+
++ }
+
++ const workloadVramOf = (row: MachineRelationRow) => {
+
++   const base = baseOf(row)
+
++   return base ? vramSummary(base.workloads, base.gpuTotalGb) : { usedGb: 0, totalGb: 0, pct: 0 }
+
++ }
+
++ 
+
++ function goDeployRow(row: MachineRelationRow): void {
+
++   const base = baseOf(row)
+
++   if (base) goDeploy(base)
+
++   else void router.push({ name: 'deploy', query: { machine: row.machineId } })
+
++ }
+
++ 
+
++ function verifyRow(row: MachineRelationRow): void {
+
++   const base = baseOf(row)
+
++   if (!base) return
+
++   const serviceId = detailFor(row.machineId)?.services[0]?.serviceId ?? row.services.ids[0] ?? ''
+
++   void issue(base, 'health_check', serviceId)
+
++ }
+
++ 
+
++ function refreshDetail(target: MachineRelationRow | MachineRelationDetail): void {
+
++   const id = 'machine' in target ? target.machine.machineId : target.machineId
+
++   void loadDetail(id, true)
+
++ }
+
++ 
+
++ function onParamsChanged(detail: MachineRelationDetail): void {
+
++   error.value = ''
+
++   notice.value = t('machines.relation.draft.changed')
+
++   void loadDetail(detail.machine.machineId, true).then(() => poll())
+
++ }
+
++ 
+
++ async function onAllParams(detail: MachineRelationDetail): Promise<void> {
+
++   const id = detail.machine.machineId
+
++   drawerLoading.value = true
+
++   try {
+
++     details.value[id] = await getMachineRelation(id, true)
+
++   } catch (caught) {
+
++     error.value = caught instanceof AppError ? caught.message : t('machines.relation.detailFailed')
+
++   } finally {
+
++     drawerLoading.value = false
+
++   }
+
++ }
+
++ 
+
++ async function drawerAction(
+
++   kind: 'collect' | 'deploy' | 'sessions-update' | 'reboot' | 'verify',
+
++   detail: MachineRelationDetail
+
++ ): Promise<void> {
+
++   const base = machineFor(detail)
+
++   if (kind === 'collect') {
+
++     await collect(base)
+
++   } else if (kind === 'deploy') {
+
++     goDeploy(base)
+
++   } else if (kind === 'verify') {
+
++     await issue(base, 'health_check', detail.services[0]?.serviceId ?? '')
+
++   } else {
+
++     await issue(base, kind === 'reboot' ? 'reboot' : 'sessions_update')
+
++   }
+
++ }
+
++ 
+
++ // 告警条：心跳超时（>60s 无 last_seen 更新）与未绑定实例提示由后端字段推导。
+
++ const staleMachines = computed(() =>
+
++   store.machines.filter((m) => {
+
++     if (!m.lastSeen) return true
+
++     return Date.now() - new Date(m.lastSeen).getTime() > 60_000
+
++   })
+
++ )
+
++ 
+
++ const columns: PColumn[] = [
+
++   { key: 'machineId', label: t('machines.admin.columns.machine'), width: 200, sticky: 'start', cls: 'mono' },
+
++   { key: 'role', label: t('machines.admin.columns.role'), width: 80 },
+
++   { key: 'state', label: t('machines.admin.columns.state'), width: 110 },
+
++   { key: 'profile', label: t('machines.relation.columns.profile'), width: 100 },
+
++   { key: 'cluster', label: t('machines.relation.columns.cluster'), width: 110 },
+
++   { key: 'pipeline', label: t('machines.relation.columns.pipeline'), width: 170 },
+
++   { key: 'snapshot', label: t('machines.relation.columns.snapshot'), width: 100 },
+
++   { key: 'compare', label: t('machines.relation.columns.compare'), width: 100 },
+
++   { key: 'models', label: t('machines.relation.columns.models'), width: 70 },
+
++   { key: 'services', label: t('machines.relation.columns.services'), width: 70 },
+
++   { key: 'drift', label: t('machines.relation.columns.drift'), width: 80 },
+
++   { key: 'vram', label: t('machines.admin.columns.vram'), width: 170 },
+
++   { key: 'agentVersion', label: t('machines.admin.columns.agentVersion'), width: 100, cls: 'mono' },
+
++   { key: 'lastSeenAt', label: t('machines.admin.columns.lastSeen'), width: 150 },
+
++   { key: 'actions', label: t('machines.admin.columns.actions'), width: 300, sticky: 'end' }
+
++ ]
+
++ 
+
++ function toggleExpand(id: string): void {
+
++   expanded.value = expanded.value === id ? null : id
+
++   if (expanded.value === id) void loadDetail(id)
+
++ }
+
++ 
+
++ function openCreate(): void {
+
++   formMode.value = 'create'
+
++   formTarget.value = null
+
++   formOpen.value = true
+
++ }
+
++ 
+
++ function openEdit(target: MachineRow | MachineRelationRow): void {
+
++   const machine = 'workloads' in target ? target : machineById.value.get(target.machineId)
+
++   if (!machine) return
+
++   formMode.value = 'edit'
+
++   formTarget.value = machine
+
++   formOpen.value = true
+
++ }
+
++ 
+
++ async function remove(target: MachineRow | MachineRelationRow): Promise<void> {
+
++   if (!window.confirm(t('machines.admin.confirmDelete', { id: target.machineId }))) return
+
++   try {
+
++     await store.remove(target.machineId)
+
++   } catch (caught) {
+
++     error.value = caught instanceof AppError ? caught.message : t('machines.admin.deleteFailed')
+
++   }
+
++ }
+
++ 
+
++ const activeKinds = (machineId: string): string[] =>
+
++   (commands.value[machineId] ?? [])
+
++     .filter((command) => command.status === 'pending' || command.status === 'dispatched')
+
++     .map((command) => command.kind)
+
++ const actionsFor = (machine: MachineRow) => commandActions(machine.state, activeKinds(machine.machineId), true)
+
++ 
+
++ async function issue(machine: MachineRow, kind: CommandKind, serviceId = ''): Promise<void> {
+
++   error.value = ''
+
++   notice.value = ''
+
++   try {
+
++     const payload = kind === 'model_reload' ? buildReloadPayload(reloadModules.value) : undefined
+
++     await issueMachineCommand(machine.machineId, kind, serviceId, payload)
+
++     notice.value = t('machines.action.issued', { kind: t(`machines.action.${kind}`), id: machine.machineId })
+
++     commands.value[machine.machineId] = await listMachineCommands(machine.machineId)
+
++   } catch (caught) {
+
++     error.value = caught instanceof AppError ? caught.message : t('machines.action.failed')
+
++   }
+
++ }
+
++ 
+
++ const checkState = (machine: MachineRow, workload: WorkloadRow) =>
+
++   healthState(latestHealth(commands.value[machine.machineId] ?? [], serviceIdOf(workload)))
+
++ const checkService = (machine: MachineRow, workload: WorkloadRow) =>
+
++   issue(machine, 'health_check', serviceIdOf(workload))
+
++ 
+
++ function goDeploy(machine: MachineRow): void {
+
++   void router.push({ name: 'deploy', query: { machine: machine.machineId } })
+
++ }
+
++ 
+
++ const deploymentCounts = (machine: MachineRow) => ({
+
++   runtime: Object.keys(machine.deployment?.runtime ?? {}).length,
+
++   declared: Object.keys(machine.deployment?.declared ?? {}).length
+
++ })
+
++ 
+
++ function goLogs(machine: MachineRow): void {
+
++   logsStore.filters.process = ['pipeline']
+
++   logsStore.filters.q = machine.machineId
+
++   void logsStore.reload()
+
++   void logsStore.analyze()
+
++   goDeploy(machine)
+
++ }
+
++ 
+
++ async function poll(): Promise<void> {
+
++   // 列表 5s 只刷摘要；快照三段全文在展开/抽屉打开时按需拉，避免轮询放大流量。
+
++   const [rel] = await Promise.allSettled([listMachineRelations(), store.fetch()])
+
++   if (rel.status === 'fulfilled') {
+
++     relationRows.value = rel.value
+
++     relationLoaded.value = true
+
++   } else {
+
++     relationLoaded.value = false
+
++   }
+
++   await Promise.allSettled(
+
++     store.machines.map(async (machine) => {
+
++       commands.value[machine.machineId] = await listMachineCommands(machine.machineId)
+
++     })
+
++   )
+
++ }
+
++ 
+
++ async function loadModelCards(): Promise<void> {
+
++   try {
+
++     modelCards.value = (await listModels()).items
+
++   } catch {
+
++     modelCards.value = []
+
++   }
+
++ }
+
++ 
+
++ void poll()
+
++ void loadModelCards()
+
++ const pollTimer = setInterval(poll, 5000)
+
++ onBeforeUnmount(() => clearInterval(pollTimer))
+
++ </script>
+
++ 
+
++ <template>
+
++   <div class="machines-page">
+
++     <!-- 告警条 -->
+
++     <div v-if="staleMachines.length" class="note">
+
++       {{ t('machines.admin.alertStale', { ids: staleMachines.map((m) => m.machineId).join(', ') }) }}
+
++     </div>
+
++ 
+
++     <!-- 关联 KPI + 多维筛选（摘要数据，5s 轮询） -->
+
++     <div class="rel-kpis">
+
++       <div class="rel-kpi">
+
++         <div class="rel-kpi-label">{{ t('machines.relation.kpi.total') }}</div>
+
++         <div class="rel-kpi-value">{{ kpi.total }}</div>
+
++         <div class="rel-kpi-sub">{{ t('machines.relation.kpi.totalSub') }}</div>
+
++       </div>
+
++       <div class="rel-kpi">
+
++         <div class="rel-kpi-label">{{ t('machines.relation.kpi.online') }}</div>
+
++         <div class="rel-kpi-value">{{ kpi.online }}</div>
+
++         <div class="rel-kpi-sub">{{ t('machines.relation.kpi.onlineSub') }}</div>
+
++       </div>
+
++       <div class="rel-kpi warn">
+
++         <div class="rel-kpi-label">{{ t('machines.relation.kpi.drift') }}</div>
+
++         <div class="rel-kpi-value">{{ kpi.drift }}</div>
+
++         <div class="rel-kpi-sub">{{ t('machines.relation.kpi.driftSub') }}</div>
+
++       </div>
+
++       <div class="rel-kpi bad">
+
++         <div class="rel-kpi-label">{{ t('machines.relation.kpi.offline') }}</div>
+
++         <div class="rel-kpi-value">{{ kpi.offline }}</div>
+
++         <div class="rel-kpi-sub">{{ t('machines.relation.kpi.offlineSub') }}</div>
+
++       </div>
+
++     </div>
+
++     <MachineRelationFilters v-model="filters" :options="filterOptions" />
+
++     <div class="rowline">
+
++       <span class="muted">{{ relationLoaded ? t('machines.poll.every5s') : t('machines.relation.loadFailed') }}</span>
+
++       <span class="spacer"></span>
+
++       <button type="button" class="btn primary" @click="openCreate">{{ t('machines.admin.newMachine') }}</button>
+
++     </div>
+
++ 
+
++     <ErrorBanner v-if="store.error" :error="new AppError('unknown', store.error)" />
+
++     <ErrorBanner v-if="error" :error="new AppError('unknown', error)" />
+
++     <div v-if="notice" class="note">{{ notice }}</div>
+
++ 
+
++     <!-- 12 列机器表（mtbl）；单击展开负载，双击下钻部署页 -->
+
++     <div class="tscroll">
+
++       <table class="tbl mtbl">
+
++         <thead>
+
++           <tr>
+
++             <th
+
++               v-for="col in columns"
+
++               :key="col.key"
+
++               :class="[col.cls, (SORTABLE as string[]).includes(col.key) ? 'sortable' : '']"
+
++               :style="col.width ? { width: col.width + 'px' } : {}"
+
++               @click="sortByKey(col.key)"
+
++             >
+
++               {{ col.label }}<span v-if="sort.key === col.key" class="sort-mark">{{ sort.dir === 'asc' ? ' ▲' : ' ▼' }}</span>
+
++             </th>
+
++           </tr>
+
++         </thead>
+
++         <tbody>
+
++           <template v-for="row in rows" :key="row.machineId">
+
++             <tr
+
++               class="clickable"
+
++               :data-machine="row.machineId"
+
++               @click="toggleExpand(row.machineId)"
+
++               @dblclick="goDeployRow(row)"
+
++             >
+
++               <td class="mono">
+
++                 <PDot :state="dotState(row.state)" />
+
++                 {{ row.machineId }}
+
++                 <small class="addr">{{ row.addr }}</small>
+
++               </td>
+
++               <td>{{ row.role }}</td>
+
++               <td><PBadge kind="equal" :text="t(`machines.status.${row.state}`)" /></td>
+
++               <td>{{ row.profile }}</td>
+
++               <td>{{ row.cluster.name || row.clusterId || '—' }}</td>
+
++               <td class="mono" @click.stop @dblclick.stop>
+
++                 <a
+
++                   v-if="row.pipeline.pipelineId"
+
++                   href="#"
+
++                   class="pipe-link"
+
++                   @click.prevent="goPipelineEditor(row)"
+
++                 >
+
++                   {{ row.pipeline.name || row.pipeline.templateName || row.profile }}
+
++                 </a>
+
++                 <span v-else>—</span>
+
++               </td>
+
++               <td>
+
++                 <PBadge
+
++                   :kind="SNAPSHOT_STATE_TONE[row.snapshot.state]"
+
++                   :text="t(`machines.relation.snapshotState.${row.snapshot.state}`)"
+
++                 />
+
++               </td>
+
++               <td>
+
++                 <PBadge
+
++                   :kind="PIPELINE_COMPARE_TONE[row.pipelineCompare]"
+
++                   :text="t(`machines.relation.compare.${row.pipelineCompare}`)"
+
++                 />
+
++               </td>
+
++               <td>{{ row.models.count }}</td>
+
++               <td>{{ row.services.count }}</td>
+
++               <td>{{ row.params.driftCount }}</td>
+
++               <td>
+
++                 <template v-if="vramOf(row)">
+
++                   <div class="bar"><i :style="{ width: Math.min(100, vramOf(row)!.pct) + '%' }"></i></div>
+
++                   <small class="mono">
+
++                     {{ vramOf(row)!.usedGb }} / {{ vramOf(row)!.totalGb }} GB ({{ vramOf(row)!.pct }}%)
+
++                   </small>
+
++                 </template>
+
++                 <template v-else-if="workloadVramOf(row).totalGb > 0">
+
++                   <div class="bar"><i :style="{ width: Math.min(100, workloadVramOf(row).pct) + '%' }"></i></div>
+
++                   <small>{{ workloadVramOf(row).usedGb }} / {{ workloadVramOf(row).totalGb }} GB</small>
+
++                 </template>
+
++                 <template v-else>—</template>
+
++               </td>
+
++               <td>{{ row.agentVersion || '—' }}</td>
+
++               <td>{{ formatLastSeen(row.lastSeenAt) }}</td>
+
++               <td class="actions-cell" @click.stop @dblclick.stop>
+
++                 <button type="button" class="btn sm primary" @click="openDrawer(row)">
+
++                   {{ t('machines.relation.action.openRelation') }}
+
++                 </button>
+
++                 <button
+
++                   type="button"
+
++                   class="btn sm"
+
++                   :disabled="!canCollect || !!collecting[row.machineId]"
+
++                   @click="collect(row)"
+
++                 >
+
++                   {{ collecting[row.machineId] ? t('machines.admin.collect.busy') : t('machines.admin.collect.button') }}
+
++                 </button>
+
++                 <button type="button" class="btn sm" @click="openEdit(row)">{{ t('machines.form.edit') }}</button>
+
++                 <button type="button" class="btn sm ghost" @click="remove(row)">{{ t('machines.form.delete') }}</button>
+
++               </td>
+
++             </tr>
+
++             <!-- 行展开：关联摘要组件 + 原有负载/运维明细（数据来自基础机器行） -->
+
++             <tr v-if="expanded === row.machineId" class="svcrow">
+
++               <td :colspan="columns.length">
+
++                 <MachineRelationRowDetail
+
++                   :row="row"
+
++                   :machine="baseOf(row) ?? null"
+
++                   :detail="detailFor(row.machineId)"
+
++                   @open-drawer="openDrawer"
+
++                   @open-editor="goPipelineEditor"
+
++                   @collect="collect"
+
++                   @deploy="goDeployRow"
+
++                   @verify="verifyRow"
+
++                   @refresh="refreshDetail"
+
++                 />
+
++                 <template v-for="base in [baseOf(row)]" :key="base?.machineId ?? row.machineId">
+
++                   <template v-if="base">
+
++                     <div class="svc-sum">
+
++                       <span>{{ t('machines.admin.workloadSum', { n: base.workloads.length, used: vramSummary(base.workloads, base.gpuTotalGb).usedGb, total: base.gpuTotalGb ?? 0 }) }}</span>
+
++                     </div>
+
++                     <div class="svc-sum">
+
++                       <strong>{{ t('machines.admin.opsTitle') }}</strong>
+
++                       <button
+
++                         v-for="action in actionsFor(base)"
+
++                         :key="action.kind"
+
++                         type="button"
+
++                         class="btn sm"
+
++                         :data-action="action.kind"
+
++                         :disabled="action.disabled"
+
++                         @click.stop="issue(base, action.kind)"
+
++                       >
+
++                         {{ t(action.labelKey) }}
+
++                       </button>
+
++                       <label v-for="module in RELOAD_MODULES" :key="module">
+
++                         <input v-model="reloadModules" type="checkbox" :value="module" /> {{ t(`machines.action.reloadModule.${module}`) }}
+
++                       </label>
+
++                     </div>
+
++                     <div v-if="collectResult[row.machineId]" class="svc-sum">
+
++                       <strong>{{ t('machines.admin.collect.lastTitle') }}</strong>
+
++                       <span class="tag" :class="collectStatusClass(collectResult[row.machineId]?.status ?? '')">
+
++                         {{ t(`machines.admin.collect.status.${collectResult[row.machineId]?.status ?? 'failed'}`) }}
+
++                       </span>
+
++                       <span>{{ collectNoticeFor(row.machineId) }}</span>
+
++                     </div>
+
++                     <div class="svc-sum">
+
++                       <strong>{{ t('machines.admin.nodeTitle') }}</strong>
+
++                       <span v-for="metric in nodeMetricSummary(base)" :key="metric.key">
+
++                         {{ t(`machines.admin.nodeMetric.${metric.key}`) }}: {{ metric.value }}
+
++                       </span>
+
++                     </div>
+
++                     <div class="svc-sum">
+
++                       <strong>{{ t('machines.admin.deploySummary') }}</strong>
+
++                       <span>{{ t('machines.admin.deployCounts', deploymentCounts(base)) }}</span>
+
++                       <button type="button" class="btn sm" @click.stop="goDeploy(base)">{{ t('machines.admin.deployAction') }}</button>
+
++                       <button type="button" class="btn sm" @click.stop="goLogs(base)">{{ t('machines.admin.logsAction') }}</button>
+
++                     </div>
+
++                     <table class="tbl">
+
++                       <thead>
+
++                         <tr>
+
++                           <th>{{ t('machines.admin.workloadCols.kind') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.engine') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.model') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.port') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.listen') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.healthPath') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.vramGb') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.params') }}</th>
+
++                           <th>{{ t('machines.admin.workloadCols.check') }}</th>
+
++                         </tr>
+
++                       </thead>
+
++                       <tbody>
+
++                         <tr v-for="wl in base.workloads" :key="`${wl.kind}-${wl.port}`">
+
++                           <td><span class="tag" :class="`wl-${wl.kind}`">{{ wl.kind }}</span></td>
+
++                           <td class="mono">{{ wl.engine || '—' }}</td>
+
++                           <td class="mono">{{ resolveModelLabel(wl.model, modelAliases) || '—' }}</td>
+
++                           <td class="mono">{{ wl.port ?? '—' }}</td>
+
++                           <td class="mono">{{ wl.listen || '—' }}</td>
+
++                           <td class="mono">{{ wl.healthPath || '—' }}</td>
+
++                           <td>{{ wl.vramGb != null ? `${wl.vramGb} GB` : '—' }}</td>
+
++                           <td>
+
++                             <a-tooltip>
+
++                               <template #title>
+
++                                 <div class="param-tip">
+
++                                   <strong>{{ t('machines.admin.paramsCount', { n: workloadParamEntries(wl.params).length }) }}</strong>
+
++                                   <pre class="param-list">{{ workloadParamEntries(wl.params).map((p) => `${p.key} = ${p.value}`).join('\n') || '—' }}</pre>
+
++                                 </div>
+
++                               </template>
+
++                               <span class="param-port" tabindex="0" @click.stop>port = {{ workloadParamPort(wl.params, wl.port) }}</span>
+
++                             </a-tooltip>
+
++                           </td>
+
++                           <td>
+
++                             <div class="check-cell">
+
++                               <span class="mono" :data-check="serviceIdOf(wl)">
+
++                                 {{ t(`machines.checkResult.${checkState(base, wl)}`) }}
+
++                               </span>
+
++                               <button
+
++                                 type="button"
+
++                                 class="btn sm"
+
++                                 :data-svc-check="serviceIdOf(wl)"
+
++                                 @click.stop="checkService(base, wl)"
+
++                               >
+
++                                 {{ t('machines.action.health_check') }}
+
++                               </button>
+
++                             </div>
+
++                           </td>
+
++                         </tr>
+
++                       </tbody>
+
++                     </table>
+
++                   </template>
+
++                 </template>
+
++               </td>
+
++             </tr>
+
++           </template>
+
++           <tr v-if="!rows.length">
+
++             <td :colspan="columns.length" class="empty-cell">
+
++               {{ t('machines.admin.empty') }}
+
++             </td>
+
++           </tr>
+
++         </tbody>
+
++       </table>
+
++     </div>
+
++ 
+
++     <!-- 新增/编辑两步模态 -->
+
++     <MachineFormModal :open="formOpen" :mode="formMode" :machine="formTarget" @close="formOpen = false" />
+
++ 
+
++     <!-- 机器关联详情抽屉：七分区按需加载，操作复用既有命令与下发链路 -->
+
++     <MachineRelationDrawer
+
++       :open="drawerOpen"
+
++       :machine-id="drawerId"
+
++       :detail="detailFor(drawerId)"
+
++       :loading="drawerLoading"
+
++       @close="drawerOpen = false"
+
++       @collect="drawerAction('collect', $event)"
+
++       @deploy="drawerAction('deploy', $event)"
+
++       @sessions-update="drawerAction('sessions-update', $event)"
+
++       @reboot="drawerAction('reboot', $event)"
+
++       @verify="drawerAction('verify', $event)"
+
++       @open-pipeline="goPipelineEditorDetail"
+
++       @all-params="onAllParams"
+
++       @params-changed="onParamsChanged"
+
++       @notice="(text: string) => (error = text)"
+
++       @refresh="refreshDetail"
+
++     />
+
++   </div>
+
++ </template>
+
++ 
+
++ <style scoped lang="less">
+
++ .machines-page {
+
++   display: flex;
+
++   flex-direction: column;
+
++   gap: 12px;
+
++ }
+
++ .empty-cell { text-align: center; opacity: 0.65; }
+
++ /* 列表行所有单元格不换行（展开行 svcrow 除外，内嵌负载表仍按自身规则换行）。 */
+
++ .mtbl tbody tr:not(.svcrow) > td,
+
++ .mtbl thead th { white-space: nowrap; }
+
++ .mtbl td.actions-cell .btn { white-space: nowrap; margin-right: 6px; }
+
++ .pipe-link { color: inherit; }
+
++ /* 内嵌负载表检查列：结果与按钮单行排列，不覆盖、不换行。 */
+
++ .check-cell {
+
++   display: flex;
+
++   align-items: center;
+
++   gap: 8px;
+
++   white-space: nowrap;
+
++ }
+
++ .param-port { cursor: help; white-space: nowrap; }
+
++ .param-tip strong { display: block; margin-bottom: 4px; }
+
++ .param-tip .param-list {
+
++   max-height: 260px;
+
++   max-width: 420px;
+
++   margin: 0;
+
++   color: inherit;
+
++ }
+
++ .param-list {
+
++   max-height: 220px;
+
++   max-width: 520px;
+
++   overflow: auto;
+
++   margin: 6px 0 0;
+
++   font-size: 11px;
+
++   line-height: 1.5;
+
++   white-space: pre-wrap;
+
++   word-break: break-all;
+
++ }
+
++ /* 机器关联视图：KPI / 可排序表头 / 机器号下的地址副行 */
+
++ /* 与 PipelineTemplateWorkspace 的 .pt__kpis 对齐：4 列 grid、14px/16px 内距、24px 数值。 */
+
++ .rel-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
++ @media (max-width: 1100px) { .rel-kpis { grid-template-columns: repeat(2, 1fr); } }
+
++ .rel-kpi {
+
++   background: var(--s2s-color-surface);
+
++   border: 1px solid var(--s2s-color-border);
+
++   border-radius: var(--s2s-radius-md);
+
++   padding: 14px 16px;
+
++   line-height: 1.6154;
+
++ }
+
++ .rel-kpi-label { font-size: 12px; color: var(--s2s-color-muted); }
+
++ .rel-kpi-value { font-size: 24px; font-weight: 680; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
++ .rel-kpi-sub { font-size: 11px; color: var(--s2s-color-faint); margin-top: 4px; }
+
++ .rel-kpi.warn .rel-kpi-value { color: var(--s2s-color-warning); }
+
++ .rel-kpi.bad .rel-kpi-value { color: var(--s2s-color-danger); }
+
++ .addr { display: block; font-size: 10px; color: var(--s2s-color-muted); }
+
++ .sortable { cursor: pointer; user-select: none; }
+
++ .sort-mark { color: var(--s2s-color-accent); font-size: 9px; }
+
++ .muted { color: var(--s2s-color-muted); font-size: 11px; }
+
++ </style>
+
+ ❯ src/views/instancesViewHost.spec.ts:12:20
+     10|   it('reads route.query.host and feeds it into the search', () => {
+     11|     expect(source).toContain('route.query.host')
+     12|     expect(source).toContain('filterMachines')
+       |                    ^
+     13|   })
+     14| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m81 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (83)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m656 passed[39m[22m[2m | [22m[90m1 todo[39m[90m (658)[39m
+[2m   Start at [22m 15:48:06
+[2m   Duration [22m 25.49s[2m (transform 30.69s, setup 0ms, collect 128.17s, tests 12.10s, environment 151.00s, prepare 36.96s)[22m
+

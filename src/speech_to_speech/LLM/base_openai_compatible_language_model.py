@@ -1730,7 +1730,7 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         allowed = self._hot_reloadable_fields()
         applied: list[str] = []
         failed: list[str] = []
-        client_keys = {"api_key", "base_url", "responses_api_key", "responses_api_base_url"}
+        client_keys = {"api_key", "base_url"}
         need_rebuild_client = bool(set(patch.keys()) & client_keys & allowed)
 
         for key, value in patch.items():
@@ -1748,8 +1748,8 @@ class BaseOpenAICompatibleHandler(BaseHandler[LLMIn, LLMOut], ABC):
         if need_rebuild_client:
             try:
                 # reconfigure() 会重建 client + 更新 _connection_kwargs
-                self.reconfigure(api_key=patch.get("api_key") or patch.get("responses_api_key"),
-                                 base_url=patch.get("base_url") or patch.get("responses_api_base_url"))
+                self.reconfigure(api_key=patch.get("api_key"),
+                                 base_url=patch.get("base_url"))
             except Exception as exc:  # noqa: BLE001
                 logger.warning("%s: client rebuild failed after config update: %s", self.__class__.__name__, exc)
                 failed.append("(client_rebuild)")

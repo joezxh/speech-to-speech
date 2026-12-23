@@ -48,6 +48,10 @@ from speech_to_speech.api.openai_realtime.transports import (
     send_ws_event,
 )
 from speech_to_speech.api.openai_realtime.usage import aggregate_pool_usage
+from speech_to_speech.agent.param_effects import (
+    validate_backend_patch,
+    validate_stage_patch,
+)
 from speech_to_speech.api.openai_realtime.visemes import SpeechToSpeechVisemesEvent
 from speech_to_speech.pipeline.control import SESSION_END, PipelineControlMessage, is_control_message
 from speech_to_speech.pipeline.events import (
@@ -1202,7 +1206,30 @@ def create_app(
                     })
                     continue
 
+                # 防御性值域校验（param_effects 真源）：stage 级类型校验 +
+                # 已知后端时 choices/min/max 精确校验；非法值进 failed 回报。
+                store = getattr(unit, "stage_context", None)
+                backend = None
+                if store is not None and stage in ("stt", "llm", "tts"):
+                    try:
+                        backend = store.selections({"stt": "asr", "llm": "llm", "tts": "tts"}[stage]).name
+                    except Exception:  # noqa: BLE001 - 上下文缺失时退化为 stage 级校验
+                        backend = None
+                if backend:
+                    patch, rejected_pairs = validate_backend_patch(stage, backend, patch)
+                else:
+                    patch, rejected_pairs = validate_stage_patch(stage, patch)
+                if not patch:
+                    results.append({
+                        "unit_index": unit.index,
+                        "stage": stage,
+                        "applied": [],
+                        "failed": [f"{key}:{reason}" for key, reason in rejected_pairs],
+                    })
+                    continue
+
                 applied, failed = apply_fn(patch)
+                failed = failed + [f"{key}:{reason}" for key, reason in rejected_pairs]
                 results.append({
                     "unit_index": unit.index,
                     "stage": stage,

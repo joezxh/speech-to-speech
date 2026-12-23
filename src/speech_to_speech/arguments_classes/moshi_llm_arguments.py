@@ -47,7 +47,7 @@ class MoshiHandlerArguments(LanguageModelBaseArguments):
     """
 
     # ---- 模型加载 ----
-    moshi_llm_model_name: str = field(
+    model_name: str = field(
         default="kyutai/moshikoshi-0.95-fp16",
         metadata=_meta(
             help="Moshi audio LLM HuggingFace repo id 或本地路径。",
@@ -55,7 +55,7 @@ class MoshiHandlerArguments(LanguageModelBaseArguments):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    moshi_llm_device: str = field(
+    llm_device: str = field(
         default="auto",
         metadata={
             "help": "Torch device: cuda / cpu / mps / auto。",

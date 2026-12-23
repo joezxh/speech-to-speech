@@ -26,7 +26,7 @@
 ```bash
 speech-to-speech serve \
   --tts chatTTS \
-  --chat_tts_device cuda \
+  --tts_device cuda \
   --chat_tts_stream true \
   --chat_tts_chunk_size 512
 ```
@@ -38,7 +38,7 @@ speech-to-speech serve \
 ```bash
 speech-to-speech serve \
   --tts facebookMMS \
-  --facebook_mms_device cuda \
+  --tts_device cuda \
   --tts_language en
 ```
 
@@ -52,7 +52,7 @@ speech-to-speech serve \
 speech-to-speech serve \
   --tts pocket \
   --pocket_tts_voice jean \
-  --pocket_tts_device cpu \
+  --tts_device cpu \
   --pocket_tts_sample_rate 16000
 ```
 
@@ -66,7 +66,7 @@ speech-to-speech serve \
 ```bash
 speech-to-speech serve \
   --tts kokoro \
-  --kokoro_device auto \
+  --tts_device auto \
   --kokoro_voice bm_fable \
   --kokoro_lang_code b
 ```
@@ -84,11 +84,11 @@ speech-to-speech serve \
 ```bash
 speech-to-speech serve \
   --tts qwen3 \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
-  --qwen3_tts_device cuda \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_device cuda \
   --qwen3_tts_backend ggml \
   --qwen3_tts_speaker Aiden \
-  --qwen3_tts_language auto \
+  --tts_language auto \
   --qwen3_tts_non_streaming_mode True
 ```
 
@@ -123,7 +123,7 @@ pip install speech-to-speech
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --qwen3_tts_ggml_quantization Q4_K_M \
   --qwen3_tts_speaker Aiden
 ```
@@ -134,7 +134,7 @@ speech-to-speech serve \
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign \
   --qwen3_tts_gguf_talker_path /models/qwen-talker-1.7b-voicedesign-Q4_K_M.gguf \
   --qwen3_tts_gguf_codec_path /models/qwen-tokenizer-12hz-BF16.gguf \
   --qwen3_tts_instruct "Warm, confident narrator"
@@ -146,7 +146,7 @@ speech-to-speech serve \
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
   --qwen3_tts_ref_audio /voices/freeman.wav \
   --qwen3_tts_ref_text "The transcript for the reference audio." \
   --qwen3_tts_ref_cache_dir /voices/cache
@@ -158,7 +158,7 @@ speech-to-speech serve \
 speech-to-speech serve \
   --tts qwen3 \
   --qwen3_tts_backend ggml \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-Base \
   --qwen3_tts_ref_spk /voices/cache/CACHE_KEY.spk \
   --qwen3_tts_ref_rvq /voices/cache/CACHE_KEY.rvq \
   --qwen3_tts_ref_text "The transcript for the reference audio."
@@ -171,7 +171,7 @@ Apple Silicon 使用默认 6-bit MLX 变体的示例：
 ```bash
 speech-to-speech serve \
   --tts qwen3 \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --qwen3_tts_speaker Aiden
 ```
 
@@ -180,7 +180,7 @@ speech-to-speech serve \
 ```bash
 speech-to-speech serve \
   --tts qwen3 \
-  --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+  --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
   --qwen3_tts_mlx_quantization 4bit \
   --qwen3_tts_speaker Aiden
 ```
@@ -212,8 +212,8 @@ speech-to-speech serve \
 pip install "speech-to-speech[omnivoice]"
 speech-to-speech serve \
   --tts omnivoice \
-  --omnivoice_model_name k2-fsa/OmniVoice \
-  --omnivoice_device cuda \
+  --tts_model_name k2-fsa/OmniVoice \
+  --tts_device cuda \
   --omnivoice_dtype float16 \
   --omnivoice_ref_audio /voices/reference.wav \
   --omnivoice_ref_text "Transcript of the reference clip."
@@ -230,11 +230,11 @@ Voice 设计省略克隆参数并提供一个指令：
 ```bash
 speech-to-speech serve \
   --tts omnivoice \
-  --omnivoice_device mps \
+  --tts_device mps \
   --omnivoice_instruct "female, low pitch, British accent"
 ```
 
-对于自动 voice，省略 `--omnivoice_ref_audio`、`--omnivoice_voice_clone_prompt` 和 `--omnivoice_instruct`。`--omnivoice_language` 固定一个语言名称或代码；当它未设置时，处理器转发每个流水线话语所携带的语言代码。`--omnivoice_num_steps` 控制扩散步数（默认 32），`--omnivoice_speed` 控制语速。
+对于自动 voice，省略 `--omnivoice_ref_audio`、`--omnivoice_voice_clone_prompt` 和 `--omnivoice_instruct`。`--tts_language` 固定一个语言名称或代码；当它未设置时，处理器转发每个流水线话语所携带的语言代码。`--omnivoice_num_steps` 控制扩散步数（默认 32），`--omnivoice_speed` 控制语速。
 
 支持的上游设备值包括 CUDA（`cuda` 或 `cuda:0`）、Apple Silicon（`mps`）和 Intel GPU（`xpu`）。用 `--omnivoice_dtype` 根据设备支持选择 `float16`、`bfloat16` 或 `float32`。
 

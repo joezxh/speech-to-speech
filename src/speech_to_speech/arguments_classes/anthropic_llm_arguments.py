@@ -39,7 +39,7 @@ class AnthropicLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
     """
 
     # ---- 远程连接 ----
-    anthropic_llm_model_name: str = field(
+    model_name: str = field(
         default="claude-sonnet-4-20250514",
         metadata=_meta(
             help="Anthropic 模型名。例如 claude-sonnet-4-20250514 / claude-3-5-haiku-latest / claude-opus-4。",
@@ -47,7 +47,7 @@ class AnthropicLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    anthropic_llm_api_key: Optional[str] = field(
+    api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Anthropic API key。留空则从 ANTHROPIC_API_KEY 环境变量读取。",
@@ -55,7 +55,7 @@ class AnthropicLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "password", "advanced": False},
         ),
     )
-    anthropic_llm_stream: bool = field(
+    stream: bool = field(
         default=True,
         metadata=_meta(
             help="是否启用流式响应。",
@@ -63,7 +63,7 @@ class AnthropicLLMHandlerArguments(ChatCompletionsLanguageModelHandlerArguments)
             ui_hints={"widget": "switch", "advanced": True},
         ),
     )
-    anthropic_llm_request_timeout_s: float = field(
+    request_timeout_s: float = field(
         default=60.0,
         metadata={
             "help": "单请求超时秒数。Anthropic 官方推荐 60+ 以应对复杂推理请求。",

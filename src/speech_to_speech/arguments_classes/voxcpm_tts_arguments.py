@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class VoxCPMTTSHandlerArguments(PronunciationSupportMixin):
-    voxcpm_tts_model_name: str = field(
+    tts_model_name: str = field(
         default="openbmb/VoxCPM2",
         metadata=_meta(
             help=(
@@ -33,7 +33,7 @@ class VoxCPMTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    voxcpm_tts_device: str = field(
+    tts_device: str = field(
         default="auto",
         metadata=_meta(
             help="Device for VoxCPM inference: 'auto', 'cuda', 'mps' or 'cpu'. Default is 'auto'.",

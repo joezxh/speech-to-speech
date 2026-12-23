@@ -168,7 +168,7 @@ EVAL_SERVER_ARGS="--stt parakeet-tdt --tts qwen3 --qwen3_tts_backend ggml --llm_
 hf jobs run --detach --namespace "$HF_NAMESPACE" --flavor a10g-large --timeout 90m \
     --secrets HF_TOKEN --secrets OPENAI_API_KEY \
     -e S2S_PUSH_TO_HUB="$EVAL_RESULTS" \
-    -e S2S_SERVE_ARGS="$EVAL_SERVER_ARGS --model_name MODEL_ID --responses_api_base_url https://provider.example/v1 --responses_api_reasoning_effort none" \
+    -e S2S_SERVE_ARGS="$EVAL_SERVER_ARGS --model_name MODEL_ID --base_url https://provider.example/v1 --reasoning_effort none" \
     "$EVAL_IMAGE" vibe-check
 ```
 

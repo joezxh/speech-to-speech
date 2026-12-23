@@ -245,7 +245,7 @@ This installs the package in editable mode. With the environment activated, use 
 | STT | [Parakeet TDT](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (default) | CUDA / CPU through nano-parakeet, Apple Silicon through MLX | built-in |
 | STT | [Parakeet Unified](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) | CUDA / CPU | `nemo` |
 | STT | [Nemotron Speech Streaming](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) | CUDA / CPU | `nemo` |
-| STT | [Nemotron Streaming Farsi](https://huggingface.co/mehdi-hf/nemotron-asr-streaming-farsi), selected with `--stt nemotron-streaming --nemotron_streaming_model_name mehdi-hf/nemotron-asr-streaming-farsi` | CUDA / CPU | `nemo`, NeMo >=3.0, Python >=3.11 |
+| STT | [Nemotron Streaming Farsi](https://huggingface.co/mehdi-hf/nemotron-asr-streaming-farsi), selected with `--stt nemotron-streaming --stt_model_name mehdi-hf/nemotron-asr-streaming-farsi` | CUDA / CPU | `nemo`, NeMo >=3.0, Python >=3.11 |
 | STT | [Orukeet](https://huggingface.co/oruk/orukeet) | CUDA / CPU | `nemo` |
 | STT | [Whisper](https://huggingface.co/docs/transformers/en/model_doc/whisper) through Transformers | CUDA / CPU | built-in |
 | STT | [Faster Whisper](https://github.com/SYSTRAN/faster-whisper) | CUDA / CPU | `faster-whisper` |
@@ -330,7 +330,7 @@ The packaged client can opt in to local Python tools with `talk --tool-module <m
 
 ### Local Mac
 
-On macOS, `local` and `serve` already run all three models through MLX. The optional `--mac-optimal-settings` preset also makes MPS the default device for supported components. It only sets defaults: explicit `--device`, component-device flags such as `--qwen3_tts_device`, and `--stt`, `--llm_backend`, `--model_name`, and `--tts` all win.
+On macOS, `local` and `serve` already run all three models through MLX. The optional `--mac-optimal-settings` preset also makes MPS the default device for supported components. It only sets defaults: explicit `--device`, component-device flags such as `--tts_device`, and `--stt`, `--llm_backend`, `--model_name`, and `--tts` all win.
 
 `--tts pocket`, `--tts phonon`, `--tts kokoro`, `--tts omnivoice`, `--tts irodori`, and `--tts kitten` are also valid on macOS.
 
@@ -464,8 +464,8 @@ Terminal 2 — activate your Python environment and connect the speech pipeline 
 speech-to-speech local \
     --llm_backend responses-api \
     --model_name local-gemma \
-    --responses_api_base_url http://127.0.0.1:8080/v1 \
-    --responses_api_api_key ""
+    --base_url http://127.0.0.1:8080/v1 \
+    --api_key ""
 ```
 
 The [Q4_0 weights](https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/blob/main/gemma-4-E4B-it-Q4_0.gguf) are about 4.6 GB. The example uses one 8k context and disables reasoning for faster replies; `--no-mmproj` skips the image/audio projector because STT supplies text. To try another GGUF model, change `-hf` and keep `--alias` and `--model_name` matched.
@@ -488,9 +488,9 @@ Two API backends share the same `--responses_api_*` connection flags:
 
 ### Responses API Backend
 
-Works with any provider or server that implements the OpenAI Responses API. Point `--responses_api_base_url` at the endpoint and set `--model_name` accordingly:
+Works with any provider or server that implements the OpenAI Responses API. Point `--base_url` at the endpoint and set `--model_name` accordingly:
 
-| Provider / server | `--responses_api_base_url` | `--responses_api_api_key` |
+| Provider / server | `--base_url` | `--api_key` |
 |---|---|---|
 | OpenAI | omit, uses OpenAI default | `$OPENAI_API_KEY` |
 | HF Inference Providers | `https://router.huggingface.co/v1` | `$HF_TOKEN` |
@@ -503,8 +503,8 @@ Works with any provider or server that implements the OpenAI Responses API. Poin
 speech-to-speech local \
     --llm_backend responses-api \
     --model_name "gpt-6-luna" \
-    --responses_api_api_key "$OPENAI_API_KEY" \
-    --responses_api_stream \
+    --api_key "$OPENAI_API_KEY" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -513,9 +513,9 @@ speech-to-speech local \
 speech-to-speech local \
     --llm_backend responses-api \
     --model_name "Qwen/Qwen3.5-9B:together" \
-    --responses_api_base_url "https://router.huggingface.co/v1" \
-    --responses_api_api_key "$HF_TOKEN" \
-    --responses_api_stream \
+    --base_url "https://router.huggingface.co/v1" \
+    --api_key "$HF_TOKEN" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -524,9 +524,9 @@ speech-to-speech local \
 speech-to-speech serve \
     --llm_backend responses-api \
     --model_name "openai/gpt-oss-20b:groq" \
-    --responses_api_base_url "https://router.huggingface.co/v1" \
-    --responses_api_api_key "$HF_TOKEN" \
-    --responses_api_stream \
+    --base_url "https://router.huggingface.co/v1" \
+    --api_key "$HF_TOKEN" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -537,15 +537,15 @@ Identical configuration to `responses-api`, reusing the same `--responses_api_*`
 - the provider ignores `chat_template_kwargs.enable_thinking` on the Responses path and needs a `reasoning_effort` knob to suppress reasoning, or
 - the server's Responses streaming tool-call path is unreliable, while its Chat Completions tool-call streaming is solid. This is useful for some vLLM builds; see [#312](https://github.com/huggingface/speech-to-speech/issues/312).
 
-Add `--responses_api_reasoning_effort none` to disable reasoning on providers where the chat-template flag has no effect:
+Add `--reasoning_effort none` to disable reasoning on providers where the chat-template flag has no effect:
 
 ```bash
 # vLLM serving a Qwen model with tool calling
 speech-to-speech serve \
     --llm_backend chat-completions \
     --model_name "Qwen/Qwen3.5-4B" \
-    --responses_api_base_url "http://localhost:8000/v1" \
-    --responses_api_stream
+    --base_url "http://localhost:8000/v1" \
+    --stream
 ```
 
 ```bash
@@ -553,10 +553,10 @@ speech-to-speech serve \
 speech-to-speech serve \
     --llm_backend chat-completions \
     --model_name "google/gemma-4-31B-it:cerebras" \
-    --responses_api_base_url "https://router.huggingface.co/v1" \
-    --responses_api_api_key "$HF_TOKEN" \
-    --responses_api_reasoning_effort none \
-    --responses_api_stream
+    --base_url "https://router.huggingface.co/v1" \
+    --api_key "$HF_TOKEN" \
+    --reasoning_effort none \
+    --stream
 ```
 
 ### Direct Audio Input (No STT)
@@ -579,8 +579,8 @@ speech-to-speech serve \
     --stt none \
     --llm_backend chat-completions \
     --model_name "YOUR_AUDIO_CAPABLE_MODEL" \
-    --responses_api_base_url "https://provider.example/v1" \
-    --responses_api_api_key "$PROVIDER_API_KEY"
+    --base_url "https://provider.example/v1" \
+    --api_key "$PROVIDER_API_KEY"
 ```
 
 OpenAI-compatible servers represent input audio differently. Use
@@ -609,8 +609,8 @@ For the [llama.cpp configuration](#combining-with-llamacpp), keep the LLM server
 HF_HUB_OFFLINE=1 speech-to-speech serve \
     --llm_backend responses-api \
     --model_name local-gemma \
-    --responses_api_base_url "http://127.0.0.1:8080/v1" \
-    --responses_api_api_key ""
+    --base_url "http://127.0.0.1:8080/v1" \
+    --api_key ""
 ```
 
 Hosted LLMs still need a connection.
@@ -628,7 +628,7 @@ Language coverage depends on the STT and TTS backends you pick, not on the pipel
 | STT | Parakeet TDT (default) | 25 European languages |
 | STT | Whisper / Whisper MLX / Faster Whisper | Broad multilingual coverage, depending on the selected Whisper checkpoint |
 | STT | Paraformer | Depends on the selected FunASR checkpoint; the default is Chinese-oriented |
-| TTS | Qwen3-TTS (default) | Multilingual, with `--qwen3_tts_language auto` by default |
+| TTS | Qwen3-TTS (default) | Multilingual, with `--tts_language auto` by default |
 | TTS | Kokoro | Multiple language/voice mappings, depending on backend availability |
 | TTS | KittenTTS | English |
 | TTS | ChatTTS | English and Chinese |
@@ -641,9 +641,9 @@ Language coverage depends on the STT and TTS backends you pick, not on the pipel
 
 Make sure the STT, LLM, and TTS you pair all cover your target language(s). By default, the language code sent to TTS comes from the **user's transcription**. Qwen3-TTS keeps its configured `auto` behavior by default. Add `--detect_llm_output_language` to detect the language of each assistant text chunk instead and send that code to TTS. This helps when the assistant replies in a different language from the user. The Lingua detector is loaded and warmed when the pipeline starts, so detection does not wait for the full reply. Short text (under 20 characters for most languages, or under four CJK characters) and ambiguous text use the last detected assistant language for that response. If there is none yet, TTS receives no language code and uses its own automatic or default behavior; this avoids delaying speech to collect more text. A TTS backend must support the detected language to use it. When a Realtime session selects a language with `session.audio.input.transcription.language`, STT keeps that language, but TTS receives the confidently detected assistant language instead. The first spoken text of each response decides; if it is too short or ambiguous, the whole response uses the session's selected language. If the active TTS backend cannot speak the detected language, that response uses the session's selected language.
 
-For **Parakeet TDT**, the decoder chooses the transcription language automatically. `--parakeet_tdt_language` remains accepted for compatibility with existing commands, but setting it to a code such as `de` does not constrain decoding. The reported language is inferred with Lingua from the finished transcription when possible. Text shorter than 20 characters is not classified, and inconclusive or failed detection reports an unknown language rather than the configured or previous code. `--language` belongs to the Whisper backends; it does not control Parakeet. For Whisper and Whisper MLX, use `--language auto` to detect each turn, or a code such as `--language zh` to fix the language. Other STT backends have their own language flags; see the [STT component guide](./src/speech_to_speech/STT/README.md#language-support-by-handler).
+For **Parakeet TDT**, the decoder chooses the transcription language automatically. `--stt_language` remains accepted for compatibility with existing commands, but setting it to a code such as `de` does not constrain decoding. The reported language is inferred with Lingua from the finished transcription when possible. Text shorter than 20 characters is not classified, and inconclusive or failed detection reports an unknown language rather than the configured or previous code. `--language` belongs to the Whisper backends; it does not control Parakeet. For Whisper and Whisper MLX, use `--language auto` to detect each turn, or a code such as `--language zh` to fix the language. Other STT backends have their own language flags; see the [STT component guide](./src/speech_to_speech/STT/README.md#language-support-by-handler).
 
-To encourage replies in the user's detected language, add `--enable_lang_prompt`. It appends a per-turn instruction such as "Please reply to my message in French." The flag is off by default and works independently of `--detect_llm_output_language`. Qwen3-TTS uses `--qwen3_tts_language auto` by default: it infers language from text unless assistant language detection or a session selection supplies a supported code. Set `--qwen3_tts_language german`, for example, to force synthesis in German.
+To encourage replies in the user's detected language, add `--enable_lang_prompt`. It appends a per-turn instruction such as "Please reply to my message in French." The flag is off by default and works independently of `--detect_llm_output_language`. Qwen3-TTS uses `--tts_language auto` by default: it infers language from text unless assistant language detection or a session selection supplies a supported code. Set `--tts_language german`, for example, to force synthesis in German.
 
 Automatic detection with Parakeet and a language instruction for the LLM:
 
@@ -652,7 +652,7 @@ speech-to-speech serve \
     --stt parakeet-tdt \
     --enable_lang_prompt \
     --detect_llm_output_language \
-    --qwen3_tts_language auto
+    --tts_language auto
 ```
 
 A single non-English language, Chinese in this example:
@@ -668,13 +668,13 @@ Both commands also work with `--mac-optimal-settings`; explicit `--stt` flags ov
 
 ## OmniVoice
 
-OmniVoice provides voice cloning, voice design, and automatic voice selection across 600+ languages. Install its opt-in dependencies and provide a reference clip plus its transcript for voice cloning. This example uses CUDA on Linux or Windows; use `--omnivoice_device mps` on Apple Silicon, `--omnivoice_device xpu` with an Intel XPU-enabled PyTorch installation, or `--omnivoice_device npu` with an Ascend `torch_npu` installation:
+OmniVoice provides voice cloning, voice design, and automatic voice selection across 600+ languages. Install its opt-in dependencies and provide a reference clip plus its transcript for voice cloning. This example uses CUDA on Linux or Windows; use `--tts_device mps` on Apple Silicon, `--tts_device xpu` with an Intel XPU-enabled PyTorch installation, or `--tts_device npu` with an Ascend `torch_npu` installation:
 
 ```bash
 pip install "speech-to-speech[omnivoice]"
 speech-to-speech serve \
     --tts omnivoice \
-    --omnivoice_device cuda \
+    --tts_device cuda \
     --omnivoice_ref_audio /path/to/reference.wav \
     --omnivoice_ref_text "Transcript of the reference clip."
 ```
@@ -718,7 +718,7 @@ Pocket TTS from Kyutai Labs provides streaming TTS with voice cloning:
 speech-to-speech serve \
     --tts pocket \
     --pocket_tts_voice jean \
-    --pocket_tts_device cpu
+    --tts_device cpu
 ```
 
 Available voice presets: `alba`, `marius`, `javert`, `jean`, `fantine`, `cosette`, `eponine`, `azelma`. Custom voice files and Hugging Face paths also work.
@@ -726,7 +726,7 @@ Available voice presets: `alba`, `marius`, `javert`, `jean`, `fantine`, `cosette
 ### Pocket TTS Farsi v2
 
 Select [mehdi-hf/pocket-tts-farsi-v2](https://huggingface.co/mehdi-hf/pocket-tts-farsi-v2)
-with `--pocket_tts_model_name`. The handler normalizes Persian spelling, expands
+with `--tts_model_name`. The handler normalizes Persian spelling, expands
 numbers, and converts assistant text to phonemes with
 `mehdi-hf/Homo-GE2PE-Persian-HF` before synthesis. Both models download on first use.
 
@@ -739,9 +739,9 @@ pip install "speech-to-speech[pocket]"
 pip install "pocket-tts @ git+https://github.com/mallahyari/pocket-tts@3807c204babb5fe54be8fe18a362a58315e870d6"
 speech-to-speech serve \
     --tts pocket \
-    --pocket_tts_model_name mehdi-hf/pocket-tts-farsi-v2 \
+    --tts_model_name mehdi-hf/pocket-tts-farsi-v2 \
     --pocket_tts_voice /voices/persian-reference.wav \
-    --pocket_tts_device cpu
+    --tts_device cpu
 ```
 
 Use a Persian reference recording as a local audio file or Hugging Face audio
@@ -793,7 +793,7 @@ pip install "speech-to-speech[phonon]"
 speech-to-speech local --mac-optimal-settings --tts phonon
 ```
 
-The default checkpoint is [`gradium/phonon-31m-en`](https://huggingface.co/gradium/phonon-31m-en), a public English model under Apache-2.0. It downloads on first use without a Hugging Face login. `--phonon_tts_model_name` accepts another Hub repo or a local checkpoint directory, which must include its matching `config.json`, `tokenizer.json`, q8 `model.q8.gguf`, and voice embeddings. Besides the checkpoint's own voices, Phonon offers the [Phonon voice catalog](https://huggingface.co/gradium/phonon-voices) voices in the checkpoint's languages (37 for English). A catalog voice downloads on first use. Use `--phonon_tts_voice VOICE_NAME` to select one; omitting it uses the checkpoint's default. Keep private checkpoints outside the repository.
+The default checkpoint is [`gradium/phonon-31m-en`](https://huggingface.co/gradium/phonon-31m-en), a public English model under Apache-2.0. It downloads on first use without a Hugging Face login. `--tts_model_name` accepts another Hub repo or a local checkpoint directory, which must include its matching `config.json`, `tokenizer.json`, q8 `model.q8.gguf`, and voice embeddings. Besides the checkpoint's own voices, Phonon offers the [Phonon voice catalog](https://huggingface.co/gradium/phonon-voices) voices in the checkpoint's languages (37 for English). A catalog voice downloads on first use. Use `--phonon_tts_voice VOICE_NAME` to select one; omitting it uses the checkpoint's default. Keep private checkpoints outside the repository.
 
 `local --tts phonon` lets you cycle through these voices using the terminal's left/right or up/down arrows. The selected voice is displayed immediately and applied after the current reply finishes, preserving the conversation. This requires an interactive macOS or Linux terminal. The standalone `talk` client can opt in with `--voices Zoey Harper Easton` and select its initial voice with `--voice Zoey`.
 
@@ -803,7 +803,7 @@ Phonon ends each utterance with a long quiet tail, which adds a pause between se
 
 Phonon runs on CPU even when STT or the LLM uses a GPU. Native audio is resampled to the pipeline's 16 kHz PCM16 output, and interruption closes the native stream. `--phonon_tts_language` fixes text normalization at startup; use `en` (the default), `fr`, `de`, `es`, `pt`, or `none`. Session language changes are restricted to that configured language. See the [TTS component guide](./src/speech_to_speech/TTS/README.md#10-phonon---tts-phonon) for installation and checkpoint options.
 
-The Phonon 40M checkpoints, such as [`gradium/phonon-40m-en`](https://huggingface.co/gradium/phonon-40m-en), are gated and use CC BY-NC 4.0, so they are for non-commercial use. To use one, accept its terms on Hugging Face, set `HF_TOKEN` or run `hf auth login`, and pass `--phonon_tts_model_name gradium/phonon-40m-en`.
+The Phonon 40M checkpoints, such as [`gradium/phonon-40m-en`](https://huggingface.co/gradium/phonon-40m-en), are gated and use CC BY-NC 4.0, so they are for non-commercial use. To use one, accept its terms on Hugging Face, set `HF_TOKEN` or run `hf auth login`, and pass `--tts_model_name gradium/phonon-40m-en`.
 
 ## CLI Reference
 
@@ -907,7 +907,7 @@ pauses more likely to use the longer speculative response grace.
 
 ### STT, LLM, and TTS Parameters
 
-`model_name`, `torch_dtype`, and `device` are exposed for each STT, LLM, and TTS implementation. STT and TTS parameters use the handler prefix, for example `--stt_model_name` or `--qwen3_tts_device`. LLM model selection and chat settings are shared across backends via unprefixed flags, for example `--model_name` and `--chat_size`; backend-specific flags use the `responses_api_` prefix for the `responses-api` and `chat-completions` backends and the `llm_` prefix for local backends.
+`model_name`, `torch_dtype`, and `device` are exposed for each STT, LLM, and TTS implementation. STT and TTS parameters use the handler prefix, for example `--stt_model_name` or `--tts_device`. LLM model selection and chat settings are shared across backends via unprefixed flags, for example `--model_name` and `--chat_size`; backend-specific flags use the `responses_api_` prefix for the `responses-api` and `chat-completions` backends and the `llm_` prefix for local backends.
 
 For example:
 
@@ -916,7 +916,7 @@ For example:
 --model_name google/gemma-2b-it
 
 # OpenAI-compatible backend
---llm_backend responses-api --model_name deepseek-chat --responses_api_base_url https://api.deepseek.com
+--llm_backend responses-api --model_name deepseek-chat --base_url https://api.deepseek.com
 ```
 
 ### Generation Parameters

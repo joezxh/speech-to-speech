@@ -34,7 +34,7 @@ class DashScopeSTTHandlerArguments(HotwordSupportMixin):
     """DashScope STT 后端配置（通过 OpenAI 兼容端点 /v1/audio/transcriptions 接入）。"""
 
     # ---- 远程连接 ----
-    dashscope_stt_api_key: Optional[str] = field(
+    stt_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="DashScope API key。留空则从 DASHSCOPE_API_KEY 环境变量读取。",
@@ -42,7 +42,7 @@ class DashScopeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    dashscope_stt_base_url: Optional[str] = field(
+    stt_base_url: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="DashScope 兼容端点 base URL。默认 https://dashscope.aliyuncs.com/compatible-mode/v1",
@@ -50,7 +50,7 @@ class DashScopeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    dashscope_stt_model_name: str = field(
+    stt_model_name: str = field(
         default="paraformer-v2",
         metadata=_meta(
             help="DashScope STT 模型名，例如 paraformer-v2 / paraformer-v1 /  SenseVoice 系列。",
@@ -58,7 +58,7 @@ class DashScopeSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    dashscope_stt_language: str = field(
+    stt_language: str = field(
         default="auto",
         metadata=_meta(
             help="识别语言提示。auto 自动检测，zh 中文，en 英文。",

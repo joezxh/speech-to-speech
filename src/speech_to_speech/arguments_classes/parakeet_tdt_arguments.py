@@ -32,7 +32,7 @@ class ParakeetTDTSTTHandlerArguments(HotwordSupportMixin):
     """
 
     # ---- 模型/设备切换（必须重启）----
-    parakeet_tdt_model_name: Optional[str] = field(
+    stt_model_name: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="The Parakeet TDT model to use. Defaults to 'mlx-community/parakeet-tdt-0.6b-v3' for MPS or 'nvidia/parakeet-tdt-0.6b-v3' for CUDA/CPU.",
@@ -40,7 +40,7 @@ class ParakeetTDTSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    parakeet_tdt_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="Device to run the model on. 'auto' will use MPS on macOS, otherwise CUDA, then NPU, then CPU. Options: 'auto', 'cuda', 'npu', 'mps', 'cpu'. Default is 'auto'.",
@@ -51,7 +51,7 @@ class ParakeetTDTSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 解码参数（热改生效）----
-    parakeet_tdt_language: Optional[str] = field(
+    stt_language: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Accepted for compatibility with existing commands. Parakeet decoders always select the language automatically; this value does not constrain transcription or replace detected language metadata. Use 'auto' or leave unset for automatic language detection.",

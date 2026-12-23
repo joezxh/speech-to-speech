@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class SenseVoiceSTTHandlerArguments(HotwordSupportMixin):
-    sense_voice_stt_model_name: str = field(
+    stt_model_name: str = field(
         default="FunAudioLLM/SenseVoiceSmall",
         metadata={
             "help": "HF model ID or local path for SenseVoice. Default 'FunAudioLLM/SenseVoiceSmall'.",
@@ -29,7 +29,7 @@ class SenseVoiceSTTHandlerArguments(HotwordSupportMixin):
             "ui_hints": {"widget": "input", "advanced": False},
         },
     )
-    sense_voice_stt_device: str = field(
+    stt_device: str = field(
         default="cuda",
         metadata={
             "choices": ("auto", "cuda", "cpu", "xpu", "npu"),
@@ -38,7 +38,7 @@ class SenseVoiceSTTHandlerArguments(HotwordSupportMixin):
             "ui_hints": {"widget": "select", "advanced": False},
         },
     )
-    sense_voice_stt_language: str = field(
+    stt_language: str = field(
         default="auto",
         metadata={
             "choices": ("auto", "zh", "en", "yue", "ja", "ko"),

@@ -78,7 +78,7 @@ def test_orukeet_setup_downloads_and_restore_from(monkeypatch: pytest.MonkeyPatc
         lambda languages=None: warmed.append(languages) or object(),
     )
 
-    args = parse_arguments(["--stt", "orukeet", "--orukeet_device", "cpu"])
+    args = parse_arguments(["--stt", "orukeet", "--stt_device", "cpu"])
     handler = create_backend_handler(args.stt_backend, _context())
 
     assert downloads == [("oruk/orukeet", "orukeet-v0.1.0.nemo", "555136b50265a132d4cea0d35560c26fc4f657ab")]
@@ -120,7 +120,7 @@ def test_orukeet_empty_checkpoint_filename_errors(monkeypatch: pytest.MonkeyPatc
     _install_fake_nemo(monkeypatch, FakeASRModel)
     monkeypatch.setattr(nemo_asr_handler, "warm_language_detector", lambda languages=None: object())
 
-    args = parse_arguments(["--stt", "orukeet", "--orukeet_device", "cpu", "--orukeet_checkpoint_filename", filename])
+    args = parse_arguments(["--stt", "orukeet", "--stt_device", "cpu", "--orukeet_checkpoint_filename", filename])
     with pytest.raises(ValueError, match="checkpoint_filename is empty"):
         create_backend_handler(args.stt_backend, _context())
     assert pretrained == []
@@ -221,7 +221,7 @@ def test_orukeet_reports_greek_with_real_language_detection(monkeypatch: pytest.
     _install_fake_nemo(monkeypatch, FakeASRModel)
 
     # Keep the real detector so missing candidates cannot be hidden by a mock.
-    args = parse_arguments(["--stt", "orukeet", "--orukeet_device", "cpu"])
+    args = parse_arguments(["--stt", "orukeet", "--stt_device", "cpu"])
     handler = create_backend_handler(args.stt_backend, _context())
 
     events = list(handler.process(_vad_audio()))

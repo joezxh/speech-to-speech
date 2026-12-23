@@ -50,7 +50,7 @@ config_type dataclass → spec.normalize() → setup_kwargs → BaseHandler.setu
 | 文件 | 改动 |
 |---|---|
 | `src/speech_to_speech/STT/<name>_handler.py`（或 `TTS/` / `LLM/`） | 新增 `BaseHandler` 子类，实现 `setup()` / `process()` / `cleanup()`；遵守 §4 音频契约 |
-| `src/speech_to_speech/arguments_classes/<name>_arguments.py` | 新增参数 dataclass。**字段名必须与 `BackendSpec.config_prefix` 对齐**：`normalize_dataclass_config()` 会剥掉 `f"{config_prefix}_"` 前缀，`gen_` 前缀字段会被合并进 `gen_kwargs`。例如 `config_prefix="qwen3_tts"` 对应 `qwen3_tts_device` / `qwen3_tts_blocksize` |
+| `src/speech_to_speech/arguments_classes/<name>_arguments.py` | 新增参数 dataclass。**字段名必须与 `BackendSpec.config_prefix` 对齐**：`normalize_dataclass_config()` 会剥掉 `f"{config_prefix}_"` 前缀，`gen_` 前缀字段会被合并进 `gen_kwargs`。例如 `config_prefix="qwen3_tts"` 对应 `tts_device` / `qwen3_tts_blocksize` |
 | `src/speech_to_speech/backend_registry.py` | ① 顶部 import 新参数类；② 在对应 `STT_BACKENDS` / `LLM_BACKENDS` / `TTS_BACKENDS` 列表**追加**一条 `BackendSpec`（设置 `name` / `kind` / `config_type` / `create_handler` / `config_prefix`，按需 `required_extra` / `capabilities` / `models`） |
 | `src/speech_to_speech/models/builtin.py` | 在 `builtin_model_cards()` 追加 `ModelCard`（或把 card 直接放进 `BackendSpec.models`）；字段规范见 §3 |
 
@@ -139,7 +139,7 @@ config_type dataclass → spec.normalize() → setup_kwargs → BaseHandler.setu
 - **路径 L（本地 TTS，默认推荐）**：用 `FunAudioLLM/CosyVoice2-0.5B`（或 Apache-2.0 `phonon` CPU 兜底）填 Breeze 的 TTS 位。**先核对 CosyVoice2 输出采样率**，不是 16 kHz 就重采样；再切成 512 samples 的 int16 小端块并补 `AUDIO_RESPONSE_DONE`。仓内 `cosyvoice_tts_arguments.py` 已有 `cosyvoice_tts_chunk_size=512`，`TTS/cosyvoice_handler.py` 已注册为 `--tts cosyvoice2`。代码仓库 LICENSE 已核实为 Apache-2.0，**权重许可已获取**；商用部署所需的相关许可仍由实际应用方自行申请。
 - **路径 R（BreezeBlue 付费托管 API，可选）**：基址 `https://api.breeze.blue/v1`，鉴权头 `xi-api-key: $BREEZE_API_KEY`。这是 **BreezeBlue 自有协议，不是 OpenAI 兼容 `/v1/audio/speech`**，因此不能直接复用 `--tts openai` 后端。优先用 Realtime WebSocket TTS（默认 `pcm`，24 kHz mono，面向 voice agent / barge-in）；HTTP 另有 `wav_24000` / `wav_48000` / mp3。Handler 必须完成：mp3/wav 解码 → 24 kHz/48 kHz → 16 kHz 重采样 → 512 samples 块切分 → `AUDIO_RESPONSE_DONE`；同时处理网络超时、重连与打断（打断时取消在途请求、丢弃已排队音频）。单次 HTTP 请求有字符上限、中文非流式会自动分段，须计入端到端延迟。
 - **Breeze 本地权重实现要点（商业授权已取得）**：Voice Clone / Voice Design / Voice Direction 三模式、vocal events 内联标记（`(laugh)` / `[笑]`）、`--revision` 固定权重版本、官方 24 kHz mono s16le 输出、本地流式 API 单并发忙时 `409` 均可作为实现依据；惟 H100 + 预热 fast path 的 TTFA/RTF 指标**仍需本仓实测，不得直接写进验收线**。
-- **VoxCPM 实现参考（路径 L 的已落地替代）**：`--tts voxcpm --voxcpm_tts_model_name openbmb/VoxCPM2`。三档权重共用一套 `voxcpm` 库 API（`VoxCPM.from_pretrained` / `generate_streaming`），handler 通过 `model.sample_rate`（回退 `tts_model.sample_rate` / `output_sample_rate` / 48000）探测原生采样率，用 `soxr.ResampleStream` 流式重采样到 16 kHz，再切 512 samples int16 块并补 `AUDIO_RESPONSE_DONE`。帧长是模块常量 `BLOCKSIZE=512`，不暴露为参数。**`voxcpm` 依赖要求 Python 3.10–3.12**，当前 3.14 开发环境只能做 mock 单测。
+- **VoxCPM 实现参考（路径 L 的已落地替代）**：`--tts voxcpm --tts_model_name openbmb/VoxCPM2`。三档权重共用一套 `voxcpm` 库 API（`VoxCPM.from_pretrained` / `generate_streaming`），handler 通过 `model.sample_rate`（回退 `tts_model.sample_rate` / `output_sample_rate` / 48000）探测原生采样率，用 `soxr.ResampleStream` 流式重采样到 16 kHz，再切 512 samples int16 块并补 `AUDIO_RESPONSE_DONE`。帧长是模块常量 `BLOCKSIZE=512`，不暴露为参数。**`voxcpm` 依赖要求 Python 3.10–3.12**，当前 3.14 开发环境只能做 mock 单测。
 
 两条路径的共同出口都是 **16 kHz int16 PCM / 512 samples 块 + `AUDIO_RESPONSE_DONE`**，且不得把官方 H100 低延迟指标直接写进本仓验收线。
 

@@ -541,8 +541,8 @@ class TestProxyConfigFollowsBackendSettings:
         module_kwargs = ModuleArguments(enable_llm_proxy=True, llm_backend="chat-completions")
         lm_kwargs = ChatCompletionsLanguageModelHandlerArguments(
             model_name="google/gemma-test",
-            responses_api_base_url="https://router.huggingface.co/v1",
-            responses_api_api_key="hf_secret",
+            base_url="https://router.huggingface.co/v1",
+            api_key="hf_secret",
         )
         spec = LLM_BACKENDS["chat-completions"]
         selection = BackendSelection(spec, spec.normalize(lm_kwargs))

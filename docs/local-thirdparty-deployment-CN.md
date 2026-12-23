@@ -112,9 +112,9 @@ LLM_API_KEY=sk-xxxxxxxxxxxxxxxx
 | OpenAI 官方 | `https://api.openai.com/v1` | `gpt-4o-mini` |
 | 其它 OpenAI 兼容网关 | 各自的 `/v1` 地址 | 对应模型 id |
 
-> **思考开关**：compose 传了 `--responses_api_disable_thinking`，服务会附带
+> **思考开关**：compose 传了 `--disable_thinking`，服务会附带
 > `chat_template_kwargs.enable_thinking=false`。已实测百炼接受该参数（返回 200）；
-> 若某服务商报参数错误，把 compose 里该行换成 `--responses_api_reasoning_effort` + `"none"`。
+> 若某服务商报参数错误，把 compose 里该行换成 `--reasoning_effort` + `"none"`。
 
 ### 3.3 启动
 
@@ -367,7 +367,7 @@ docker exec speech-to-speech-thirdparty-pipeline-1 \
 | `PIPELINE_PORT` | `8765` | 对外端口 |
 | `PIPELINE_GPU_ID` | `0` | 预留给 STT+TTS 的 GPU 编号 |
 
-需要更多参数（如 `--qwen3_tts_speaker`、`--qwen3_asr_language`）时，直接改
+需要更多参数（如 `--qwen3_tts_speaker`、`--stt_language`）时，直接改
 `docker-compose.thirdparty.yml` 的 `command` 段即可，编排文件头部有逐项对照说明。
 
 ---
@@ -382,7 +382,7 @@ docker exec speech-to-speech-thirdparty-pipeline-1 \
 | 日志 `sox: not found` | 非致命警告（音频后处理），镜像已装 sox 可忽略 |
 | ASR/TTS 端点返回 503 | 模型尚未加载完成，等日志出现 `Uvicorn running on ...` 再调用 |
 | ASR 首次调用 20~30s | lazy warmup（首次推理含图捕获），第二次起 <1s |
-| 第三方 LLM 报参数错误 | 把 `--responses_api_disable_thinking` 换成 `--responses_api_reasoning_effort` + `"none"` |
+| 第三方 LLM 报参数错误 | 把 `--disable_thinking` 换成 `--reasoning_effort` + `"none"` |
 | 容器访问不到第三方 API | 检查宿主是否需要代理；本机 `docker` 容器可直连公网（百炼已实测 200） |
 
 ---

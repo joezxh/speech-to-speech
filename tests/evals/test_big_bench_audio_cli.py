@@ -13,9 +13,9 @@ from speech_to_speech.evals.big_bench_audio.runner import RunnerConfig
 
 
 def test_credentials_are_removed_from_report_arguments():
-    args = ["--responses_api_api_key", "secret1", "--api-key=secret2", "--model_name", "Qwen/test"]
+    args = ["--api_key", "secret1", "--api-key=secret2", "--model_name", "Qwen/test"]
     assert redact_server_args(args) == [
-        "--responses_api_api_key",
+        "--api_key",
         "<redacted>",
         "--api-key=<redacted>",
         "--model_name",

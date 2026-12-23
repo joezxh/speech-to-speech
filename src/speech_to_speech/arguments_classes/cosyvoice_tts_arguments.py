@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class CosyVoiceTTSHandlerArguments(PronunciationSupportMixin):
-    cosyvoice_tts_model_name: str = field(
+    tts_model_name: str = field(
         default="iic/CosyVoice2-0.5B",
         metadata=_meta(
             help="CosyVoice2 model id (ModelScope, e.g. 'iic/CosyVoice2-0.5B') or a local model directory.",
@@ -29,7 +29,7 @@ class CosyVoiceTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    cosyvoice_tts_device: str = field(
+    tts_device: str = field(
         default="cuda",
         metadata=_meta(
             help="Device for CosyVoice. Default is 'cuda'.",

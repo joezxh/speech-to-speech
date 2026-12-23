@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class FasterWhisperSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    faster_whisper_stt_model_name: str = field(
+    stt_model_name: str = field(
         default="tiny.en",
         metadata=_meta(
             help=(
@@ -41,7 +41,7 @@ class FasterWhisperSTTHandlerArguments(HotwordSupportMixin):
                      "distil-large-v2", "distil-large-v3"),
         ),
     )
-    faster_whisper_stt_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device type on which the model will run. One of ('cpu', 'cuda', 'auto'). Default is 'auto'.",

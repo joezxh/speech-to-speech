@@ -29,9 +29,9 @@
             "kind": "stt",
             "backend": "sense-voice",
             "settings": {
-              "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
-              "sense_voice_stt_device": "cuda",
-              "sense_voice_stt_language": "zh"
+              "stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+              "stt_device": "cuda",
+              "stt_language": "zh"
             }
           },
           "llm": {
@@ -39,10 +39,10 @@
             "backend": "chat-completions",
             "settings": {
               "model_name": "Qwen3-8B",
-              "responses_api_base_url": { "env": "BASE_URL" },
-              "responses_api_api_key": { "env": "API_KEY" },
-              "responses_api_stream": true,
-              "responses_api_reasoning_effort": "low",
+              "base_url": { "env": "BASE_URL" },
+              "api_key": { "env": "API_KEY" },
+              "stream": true,
+              "reasoning_effort": "low",
               "stream_batch_sentences": 2,
               "init_chat_role": "system",
               "init_chat_prompt": "你是一个语音助手。请始终用中文回答，回复要简短：一两句话即可，除非用户要求展开细节。",
@@ -53,10 +53,10 @@
             "kind": "tts",
             "backend": "qwen3",
             "settings": {
-              "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+              "tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
               "qwen3_tts_backend": "torch",
-              "qwen3_tts_device": "cuda",
-              "qwen3_tts_language": "auto",
+              "tts_device": "cuda",
+              "tts_language": "auto",
               "qwen3_tts_non_streaming_mode": false,
               "qwen3_tts_streaming_chunk_size": 4
             }
@@ -124,17 +124,17 @@
         {
           "target": "stt",
           "serviceId": "component.stt.sense-voice",
-          "params": { "sense_voice_stt_device": "cuda", "sense_voice_stt_language": "auto" }
+          "params": { "stt_device": "cuda", "stt_language": "auto" }
         },
         {
           "target": "llm",
           "serviceId": "component.llm.chat-completions",
-          "params": { "responses_api_stream": true, "stream_batch_sentences": 2, "responses_api_reasoning_effort": "low" }
+          "params": { "stream": true, "stream_batch_sentences": 2, "reasoning_effort": "low" }
         },
         {
           "target": "tts",
           "serviceId": "component.tts.qwen3",
-          "params": { "qwen3_tts_backend": "torch", "qwen3_tts_device": "cuda", "qwen3_tts_non_streaming_mode": false, "qwen3_tts_streaming_chunk_size": 4 }
+          "params": { "qwen3_tts_backend": "torch", "tts_device": "cuda", "qwen3_tts_non_streaming_mode": false, "qwen3_tts_streaming_chunk_size": 4 }
         },
         {
           "target": "diarization",
@@ -169,8 +169,8 @@
             "kind": "stt",
             "backend": "qwen3-asr",
             "settings": {
-              "qwen3_asr_model_name": "Qwen/Qwen3-ASR-1.7B-hf",
-              "qwen3_asr_language": "zh"
+              "stt_model_name": "Qwen/Qwen3-ASR-1.7B-hf",
+              "stt_language": "zh"
             }
           },
           "llm": {
@@ -185,7 +185,7 @@
             "kind": "tts",
             "backend": "voxcpm",
             "settings": {
-              "voxcpm_tts_model_name": "openbmb/VoxCPM2"
+              "tts_model_name": "openbmb/VoxCPM2"
             }
           }
         },
@@ -252,9 +252,9 @@
             "kind": "stt",
             "backend": "sense-voice",
             "settings": {
-              "sense_voice_stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
-              "sense_voice_stt_device": "cuda",
-              "sense_voice_stt_language": "zh"
+              "stt_model_name": { "env": "S2S_SENSEVOICE_MODEL_DIR" },
+              "stt_device": "cuda",
+              "stt_language": "zh"
             }
           },
           "llm": {
@@ -269,9 +269,9 @@
             "kind": "tts",
             "backend": "qwen3",
             "settings": {
-              "qwen3_tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
+              "tts_model_name": { "env": "S2S_TTS_MODEL_DIR" },
               "qwen3_tts_backend": "torch",
-              "qwen3_tts_device": "cuda",
+              "tts_device": "cuda",
               "qwen3_tts_speaker": "Aiden",
               "qwen3_tts_max_new_tokens": 1536
             }
@@ -348,17 +348,17 @@
         {
           "target": "stt",
           "serviceId": "component.stt.sense-voice",
-          "params": { "sense_voice_stt_device": "cuda", "sense_voice_stt_language": "zh" }
+          "params": { "stt_device": "cuda", "stt_language": "zh" }
         },
         {
           "target": "llm",
           "serviceId": "component.llm.chat-completions",
-          "params": { "responses_api_stream": true, "stream_batch_sentences": 1, "responses_api_reasoning_effort": "" }
+          "params": { "stream": true, "stream_batch_sentences": 1, "reasoning_effort": "" }
         },
         {
           "target": "tts",
           "serviceId": "component.tts.qwen3",
-          "params": { "qwen3_tts_backend": "torch", "qwen3_tts_device": "cuda", "qwen3_tts_non_streaming_mode": false, "qwen3_tts_streaming_chunk_size": 4 }
+          "params": { "qwen3_tts_backend": "torch", "tts_device": "cuda", "qwen3_tts_non_streaming_mode": false, "qwen3_tts_streaming_chunk_size": 4 }
         },
         {
           "target": "visemes",

@@ -123,17 +123,17 @@ blocks:
     kind: stt
     backend: faster-whisper
     settings:
-      faster_whisper_stt_model_name: <model>
+      stt_model_name: <model>
       faster_whisper_stt_compute_type: int8
   llm:
     kind: llm
     backend: chat-completions
     settings:
-      responses_api_base_url: http://<内网网关>/v1-openai
-      responses_api_api_key: {env: GPUSTACK_API_KEY}
+      base_url: http://<内网网关>/v1-openai
+      api_key: {env: GPUSTACK_API_KEY}
       stream_batch_sentences: 1
       chat_size: 12
-  tts: {kind: tts, backend: kokoro, settings: {kokoro_device: cpu}}
+  tts: {kind: tts, backend: kokoro, settings: {tts_device: cpu}}
 ```
 
 **验证**：一轮对话的 `stt`/`tts_ttfa` 是否落在可用档（P95 ≤2.0 s，假设表 §5）；`vad_decision` 是否因 CPU 抢核变大。
@@ -165,7 +165,7 @@ blocks:
 
 **先动**
 
-1. STT 用 0.6B 而不是 1.7B（`qwen3_asr_model_name` 指向 0.6B 本地目录）。
+1. STT 用 0.6B 而不是 1.7B（`stt_model_name` 指向 0.6B 本地目录）。
 2. TTS：`qwen3_tts_attn_implementation: eager`（Jetson 必须 eager，catalog §5.2）；`qwen3_tts_parity_mode: true` 规避 CUDA graph 流式路径在 ARM 上的异常。
 3. DGX Spark（CUDA 13 + ARM64）：装 cu130 的 **aarch64** 轮子并用 `uv run --no-sync` 启动，否则默认 cu12 轮子缺 `libcudart.so.12`（根 [`README.md`](../README.md)）。
 4. Orin 的 llama.cpp 需 aarch64+CUDA 构建（**≥ b8001**，旧版报 `unknown architecture`，假设表 HT2）。
@@ -183,7 +183,7 @@ blocks:
 
 1. 编排侧指定卡号：`.env` 的 `PIPELINE_GPU_ID`（compose 里 `device_ids: ['${PIPELINE_GPU_ID:-0}']`）。
 2. **不要**用全局 `device` 图省事——它会击穿各组件的 `*_device` 意图（catalog §6.4）。
-3. 逐组件写：`qwen3_asr_device` / `qwen3_tts_device` / `llm_device` / `diarization_device`。
+3. 逐组件写：`stt_device` / `tts_device` / `llm_device` / `diarization_device`。
 4. 分离模型（S16）与 TTS 抢同一张卡时，把 `diarization_dtype` 收到 `float16` 并降低 `num_pipelines`。
 
 **验证**：`nvidia-smi` 逐卡核对进程归属；跨卡不会自动变快——每路 handler 是整套独占。
@@ -223,10 +223,10 @@ blocks:
 
 | 现象 | 动什么 |
 |---|---|
-| 首 token 慢（TTFT 大） | `responses_api_reasoning_effort`：本仓现网用 `""`——**这只在 `chat-completions` 上等于不下发**（`base_openai_compatible_language_model.py:297` 是 falsy 判断，回落 `chat_template_kwargs.enable_thinking=false`）；若 LLM 后端是 `responses`，空串**仍会**发出 `reasoning:{effort:""}`（`responses_api_language_model.py:95` 只判 `is None`），要不发必须留空。通用安全取值是 `none`（`deployment.md` §4.2 即用它）。其余：`responses_api_disable_thinking: true`、确认 `responses_api_stream: true`；`chat_size` 收紧（本仓 local 用 40、现网 20，见假设表 §2）；`compact_history` 决定是否多一次摘要调用 |
+| 首 token 慢（TTFT 大） | `reasoning_effort`：本仓现网用 `""`——**这只在 `chat-completions` 上等于不下发**（`base_openai_compatible_language_model.py:297` 是 falsy 判断，回落 `chat_template_kwargs.enable_thinking=false`）；若 LLM 后端是 `responses`，空串**仍会**发出 `reasoning:{effort:""}`（`responses_api_language_model.py:95` 只判 `is None`），要不发必须留空。通用安全取值是 `none`（`deployment.md` §4.2 即用它）。其余：`disable_thinking: true`、确认 `stream: true`；`chat_size` 收紧（本仓 local 用 40、现网 20，见假设表 §2）；`compact_history` 决定是否多一次摘要调用 |
 | 回答偏长导致出声晚 | `init_chat_prompt` 限定"一两句"；`stream_batch_sentences: 1` 逐句下吐 |
 | 上游 5xx / 连不上，用户听到尴尬沉默 | `responses_api_provider_unavailable_message: "语言模型服务暂时不可用，请稍后再试。"`（`docker-compose.local.yml:36-39`） |
-| `model_name` 404 | 名称必须与网关注册名**完全一致**（`GPUSTACK_MODEL`）；`responses_api_base_url` 用 `/v1-openai` 而不是 `/v1`（`deployment.md` §4.1） |
+| `model_name` 404 | 名称必须与网关注册名**完全一致**（`GPUSTACK_MODEL`）；`base_url` 用 `/v1-openai` 而不是 `/v1`（`deployment.md` §4.1） |
 | Windows/Docker Desktop 打不通内网 GPUStack | WSL2 → 宿主服务需中转，本仓用 `llm-proxy.py` 解决 502（`upstream-diff…` 重要发现） |
 | 长回答被截断 | LLM 读取超时是**只读常量 20 s**（catalog §6.2），不可配；只能缩短回答或换吞吐 |
 | 跨机延迟 | 管线与 LLM 同网段（假设 HA2 内网 RTT 10–80 ms），1 GbE 起步，建议同二层/10 GbE |
@@ -347,10 +347,10 @@ blocks:
 
 **先动**
 
-1. 固定 STT 语言：`qwen3_asr_language: zh`——`auto` 会多花 token 做语言识别并多跑一轮解析（catalog §3.1/§3.4）。
+1. 固定 STT 语言：`stt_language: zh`——`auto` 会多花 token 做语言识别并多跑一轮解析（catalog §3.1/§3.4）。
 2. 会话内改语言：`session.update` 的 `audio.input.transcription.language`，**必须通过当前 STT/TTS 语言能力校验**，否则 `invalid_request_error`；`auto` 能否复位后端语言取决于 `stt_auto_reset_supported`（部分后端为 `false`）。
 3. 让 LLM 跟随用户语言：`enable_lang_prompt: true`（每轮多几条 token）；或让 TTS 跟随助手输出语言：`detect_llm_output_language: true`（启动时预热检测器，首块过短时不下发语言码）。
-4. TTS 侧：`qwen3_tts_language` 固定目标语言，`auto` 在混合语种下会串音；`facebookMMS`/`phonon`/`supertonic` 的语言在**加载时或按语言码**决定音色，会话改语言会被拒。
+4. TTS 侧：`tts_language` 固定目标语言，`auto` 在混合语种下会串音；`facebookMMS`/`phonon`/`supertonic` 的语言在**加载时或按语言码**决定音色，会话改语言会被拒。
 5. 热词/专名：`qwen3_asr_prompt`（过长会抬高每段延迟）。
 
 **验证**：`GET /v1/pool` 正常 + 连续 10 轮混说无语言飘移；TTS 支持语言集见 `s2s_pipeline.py:700-716`（catalog §5.1）。
@@ -433,7 +433,7 @@ blocks:
 |---|---|
 | 用全局 `device` 代替各组件 `*_device` | 会击穿组件意图，可能 OOM 或直接落 CPU（catalog §6.4） |
 | 把环境变量写进 compose 的 `environment:` 又想用平台改 | `environment` 覆盖 `env_file`，平台再也改不动那个值 |
-| 调 `min_silence_ms` 来"修"识别错字 | 判停只决定何时结束一句话，正确率属于 STT 模型与 `qwen3_asr_language`/`prompt` |
+| 调 `min_silence_ms` 来"修"识别错字 | 判停只决定何时结束一句话，正确率属于 STT 模型与 `stt_language`/`prompt` |
 | `short_segment_merge_ms < min_silence_ms` | hold 先于相邻片段到期，拼接静默失效 |
 | 为压延迟把 `qwen3_asr_gen_max_new_tokens` 调到极小 | 长句转写被截断；默认 256 曾出现 47 s/53 s 长尾，生产取 **128** 是有记录的取舍 |
 | 把 `voice` 当通用热更新音色开关 | 只有 `qwen3`/`kitten` 真生效，其余后端只回显 |

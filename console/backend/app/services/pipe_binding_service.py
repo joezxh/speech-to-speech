@@ -38,16 +38,16 @@ VRAM_BUDGET_GB = 80
 MODEL_PRESETS: dict[str, dict[str, Any]] = {
     "silero": {"values": {"min_silence_ms": 450}, "reason": "latency"},
     "firered": {"values": {"min_silence_ms": 500, "thresh": 0.6}, "reason": "latency"},
-    "sense-voice": {"values": {"sense_voice_stt_language": "zh"}, "reason": "quality"},
+    "sense-voice": {"values": {"stt_language": "zh"}, "reason": "quality"},
     "qwen3-asr": {
-        "values": {"qwen3_asr_language": "zh", "qwen3_asr_gen_max_new_tokens": 256},
+        "values": {"stt_language": "zh", "qwen3_asr_gen_max_new_tokens": 256},
         "reason": "quality",
     },
     "chat-completions": {
         "values": {
-            "responses_api_stream": True,
+            "stream": True,
             "stream_batch_sentences": 1,
-            "responses_api_reasoning_effort": "",
+            "reasoning_effort": "",
         },
         "reason": "latency",
     },
@@ -63,11 +63,11 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
 #: model_name 不在此列——它与平台参数 llm.model_name 同源（文档字面值，
 #: 平台草稿直接覆盖），不再经 env 变量间接。
 MODEL_ENV: dict[str, dict[str, str]] = {
-    "sense-voice": {"sense_voice_stt_model_name": "S2S_SENSEVOICE_MODEL_DIR"},
-    "qwen3": {"qwen3_tts_model_name": "S2S_TTS_MODEL_DIR"},
+    "sense-voice": {"stt_model_name": "S2S_SENSEVOICE_MODEL_DIR"},
+    "qwen3": {"tts_model_name": "S2S_TTS_MODEL_DIR"},
     "chat-completions": {
-        "responses_api_base_url": "BASE_URL",
-        "responses_api_api_key": "API_KEY",
+        "base_url": "BASE_URL",
+        "api_key": "API_KEY",
     },
 }
 
@@ -82,21 +82,21 @@ SERVICE_PRESETS: dict[tuple[str, str], dict[str, Any]] = {
         "reason": "latency",
     },
     ("stt", "sense-voice"): {
-        "values": {"sense_voice_stt_device": "cuda", "sense_voice_stt_language": "zh"},
+        "values": {"stt_device": "cuda", "stt_language": "zh"},
         "reason": "quality",
     },
     ("llm", "chat-completions"): {
         "values": {
-            "responses_api_stream": True,
+            "stream": True,
             "stream_batch_sentences": 1,
-            "responses_api_reasoning_effort": "",
+            "reasoning_effort": "",
         },
         "reason": "latency",
     },
     ("tts", "qwen3"): {
         "values": {
             "qwen3_tts_backend": "torch",
-            "qwen3_tts_device": "cuda",
+            "tts_device": "cuda",
             "qwen3_tts_non_streaming_mode": False,
             "qwen3_tts_streaming_chunk_size": 4,
         },

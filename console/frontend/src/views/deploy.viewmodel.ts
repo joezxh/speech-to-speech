@@ -407,7 +407,7 @@ export function modelBackendOf(
 }
 
 /** 模型卡 defaultLoadParams 里找某目录 key 的默认值：按 key 段后缀匹配
- * （defaultLoadParams 存短名如 model_name，目录 key 是 stt.qwen3_asr_model_name / llm.model_name）。
+ * （defaultLoadParams 存短名如 model_name，目录 key 是 stt.stt_model_name / llm.model_name）。
  */
 export function modelDefaultFor(
   card: Pick<ModelCard, 'defaultLoadParams'> | null | undefined,
@@ -423,7 +423,7 @@ export function modelDefaultFor(
 
 /**
  * 选择某模型卡后应写入草稿的**真实 catalog 配置键**（键形如 llm.model_name /
- * stt.qwen3_asr_model_name / vad.backend——注意没有 runtime.* 前缀，catalog 外的键
+ * stt.stt_model_name / vad.backend——注意没有 runtime.* 前缀，catalog 外的键
  * 会被后端 putDraft 校验 400 拒绝）：
  * - `{stage}.backend` = 裸后端名（qwen3-asr / chat-completions / silero…）
  * - 该 stage 目录中的 `*model_name` 行：值优先取卡 defaultLoadParams 对应短名，
@@ -442,9 +442,14 @@ export function modelConfigPatchFor(
   if (!card) return {}
   const backend = plainBackend(card.backendName)
   const out: Record<string, string> = { [`${stage}.backend`]: backend || '' }
+  // 目录展示名（stt.model_name）→ 引擎字段名（stt_model_name）：
+  // defaultLoadParams 的键是引擎字段名，展示名查不到时补 stage 前缀兜底
+  // （与 backend_registry 的 STT/TTS_STAGE_FIELDS、layout_service.DISPLAY_NAME_FIELDS 同源）。
+  const engineFieldPrefix = stage === 'stt' || stage === 'tts' ? `${stage}_` : ''
   const fromCard =
     (name: string): string | undefined => {
-      const dl = card.defaultLoadParams?.[name]
+      const engineName = engineFieldPrefix ? `${engineFieldPrefix}${name}` : name
+      const dl = card.defaultLoadParams?.[name] ?? card.defaultLoadParams?.[engineName]
       if (dl !== null && dl !== undefined && dl !== '') return String(dl)
       if (card.repoId) return card.repoId
       const first = (card.modelNames || '')

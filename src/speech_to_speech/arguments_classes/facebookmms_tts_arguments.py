@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class FacebookMMSTTSHandlerArguments(PronunciationSupportMixin):
-    facebook_mms_model_name: str | None = field(
+    tts_model_name: str | None = field(
         default=None,
         metadata=_meta(
             help="Optional model override. By default, select the Facebook MMS model from --tts_language.",
@@ -37,7 +37,7 @@ class FacebookMMSTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    facebook_mms_device: str = field(
+    tts_device: str = field(
         default="cuda",
         metadata=_meta(
             help="The device to use for the TTS model: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cuda'.",

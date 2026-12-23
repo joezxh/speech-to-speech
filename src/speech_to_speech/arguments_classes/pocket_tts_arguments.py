@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class PocketTTSHandlerArguments(PronunciationSupportMixin):
-    pocket_tts_device: str = field(
+    tts_device: str = field(
         default="cpu",
         metadata=_meta(
             help="The device type on which the Pocket TTS model will run. Options: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', or 'cpu'. Default is 'cpu'.",
@@ -69,7 +69,7 @@ class PocketTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    pocket_tts_model_name: str | None = field(
+    tts_model_name: str | None = field(
         default=None,
         metadata=_meta(
             help="Optional Farsi model selection. Use 'mehdi-hf/pocket-tts-farsi-v2' for Persian with automatic phoneme conversion. Overrides pocket_tts_language.",

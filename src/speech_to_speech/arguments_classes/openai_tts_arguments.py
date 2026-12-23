@@ -24,7 +24,7 @@ def _meta(**overrides):
 class OpenAICompatibleTTSHandlerArguments(PronunciationSupportMixin):
     """Connection and audio settings for an OpenAI-compatible TTS server."""
 
-    openai_tts_base_url: str = field(
+    tts_base_url: str = field(
         default="http://localhost:8091/v1",
         metadata=_meta(
             help="Base URL of the OpenAI-compatible server, including /v1.",
@@ -32,7 +32,7 @@ class OpenAICompatibleTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    openai_tts_api_key: Optional[str] = field(
+    tts_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional bearer token. If unset, OPENAI_API_KEY is used when available.",
@@ -40,7 +40,7 @@ class OpenAICompatibleTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    openai_tts_model: str = field(
+    tts_model_name: str = field(
         default="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
         metadata=_meta(
             help="Model identifier sent to POST /audio/speech.",
@@ -65,7 +65,7 @@ class OpenAICompatibleTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    openai_tts_language: Optional[str] = field(
+    tts_language: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Optional fixed language value forwarded unchanged with every speech request.",

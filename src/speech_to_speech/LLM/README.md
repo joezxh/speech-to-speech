@@ -45,8 +45,8 @@ A local inference server:
 speech-to-speech local \
   --llm_backend chat-completions \
   --model_name YOUR_SERVED_MODEL \
-  --responses_api_base_url http://127.0.0.1:8000/v1 \
-  --responses_api_api_key ""
+  --base_url http://127.0.0.1:8000/v1 \
+  --api_key ""
 ```
 
 A hosted provider, here OpenAI with its default `gpt-5.6-terra`:

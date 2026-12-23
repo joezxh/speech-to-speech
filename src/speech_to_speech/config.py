@@ -91,9 +91,14 @@ _PATH_FIELDS = {
     "qwen3_tts_ref_spk",
     "qwen3_tts_ref_rvq",
     "voxcpm_tts_ref_audio",
-    "firered_asr2_aed_model_name",
-    "firered_tts3_model_name",
     "firered_tts3_ref_audio",
+}
+
+# 通用名共享字段（stt_model_name / tts_model_name）只在路径语义的后端展开为
+# 相对 YAML 目录的本地路径；HF repo id 形态（parakeet nvidia/... 等）不展开。
+_PATH_FIELDS_BY_CONFIG_TYPE = {
+    "FireRedASR2AEDSTTHandlerArguments": {"stt_model_name"},
+    "FireRedTTS3HandlerArguments": {"tts_model_name"},
 }
 
 
@@ -361,7 +366,8 @@ def _settings(
                 and get_origin(hints[name]) is not dict
             )
             sources[location] = "environment" if reference else "file" if explicit else "default"
-        if environ is not None and name in _PATH_FIELDS and value:
+        path_fields = _PATH_FIELDS | _PATH_FIELDS_BY_CONFIG_TYPE.get(config_type.__name__, set())
+        if environ is not None and explicit and name in path_fields and value:
             expansion_failure = False
             try:
                 candidate = _expand_home(Path(value))

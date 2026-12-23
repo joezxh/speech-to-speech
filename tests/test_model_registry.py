@@ -40,7 +40,7 @@ class FakeArgs:
 
 @dataclass
 class FakeVoxCPMArgs:
-    voxcpm_tts_model_name: str = "openbmb/VoxCPM2"
+    tts_model_name: str = "openbmb/VoxCPM2"
 
 
 class FakeSpec:

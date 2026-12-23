@@ -68,7 +68,7 @@ def test_default_job_uses_ggml_and_inherits_hf_auth_without_command_line_secrets
         "chat-completions",
         "--model_name",
         "Qwen/Qwen3.5-9B:together",
-        "--responses_api_base_url",
+        "--base_url",
         "https://router.huggingface.co/v1",
     ]
     assert "test-hub-credential" not in str(vars(args)) + str(captured["server_args"])
@@ -102,7 +102,7 @@ def test_environment_overrides_preserve_prompt_quotes_and_literal_shell_characte
     assert captured["server_args"][-4:] == [
         "--model_name",
         "example/model:provider",
-        "--responses_api_base_url",
+        "--base_url",
         "https://example.test/v1",
     ]
 
@@ -123,9 +123,9 @@ def test_full_server_override_keeps_provider_settings_and_existing_openai_key(mo
         "chat-completions",
         "--model_name",
         "Qwen/Qwen3.8-27B:cerebras",
-        "--responses_api_base_url",
+        "--base_url",
         "https://router.huggingface.co/v1",
-        "--responses_api_reasoning_effort",
+        "--reasoning_effort",
         "none",
     ]
     monkeypatch.setenv("S2S_SERVE_ARGS", shlex.join(server_args))

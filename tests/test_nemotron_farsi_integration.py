@@ -32,9 +32,9 @@ def test_real_farsi_checkpoint_through_backend_factory(monkeypatch):
         [
             "--stt",
             "nemotron-streaming",
-            "--nemotron_streaming_model_name",
+            "--stt_model_name",
             FARSI_MODEL,
-            "--nemotron_streaming_device",
+            "--stt_device",
             os.environ.get("FARSI_ASR_TEST_DEVICE", "cpu"),
         ]
     )

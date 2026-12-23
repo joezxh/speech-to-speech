@@ -123,6 +123,32 @@ def _source_ref_for(config_type: type, field: str) -> str:
     return f"{rel}:{config_type.__name__}.{field}"
 
 
+# 2026-12-22 参数名通用化：STT/TTS 共享字段带 stage 前缀（stt_model_name 等），
+# catalog 展示名去前缀（stt.model_name）；与 console/backend/app/services/
+# layout_service.py 的 DISPLAY_NAME_FIELDS 保持一致（同一张表的两个方向）。
+_DISPLAY_BY_FIELD: dict[str, dict[str, str]] = {
+    "stt": {
+        "stt_model_name": "model_name",
+        "stt_device": "device",
+        "stt_language": "language",
+        "stt_base_url": "base_url",
+        "stt_api_key": "api_key",
+    },
+    "tts": {
+        "tts_model_name": "model_name",
+        "tts_device": "device",
+        "tts_language": "language",
+        "tts_base_url": "base_url",
+        "tts_api_key": "api_key",
+    },
+}
+
+
+def _display_name(stage: str, leaf: str) -> str:
+    """引擎字段名 → catalog 展示名；无映射时原样返回。"""
+    return _DISPLAY_BY_FIELD.get(stage, {}).get(leaf, leaf)
+
+
 def _backend_meta() -> list[dict[str, Any]]:
     from speech_to_speech.backend_registry import (
         LLM_BACKENDS,
@@ -149,7 +175,7 @@ def _backend_meta() -> list[dict[str, Any]]:
                     {
                         "stage": stage,
                         "backend": canonical_backend(name),
-                        "name": leaf,
+                        "name": _display_name(stage, leaf),
                         "schema": item,
                         "source_ref": _source_ref_for(spec.config_type, leaf),
                     }
@@ -201,6 +227,9 @@ def build_catalog(existing: dict[str, Any]) -> tuple[dict[str, Any], list[dict[s
         stage = str(item.get("stage") or "")
         name = str(item.get("name") or "")
         backend = canonical_backend(item.get("backend"))
+        # 2026-12-22 参数名通用化：旧目录条目的 name 是引擎字段名（含 stage 前缀），
+        # 按新展示名索引才能继承 exposure/impact/effect 等人工整理结果。
+        name = _display_name(stage, name)
         if backend is None:
             by_shared.setdefault((stage, name), item)
         else:
@@ -296,7 +325,7 @@ def build_catalog(existing: dict[str, Any]) -> tuple[dict[str, Any], list[dict[s
         stage = str(item.get("stage") or "")
         original_backend = item.get("backend")
         backend = canonical_backend(original_backend)
-        name = str(item.get("name") or "")
+        name = _display_name(stage, str(item.get("name") or ""))
         key = (stage, backend, name)
         if backend is not None and stage in ENGINE_STAGES:
             # 历史别名后端（openai_compatible / voxcpm2）已被规范后端取代，软删旧行。

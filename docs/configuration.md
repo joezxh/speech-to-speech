@@ -40,7 +40,7 @@ On Linux / Windows, change the LLM block to `backend: transformers` and `model_n
 
 1. Define a block for each stage. `kind` is `vad`, `stt`, `llm`, or `tts`;
    `backend` selects an existing supported backend. Put its arguments in
-   `settings`, using field names such as `openai_stt_base_url` or `model_name`.
+   `settings`, using field names such as `stt_base_url` or `model_name`.
    See the [STT](../src/speech_to_speech/STT/README.md),
    [LLM](../src/speech_to_speech/LLM/README.md), and
    [TTS](../src/speech_to_speech/TTS/README.md) component guides.

@@ -190,6 +190,6 @@ def test_server_config_is_private_and_points_speech_at_the_stand_in(tmp_path, mo
         == 0
     )
     config = json.loads(path.read_text())
-    assert config["openai_tts_base_url"] == config["openai_stt_base_url"] == "http://127.0.0.1:9999/v1"
-    assert config["responses_api_api_key"] == "secret-value"
+    assert config["tts_base_url"] == config["stt_base_url"] == "http://127.0.0.1:9999/v1"
+    assert config["api_key"] == "secret-value"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600

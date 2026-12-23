@@ -32,7 +32,7 @@ export default {
       label: 'Trailing silence (ms)',
       hint: '§7.5 hot via turn_detection.silence_duration_ms; production 450 ms.'
     },
-    qwen3_asr_language: {
+    stt_language: {
       label: 'Transcription language',
       hint: '§7.5 hot via transcription.language; backend capability check applies.'
     },

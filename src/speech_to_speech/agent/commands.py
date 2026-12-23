@@ -283,11 +283,23 @@ def _refresh_model_deployments(command: dict, settings, client, token: str) -> t
 def _sessions_update(command: dict, settings, client, token: str) -> tuple[bool, dict, str]:
     payload = command.get("payload") or {}
     session = payload.get("session")
-    if not isinstance(session, dict) or not session:
-        return False, {"reason": "invalid_payload"}, "session payload is required"
-    result = config_sync.apply_session_patch(
-        settings, session, scope=str(payload.get("scope") or "all"), target=payload.get("target")
-    )
+    params = payload.get("params")
+    if not isinstance(session, dict) and not isinstance(params, dict):
+        return False, {"reason": "invalid_payload"}, "session or params payload is required"
+    result: dict = {}
+    if isinstance(params, dict) and params:
+        # 参数级热更（catalog 键 → 值）：blocks 段走 config/patch，会话字段走
+        # sessions/update；部分失败在 updated/failed 里分列，不阻塞另一通道。
+        result.update(config_sync.push_live_params(settings, params))
+    if isinstance(session, dict) and session:
+        session_result = config_sync.apply_session_patch(
+            settings, session, scope=str(payload.get("scope") or "all"), target=payload.get("target")
+        )
+        result["updated"] = sorted(
+            {*(result.get("updated") or []), *(session_result.get("updated") or [])}
+        )
+        result["failed"] = [*(result.get("failed") or []), *(session_result.get("failed") or [])]
+        result["perPipeline"] = session_result.get("perPipeline") or session_result
     return True, result, ""
 
 

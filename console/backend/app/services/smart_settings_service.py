@@ -175,7 +175,7 @@ _RULES: tuple[tuple[tuple[str, ...], dict[str, str]], ...] = (
     (("截断", "打断", "被切", "误切", "不生效"), {"key": "min_silence_ms", "to": "700", "reason": "句尾被切/打断不生效时先调大判停静音"}),
     (("误触发", "噪音", "噪声", "幻觉", "自动说话"), {"key": "thresh", "to": "0.7", "reason": "噪声误触发时调高 VAD 语音阈值"}),
     (("显存", "oom", "内存溢出", "溢出"), {"key": "num_pipelines", "to": "1", "reason": "显存溢出时先降低并发路数"}),
-    (("识别错", "语言", "混说", "中英"), {"key": "qwen3_asr_language", "to": "zh", "reason": "语言漂移时固定识别语言"}),
+    (("识别错", "语言", "混说", "中英"), {"key": "stt_language", "to": "zh", "reason": "语言漂移时固定识别语言"}),
 )
 _GENERIC_RULE = {"key": "min_silence_ms", "to": "500", "reason": "日志信号不足：先按手册保守档复查句末静音"}
 

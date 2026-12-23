@@ -16,7 +16,7 @@ EXAMPLE_V2 = {
     "models": {},
     "blocks": {
         "vad": {"kind": "vad", "backend": "silero", "settings": {"min_silence_ms": 450}},
-        "stt": {"kind": "stt", "backend": "qwen3-asr", "settings": {"qwen3_asr_model_name": "x"}},
+        "stt": {"kind": "stt", "backend": "qwen3-asr", "settings": {"stt_model_name": "x"}},
         "llm": {"kind": "llm", "backend": "chat-completions", "settings": {"model_name": "m"}},
         "tts": {"kind": "tts", "backend": "voxcpm", "settings": {"voxcpm_tts_streaming": True}},
     },

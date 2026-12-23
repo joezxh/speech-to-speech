@@ -66,7 +66,7 @@ VAD: discarding segment=916ms active=64ms (active_min=384ms, segment_max=infms)
 "text": "那现在做法就是大家要求，就是市场人员、研发、产品经理。" ← 多段独立转写
 ```
 
-- `language: null` —— `qwen3_asr_language=auto`，短段语言识别不稳
+- `language: null` —— `stt_language=auto`，短段语言识别不稳
   （`STT/qwen3_asr_handler.py:95-104`）。
 - 未配置 `qwen3_asr_prompt`（热词/领域词偏置）。
 - 解码参数只有 `gen_max_new_tokens=256`，beam/temperature 未暴露
@@ -96,7 +96,7 @@ VAD: discarding segment=916ms active=64ms (active_min=384ms, segment_max=infms)
 
 | 参数 | 原值 → 新值 | 理由 |
 |---|---|---|
-| `qwen3_asr_language` | `auto` → `zh` | 日志 `language: null` 证明 auto 在短段上不稳；锁定中文消除语言误判，还省掉每段的语言识别开销 |
+| `stt_language` | `auto` → `zh` | 日志 `language: null` 证明 auto 在短段上不稳；锁定中文消除语言误判，还省掉每段的语言识别开销 |
 | `qwen3_asr_prompt` | 无 → 热词串 | Qwen3-ASR 的 prompt 是转写偏置机制，压同音错字的最直接手段；要求 transformers ≥ 5.15.1（镜像 5.20.2 ✓）。**控制在 100 字内**——prompt 随每个分段重复送入，过长直接抬高每段延迟 |
 | `qwen3_asr_gen_num_beams` | 未暴露 → `3` | beam search 对同音候选择优；代码上 `backend_registry.py:155-175` 会把全部 `gen_*` 字段透传给 `model.generate`，只需在参数类加字段 |
 | `qwen3_asr_gen_max_new_tokens` | `256` → `320` | parameter-catalog §3.3：过小截断长句转写 |
@@ -132,7 +132,7 @@ vad.settings:
   thresh: 0.5                      # 实验项，误触发回 0.6
 
 stt.settings:
-  qwen3_asr_language: auto → zh
+  stt_language: auto → zh
   qwen3_asr_gen_max_new_tokens: 256 → 320
   qwen3_asr_prompt: "热词：市场人员、研发、产品经理、项目、客户、需求、部署、发布、上线、语音助手、集群、参数目录。请准确转写以上词汇与中文专有名词。"
   qwen3_asr_gen_num_beams: 3       # 新参数（需代码支持）

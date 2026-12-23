@@ -293,8 +293,8 @@ def test_macos_preset_respects_sources_backend_and_global_device(config, builder
     pipeline = config.pipelines["primary"]
     pipeline.options.update(mac_optimal_settings=True, device="cpu", diarization_device="auto")
     config.sources[("pipelines", "primary", "options", "diarization_device")] = "file"
-    pipeline.stages["llm"].settings.update(model_name="", responses_api_stream=False)
-    for key in ("model_name", "responses_api_stream"):
+    pipeline.stages["llm"].settings.update(model_name="", stream=False)
+    for key in ("model_name", "stream"):
         config.sources[("blocks", "llm", "settings", key)] = "file"
     original = copy.deepcopy(config)
     monkeypatch.setattr("speech_to_speech.s2s_pipeline.platform", "darwin")
@@ -456,9 +456,9 @@ def test_yaml_cli_and_flat_json_effective_settings_are_equal(tmp_path):
 
     from speech_to_speech.s2s_pipeline import parse_arguments, prepare_all_args
 
-    llm = {"model_name": "", "responses_api_api_key": "", "responses_api_stream": False, "chat_size": 0}
-    stt = {"openai_stt_api_key": "", "openai_stt_language": None}
-    tts = {"openai_tts_api_key": "", "openai_tts_speed": 0.0}
+    llm = {"model_name": "", "api_key": "", "stream": False, "chat_size": 0}
+    stt = {"stt_api_key": "", "stt_language": None}
+    tts = {"tts_api_key": "", "openai_tts_speed": 0.0}
     path = tmp_path / "config.yaml"
     path.write_text(BASE)
     document = load_config(path)
@@ -481,15 +481,15 @@ def test_yaml_cli_and_flat_json_effective_settings_are_equal(tmp_path):
             "openai",
             "--model_name",
             "",
-            "--responses_api_api_key",
+            "--api_key",
             "",
-            "--responses_api_stream",
+            "--stream",
             "false",
             "--chat_size",
             "0",
-            "--openai_stt_api_key",
+            "--stt_api_key",
             "",
-            "--openai_tts_api_key",
+            "--tts_api_key",
             "",
             "--openai_tts_speed",
             "0",

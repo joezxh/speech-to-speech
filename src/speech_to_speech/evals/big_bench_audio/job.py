@@ -32,7 +32,7 @@ def main() -> int:
         "chat-completions",
         "--model_name",
         get_settings().get_str("evals.big_bench_audio.llm_model", "Qwen/Qwen3.5-9B:together"),
-        "--responses_api_base_url",
+        "--base_url",
         get_settings().get_str("evals.big_bench_audio.llm_base_url", "https://router.huggingface.co/v1"),
     ]
     args = [

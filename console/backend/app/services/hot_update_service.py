@@ -18,6 +18,7 @@ from app.models.bas_instance import BasInstance
 from app.models.sess_record import SessRecord
 from app.repositories.ops_audit_repository import OpsAuditRepository
 from app.services import command_waiter, machine_command_service
+from app.services.param_effect_keys import HOT_PARAM_KEYS
 
 TIMEOUT_S = 10.0
 SCOPES = frozenset({"all", "pipeline", "session"})
@@ -113,8 +114,13 @@ def update(
     actor: str,
     role: str,
     request_id: str = "",
+    params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Trim, forward, audit. Partial failure is normal (A.9: idempotent overwrite)."""
+    """Trim, forward, audit. Partial failure is normal (A.9: idempotent overwrite).
+
+    ``params``（可选）为参数级热更：catalog 键 → 值（如 ``blocks.vad.settings.thresh``），
+    白名单 = HOT_PARAM_KEYS（catalog v3 生成物）。session 与 params 可同传。
+    """
     if scope not in SCOPES:
         raise ApiError("invalid_parameter", f"unknown scope {scope!r}", 400)
     if scope == "pipeline" and not isinstance(target, int):
@@ -124,6 +130,18 @@ def update(
     if scope == "all" and target is not None:
         raise ApiError("invalid_parameter", "scope=all takes no target", 400)
 
+    clean_params: dict[str, Any] = {}
+    if params:
+        unknown = sorted(set(params) - HOT_PARAM_KEYS)
+        if unknown:
+            raise ApiError(
+                "unsupported_field",
+                "these params cannot be hot-updated on a live pipeline",
+                400,
+                detail=[{"field": key} for key in unknown],
+            )
+        clean_params = dict(params)
+
     clean, rejected = prune(session)
     if rejected:
         raise ApiError(
@@ -132,12 +150,12 @@ def update(
             400,
             detail=[{"field": path} for path in rejected],
         )
-    if not clean:
+    if not clean and not clean_params:
         raise ApiError("invalid_parameter", "the session patch is empty", 400)
 
-    fields = sorted(_paths(clean))
+    fields = sorted({*_paths(clean), *clean_params})
     try:
-        body = _forward(db, scope, target, clean)
+        body = _forward(db, scope, target, clean, clean_params or None)
     except ApiError as exc:
         _audit(db, profile, actor, role, request_id, fields, "failed", exc.code)
         raise
@@ -146,7 +164,8 @@ def update(
     result = {
         "updated": [str(item) for item in body.get("updated") or []],
         "failed": [
-            {"sessionId": str(item.get("session_id", "")), "error": str(item.get("error", ""))}
+            item if isinstance(item, dict) and "reason" in item
+            else {"sessionId": str(item.get("session_id", "")), "error": str(item.get("error", ""))}
             for item in body.get("failed") or []
             if isinstance(item, dict)
         ],
@@ -180,13 +199,24 @@ def _target_machines(db: Session, scope: str, target: Any) -> list[str]:
 
 
 def _forward(
-    db: Session, scope: str, target: Any, session: dict[str, Any]
+    db: Session,
+    scope: str,
+    target: Any,
+    session: dict[str, Any],
+    params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """console 不再直连 pipeline：每条已绑定机器下发 sessions_update 命令并等回执。"""
+    """console 不再直连 pipeline：每条已绑定机器下发 sessions_update 命令并等回执。
+
+    ``params`` 非空时一并放入命令 payload，agent 侧分两通道
+    （config/patch + sessions/update）执行并回执 updated/failed。
+    """
     machines = _target_machines(db, scope, target)
     if not machines:
         raise ApiError("instance_not_registered", "no bound machine for this target", 400)
 
+    payload_extra: dict[str, Any] = {}
+    if params:
+        payload_extra["params"] = params
     bodies: list[dict[str, Any]] = []
     per_machine: list[dict[str, Any]] = []
     for machine_id in machines:
@@ -196,7 +226,7 @@ def _forward(
                 machine_id,
                 "sessions_update",
                 actor="session-hot-update",
-                payload={"scope": scope, "target": target, "session": session},
+                payload={"scope": scope, "target": target, "session": session, **payload_extra},
             )
             report = asyncio.run(command_waiter.command_waiter.wait(command["command_id"], TIMEOUT_S))
         except (KeyError, ValueError) as exc:

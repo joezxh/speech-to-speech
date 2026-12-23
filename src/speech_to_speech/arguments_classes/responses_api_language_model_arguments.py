@@ -39,31 +39,31 @@ class ResponsesApiLanguageModelHandlerArguments(LanguageModelBaseArguments):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    responses_api_api_key: Optional[str] = field(
+    api_key: Optional[str] = field(
         default=None,
         metadata=_meta(help="API key for authentication. Default None.",
                         hot=True, apply="handler", scope="per-unit",
                         ui_hints={"widget": "password", "advanced": False}),
     )
-    responses_api_base_url: Optional[str] = field(
+    base_url: Optional[str] = field(
         default=None,
         metadata=_meta(help="Base URL for the OpenAI-compatible endpoint. None = OpenAI default.",
                         hot=True, apply="handler", scope="per-unit",
                         ui_hints={"widget": "input", "advanced": False}),
     )
-    responses_api_stream: bool = field(
+    stream: bool = field(
         default=True,
         metadata=_meta(help="Enable streaming responses. Default True.",
                         hot=True, apply="handler", scope="per-unit",
                         ui_hints={"widget": "switch", "advanced": True}),
     )
-    responses_api_disable_thinking: bool = field(
+    disable_thinking: bool = field(
         default=True,
         metadata=_meta(help="Disable provider-side thinking/reasoning when supported.",
                         hot=True, apply="handler", scope="per-unit",
                         ui_hints={"widget": "switch", "advanced": True}),
     )
-    responses_api_reasoning_effort: Optional[str] = field(
+    reasoning_effort: Optional[str] = field(
         default="none",
         metadata=_meta(help="Reasoning effort level. 'none', 'low', 'medium', 'high'. Empty string omits it.",
                         hot=True, apply="handler", scope="per-unit",
@@ -111,7 +111,7 @@ class ResponsesApiLanguageModelHandlerArguments(LanguageModelBaseArguments):
                         hot=True, apply="handler", scope="per-unit",
                         ui_hints={"widget": "textarea", "advanced": True}),
     )
-    responses_api_request_timeout_s: float = field(
+    request_timeout_s: float = field(
         default=20.0,
         metadata={
             "help": "Request timeout (s). OpenAI SDK retries 2x, so provider silence ≈ 3x this.",

@@ -32,7 +32,7 @@ SCENE_KEYS = ("latency", "slow", "noisy", "edge", "mix", "remote", "meeting")
 HOT_FIELDS: dict[str, str] = {
     "thresh": "audio.input.turn_detection.threshold",
     "min_silence_ms": "audio.input.turn_detection.silence_duration_ms",
-    "qwen3_asr_language": "audio.input.transcription.language",
+    "stt_language": "audio.input.transcription.language",
     "init_chat_prompt": "instructions",
     "instructions": "instructions",
     "qwen3_tts_speaker": "audio.output.voice",

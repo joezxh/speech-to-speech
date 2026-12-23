@@ -24,7 +24,7 @@ def _meta(**overrides):
 @dataclass
 class Qwen3ASRSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    qwen3_asr_model_name: str = field(
+    stt_model_name: str = field(
         default="Qwen/Qwen3-ASR-0.6B-hf",
         metadata=_meta(
             help=(
@@ -44,7 +44,7 @@ class Qwen3ASRSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    qwen3_asr_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device to run on. Options: 'auto' (first available of CUDA, NPU, XPU, MPS, CPU), 'cuda', 'npu', 'xpu', 'mps', 'cpu'. Default is 'auto'.",
@@ -67,7 +67,7 @@ class Qwen3ASRSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 推理/解码参数（热改生效）----
-    qwen3_asr_language: str = field(
+    stt_language: str = field(
         default="auto",
         metadata=_meta(
             help=(

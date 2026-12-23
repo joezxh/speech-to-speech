@@ -25,7 +25,7 @@ class Drama3TTSHandler(OpenAICompatibleTTSHandler):
         should_listen: Event,
         base_url: str = "http://localhost:8000/v1",
         api_key: str | None = None,
-        model: str = "fishaudio/drama-3",
+        model_name: str = "fishaudio/drama-3",
         ref_audio: str | None = None,
         ref_text: str | None = None,
         timeout: float = 300.0,
@@ -50,7 +50,7 @@ class Drama3TTSHandler(OpenAICompatibleTTSHandler):
             base_url=base_url,
             # An unauthenticated local server must not receive OPENAI_API_KEY.
             api_key=api_key if api_key is not None else get_settings().get_str("integrations.providers.drama3_api_key", ""),
-            model=model,
+            model=model_name,
             voice="default",
             sample_rate=44100,
             stream=True,

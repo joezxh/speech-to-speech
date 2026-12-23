@@ -22,7 +22,7 @@ def _meta(**overrides):
 
 @dataclass
 class MiniMaxTTSHandlerArguments(PronunciationSupportMixin):
-    minimax_tts_api_key: Optional[str] = field(
+    tts_api_key: Optional[str] = field(
         default=None,
         metadata=_meta(
             help=("MiniMax API key for TTS. Defaults to the MINIMAX_API_KEY environment variable."),
@@ -30,7 +30,7 @@ class MiniMaxTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    minimax_tts_base_url: str = field(
+    tts_base_url: str = field(
         default="https://api.minimax.io",
         metadata=_meta(
             help=(
@@ -42,7 +42,7 @@ class MiniMaxTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    minimax_tts_model: str = field(
+    tts_model_name: str = field(
         default="speech-2.8-hd",
         metadata=_meta(
             help=(

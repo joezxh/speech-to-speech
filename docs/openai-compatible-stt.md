@@ -33,8 +33,8 @@ curl http://localhost:8000/v1/models
 
 speech-to-speech local \
   --stt openai \
-  --openai_stt_base_url http://localhost:8000/v1 \
-  --openai_stt_model Qwen/Qwen3-ASR-1.7B
+  --stt_base_url http://localhost:8000/v1 \
+  --stt_model_name Qwen/Qwen3-ASR-1.7B
 ```
 
 ### Bounded long turns (opt-in)
@@ -68,8 +68,8 @@ This is an STT request; the conversation LLM remains separate. The default
 ```bash
 speech-to-speech local \
   --stt openai \
-  --openai_stt_base_url http://localhost:8000/v1 \
-  --openai_stt_model nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4 \
+  --stt_base_url http://localhost:8000/v1 \
+  --stt_model_name nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4 \
   --openai_stt_profile nemotron \
   --openai_stt_max_window_s 30 \
   --openai_stt_recognition_context "This audio was captured by a voice assistant running inside a robot. These names may occur frequently. This is context for recognition, not evidence that every utterance addresses the robot." \
@@ -130,7 +130,7 @@ rule can tell from a reply.
 
 The session's `audio.input.transcription.language` selects a language hint,
 for example `fr` adds `Language: French. Do not translate.`. Explicit `auto`
-removes the hint, including a configured `--openai_stt_language`. Language
+removes the hint, including a configured `--stt_language`. Language
 names use the shared ISO registry rather than a TTS-specific language list;
 the served model must still support the selected language. Auto results carry
 no detected-language claim because audio chat does not report one.
@@ -158,8 +158,8 @@ export OPENAI_API_KEY=...
 
 speech-to-speech local \
   --stt openai \
-  --openai_stt_base_url https://api.openai.com/v1 \
-  --openai_stt_model gpt-transcribe \
+  --stt_base_url https://api.openai.com/v1 \
+  --stt_model_name gpt-transcribe \
   --openai_stt_response_format json
 ```
 
@@ -168,7 +168,7 @@ STT does not require using it for the rest of the pipeline.
 
 ## Authentication and compatibility
 
-Set `--openai_stt_api_key` when the endpoint requires bearer authentication.
+Set `--stt_api_key` when the endpoint requires bearer authentication.
 When the base URL is `https://api.openai.com/v1` and this flag is omitted, the
 handler uses `OPENAI_API_KEY` if present. Other endpoints never receive that
 environment credential implicitly.
@@ -247,7 +247,7 @@ export OPENAI_API_KEY=...
 
 speech-to-speech local \
   --stt openai-realtime \
-  --openai_realtime_stt_model gpt-live-transcribe
+  --stt_model_name gpt-live-transcribe
 ```
 
 The hosted endpoint uses a transcription session with `intent=transcription`;
@@ -257,14 +257,14 @@ audio. Leave `--openai_realtime_stt_audio_sample_rate` at its default of
 `24000`; other values fail during setup. See the
 [OpenAI Realtime transcription guide](https://developers.openai.com/api/docs/guides/realtime-transcription).
 
-`--openai_realtime_stt_api_key` accepts an explicit bearer token. The default
+`--stt_api_key` accepts an explicit bearer token. The default
 hosted endpoint uses `OPENAI_API_KEY` when that option is omitted; custom
 endpoints do not receive the environment key implicitly.
 
 ### vLLM Realtime transcription (experimental)
 
 The client uses vLLM's separate Realtime transcription protocol with 16 kHz
-PCM. `--vllm_realtime_stt_model` must match a Realtime-capable model identifier
+PCM. `--stt_model_name` must match a Realtime-capable model identifier
 served by your endpoint; check `/v1/models`, including any custom served name.
 The default `Qwen/Qwen3-ASR-1.7B` only works when that identifier is served.
 
@@ -275,10 +275,10 @@ curl http://localhost:8000/v1/models
 
 speech-to-speech local \
   --stt vllm-realtime \
-  --vllm_realtime_stt_base_url ws://localhost:8000/v1 \
-  --vllm_realtime_stt_model mistralai/Voxtral-Mini-4B-Realtime-2602
+  --stt_base_url ws://localhost:8000/v1 \
+  --stt_model_name mistralai/Voxtral-Mini-4B-Realtime-2602
 ```
 
-Set `--vllm_realtime_stt_api_key` if the server requires authentication. See
+Set `--stt_api_key` if the server requires authentication. See
 [vLLM's Realtime API documentation](https://docs.vllm.ai/en/stable/serving/online_serving/speech_to_text/#realtime-api)
 for supported models and server configuration.

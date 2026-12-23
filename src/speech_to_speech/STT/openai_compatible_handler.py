@@ -278,7 +278,7 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
         self,
         base_url: str = "http://localhost:8000/v1",
         api_key: str | None = None,
-        model: str | None = "nvidia/parakeet-tdt-0.6b-v3",
+        model_name: str | None = "nvidia/parakeet-tdt-0.6b-v3",
         language: str | None = None,
         response_format: str = "json",
         timeout: float = 60.0,
@@ -303,7 +303,7 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
             raise ValueError("STT drop_filler_only requires the nemotron profile")
         if context_terms is not None and not isinstance(context_terms, (list, tuple)):
             raise ValueError("STT context_terms must be a list of nonempty strings")
-        if profile == "nemotron" and (response_format != "json" or not model or gen_kwargs):
+        if profile == "nemotron" and (response_format != "json" or not model_name or gen_kwargs):
             raise ValueError("Nemotron STT requires a model, json responses, and no gen_kwargs overrides")
         if isinstance(max_output_tokens, bool) or not isinstance(max_output_tokens, int) or max_output_tokens < 1:
             raise ValueError("STT max_output_tokens must be a positive integer")
@@ -313,11 +313,11 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
             raise ValueError("OpenAI-compatible STT timeout must be > 0")
         if max_window_s is not None and (not math.isfinite(max_window_s) or max_window_s < 1):
             raise ValueError("OpenAI-compatible STT max_window_s must be finite and at least 1 second")
-        model = (model.strip() or None) if model else None
+        model_name = (model_name.strip() or None) if model_name else None
         language = (language.strip() or None) if language else None
-        if profile == "nemotron" and model is None:
+        if profile == "nemotron" and model_name is None:
             raise ValueError("Nemotron STT requires a model")
-        if model is None and language is None:
+        if model_name is None and language is None:
             raise ValueError("OpenAI-compatible STT requires either a model or language")
 
         self.base_url = base_url.rstrip("/")
@@ -347,7 +347,7 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
         self.api_key = api_key
         if self.api_key is None and self.base_url == OPENAI_BASE_URL:
             self.api_key = get_settings().get_str("integrations.providers.openai_api_key")
-        self.model = model
+        self.model_name = model_name
         self.language = language
         self.response_format = response_format
         self.timeout = timeout
@@ -751,7 +751,7 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
             return NemotronTranscriptionOperation(
                 endpoint_url=self.endpoint_url,
                 api_key=self.api_key,
-                model=self.model,
+                model=self.model_name,
                 wav_bytes=self._encode_wav(audio),
                 language=selected_language,
                 response_format="json",
@@ -766,7 +766,7 @@ class OpenAICompatibleSTTHandler(BaseSTTHandler):
         return HttpTranscriptionOperation(
             endpoint_url=self.endpoint_url,
             api_key=self.api_key,
-            model=self.model,
+            model=self.model_name,
             wav_bytes=self._encode_wav(audio),
             language=self.language if use_setup_language else language,
             response_format=self.response_format,

@@ -67,9 +67,9 @@
     kind: stt
     backend: sense-voice          # 或 paraformer
     settings:
-      sense_voice_stt_model_name: iic/SenseVoiceSmall
-      sense_voice_stt_device: cuda
-      sense_voice_stt_language: zh
+      stt_model_name: iic/SenseVoiceSmall
+      stt_device: cuda
+      stt_language: zh
 ```
 
 依赖安装（`sense-voice` extra 见 `pyproject.toml` / `docs/upstream-diff-and-deployment-config.md:199`）：需联网装 `funasr`+`modelscope`，并下载 `iic/SenseVoiceSmall` 权重（约 1GB）到本地 `cache/`。当前离线环境需先打通网络。

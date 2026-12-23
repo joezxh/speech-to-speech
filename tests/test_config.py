@@ -105,7 +105,7 @@ def test_invalid_schema(document, change):
         BASE.replace("backend: silero", "backend: silero, backend: firered"),
         BASE.replace("num_pipelines: 2", "num_pipelines: 2\n    num_pipelines: 3"),
         BASE.replace(
-            "backend: openai}", "backend: openai, settings: {openai_stt_api_key: x, openai_stt_api_key: y}}", 1
+            "backend: openai}", "backend: openai, settings: {stt_api_key: x, stt_api_key: y}}", 1
         ),
         BASE.replace(
             "backend: chat-completions}",
@@ -127,16 +127,16 @@ def test_parse_rejections(tmp_path, text):
 
 
 def test_environment_selected_only_and_safe_representations(document):
-    document.data["blocks"]["stt"]["settings"] = {"openai_stt_api_key": {"env": "KEY"}}
+    document.data["blocks"]["stt"]["settings"] = {"stt_api_key": {"env": "KEY"}}
     document.data["blocks"]["unused"] = {
         "kind": "stt",
         "backend": "openai",
-        "settings": {"openai_stt_api_key": {"env": "INACTIVE"}},
+        "settings": {"stt_api_key": {"env": "INACTIVE"}},
     }
     document.data["runtime"] = {"client": {"api_key": {"env": "CLIENT"}}}
     validate_config(document)
     result = resolve_config(document, environ={"KEY": "SECRET_MARKER"})
-    assert result.pipelines["primary"].stages["stt"].settings["openai_stt_api_key"] == "SECRET_MARKER"
+    assert result.pipelines["primary"].stages["stt"].settings["stt_api_key"] == "SECRET_MARKER"
     assert result.client is None
     for obj in [document, result, result.pipelines["primary"], result.pipelines["primary"].stages["stt"]]:
         assert "SECRET_MARKER" not in repr(obj)
@@ -183,16 +183,16 @@ def test_literal_values_and_paths(document, monkeypatch, tmp_path):
         "smart_turn_model_path": "assets/model.onnx",
     }
     document.data["blocks"]["stt"]["settings"] = {
-        "openai_stt_api_key": "",
-        "openai_stt_base_url": "https://example.com/v1",
+        "stt_api_key": "",
+        "stt_base_url": "https://example.com/v1",
     }
     monkeypatch.chdir(tmp_path.parent)
     stage = resolve_config(document).pipelines["primary"].stages
     assert stage["vad"].settings["smart_turn"] is False
     assert stage["vad"].settings["short_segment_merge_ms"] == 0
     assert stage["vad"].settings["smart_turn_model_path"] == str(document.path.parent / "assets/model.onnx")
-    assert stage["stt"].settings["openai_stt_api_key"] == ""
-    assert stage["stt"].settings["openai_stt_base_url"] == "https://example.com/v1"
+    assert stage["stt"].settings["stt_api_key"] == ""
+    assert stage["stt"].settings["stt_base_url"] == "https://example.com/v1"
 
 
 def test_bypass_and_capabilities(document):
@@ -211,9 +211,9 @@ def test_yaml_scalars_and_limits(tmp_path):
     for value in ["on", "off", "yes", "2026-10-08", "0123"]:
         doc = write(
             tmp_path,
-            BASE.replace("backend: openai}", "backend: openai, settings: {openai_stt_api_key: " + value + "}}", 1),
+            BASE.replace("backend: openai}", "backend: openai, settings: {stt_api_key: " + value + "}}", 1),
         )
-        assert resolve_config(doc).pipelines["primary"].stages["stt"].settings["openai_stt_api_key"] == value
+        assert resolve_config(doc).pipelines["primary"].stages["stt"].settings["stt_api_key"] == value
     for value in [".nan", ".inf", "1e999"]:
         with pytest.raises(ConfigurationError):
             write(tmp_path, BASE.replace("num_pipelines: 2", f"num_pipelines: {value}"))
@@ -501,7 +501,7 @@ def test_client_only_skips_server_and_pipeline_environment(document):
         "log_transcripts": {"env": "LOG_TRANSCRIPTS"},
         "client": {"api_key": "", "model": "client-model", "playback_buffer_ms": 0, "echo_cancellation": True},
     }
-    document.data["blocks"]["llm"]["settings"] = {"responses_api_api_key": {"env": "MISSING_KEY"}}
+    document.data["blocks"]["llm"]["settings"] = {"api_key": {"env": "MISSING_KEY"}}
     document.data["pipelines"]["primary"]["num_pipelines"] = {"env": "MISSING_COUNT"}
     original = copy.deepcopy(document.data)
     result = resolve_config(document, client_only=True, environ={"LOG_TRANSCRIPTS": "false"})

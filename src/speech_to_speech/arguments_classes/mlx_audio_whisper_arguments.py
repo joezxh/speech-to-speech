@@ -24,7 +24,7 @@ def _meta(**overrides):
 @dataclass
 class MLXAudioWhisperSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型切换（必须重启）----
-    mlx_audio_whisper_model_name: str = field(
+    stt_model_name: str = field(
         default="mlx-community/whisper-large-v3-turbo",
         metadata=_meta(
             help="The pretrained MLX Audio Whisper model to use. Default is 'mlx-community/whisper-large-v3-turbo'.",
@@ -42,7 +42,7 @@ class MLXAudioWhisperSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "textarea", "advanced": True},
         ),
     )
-    language: Optional[str] = field(
+    stt_language: Optional[str] = field(
         default="en",
         metadata=_meta(
             help="The conversation language, or 'auto' to detect it per utterance. Default is 'en'.",

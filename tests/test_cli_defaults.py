@@ -28,7 +28,7 @@ from speech_to_speech.s2s_pipeline import ParsedArguments, parse_arguments, prep
 
 def test_phonon_defaults_to_public_english_31m_checkpoint():
     phonon_args = PhononTTSHandlerArguments()
-    assert phonon_args.phonon_tts_model_name == "gradium/phonon-31m-en"
+    assert phonon_args.tts_model_name == "gradium/phonon-31m-en"
     assert phonon_args.phonon_tts_language == "en"
     assert phonon_args.phonon_tts_num_threads == 4
 
@@ -63,13 +63,13 @@ def test_release_defaults_match_local_qwen35_parakeet_qwen3_profile():
     assert vad_args.smart_turn is True
     assert responses_api_args.model_name == "gpt-5.6-terra"
     assert responses_api_args.chat_size == 30
-    assert responses_api_args.responses_api_stream is True
-    assert responses_api_args.responses_api_reasoning_effort == "none"
+    assert responses_api_args.stream is True
+    assert responses_api_args.reasoning_effort == "none"
     assert responses_api_args.responses_api_audio_content_type == "input_audio"
     assert responses_api_args.responses_api_audio_history_turns == 1
-    assert qwen3_args.qwen3_tts_model_name == "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    assert qwen3_args.tts_model_name == "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
     assert qwen3_args.qwen3_tts_speaker == "Aiden"
-    assert qwen3_args.qwen3_tts_language == "auto"
+    assert qwen3_args.tts_language == "auto"
     assert qwen3_args.qwen3_tts_backend == "ggml"
     assert qwen3_args.qwen3_tts_non_streaming_mode is True
     assert qwen3_args.qwen3_tts_ref_audio is None
@@ -212,7 +212,7 @@ def test_mac_optimal_settings_preserves_explicit_component_overrides():
 
 
 def test_mac_optimal_settings_preserves_explicit_component_device():
-    args = parse_arguments(["--mac-optimal-settings", "--qwen3_tts_device", "cpu"])
+    args = parse_arguments(["--mac-optimal-settings", "--tts_device", "cpu"])
 
     assert args.module_kwargs.device is None
     assert args.tts_backend.config["device"] == "cpu"
@@ -386,7 +386,7 @@ def test_parse_arguments_accepts_openai_tts_backend():
         [
             "--tts",
             "openai",
-            "--openai_tts_base_url",
+            "--tts_base_url",
             "http://localhost:8091/v1",
             "--openai_tts_voice",
             "vivian",
@@ -410,9 +410,9 @@ def test_parse_arguments_accepts_openai_stt_backend():
         [
             "--stt",
             "openai",
-            "--openai_stt_base_url",
+            "--stt_base_url",
             "http://localhost:8000/v1",
-            "--openai_stt_model",
+            "--stt_model_name",
             "Qwen/Qwen3-ASR-1.7B",
         ]
     )
@@ -651,7 +651,7 @@ def test_prepare_module_args_rejects_responses_api_for_stt_none():
             "none",
             "--llm_backend",
             "responses-api",
-            "--responses_api_base_url",
+            "--base_url",
             "http://127.0.0.1:8080/v1",
             "--model_name",
             "ggml-org/gemma-4-12B-it-GGUF",
@@ -708,8 +708,8 @@ def test_additive_config_api_preserves_flat_json_contract(tmp_path):
                 "llm_backend": "chat-completions",
                 "tts": "openai",
                 "num_pipelines": 2,
-                "openai_stt_api_key": "",
-                "responses_api_stream": False,
+                "stt_api_key": "",
+                "stream": False,
                 "inactive_extra_key": "unchanged",
                 "qwen3_tts_speaker": "unused",
             }
@@ -926,7 +926,7 @@ def test_legacy_help_keeps_command_settings(arguments, flags, monkeypatch, capsy
 
 
 def test_parse_arguments_preserves_kitten_backend_options():
-    args = parse_arguments(["--tts", "kitten", "--kitten_voice", "Bella", "--kitten_device", "cpu"])
+    args = parse_arguments(["--tts", "kitten", "--kitten_voice", "Bella", "--tts_device", "cpu"])
 
     assert args.tts_backend.name == "kitten"
     assert args.tts_backend.spec.required_extra == "kitten"
@@ -935,9 +935,9 @@ def test_parse_arguments_preserves_kitten_backend_options():
     assert args.tts_backend.config["device"] == "cpu"
 
 
-def test_parse_arguments_rejects_unsupported_kitten_device():
+def test_parse_arguments_rejects_unsupported_tts_device():
     with pytest.raises(SystemExit):
-        parse_arguments(["--tts", "kitten", "--kitten_device", "cuda"])
+        parse_arguments(["--tts", "kitten", "--tts_device", "cuda"])
 
 
 def test_file_mode_rejects_with_diarization(configured_cli, monkeypatch, capsys):

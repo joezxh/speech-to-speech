@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class FireRedASR2AEDSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    firered_asr2_aed_model_name: str = field(
+    stt_model_name: str = field(
         default="FireRedTeam/FireRedASR2-AED",
         metadata=_meta(
             help="Local directory of the FireRedASR2-AED weights (model.pth.tar + cmvn.ark). There is no pip package: install the source checkout per the handler's ImportError hint. Default is the Hugging Face repo ID 'FireRedTeam/FireRedASR2-AED'.",
@@ -31,7 +31,7 @@ class FireRedASR2AEDSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    firered_asr2_aed_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device type on which the model will run. Default is 'auto'.",
@@ -50,7 +50,7 @@ class FireRedASR2AEDSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 推理/解码参数（热改生效）----
-    firered_asr2_aed_language: str = field(
+    stt_language: str = field(
         default="zh",
         metadata=_meta(
             help="Label reported with transcriptions. The model itself has no language switch (Mandarin/dialects/English/code-switching are native); 'auto' reports None. Default is 'zh'.",

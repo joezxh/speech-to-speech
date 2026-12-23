@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class KittenTTSHandlerArguments(PronunciationSupportMixin):
-    kitten_model_name: str = field(
+    tts_model_name: str = field(
         default="KittenML/kitten-tts-mini-0.8",
         metadata=_meta(
             help="The KittenTTS ONNX model repository or local repository directory to use. Default is 'KittenML/kitten-tts-mini-0.8'.",
@@ -29,7 +29,7 @@ class KittenTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    kitten_device: str = field(
+    tts_device: str = field(
         default="cpu",
         metadata=_meta(
             help="KittenTTS runs on CPU.",

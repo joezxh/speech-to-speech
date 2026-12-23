@@ -26,8 +26,8 @@ curl http://localhost:8000/v1/models
 
 speech-to-speech local \
   --stt openai \
-  --openai_stt_base_url http://localhost:8000/v1 \
-  --openai_stt_model Qwen/Qwen3-ASR-1.7B
+  --stt_base_url http://localhost:8000/v1 \
+  --stt_model_name Qwen/Qwen3-ASR-1.7B
 ```
 
 ## OpenAI 托管的转写
@@ -39,8 +39,8 @@ export OPENAI_API_KEY=...
 
 speech-to-speech local \
   --stt openai \
-  --openai_stt_base_url https://api.openai.com/v1 \
-  --openai_stt_model gpt-transcribe \
+  --stt_base_url https://api.openai.com/v1 \
+  --stt_model_name gpt-transcribe \
   --openai_stt_response_format json
 ```
 
@@ -48,7 +48,7 @@ LLM 和 TTS 后端仍可独立配置；为 STT 使用 OpenAI 并不要求流水�
 
 ## 认证与兼容性
 
-当端点需要 bearer 认证时，设置 `--openai_stt_api_key`。当基础 URL 为 `https://api.openai.com/v1` 且省略该参数时，处理器会使用 `OPENAI_API_KEY`（若已存在）。其他端点永远不会隐式获取该环境凭据。
+当端点需要 bearer 认证时，设置 `--stt_api_key`。当基础 URL 为 `https://api.openai.com/v1` 且省略该参数时，处理器会使用 `OPENAI_API_KEY`（若已存在）。其他端点永远不会隐式获取该环境凭据。
 
 请求与响应的形态遵循 OpenAI 的 Audio API。特别地，`gpt-transcribe` 使用官方复数 `languages[]` 字段发送语言提示，并从复数 `languages` 响应中读取首个检测到的语言代码。较旧的模型和兼容服务器继续使用单数 `language` 字段。
 

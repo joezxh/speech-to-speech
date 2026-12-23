@@ -23,7 +23,7 @@ def _meta(**overrides):
 @dataclass
 class OrukeetSTTHandlerArguments(HotwordSupportMixin):
     # ---- 模型/设备切换（必须重启）----
-    orukeet_model_name: str = field(
+    stt_model_name: str = field(
         default="oruk/orukeet",
         metadata=_meta(
             help="The Orukeet NeMo ASR repository. Default is 'oruk/orukeet'.",
@@ -47,7 +47,7 @@ class OrukeetSTTHandlerArguments(HotwordSupportMixin):
             ui_hints={"widget": "input", "advanced": True},
         ),
     )
-    orukeet_device: str = field(
+    stt_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device to run on. Options: 'auto' (CUDA, then NPU, then CPU), 'cuda', 'npu', 'cpu'. Default is 'auto'.",
@@ -58,7 +58,7 @@ class OrukeetSTTHandlerArguments(HotwordSupportMixin):
     )
 
     # ---- 解码参数（热改生效）----
-    orukeet_language: str = field(
+    stt_language: str = field(
         default="auto",
         metadata=_meta(
             help="Fallback language code when text language detection does not return a code. Default is 'auto' (reports 'en' until the first detection).",

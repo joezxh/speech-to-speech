@@ -40,7 +40,7 @@
 ### 3) MLX Audio Whisper（`--stt mlx-audio-whisper`）
 
 - 处理器：`MLXAudioWhisperSTTHandler`
-- 模型参数：`--mlx_audio_whisper_model_name`
+- 模型参数：`--stt_model_name`
 - 语言仍来自共享的 `--language` 参数（在流水线中接入）
 - 内部支持的语言列表：
   - `en`、`fr`、`es`、`zh`、`ja`、`ko`、`hi`、`de`、`pt`、`pl`、`it`、`nl`
@@ -60,7 +60,7 @@
 ### 5) Parakeet TDT（`--stt parakeet-tdt`）
 
 - 处理器：`ParakeetTDTSTTHandler`
-- 语言参数：`--parakeet_tdt_language`（可选）
+- 语言参数：`--stt_language`（可选）
 - 未指定语言时支持自动语言检测
 - 声明支持的语言列表（25 种欧洲语言）：
   - `en`、`de`、`fr`、`es`、`it`、`pt`、`nl`、`pl`、`ru`、`uk`、`cs`、`sk`、`hu`、`ro`、`bg`、`hr`、`sl`、`sr`、`da`、`no`、`sv`、`fi`、`et`、`lv`、`lt`
@@ -71,7 +71,7 @@
 ### 6) Paraformer（`--stt paraformer`）
 
 - 处理器：`ParaformerSTTHandler`
-- 模型参数：`--paraformer_stt_model_name`
+- 模型参数：`--stt_model_name`
 - 默认模型：`paraformer-zh`
 - 当前参数类中没有专属的语言参数
 - 实际支持：
@@ -141,7 +141,7 @@ speech-to-speech serve --stt whisper-mlx --language auto --device mps
 
 ```bash
 speech-to-speech serve --stt mlx-audio-whisper \
-  --mlx_audio_whisper_model_name mlx-community/whisper-large-v3-turbo \
+  --stt_model_name mlx-community/whisper-large-v3-turbo \
   --language auto
 ```
 
@@ -149,15 +149,15 @@ speech-to-speech serve --stt mlx-audio-whisper \
 
 ```bash
 speech-to-speech serve --stt faster-whisper \
-  --faster_whisper_stt_model_name large-v3 \
+  --stt_model_name large-v3 \
   --faster_whisper_stt_gen_language en
 ```
 
 ### Parakeet TDT
 
 ```bash
-speech-to-speech serve --stt parakeet-tdt --parakeet_tdt_device auto
-speech-to-speech serve --stt parakeet-tdt --parakeet_tdt_language de
+speech-to-speech serve --stt parakeet-tdt --stt_device auto
+speech-to-speech serve --stt parakeet-tdt --stt_language de
 ```
 
 配合实时转写（MLX 或 CUDA / nano-parakeet 后端）：
@@ -171,5 +171,5 @@ speech-to-speech serve --stt parakeet-tdt \
 ### Paraformer
 
 ```bash
-speech-to-speech serve --stt paraformer --paraformer_stt_model_name paraformer-zh
+speech-to-speech serve --stt paraformer --stt_model_name paraformer-zh
 ```

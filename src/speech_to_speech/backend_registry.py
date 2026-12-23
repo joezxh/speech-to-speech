@@ -245,10 +245,61 @@ def normalize_dataclass_config(config: Any, prefix: str | None = None) -> Backen
     return normalized
 
 
-def _normalize_facebook_mms_config(config: Any) -> BackendConfig:
-    normalized = normalize_dataclass_config(config, "facebook_mms")
-    normalized["language"] = normalized.pop("tts_language")
-    return normalized
+# 2026-12-22 参数名通用化：各 stage 的共享字段（dataclass 字段名 → handler kwarg）。
+# 共享字段统一带 stage 前缀（stt_/tts_）或为 LLM 裸名；normalize 时显式映射，
+# 不做前缀猜测，避免误剥基类 llm_current_date 等通用字段。
+STT_STAGE_FIELDS = {
+    "stt_model_name": "model_name",
+    "stt_device": "device",
+    "stt_language": "language",
+    "stt_base_url": "base_url",
+    "stt_api_key": "api_key",
+}
+TTS_STAGE_FIELDS = {
+    "tts_model_name": "model_name",
+    "tts_device": "device",
+    "tts_language": "language",
+    "tts_base_url": "base_url",
+    "tts_api_key": "api_key",
+}
+
+
+def make_stage_normalizer(
+    prefix: str | None,
+    stage_fields: dict[str, str] | None = None,
+    *,
+    drop: tuple[str, ...] = (),
+    renames: dict[str, str] | None = None,
+) -> ConfigNormalizer:
+    """构造 normalize_config：stage 共享字段显式映射优先，其余剥 {prefix}_。"""
+
+    stage_map = dict(stage_fields or {})
+    rename_map = dict(renames or {})
+
+    def _normalize(config: Any) -> BackendConfig:
+        normalized: BackendConfig = {}
+        generation: BackendConfig = {}
+        marker = f"{prefix}_" if prefix else None
+        for config_field in fields(config):
+            name = config_field.name
+            value = deepcopy(getattr(config, name))
+            if name in stage_map:
+                name = stage_map[name]
+            elif marker and name.startswith(marker):
+                name = name[len(marker) :]
+            name = rename_map.get(name, name)
+            if name == "gen_kwargs" and isinstance(value, Mapping):
+                generation.update(value)
+            elif name.startswith("gen_"):
+                generation[name[len("gen_") :]] = value
+            elif name in drop:
+                continue
+            else:
+                normalized[name] = value
+        normalized["gen_kwargs"] = generation
+        return normalized
+
+    return _normalize
 
 
 def build_backend_registry(kind: BackendKind, specs: Iterable[BackendSpec]) -> dict[str, BackendSpec]:
@@ -442,6 +493,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="zerogpu_stt",
+            normalize_config=make_stage_normalizer("zerogpu_stt", STT_STAGE_FIELDS),
             required_extra="zerogpu",
         ),
         BackendSpec(
@@ -461,6 +513,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="stt",
+            normalize_config=make_stage_normalizer("stt", STT_STAGE_FIELDS),
         ),
         BackendSpec(
             "whisper-mlx",
@@ -472,6 +525,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="stt",
+            normalize_config=make_stage_normalizer("stt", STT_STAGE_FIELDS),
             required_extra="whisper-mlx",
         ),
         BackendSpec(
@@ -484,6 +538,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="mlx_audio_whisper",
+            normalize_config=make_stage_normalizer("mlx_audio_whisper", STT_STAGE_FIELDS),
         ),
         BackendSpec(
             "faster-whisper",
@@ -495,6 +550,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="faster_whisper_stt",
+            normalize_config=make_stage_normalizer("faster_whisper_stt", STT_STAGE_FIELDS),
             required_extra="faster-whisper",
         ),
         BackendSpec(
@@ -503,6 +559,7 @@ STT_BACKENDS = build_backend_registry(
             ParakeetTDTSTTHandlerArguments,
             _create_parakeet,
             config_prefix="parakeet_tdt",
+            normalize_config=make_stage_normalizer("parakeet_tdt", STT_STAGE_FIELDS),
         ),
         BackendSpec(
             "parakeet-unified",
@@ -514,6 +571,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="parakeet_unified",
+            normalize_config=make_stage_normalizer("parakeet_unified", STT_STAGE_FIELDS),
             required_extra="nemo",
         ),
         BackendSpec(
@@ -526,6 +584,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="nemotron_streaming",
+            normalize_config=make_stage_normalizer("nemotron_streaming", STT_STAGE_FIELDS),
             required_extra="nemo",
         ),
         BackendSpec(
@@ -534,6 +593,7 @@ STT_BACKENDS = build_backend_registry(
             OrukeetSTTHandlerArguments,
             _create_orukeet,
             config_prefix="orukeet",
+            normalize_config=make_stage_normalizer("orukeet", STT_STAGE_FIELDS),
             required_extra="nemo",
         ),
         BackendSpec(
@@ -546,6 +606,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="paraformer_stt",
+            normalize_config=make_stage_normalizer("paraformer_stt", STT_STAGE_FIELDS),
             required_extra="paraformer",
         ),
         BackendSpec(
@@ -558,6 +619,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="sense_voice_stt",
+            normalize_config=make_stage_normalizer("sense_voice_stt", STT_STAGE_FIELDS),
             required_extra="sensevoice",
         ),
         BackendSpec(
@@ -570,6 +632,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="qwen3_asr",
+            normalize_config=make_stage_normalizer("qwen3_asr", STT_STAGE_FIELDS),
         ),
         BackendSpec(
             "firered-asr2-aed",
@@ -581,6 +644,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="firered_asr2_aed",
+            normalize_config=make_stage_normalizer("firered_asr2_aed", STT_STAGE_FIELDS),
             # 官方没有 pip 包（git clone + pip install --no-deps），不能声明 extra；
             # 依赖缺失的提示由 handler 的 ImportError 给出。
             # 2026-11-29 实测（RTX 5070 Ti 12GB Laptop，fp16，2.3s 中文音频）：
@@ -597,6 +661,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="openai_stt",
+            normalize_config=make_stage_normalizer("openai_stt", STT_STAGE_FIELDS),
         ),
         BackendSpec(
             "openai-realtime",
@@ -604,6 +669,7 @@ STT_BACKENDS = build_backend_registry(
             OpenAIRealtimeSTTHandlerArguments,
             _create_streaming_stt("OpenAIRealtimeSTTHandler"),
             config_prefix="openai_realtime_stt",
+            normalize_config=make_stage_normalizer("openai_realtime_stt", STT_STAGE_FIELDS),
             capabilities=BackendCapabilities(streams_audio_chunks=True),
         ),
         BackendSpec(
@@ -612,6 +678,7 @@ STT_BACKENDS = build_backend_registry(
             VLLMRealtimeSTTHandlerArguments,
             _create_streaming_stt("VLLMRealtimeSTTHandler"),
             config_prefix="vllm_realtime_stt",
+            normalize_config=make_stage_normalizer("vllm_realtime_stt", STT_STAGE_FIELDS),
             capabilities=BackendCapabilities(streams_audio_chunks=True),
         ),
         BackendSpec(
@@ -624,6 +691,7 @@ STT_BACKENDS = build_backend_registry(
                 attach_speculative_turns=True,
             ),
             config_prefix="dashscope_stt",
+            normalize_config=make_stage_normalizer("dashscope_stt", STT_STAGE_FIELDS),
             capabilities=BackendCapabilities(
                 bypasses_transcription_notifier=False,
                 supports_audio_input=False,
@@ -708,6 +776,7 @@ LLM_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="anthropic_llm",
+            normalize_config=make_stage_normalizer("anthropic_llm", drop={"base_url"}),
             capabilities=BackendCapabilities(supports_audio_input=False, supports_llm_proxy=True),
         ),
         BackendSpec(
@@ -732,6 +801,7 @@ LLM_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="moshi_llm",
+            normalize_config=make_stage_normalizer("moshi_llm", renames={"llm_device": "device"}),
             capabilities=BackendCapabilities(
                 supports_audio_input=True,
                 streams_audio_chunks=True,
@@ -778,6 +848,7 @@ TTS_BACKENDS = build_backend_registry(
                 pass_assistant_language_flag=True,
             ),
             config_prefix="zerogpu_tts",
+            normalize_config=make_stage_normalizer("zerogpu_tts", TTS_STAGE_FIELDS),
             required_extra="zerogpu",
         ),
         BackendSpec(
@@ -791,6 +862,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="chat_tts",
+            normalize_config=make_stage_normalizer("chat_tts", TTS_STAGE_FIELDS),
             required_extra="chattts",
         ),
         BackendSpec(
@@ -803,7 +875,7 @@ TTS_BACKENDS = build_backend_registry(
                 setup_should_listen=True,
                 context_kwargs=True,
             ),
-            normalize_config=_normalize_facebook_mms_config,
+            normalize_config=make_stage_normalizer("facebook_mms", TTS_STAGE_FIELDS),
         ),
         BackendSpec(
             "omnivoice",
@@ -816,6 +888,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="omnivoice",
+            normalize_config=make_stage_normalizer("omnivoice", TTS_STAGE_FIELDS),
             required_extra="omnivoice",
         ),
         BackendSpec(
@@ -829,6 +902,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="cosyvoice_tts",
+            normalize_config=make_stage_normalizer("cosyvoice_tts", TTS_STAGE_FIELDS),
             required_extra="cosyvoice2",
         ),
         BackendSpec(
@@ -842,6 +916,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="pocket_tts",
+            normalize_config=make_stage_normalizer("pocket_tts", TTS_STAGE_FIELDS),
             required_extra="pocket",
         ),
         BackendSpec(
@@ -855,6 +930,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="phonon_tts",
+            normalize_config=make_stage_normalizer("phonon_tts", TTS_STAGE_FIELDS),
             required_extra="phonon",
         ),
         BackendSpec(
@@ -868,6 +944,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="kokoro",
+            normalize_config=make_stage_normalizer("kokoro", TTS_STAGE_FIELDS),
             required_extra="kokoro",
             capabilities=BackendCapabilities(
                 voice=VoiceCapability(
@@ -894,6 +971,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="kitten",
+            normalize_config=make_stage_normalizer("kitten", TTS_STAGE_FIELDS),
             required_extra="kitten",
         ),
         BackendSpec(
@@ -908,6 +986,7 @@ TTS_BACKENDS = build_backend_registry(
                 pass_assistant_language_flag=True,
             ),
             config_prefix="qwen3_tts",
+            normalize_config=make_stage_normalizer("qwen3_tts", TTS_STAGE_FIELDS),
             capabilities=BackendCapabilities(
                 voice=VoiceCapability(
                     supported_sources=("builtin", "clone", "design"),
@@ -936,6 +1015,7 @@ TTS_BACKENDS = build_backend_registry(
             OpenAICompatibleTTSHandlerArguments,
             _create_openai_tts,
             config_prefix="openai_tts",
+            normalize_config=make_stage_normalizer("openai_tts", TTS_STAGE_FIELDS),
             capabilities=BackendCapabilities(
                 voice=VoiceCapability(
                     supported_sources=("builtin", "design"),
@@ -964,6 +1044,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="drama3",
+            normalize_config=make_stage_normalizer("drama3", TTS_STAGE_FIELDS),
         ),
         BackendSpec(
             "irodori",
@@ -976,6 +1057,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="irodori",
+            normalize_config=make_stage_normalizer("irodori", TTS_STAGE_FIELDS),
         ),
         BackendSpec(
             "minimax",
@@ -988,6 +1070,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="minimax_tts",
+            normalize_config=make_stage_normalizer("minimax_tts", TTS_STAGE_FIELDS),
         ),
         BackendSpec(
             "supertonic",
@@ -1000,6 +1083,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="supertonic_tts",
+            normalize_config=make_stage_normalizer("supertonic_tts", TTS_STAGE_FIELDS),
             required_extra="supertonic",
         ),
         BackendSpec(
@@ -1013,6 +1097,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="voxcpm_tts",
+            normalize_config=make_stage_normalizer("voxcpm_tts", TTS_STAGE_FIELDS),
             required_extra="voxcpm",
         ),
         BackendSpec(
@@ -1027,6 +1112,7 @@ TTS_BACKENDS = build_backend_registry(
                 pass_assistant_language_flag=True,
             ),
             config_prefix="dashscope_tts",
+            normalize_config=make_stage_normalizer("dashscope_tts", TTS_STAGE_FIELDS),
         ),
         BackendSpec(
             "firered-tts3",
@@ -1039,6 +1125,7 @@ TTS_BACKENDS = build_backend_registry(
                 context_kwargs=True,
             ),
             config_prefix="firered_tts3",
+            normalize_config=make_stage_normalizer("firered_tts3", TTS_STAGE_FIELDS),
             # 官方没有 pip 包（git clone + PYTHONPATH），extra 留空；
             # 安装提示由 handler 的 ImportError 给出。
             # 2026-11-29 实测（RTX 5070 Ti 12GB Laptop，bf16 权重）：

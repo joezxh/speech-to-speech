@@ -28,30 +28,30 @@ services:
       - chat-completions
       - --model_name
       - "${LLM_MODEL:-Qwen/Qwen3-8B-Instruct-GGUF}"
-      - --responses_api_base_url
+      - --base_url
       - "${LLM_BASE_URL:-http://llm-box:8080/v1}"
-      - --responses_api_api_key
+      - --api_key
       - ""
-      - --responses_api_stream
-      - --responses_api_reasoning_effort
+      - --stream
+      - --reasoning_effort
       - none
       # —— STT：Qwen3-ASR（与本地 pipeline 一致）——
       - --stt
       - qwen3-asr
-      - --qwen3_asr_model_name
+      - --stt_model_name
       - /root/.cache/qwen3-asr-model-hf
-      - --qwen3_asr_device
+      - --stt_device
       - auto
-      - --qwen3_asr_language
+      - --stt_language
       - auto
       # —— TTS：Qwen3-TTS（torch / cuda / 句内流式，与本地 pipeline 一致）——
       - --tts
       - qwen3
-      - --qwen3_tts_model_name
+      - --tts_model_name
       - /root/.cache/qwen3-tts-model
       - --qwen3_tts_backend
       - torch
-      - --qwen3_tts_device
+      - --tts_device
       - cuda
       - --qwen3_tts_non_streaming_mode
       - "False"

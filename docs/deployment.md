@@ -39,7 +39,7 @@ OpenAI Realtime 兼容协议对外提供服务。本文档包含：组件说明�
 |---|---|---|---|
 | **VAD** | 50–300 ms（含断句等待） | 含 `--min_silence_ms` 静音判定与 Smart Turn 二次确认；`speculative_reopen_ms` 默认 800ms 仅影响软结束的兜底，不计入硬延迟 | 降低 `--min_silence_ms`（如 64→48ms）加快断句；调高/调低 `--thresh` 适配环境噪声；如误判少，可 `--no_smart_turn` 去掉二次确认以减少等待 |
 | **STT** | 200–600 ms（GPU）+ 说话时长 | Parakeet 解码很快，主要时间随说话长度线性增长 | 保持 GPU 推理；开启 `--enable_live_transcription` 让字幕早出；如资源紧张可换更小模型或 Faster-Whisper |
-| **LLM** | TTFT 200–1000 ms；再按 token 流式 | **端到端延迟的主因**；Qwen3 思考链会显著拖慢首字 | 关闭思考链（`--responses_api_reasoning_effort none`，本项目默认已关 `enable_thinking`）；用流式输出；缩短上下文（`--chat_size`）；离 pipeline 近、网络 RTT 低；必要时换更小/更快模型或更强 GPU |
+| **LLM** | TTFT 200–1000 ms；再按 token 流式 | **端到端延迟的主因**；Qwen3 思考链会显著拖慢首字 | 关闭思考链（`--reasoning_effort none`，本项目默认已关 `enable_thinking`）；用流式输出；缩短上下文（`--chat_size`）；离 pipeline 近、网络 RTT 低；必要时换更小/更快模型或更强 GPU |
 | **TTS** | 首包 200–600 ms（非流式）→ 流式更低 | Qwen3-TTS 默认非流式会等整句合成完才出声 | 改用流式合成（`--qwen3_tts_non_streaming_mode False`）让首包更早；选更轻量发音人或后端（Kokoro 等） |
 
 **整体优化要点：**
@@ -88,7 +88,7 @@ docker compose -f docker-compose.gpustack.yml --env-file .env.gpustack up -d --b
 关键参数（已内置在 compose）：
 
 - `--llm_backend chat-completions`：兼容性最好的 OpenAI 兼容后端（GPUStack 的 Responses 接口未必代理得到）
-- `--responses_api_reasoning_effort none`：关闭 Qwen3 思考链，降低语音延迟
+- `--reasoning_effort none`：关闭 Qwen3 思考链，降低语音延迟
 - STT 默认 `parakeet-tdt`、TTS 默认 `qwen3`（容器内 GPU 运行）
 
 ### 4.3 拓扑
@@ -119,7 +119,7 @@ docker compose -f docker-compose.llm-bundled.yml up -d --build
 
 > 若你的 GPUStack 本身基于 vLLM 且你也想在本方案体验一致行为，可把 `llama` 镜像换成
 > vLLM 镜像（如 `vllm/vllm-openai`），命令改为 `--model Qwen/Qwen3-8B-Instruct --enable-reasoning false`，
-> 其余 `--responses_api_base_url http://llama:8000/v1` 不变。
+> 其余 `--base_url http://llama:8000/v1` 不变。
 
 ---
 

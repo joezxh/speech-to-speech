@@ -217,9 +217,9 @@ export function defaultDoc(): PipelineDocument {
     models: {},
     blocks: {
       vad: { kind: 'vad', backend: 'silero', settings: { min_silence_ms: 700, thresh: 0.5 } },
-      stt: { kind: 'stt', backend: 'qwen3-asr', settings: { qwen3_asr_model_name: 'Qwen/Qwen3-ASR-1.7B-hf', qwen3_asr_language: 'zh' } },
+      stt: { kind: 'stt', backend: 'qwen3-asr', settings: { stt_model_name: 'Qwen/Qwen3-ASR-1.7B-hf', stt_language: 'zh' } },
       llm: { kind: 'llm', backend: 'transformers', settings: { model_name: 'Qwen/Qwen3.5-4B', torch_dtype: 'bfloat16' } },
-      tts: { kind: 'tts', backend: 'voxcpm', settings: { voxcpm_tts_model_name: 'voxcpm2-2b', stream_batch_sentences: 1 } }
+      tts: { kind: 'tts', backend: 'voxcpm', settings: { tts_model_name: 'voxcpm2-2b', stream_batch_sentences: 1 } }
     },
     nodes: {},
     runtime: { log_level: 'info', log_transcripts: false, server: { host: '0.0.0.0', port: 8765 }, livekit_worker: { enabled: true } },

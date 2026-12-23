@@ -23,11 +23,11 @@ def _meta(**overrides):
 class ChatCompletionsLanguageModelHandlerArguments(ResponsesApiLanguageModelHandlerArguments):
     """chat-completions backend。
 
-    继承 responses_api_base_url / api_key / stream / disable_thinking / model_name（均已标 hot=True）。
+    继承 base_url / api_key / stream / disable_thinking / model_name（均已标 hot=True）。
     仅 reasoning_effort 默认 None（Chat Completions 走 extra_body）。
     """
 
-    responses_api_reasoning_effort: Optional[str] = field(
+    reasoning_effort: Optional[str] = field(
         default=None,
         metadata=_meta(
             help="Reasoning effort sent as extra_body={'reasoning_effort': ...}. "

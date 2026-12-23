@@ -61,8 +61,8 @@ llama-server -hf ggml-org/gemma-4-E4B-it-GGUF -np 2 -c 65536 -fa on --swa-full
 ```bash
 speech-to-speech serve \
     --model_name "ggml-org/gemma-4-E4B-it-GGUF" \
-    --responses_api_base_url "http://127.0.0.1:8080/v1" \
-    --responses_api_api_key ""
+    --base_url "http://127.0.0.1:8080/v1" \
+    --api_key ""
 ```
 
 使用已实现的核心 Realtime 事件集的客户端可以连接。官方 OpenAI Agents SDK 在两种现成传输上都经过测试；测试过的接口见 [Realtime API](#realtime-api)，提供方和本地服务器选项见 [LLM 后端](#llm-backends)。
@@ -234,19 +234,19 @@ speech-to-speech serve \
     --stt parakeet-tdt \
     --llm_backend responses-api \
     --tts qwen3 \
-    --qwen3_tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
+    --tts_model_name Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
     --qwen3_tts_speaker Aiden \
-    --qwen3_tts_language auto \
+    --tts_language auto \
     --qwen3_tts_backend ggml \
     --qwen3_tts_non_streaming_mode True \
     --qwen3_tts_mlx_quantization 6bit \
     --model_name gpt-5.6-terra \
     --chat_size 30 \
-    --responses_api_stream \
+    --stream \
     --enable_live_transcription
 ```
 
-默认模型是 `gpt-5.6-terra`，通过 OpenAI Responses API，推理强度（reasoning effort）为 `none`，保留了先前默认模型的、偏向延迟的推理行为。用 `--model_name` 覆盖模型，用 `--responses_api_reasoning_effort` 覆盖强度，并设置 `--responses_api_base_url` 以指向另一个 OpenAI 兼容的提供方或服务器。
+默认模型是 `gpt-5.6-terra`，通过 OpenAI Responses API，推理强度（reasoning effort）为 `none`，保留了先前默认模型的、偏向延迟的推理行为。用 `--model_name` 覆盖模型，用 `--reasoning_effort` 覆盖强度，并设置 `--base_url` 以指向另一个 OpenAI 兼容的提供方或服务器。
 
 ### 本地 Mac
 
@@ -269,7 +269,7 @@ speech-to-speech local \
 - 设置 MLX LM 作为 LLM 后端。
 - 设置 Qwen3-TTS 用于 TTS，默认使用带 `6bit` MLX 变体的 `mlx-audio`。
 
-该预设只作为默认值提供：显式的 `--device`、像 `--qwen3_tts_device` 这样的组件设备标志，以及 `--stt`、`--llm_backend`、`--model_name` 和 `--tts` 都优先。`serve` 而非 `local` 时使用它，当你想暴露服务器而不启动麦克风 / 扬声器客户端时。
+该预设只作为默认值提供：显式的 `--device`、像 `--tts_device` 这样的组件设备标志，以及 `--stt`、`--llm_backend`、`--model_name` 和 `--tts` 都优先。`serve` 而非 `local` 时使用它，当你想暴露服务器而不启动麦克风 / 扬声器客户端时。
 
 `--tts pocket`、`--tts kokoro` 和 `--tts omnivoice` 在 macOS 上也有效。
 
@@ -391,8 +391,8 @@ speech-to-speech serve \
     --stt none \
     --llm_backend chat-completions \
     --model_name "YOUR_AUDIO_CAPABLE_MODEL" \
-    --responses_api_base_url "https://provider.example/v1" \
-    --responses_api_api_key "$PROVIDER_API_KEY"
+    --base_url "https://provider.example/v1" \
+    --api_key "$PROVIDER_API_KEY"
 ```
 
 OpenAI 兼容的服务器以不同方式表示输入音频。使用 `--responses_api_audio_content_type input_audio`（默认）对应内嵌的 WAV base64，或使用 `--responses_api_audio_content_type audio_url` 对应一个 base64 data URL。
@@ -401,9 +401,9 @@ OpenAI 兼容的服务器以不同方式表示输入音频。使用 `--responses
 
 ### Responses API 后端
 
-适用于任何实现 OpenAI Responses API 的提供方或服务器。把 `--responses_api_base_url` 指向端点，并相应地设置 `--model_name`：
+适用于任何实现 OpenAI Responses API 的提供方或服务器。把 `--base_url` 指向端点，并相应地设置 `--model_name`：
 
-| 提供方 / 服务器 | `--responses_api_base_url` | `--responses_api_api_key` |
+| 提供方 / 服务器 | `--base_url` | `--api_key` |
 |---|---|---|
 | OpenAI | 省略，使用 OpenAI 默认 | `$OPENAI_API_KEY` |
 | HF Inference Providers | `https://router.huggingface.co/v1` | `$HF_TOKEN` |
@@ -419,8 +419,8 @@ speech-to-speech local \
     --tts qwen3 \
     --qwen3_tts_mlx_quantization 6bit \
     --model_name "gpt-4o-mini" \
-    --responses_api_api_key "$OPENAI_API_KEY" \
-    --responses_api_stream \
+    --api_key "$OPENAI_API_KEY" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -432,9 +432,9 @@ speech-to-speech local \
     --tts qwen3 \
     --qwen3_tts_mlx_quantization 6bit \
     --model_name "Qwen/Qwen3.5-9B:together" \
-    --responses_api_base_url "https://router.huggingface.co/v1" \
-    --responses_api_api_key "$HF_TOKEN" \
-    --responses_api_stream \
+    --base_url "https://router.huggingface.co/v1" \
+    --api_key "$HF_TOKEN" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -446,9 +446,9 @@ speech-to-speech serve \
     --tts qwen3 \
     --qwen3_tts_mlx_quantization 6bit \
     --model_name "openai/gpt-oss-20b:groq" \
-    --responses_api_base_url "https://router.huggingface.co/v1" \
-    --responses_api_api_key "$HF_TOKEN" \
-    --responses_api_stream \
+    --base_url "https://router.huggingface.co/v1" \
+    --api_key "$HF_TOKEN" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -459,7 +459,7 @@ speech-to-speech serve \
 - 提供方在 Responses 路径上忽略 `chat_template_kwargs.enable_thinking` 并需要一个 `reasoning_effort` 旋钮来抑制推理，或
 - 服务器的 Responses 流式工具调用路径不可靠，而其 Chat Completions 工具调用流式是稳固的。这对某些 vLLM 构建很有用；见 [#312](https://github.com/huggingface/speech-to-speech/issues/312)。
 
-在提供方上添加 `--responses_api_reasoning_effort none` 以在聊天模板标志无效时禁用推理：
+在提供方上添加 `--reasoning_effort none` 以在聊天模板标志无效时禁用推理：
 
 ```bash
 # vLLM 提供带工具调用的 Qwen 模型
@@ -468,8 +468,8 @@ speech-to-speech serve \
     --llm_backend chat-completions \
     --tts qwen3 \
     --model_name "Qwen/Qwen3-4B-Instruct-2507" \
-    --responses_api_base_url "http://localhost:8000/v1" \
-    --responses_api_stream
+    --base_url "http://localhost:8000/v1" \
+    --stream
 ```
 
 ```bash
@@ -479,10 +479,10 @@ speech-to-speech serve \
     --llm_backend chat-completions \
     --tts qwen3 \
     --model_name "google/gemma-4-31B-it:cerebras" \
-    --responses_api_base_url "https://router.huggingface.co/v1" \
-    --responses_api_api_key "$HF_TOKEN" \
-    --responses_api_reasoning_effort none \
-    --responses_api_stream
+    --base_url "https://router.huggingface.co/v1" \
+    --api_key "$HF_TOKEN" \
+    --reasoning_effort none \
+    --stream
 ```
 
 ### 完全本地
@@ -503,9 +503,9 @@ speech-to-speech serve \
     --llm_backend responses-api \
     --tts qwen3 \
     --model_name "ggml-org/gemma-4-E4B-it-GGUF" \
-    --responses_api_base_url "http://127.0.0.1:8080/v1" \
-    --responses_api_api_key "" \
-    --responses_api_stream \
+    --base_url "http://127.0.0.1:8080/v1" \
+    --api_key "" \
+    --stream \
     --enable_live_transcription
 ```
 
@@ -520,8 +520,8 @@ speech-to-speech serve \
 ```bash
 HF_HUB_OFFLINE=1 speech-to-speech serve \
     --model_name "ggml-org/gemma-4-E4B-it-GGUF" \
-    --responses_api_base_url "http://127.0.0.1:8080/v1" \
-    --responses_api_api_key ""
+    --base_url "http://127.0.0.1:8080/v1" \
+    --api_key ""
 ```
 
 如果没有本地基础 URL 覆盖，默认的 `responses-api` LLM 后端会调用远程服务。或者，使用进程内本地后端，例如 `transformers` 或 `mlx-lm`。每个所选模型必须已经缓存，或通过其后端支持的本地路径提供。
@@ -537,7 +537,7 @@ Smart Turn 使用一个单独的 ONNX checkpoint。一个缓存的 checkpoint �
 | STT | Parakeet TDT（默认） | 25 种欧洲语言 |
 | STT | Whisper / Whisper MLX / Faster Whisper | 广泛的多语言覆盖，取决于所选的 Whisper checkpoint |
 | STT | Paraformer | 取决于所选的 FunASR checkpoint；默认偏向中文 |
-| TTS | Qwen3-TTS（默认） | 多语言，默认 `--qwen3_tts_language auto` |
+| TTS | Qwen3-TTS（默认） | 多语言，默认 `--tts_language auto` |
 | TTS | Kokoro | 多种语言 / voice 映射，取决于后端可用性 |
 | TTS | ChatTTS | 英语和中文 |
 | TTS | MMS TTS | 通过 MMS checkpoint 的广泛多语言覆盖 |
@@ -733,13 +733,13 @@ speech-to-speech serve \
 
 ## OmniVoice
 
-OmniVoice 提供 voice 克隆、voice 设计和跨 600+ 语言的自动 voice 选择。安装它的可选依赖，并提供一段参考音频及其转写以进行 voice 克隆。本示例使用 Linux 或 Windows 上的 CUDA；在 Apple Silicon 上使用 `--omnivoice_device mps`，或在启用了 Intel XPU 的 PyTorch 安装上使用 `--omnivoice_device xpu`：
+OmniVoice 提供 voice 克隆、voice 设计和跨 600+ 语言的自动 voice 选择。安装它的可选依赖，并提供一段参考音频及其转写以进行 voice 克隆。本示例使用 Linux 或 Windows 上的 CUDA；在 Apple Silicon 上使用 `--tts_device mps`，或在启用了 Intel XPU 的 PyTorch 安装上使用 `--tts_device xpu`：
 
 ```bash
 pip install "speech-to-speech[omnivoice]"
 speech-to-speech serve \
     --tts omnivoice \
-    --omnivoice_device cuda \
+    --tts_device cuda \
     --omnivoice_ref_audio /path/to/reference.wav \
     --omnivoice_ref_text "Transcript of the reference clip."
 ```
@@ -759,7 +759,7 @@ speech-to-speech serve \
 speech-to-speech serve \
     --tts pocket \
     --pocket_tts_voice jean \
-    --pocket_tts_device cpu
+    --tts_device cpu
 ```
 
 可用的 voice 预设：`alba`、`marius`、`javert`、`jean`、`fantine`、`cosette`、`eponine`、`azelma`。自定义 voice 文件和 Hugging Face 路径也有效。
@@ -809,7 +809,7 @@ speech-to-speech serve
 
 ### STT、LLM 和 TTS 参数
 
-`model_name`、`torch_dtype` 和 `device` 对每个 STT、LLM 和 TTS 实现都暴露。STT 和 TTS 参数使用处理器前缀，例如 `--stt_model_name` 或 `--qwen3_tts_device`。LLM 模型选择和聊天设置通过无前缀的标志跨后端共享，例如 `--model_name` 和 `--chat_size`；后端特定的标志对 `responses-api` 和 `chat-completions` 后端使用 `responses_api_` 前缀，对本地后端使用 `llm_` 前缀。
+`model_name`、`torch_dtype` 和 `device` 对每个 STT、LLM 和 TTS 实现都暴露。STT 和 TTS 参数使用处理器前缀，例如 `--stt_model_name` 或 `--tts_device`。LLM 模型选择和聊天设置通过无前缀的标志跨后端共享，例如 `--model_name` 和 `--chat_size`；后端特定的标志对 `responses-api` 和 `chat-completions` 后端使用 `responses_api_` 前缀，对本地后端使用 `llm_` 前缀。
 
 例如：
 
@@ -818,7 +818,7 @@ speech-to-speech serve
 --model_name google/gemma-2b-it
 
 # OpenAI 兼容后端
---llm_backend responses-api --model_name deepseek-chat --responses_api_base_url https://api.deepseek.com
+--llm_backend responses-api --model_name deepseek-chat --base_url https://api.deepseek.com
 ```
 
 ### 生成参数

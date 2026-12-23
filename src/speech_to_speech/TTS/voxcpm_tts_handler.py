@@ -166,7 +166,7 @@ class VoxCPMTTSHandler(BaseTTSHandler):
         prompt_text: str | None,
     ) -> None:
         if not isinstance(model_name, str) or not model_name.strip():
-            raise ValueError("voxcpm_tts_model_name must be a non-empty HuggingFace repo id or local path")
+            raise ValueError("tts_model_name must be a non-empty HuggingFace repo id or local path")
         if not isfinite(cfg_value) or cfg_value <= 0:
             raise ValueError(f"voxcpm_tts_cfg_value must be finite and > 0, got {cfg_value!r}")
         if not 1 <= inference_timesteps <= 100:
@@ -184,7 +184,7 @@ class VoxCPMTTSHandler(BaseTTSHandler):
             raise ModelWeightsMissingError(
                 f"VoxCPM weights not found at {model_name!r}. "
                 f"Download them with `huggingface-cli download {DEFAULT_MODEL_NAME}` "
-                "or point voxcpm_tts_model_name at an existing checkpoint directory."
+                "or point tts_model_name at an existing checkpoint directory."
             )
         try:
             return model_class.from_pretrained(model_name, load_denoiser=load_denoiser)

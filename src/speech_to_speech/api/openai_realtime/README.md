@@ -597,10 +597,10 @@ Clients pick the LLM's reasoning effort with the OpenAI Realtime `reasoning` obj
 
 OpenAI documents `minimal`, `low`, `medium`, `high`, and `xhigh`. This server adds two extensions:
 
-- `none` is also accepted, to turn reasoning off on providers that support it. It matches the `--responses_api_reasoning_effort none` CLI default.
+- `none` is also accepted, to turn reasoning off on providers that support it. It matches the `--reasoning_effort none` CLI default.
 - `"reasoning": null` in `session.update` clears the client's choice and restores the server's startup setting. A partial object such as `"reasoning": {}` keeps the current effort.
 
-Other values return an `invalid_request_error`. When the client sets no effort, the startup flags (`--responses_api_reasoning_effort`, `--responses_api_disable_thinking`) apply unchanged. A client effort is sent as `reasoning.effort` on Responses requests and as `reasoning_effort` on Chat Completions requests, and it replaces the startup `chat_template_kwargs.enable_thinking=false` for that request. The local transformers/mlx-lm backend ignores it.
+Other values return an `invalid_request_error`. When the client sets no effort, the startup flags (`--reasoning_effort`, `--disable_thinking`) apply unchanged. A client effort is sent as `reasoning.effort` on Responses requests and as `reasoning_effort` on Chat Completions requests, and it replaces the startup `chat_template_kwargs.enable_thinking=false` for that request. The local transformers/mlx-lm backend ignores it.
 
 ### Reading provider reasoning
 

@@ -29,7 +29,7 @@ class ChatTTSHandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "switch", "advanced": True},
         ),
     )
-    chat_tts_device: str = field(
+    tts_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device to be used for speech synthesis: 'auto' (ChatTTS picks CUDA/NPU, else CPU), "

@@ -235,8 +235,8 @@ const _ENGINE_STAGES = ['vad', 'stt', 'llm', 'tts'] as const
 /**
  * 用户在模型下拉里选择的模型 ID（stage → modelId 的 UI 选择态）。
  * 选中后按模型卡派生**真实 catalog 键**写入 modelPatch：
- * `{stage}.backend` + 该 stage 的 `*model_name` 行（llm.model_name / stt.qwen3_asr_model_name /
- * tts.qwen3_tts_model_name …）。键不存在 `runtime.*` 形态——catalog 外的键 putDraft 会 400。
+ * `{stage}.backend` + 该 stage 的 `*model_name` 行（llm.model_name / stt.model_name /
+ * tts.model_name …）。键不存在 `runtime.*` 形态——catalog 外的键 putDraft 会 400。
  */
 const stageSelectedModel = ref<Record<string, string>>({})
 /** 每个引擎 stage 最近一次解析出的完整模型参数与默认值 */

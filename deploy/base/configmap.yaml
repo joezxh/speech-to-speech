@@ -26,10 +26,10 @@ data:
         # FireRedASR2-AED (no language selection; language is metadata only).
         backend: firered-asr2-aed
         settings:
-          firered_asr2_aed_model_name: {env: S2S_ASR_MODEL_DIR}
-          firered_asr2_aed_device: cuda
+          stt_model_name: {env: S2S_ASR_MODEL_DIR}
+          stt_device: cuda
           firered_asr2_aed_use_half: true
-          firered_asr2_aed_language: zh
+          stt_language: zh
 
       llm:
         kind: llm
@@ -37,10 +37,10 @@ data:
         settings:
           # External qwen4 on OpenELB (192.168.110.222:8080). model_id maps to the pipeline model_name setting.
           model_name: qwen4-35b-a3b-ud-q8_k_xl
-          responses_api_base_url: {env: BASE_URL}
-          responses_api_api_key: {env: API_KEY}
-          responses_api_stream: true
-          responses_api_reasoning_effort: ""
+          base_url: {env: BASE_URL}
+          api_key: {env: API_KEY}
+          stream: true
+          reasoning_effort: ""
           stream_batch_sentences: 1
           init_chat_role: system
           init_chat_prompt: >-
@@ -52,8 +52,8 @@ data:
         kind: tts
         backend: voxcpm
         settings:
-          voxcpm_tts_model_name: {env: S2S_TTS_MODEL_DIR}
-          voxcpm_tts_device: cuda
+          tts_model_name: {env: S2S_TTS_MODEL_DIR}
+          tts_device: cuda
           voxcpm_tts_dtype: auto
           voxcpm_tts_streaming: true
 

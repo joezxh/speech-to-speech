@@ -120,9 +120,7 @@ def _mac_preset_defaults(llm_backend: str) -> dict[str, Any]:
         "tts": "qwen3",
         "stt_device": "mps",
         "diarization_device": "mps",
-        "paraformer_stt_device": "mps",
-        "facebook_mms_device": "mps",
-        "qwen3_tts_device": "mps",
+        "tts_device": "mps",
     }
     if llm_backend not in {"responses-api", "chat-completions"}:
         defaults["llm_device"] = "mps"

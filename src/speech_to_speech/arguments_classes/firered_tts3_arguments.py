@@ -21,7 +21,7 @@ def _meta(**overrides):
 
 @dataclass
 class FireRedTTS3HandlerArguments(PronunciationSupportMixin):
-    firered_tts3_model_name: str = field(
+    tts_model_name: str = field(
         default="FireRedTeam/FireRedTTS3",
         metadata=_meta(
             help="Local directory of the FireRedTTS3-Base weights. There is no pip package: "
@@ -31,7 +31,7 @@ class FireRedTTS3HandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "input", "advanced": False},
         ),
     )
-    firered_tts3_device: str = field(
+    tts_device: str = field(
         default="auto",
         metadata=_meta(
             help="The device type on which the model will run. Default is 'auto'.",
@@ -64,7 +64,7 @@ class FireRedTTS3HandlerArguments(PronunciationSupportMixin):
             ui_hints={"widget": "textarea", "advanced": False},
         ),
     )
-    firered_tts3_language: str = field(
+    tts_language: str = field(
         default="zh",
         metadata=_meta(
             help="Language tag passed to the model. Default is 'zh'.",
@@ -76,7 +76,7 @@ class FireRedTTS3HandlerArguments(PronunciationSupportMixin):
         default=False,
         metadata=_meta(
             help="Let the model detect the language per utterance instead of forcing "
-                 "firered_tts3_language (fasttext is unavailable on some platforms). Default is False.",
+                 "tts_language (fasttext is unavailable on some platforms). Default is False.",
             hot=True, apply="handler",
             ui_hints={"widget": "switch", "advanced": True},
         ),
